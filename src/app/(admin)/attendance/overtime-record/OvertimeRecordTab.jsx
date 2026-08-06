@@ -31,30 +31,13 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  // Company state
-  const [company, setCompany] = useState(() => searchParams.get('company') || '')
-
   // 2. Global Company Filter
   const {
     companies,
+    companyId: company,
     loading: initLoading,
-    handleCompanyChange: handleCompanyFilterChange,
-  } = useCompanyFilter(
-    async () => {
-      try {
-        const data = await overtimeRecordApi.getUtils({ static: 'true' })
-        return data.companies || []
-      } catch (err) {
-        console.error('Error fetching company utils:', err)
-      }
-      return []
-    },
-    {
-      onCompanySelected: (id) => {
-        setCompany(id)
-      },
-    }
-  )
+    handleCompanyChange,
+  } = useCompanyFilter(() => overtimeRecordApi.getUtils({ static: 'true' }).then(r => r.companies || []))
 
   // 3. Dropdowns config
   const dropdownFields = useMemo(() => ({
@@ -115,9 +98,17 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
   }
 
   const handleResetFilters = () => {
-    baseClearFilters()
-    // Explicitly clear status in the url
-    patchUrl({ status: '' }, ['status'])
+    setSearchText('')
+    
+    const keysToReset = ['search', 'page', 'status']
+    Object.keys(dropdownFields).forEach((key) => {
+      const fieldConf = dropdownFields[key]
+      if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
+        keysToReset.push(fieldConf.queryParamKey)
+      }
+    })
+
+    patchUrl({}, keysToReset)
   }
 
   // 5. Fetch list hook
@@ -141,6 +132,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
   // 6. Record Actions (delete, history)
   const recordActions = useRecordActions({
     modelName: 'Overtime Record',
+    basePath: '/attendance/overtime-record',
     selectedCompany: company,
     deleteApiFn: overtimeRecordApi.delete,
     historyApiFn: overtimeRecordApi.getHistory,
@@ -156,10 +148,6 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
   const editModal = useModal()
 
   const [selectedOvertimeRecord, setSelectedOvertimeRecord] = useState(null)
-
-  const handleOpenView = (record) => {
-    router.push(`/attendance/overtime-record/${record.id}?company=${company}`)
-  }
 
   const handleOpenEdit = (record) => {
     setSelectedOvertimeRecord(record)
@@ -197,7 +185,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
 
   // Table Config
   const { columns, actions, searchPlaceholder } = useOvertimeRecordTableConfig({
-    onView: handleOpenView,
+    onView: recordActions.handleView,
     onEdit: handleOpenEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -220,7 +208,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
             <OvertimeRecordFilters
               companies={companies}
               company={company}
-              onCompanyChange={handleCompanyFilterChange}
+              onCompanyChange={handleCompanyChange}
               status={status}
               onStatusChange={handleStatusChange}
               fields={fields}
@@ -243,14 +231,17 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
               columns={columns}
               data={overtimeRecords}
               actions={actions}
+              can={can}
+              company={company}
+              tableLoading={tableLoading}
               pagination={pagination}
-              loading={tableLoading}
+              pageSize={pageSize}
               onPageChange={handlePageChange}
               onPageSizeChange={handlePageSizeChange}
               searchPlaceholder={searchPlaceholder}
               searchText={searchText}
               onSearchChange={setSearchText}
-              onRowClick={handleOpenView}
+              onRowClick={recordActions.handleView}
             />
           </Col>
         </Row>
@@ -278,7 +269,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
         )}
 
         {/* Action confirmation and audit modals */}
-        <ModuleActionModals actions={recordActions} />
+        <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

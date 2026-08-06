@@ -31,30 +31,13 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  // Company state
-  const [company, setCompany] = useState(() => searchParams.get('company') || '')
-
   // 2. Global Company Filter
   const {
     companies,
+    companyId: company,
     loading: initLoading,
-    handleCompanyChange: handleCompanyFilterChange,
-  } = useCompanyFilter(
-    async () => {
-      try {
-        const data = await overtimeTypeApi.getUtils({ static: 'true' })
-        return data.companies || []
-      } catch (err) {
-        console.error('Error fetching company utils:', err)
-      }
-      return []
-    },
-    {
-      onCompanySelected: (id) => {
-        setCompany(id)
-      },
-    }
-  )
+    handleCompanyChange,
+  } = useCompanyFilter(() => overtimeTypeApi.getUtils({ static: 'true' }).then(r => r.companies || []))
 
   // 3. Dropdowns & URL sync (For searching/paging)
   const {
@@ -179,7 +162,7 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
             <OvertimeTypeFilters
               companies={companies}
               company={company}
-              onCompanyChange={handleCompanyFilterChange}
+              onCompanyChange={handleCompanyChange}
               onResetFilters={handleClearFilters}
               isResetDisabled={!company && activeFilterCount === 0}
               canCreate={can.create}
@@ -198,8 +181,11 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
               columns={columns}
               data={overtimeTypes}
               actions={actions}
+              can={can}
+              company={company}
+              tableLoading={tableLoading}
               pagination={pagination}
-              loading={tableLoading}
+              pageSize={pageSize}
               onPageChange={handlePageChange}
               onPageSizeChange={handlePageSizeChange}
               searchPlaceholder={searchPlaceholder}
@@ -243,7 +229,7 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
         )}
 
         {/* Action confirmation and audit modals */}
-        <ModuleActionModals actions={recordActions} />
+        <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

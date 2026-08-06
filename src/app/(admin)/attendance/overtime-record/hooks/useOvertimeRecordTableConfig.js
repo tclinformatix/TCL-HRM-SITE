@@ -27,9 +27,6 @@ export const useOvertimeRecordTableConfig = ({
         whiteSpace: 'normal',
         render: (value, record) => (
           <div className="d-flex align-items-center gap-3">
-            <div className="avatar-sm bg-info bg-opacity-10 rounded d-flex align-items-center justify-content-center text-info fs-18" style={{ width: 36, height: 36 }}>
-              <IconifyIcon icon="solar:user-broken" className="text-info fs-18" />
-            </div>
             <div>
               <span className="text-dark fw-medium fs-14 d-block">
                 {record.employee_name || '—'}

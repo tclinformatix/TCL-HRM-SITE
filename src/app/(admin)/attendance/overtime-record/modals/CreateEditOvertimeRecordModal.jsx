@@ -204,7 +204,7 @@ const CreateEditOvertimeRecordModal = ({
                       return `${name} (ID: ${emp.employee_id})${details ? ` | ${details}` : ''}`
                     }}
                     isInvalid={!!formErrors.employee}
-                    icon="solar:user-broken"
+                    showIcon={false}
                   />
                   {formErrors.employee && (
                     <div className="text-danger mt-1 fs-12">{formErrors.employee}</div>
