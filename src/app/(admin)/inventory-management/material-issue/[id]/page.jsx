@@ -8,7 +8,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -206,7 +206,6 @@ const MaterialIssueDetailsPage = () => {
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
-  const showSignatories = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
     <PageAccessGuard featureName="material-issue" requiredAction="view">
@@ -445,6 +444,26 @@ const MaterialIssueDetailsPage = () => {
               <DetailsField label="Remarks" xl={6} lg={6} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details ?? {}}
+                    signatory_history={details?.signatory_history ?? {}}
+                    objectId={details?.id}
+                    modelName="materialissue"
+                    status={details?.status}
+                    uiPermissions={{
+                      ...can,
+                      canApprove: true,
+                      canReject: true,
+                      canSubmit: true,
+                    }}
+                    onActionSuccess={loadDetails}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
 
             <LineItemsTable
@@ -462,26 +481,6 @@ const MaterialIssueDetailsPage = () => {
             />
           </div>
         </Col>
-
-        {/* Signatory Card Flow */}
-        {showSignatories && (
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={details.signatory_details ?? {}}
-              signatory_history={details.signatory_history ?? {}}
-              objectId={details.id}
-              modelName="materialissue"
-              status={details.status}
-              uiPermissions={{
-                ...can,
-                canApprove: true,
-                canReject: true,
-                canSubmit: true,
-              }}
-              onActionSuccess={loadDetails}
-            />
-          </Col>
-        )}
       </Row>
 
       </ModuleStateGuard>

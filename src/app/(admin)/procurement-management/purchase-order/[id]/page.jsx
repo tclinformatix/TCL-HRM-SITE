@@ -7,7 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
@@ -292,7 +292,6 @@ const PurchaseOrderDetailsPage = () => {
   const isEditable = record?.status === 'DRAFT' || record?.status === 'REJECTED'
   const canEdit = can.update && isEditable
   const creationMode = record?.po_creation_mode || record?.po_creation_type || '—'
-  const hasSignatories = record?.signatory_details && Object.keys(record.signatory_details).length > 0
 
   const items = useMemo(() => {
     if (!record) return []
@@ -688,6 +687,26 @@ const PurchaseOrderDetailsPage = () => {
                     showOperationalPanels={!editMode}
                   />
                 </Col>
+
+                <Col xs={12}>
+                  <hr className="my-2" />
+                  <div className="d-flex justify-content-end">
+                    <SignatoryApprovalButton
+                      signatory_details={record.signatory_details ?? {}}
+                      signatory_history={record.signatory_history ?? {}}
+                      objectId={record.id}
+                      modelName="purchaseorder"
+                      status={record.status}
+                      uiPermissions={{
+                        ...can,
+                        canApprove: true,
+                        canReject: true,
+                        canSubmit: true,
+                      }}
+                      onActionSuccess={fetchDetails}
+                    />
+                  </div>
+                </Col>
               </DetailsCard>
             </Col>
 
@@ -728,25 +747,6 @@ const PurchaseOrderDetailsPage = () => {
             <Col xs={12}>
               <PurchaseOrderFinancialSummary record={record} />
             </Col>
-
-            {hasSignatories && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={record.signatory_details ?? {}}
-                  signatory_history={record.signatory_history ?? {}}
-                  objectId={record.id}
-                  modelName="purchaseorder"
-                  status={record.status}
-                  uiPermissions={{
-                    ...can,
-                    canApprove: true,
-                    canReject: true,
-                    canSubmit: true,
-                  }}
-                  onActionSuccess={fetchDetails}
-                />
-              </Col>
-            )}
           </Row>
         )}
 

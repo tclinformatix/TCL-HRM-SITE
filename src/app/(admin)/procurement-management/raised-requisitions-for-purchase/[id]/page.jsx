@@ -7,7 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -64,10 +64,6 @@ const RaisedRequisitionDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const hasSignatories = useMemo(() => {
-    const details = record?.signatory_details || {}
-    return Object.keys(details).length > 0 && !!details['1']
-  }, [record])
   const [editMode, setEditMode] = useState(false)
   const [remarks, setRemarks] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -486,6 +482,26 @@ const RaisedRequisitionDetailsPage = () => {
                     {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                   </p>
                 </DetailsField>
+
+                <Col xs={12}>
+                  <hr className="my-2" />
+                  <div className="d-flex justify-content-end">
+                    <SignatoryApprovalButton
+                      signatory_details={record.signatory_details ?? {}}
+                      signatory_history={record.signatory_history ?? {}}
+                      objectId={record.id}
+                      modelName="requisitionraisedforpo"
+                      status={record.status}
+                      uiPermissions={{
+                        ...can,
+                        canApprove: true,
+                        canReject: true,
+                        canSubmit: true,
+                      }}
+                      onActionSuccess={fetchDetails}
+                    />
+                  </div>
+                </Col>
               </DetailsCard>
             </Col>
 
@@ -506,26 +522,6 @@ const RaisedRequisitionDetailsPage = () => {
                 emptyText="No line items raised for this purchase requisition."
               />
             </Col>
-
-            {/* Signatories panel */}
-            {hasSignatories && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={record.signatory_details ?? {}}
-                  signatory_history={record.signatory_history ?? {}}
-                  objectId={record.id}
-                  modelName="requisitionraisedforpo"
-                  status={record.status}
-                  uiPermissions={{
-                    ...can,
-                    canApprove: true,
-                    canReject: true,
-                    canSubmit: true,
-                  }}
-                  onActionSuccess={fetchDetails}
-                />
-              </Col>
-            )}
           </Row>
         )}
 

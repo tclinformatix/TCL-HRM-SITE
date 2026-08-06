@@ -13,7 +13,7 @@ import { useModal } from '@/hooks/useModalView'
 import { allAssetRequestApi } from '../utils/allAssetRequestApi'
 import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import AssetAssignModal from '../modals/AssetAssignModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -247,20 +247,23 @@ const AllAssetRequestDetailsPage = () => {
                   {toText(request?.justification)}
                 </p>
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={request?.signatory_details}
+                    signatory_history={request?.signatory_history}
+                    objectId={request?.id}
+                    modelName="assetrequest"
+                    status={request?.status}
+                    onActionSuccess={loadRequest}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
           </Col>
         </Row>
-
-        <div className="mt-4">
-          <SignatoryCard
-            signatory_details={request?.signatory_details}
-            signatory_history={request?.signatory_history}
-            objectId={request?.id}
-            modelName="assetrequest"
-            status={request?.status}
-            onActionSuccess={loadRequest}
-          />
-        </div>
 
         <AssetAssignModal
           show={assignModal.open}

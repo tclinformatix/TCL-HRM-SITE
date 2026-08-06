@@ -13,7 +13,7 @@ import { useModal } from '@/hooks/useModalView';
 
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
@@ -138,6 +138,22 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                                     </DetailsField>
                                     <DetailsField label="Reason" value={record.reason} xl={6} lg={6} />
                                     <DetailsField label="Remarks" value={record.remarks} xl={6} lg={6} />
+
+                                    <Col xs={12}>
+                                        <hr className="my-2" />
+                                        <div className="d-flex justify-content-end">
+                                            <SignatoryApprovalButton
+                                                signatory_details={record.signatory_details || {}}
+                                                signatory_history={record.signatory_history || {}}
+                                                objectId={record.id}
+                                                modelName="salaryadvance"
+                                                status={record.status}
+                                                uiPermissions={can}
+                                                onActionSuccess={fetchRecord}
+                                                isHrm={true}
+                                            />
+                                        </div>
+                                    </Col>
                                 </DetailsCard>
                             </Col>
                         </Row>
@@ -180,20 +196,6 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                                     <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
                                 </Col>
                             )}
-
-                            {/* Signatories layers card */}
-                            <Col xl={12}>
-                                <SignatoryCard
-                                    signatory_details={record.signatory_details || {}}
-                                    signatory_history={record.signatory_history || {}}
-                                    objectId={record.id}
-                                    modelName="salaryadvance"
-                                    status={record.status}
-                                    uiPermissions={can}
-                                    onActionSuccess={fetchRecord}
-                                    isHrm={true}
-                                />
-                            </Col>
                         </Row>
                     </>
                 )}

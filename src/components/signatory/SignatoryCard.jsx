@@ -22,6 +22,14 @@ import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
 import { getStatus } from '@/components/signatory/EmployeeRow'
 import { Badge } from 'react-bootstrap'
 
+// Shared "does this record actually have signatories to show" check, used by
+// SignatoryCard itself and by SignatoryApprovalButton to decide whether to render.
+export const hasSignatoryData = (signatory_details = {}) => {
+  const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
+  const actualDetails = isWrapped ? signatory_details.data : signatory_details
+  return !!(actualDetails && actualDetails['1'])
+}
+
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
 const SignatoryCard = ({ 
@@ -38,8 +46,8 @@ const SignatoryCard = ({
   asModal = false,
   onModalClose,
 }) => {
-  const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data;
-  const actualDetails = isWrapped ? signatory_details.data : signatory_details;
+  const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
+  const actualDetails = isWrapped ? signatory_details.data : signatory_details
   const taskType = isWrapped ? signatory_details.task_type : propTaskType;
   const resolvedTaskId = taskId || (isWrapped ? signatory_details.task_content_type_id : null);
 

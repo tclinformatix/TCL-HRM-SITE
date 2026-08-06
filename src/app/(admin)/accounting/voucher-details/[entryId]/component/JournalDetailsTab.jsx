@@ -6,7 +6,6 @@ import Button from '@/components/ui/AppButton'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
 import EntryInfoSection from './EntryInfoSection'
 import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -624,6 +623,12 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             formId={entryFormId}
             onSaved={loadEntry}
             showAlert={showAlert}
+            signatoryUiPermissions={{
+              ...can,
+              canAuditView: can.auditView,
+              canResubmit: resubmitable,
+            }}
+            onSignatoryActionSuccess={loadEntry}
           />
         </Col>
 
@@ -659,29 +664,6 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
           />
         </Col>
 
-        {/* ── Signatory Section Header ───────────────────────── */}
-        {entry.signatory_details?.['1'] && (
-          <Col xs={12}>
-            <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>
-          </Col>
-        )}
-
-        {/* Signatories full row */}
-        <Col xs={12}>
-          <SignatoryCard
-            signatory_details={entry.signatory_details ?? {}}
-            signatory_history={entry.signatory_history ?? {}}
-            objectId={entryId}
-            modelName="journalentry"
-            status={entry.status}
-            uiPermissions={{
-              ...can,
-              canAuditView: can.auditView,
-              canResubmit: resubmitable,
-            }}
-            onActionSuccess={loadEntry}
-          />
-        </Col>
       </Row>
 
       {/* ── Delete line confirm modal ──────────────────────────────── */}

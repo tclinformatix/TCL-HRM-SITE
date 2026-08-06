@@ -29,7 +29,7 @@ import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsu
 import RequisitionStockTransferPanel from '@/components/views/RequisitionStockTransferPanel'
 import RequisitionPurchaseOrderPanel from '@/components/views/RequisitionPurchaseOrderPanel'
 import { FULFILMENT_STATUS_COLORS, humanizeStatus } from '@/components/views/fulfilmentStatus'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 import RaiseLineItemsForPoModal from './modals/RaiseLineItemsForPoModal'
@@ -87,7 +87,6 @@ const RequisitionDetailsPage = () => {
   const itemRequisitionHistoryModal = useModal()
   const summaryModal = useModal()
   const raiseForPoModal = useModal()
-  const signatoryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -646,17 +645,16 @@ const RequisitionDetailsPage = () => {
                       </div>
                     </div>
 
-                    <AppButton
-                      variant="soft-primary"
-                      size="sm"
-                      icon="solar:users-group-two-rounded-broken"
-                      className="d-flex align-items-center gap-2"
-                      onClick={() => signatoryModal.show()}
-                    >
-                      Signatory Approvals
-                    </AppButton>
+                    <SignatoryApprovalButton
+                      signatory_details={requisition.signatory_details ?? {}}
+                      signatory_history={requisition.signatory_history ?? {}}
+                      objectId={requisition.id}
+                      modelName="requisition"
+                      status={requisition.requisition_status}
+                      uiPermissions={{ ...uiPermissions }}
+                      onActionSuccess={loadDetails}
+                    />
                   </div>
-                  
                 </Col>
               </DetailsCard>
             </Col>
@@ -895,30 +893,6 @@ const RequisitionDetailsPage = () => {
               {summarySubmitting ? 'Saving...' : 'Add to Summary'}
             </AppButton>
           </Modal.Footer>
-        </Modal>
-
-        {/* ── Signatory Approval ───────────────────────────────────────── */}
-        <Modal
-          show={signatoryModal.open}
-          onHide={signatoryModal.hide}
-          size="lg"
-          dialogClassName="modal-fixed-height"
-          centered>
-          <Modal.Body>
-            {requisition && (
-              <SignatoryCard
-                asModal
-                onModalClose={signatoryModal.hide}
-                signatory_details={requisition.signatory_details ?? {}}
-                signatory_history={requisition.signatory_history ?? {}}
-                objectId={requisition.id}
-                modelName="requisition"
-                status={requisition.requisition_status}
-                uiPermissions={{ ...uiPermissions }}
-                onActionSuccess={loadDetails}
-              />
-            )}
-          </Modal.Body>
         </Modal>
 
         <RaiseLineItemsForPoModal
