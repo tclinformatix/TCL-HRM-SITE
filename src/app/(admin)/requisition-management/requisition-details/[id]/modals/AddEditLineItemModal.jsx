@@ -141,7 +141,8 @@ const AddEditLineItemModal = ({
 
   useEffect(() => {
     setBoqHeaders([])
-    if (!show || !form.project_work) return
+    // General items may carry a project_work tag but never drive the BOQ cascade.
+    if (!show || !form.project_work || isGeneral) return
     let cancelled = false
     setLoadingBoqH(true)
     detailsApi
@@ -162,7 +163,7 @@ const AddEditLineItemModal = ({
     return () => {
       cancelled = true
     }
-  }, [show, form.project_work, companyId])
+  }, [show, form.project_work, companyId, isGeneral])
 
   useEffect(() => {
     setBoqLineItems([])
@@ -255,6 +256,12 @@ const AddEditLineItemModal = ({
     setSelectedBudgetItem(null)
     setRequisitionItem('')
     setUnit('')
+  }
+
+  // General items carry no budget linkage, so picking a project_work here is purely
+  // an informational tag — it must not touch the BOQ cascade or budget-item state.
+  const handleGeneralProjectWorkChange = (val) => {
+    set('project_work', val)
   }
 
   const handleBudgetItemSelect = (val) => {
@@ -399,8 +406,9 @@ const AddEditLineItemModal = ({
     }
 
     if (isGeneral) {
-      // General items never carry budget linkage.
-      payload.project_work = null
+      // General items never carry budget linkage, but may optionally be tagged
+      // with a project_work for informational tracking.
+      payload.project_work = form.project_work || null
       payload.boq_budgeting_line = null
     } else if (!isEdit || selectedBudgetItem) {
       // BUDGETED: send the linkage on add, or on edit only when the user actually
@@ -463,6 +471,25 @@ const AddEditLineItemModal = ({
                 showIcon={false}
               />
             </div>
+
+            {/* ── Project Work tag (GENERAL_ITEMS only — optional, no budget tie) ── */}
+            {isGeneral && (
+              <div className="col-md-6">
+                <Form.Group>
+                  <Form.Label className="fw-medium small">Project Work</Form.Label>
+                  <UniversalSearchableDropdown
+                    options={projectWorkOptions}
+                    value={form.project_work}
+                    onChange={(e) => handleGeneralProjectWorkChange(e.target.value)}
+                    valueKey="project_work_id"
+                    labelKey="project_work_name"
+                    placeholder="Select project work (optional)…"
+                    disabled={loadingBase || submitting}
+                    showIcon={false}
+                  />
+                </Form.Group>
+              </div>
+            )}
 
             {/* ── Budget cascade (BUDGETED_BOQ_ITEMS only) ──────────────── */}
             {!isGeneral && (
