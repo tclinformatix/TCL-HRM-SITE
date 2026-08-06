@@ -7,7 +7,6 @@ import { formatCurrency } from '@/utils/numberFormatter';
 export const useEmployeeLoanTableConfig = ({
     onView,
     onDelete,
-    onHistory,
 }) => {
     const columns = useMemo(
         () => [
@@ -113,12 +112,8 @@ export const useEmployeeLoanTableConfig = ({
                 onClick: onDelete,
                 visibleWhen: (row) => row.can_delete || row.status === 'PENDING',
             },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
         ],
-        [onView, onDelete, onHistory]
+        [onView, onDelete]
     );
 
     return {

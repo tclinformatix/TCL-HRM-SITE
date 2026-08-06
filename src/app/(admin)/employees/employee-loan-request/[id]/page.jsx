@@ -134,8 +134,6 @@ const EmployeeLoanDetailsPage = () => {
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
           onWorkflowSuccess={loadRequest}
-          historyFetchData={() => employeeLoanApi.getHistory(requestId)}
-          historyModelName={`Employee Loan Request #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
           canSubmit={details?.can_submit}
