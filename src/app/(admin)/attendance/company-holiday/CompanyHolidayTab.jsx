@@ -32,30 +32,13 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  // Company state
-  const [company, setCompany] = useState(() => searchParams.get('company') || '')
-
   // 2. Global Company Filter
   const {
     companies,
+    companyId: company,
     loading: initLoading,
-    handleCompanyChange: handleCompanyFilterChange,
-  } = useCompanyFilter(
-    async () => {
-      try {
-        const data = await companyHolidayApi.getUtils({ static: 'true' })
-        return data.companies || []
-      } catch (err) {
-        console.error('Error fetching company utils:', err)
-      }
-      return []
-    },
-    {
-      onCompanySelected: (id) => {
-        setCompany(id)
-      },
-    }
-  )
+    handleCompanyChange,
+  } = useCompanyFilter(() => companyHolidayApi.getUtils({ static: 'true' }).then(r => r.companies || []))
 
   // 3. Cascading Dropdown Schema
   const dropdownFields = useMemo(() => ({
@@ -238,7 +221,7 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
             <CompanyHolidayFilters
               companies={companies}
               company={company}
-              onCompanyChange={handleCompanyFilterChange}
+              onCompanyChange={handleCompanyChange}
               fields={fields}
               onFilterChange={handleFilterChange}
               onResetFilters={handleClearFilters}

@@ -34,14 +34,12 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
-  // Company state
-  const [company, setCompany] = useState(() => searchParams.get('company') || '')
-
   // 2. Global Company Filter
   const {
     companies,
+    companyId: company,
     loading: initLoading,
-    handleCompanyChange: handleCompanyFilterChange,
+    handleCompanyChange,
   } = useCompanyFilter(
     async () => {
       try {
@@ -58,11 +56,6 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
         console.error('Error fetching company utils:', err)
       }
       return []
-    },
-    {
-      onCompanySelected: (id) => {
-        setCompany(id)
-      },
     }
   )
 
@@ -271,7 +264,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
             <EmployeeSpecificHolidayFilters
               companies={companies}
               company={company}
-              onCompanyChange={handleCompanyFilterChange}
+              onCompanyChange={handleCompanyChange}
               fields={fields}
               onFilterChange={handleFilterChange}
               onResetFilters={handleClearFilters}
