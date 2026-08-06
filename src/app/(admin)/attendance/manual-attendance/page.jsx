@@ -304,10 +304,12 @@ const ManualAttendancePage = () => {
     leave_id: '',
   })
   const [leaveTypes, setLeaveTypes] = useState([])
+  const statusField = fields.find((f) => f.queryParamKey === 'status')
+  const statusOptions = statusField?.options || []
 
   // Fetch leave types when dynamic edit state requires it
   useEffect(() => {
-    if (company && editingId && editingData.status === 'on leave') {
+    if (company && editingId && editingData.status === 'on_leave') {
       manualAttendanceApi
         .getUtils({ company_id: company, leave: 'true' })
         .then((res) => {
@@ -374,8 +376,8 @@ const ManualAttendancePage = () => {
       showToast('Remarks/Notes are required', 'danger')
       return
     }
-    const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(editingData.status)
-    if (editingData.status === 'on leave' && !editingData.leave_id) {
+    const isTimeFieldsRequired = !['absent', 'holiday', 'on_leave'].includes(editingData.status)
+    if (editingData.status === 'on_leave' && !editingData.leave_id) {
       showToast('Please select a leave type', 'danger')
       return
     }
@@ -404,7 +406,7 @@ const ManualAttendancePage = () => {
         check_out_location: editingData.check_out_location || null,
         manually_attendance_notes: editingData.manually_attendance_notes || null,
       }
-      if (editingData.status === 'on leave') {
+      if (editingData.status === 'on_leave') {
         payload.leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
       }
 
@@ -466,11 +468,11 @@ const ManualAttendancePage = () => {
     const originalStatus = record.status
     const originalLeaveId = record.original_leave_id || record.leave_id
 
-    if (originalStatus === 'on leave' && editingData.status !== 'on leave') {
+    if (originalStatus === 'on_leave' && editingData.status !== 'on_leave') {
       payload.old_leave_id = originalLeaveId ? Number(originalLeaveId) : null
-    } else if (originalStatus !== 'on leave' && editingData.status === 'on leave') {
+    } else if (originalStatus !== 'on_leave' && editingData.status === 'on_leave') {
       payload.new_leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
-    } else if (originalStatus === 'on leave' && editingData.status === 'on leave') {
+    } else if (originalStatus === 'on_leave' && editingData.status === 'on_leave') {
       payload.old_leave_id = originalLeaveId ? Number(originalLeaveId) : null
       payload.new_leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
     }
@@ -521,6 +523,7 @@ const ManualAttendancePage = () => {
     onSaveInline: handleSaveInline,
     submittingInline: modalSubmitting,
     onHistory: recordActions.recordHistoryModal.show,
+    statusOptions,
   })
 
   const selectedEmployeeLabel = useMemo(() => {
@@ -630,6 +633,7 @@ const ManualAttendancePage = () => {
           submitting={modalSubmitting}
           locationId={activeFilters.location_id}
           departmentId={activeFilters.department_id}
+          statusOptions={statusOptions}
         />
 
 

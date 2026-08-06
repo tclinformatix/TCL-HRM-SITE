@@ -6,13 +6,13 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
-const statusOptions = [
+const defaultStatusOptions = [
   { value: 'present', label: 'Present' },
   { value: 'absent', label: 'Absent' },
   { value: 'late', label: 'Late' },
-  { value: 'half day', label: 'Half Day' },
-  { value: 'on leave', label: 'On Leave' },
-  { value: 'exchanged leave', label: 'Exchanged Leave' },
+  { value: 'half_day', label: 'Half Day' },
+  { value: 'on_leave', label: 'On Leave' },
+  { value: 'exchanged_leave', label: 'Exchanged Leave' },
   { value: 'holiday', label: 'Holiday' },
 ]
 
@@ -28,7 +28,9 @@ export const useManualAttendanceTableConfig = ({
   onSaveInline = () => {},
   submittingInline = false,
   onHistory,
+  statusOptions = [],
 }) => {
+  const optionsToUse = statusOptions && statusOptions.length > 0 ? statusOptions : defaultStatusOptions
   const columns = useMemo(
     () => [
       {
@@ -61,25 +63,25 @@ export const useManualAttendanceTableConfig = ({
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '130px' }}>
                 <UniversalSearchableDropdown
-                  options={statusOptions}
+                  options={optionsToUse}
                   value={editingData.status}
                   onChange={(e) => {
                     const status = e.target.value
                     setEditingData((prev) => {
                       const updates = { status }
-                      if (['absent', 'holiday', 'on leave'].includes(status)) {
+                      if (['absent', 'holiday', 'on_leave'].includes(status)) {
                         updates.check_in_time = ''
                         updates.check_out_time = ''
                         updates.check_in_location = ''
                         updates.check_out_location = ''
                       } else {
-                        const origTimeRequired = !['absent', 'holiday', 'on leave'].includes(record.status)
+                        const origTimeRequired = !['absent', 'holiday', 'on_leave'].includes(record.status)
                         updates.check_in_time = prev.check_in_time || (origTimeRequired ? record.check_in_time : '09:00')
                         updates.check_out_time = prev.check_out_time || (origTimeRequired ? record.check_out_time : '18:00')
                         updates.check_in_location = prev.check_in_location || record.check_in_location || 'Manual Entry'
                         updates.check_out_location = prev.check_out_location || record.check_out_location || 'Manual Entry'
                       }
-                      if (status !== 'on leave') {
+                      if (status !== 'on_leave') {
                         updates.leave_id = ''
                       }
                       return { ...prev, ...updates }
@@ -119,7 +121,7 @@ export const useManualAttendanceTableConfig = ({
         label: 'Leave Info',
         render: (_, record) => {
           if (editingId === record.id) {
-            if (editingData.status !== 'on leave') return <span className="text-muted">—</span>
+            if (editingData.status !== 'on_leave') return <span className="text-muted">—</span>
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '150px' }}>
                 <UniversalSearchableDropdown
@@ -136,7 +138,7 @@ export const useManualAttendanceTableConfig = ({
               </div>
             )
           }
-          if (record.status !== 'on leave') return <span className="text-muted">—</span>
+          if (record.status !== 'on_leave') return <span className="text-muted">—</span>
           if (record.leave_link) {
             return (
               <a
@@ -157,7 +159,7 @@ export const useManualAttendanceTableConfig = ({
         label: 'Check In / Out',
         render: (_, record) => {
           if (editingId === record.id) {
-            if (['absent', 'holiday', 'on leave'].includes(editingData.status)) {
+            if (['absent', 'holiday', 'on_leave'].includes(editingData.status)) {
               return <span className="text-muted">—</span>
             }
             return (
@@ -181,7 +183,7 @@ export const useManualAttendanceTableConfig = ({
               </div>
             )
           }
-          if (['absent', 'holiday', 'on leave'].includes(record.status)) {
+          if (['absent', 'holiday', 'on_leave'].includes(record.status)) {
             return <span className="text-muted">—</span>
           }
           return (
@@ -197,7 +199,7 @@ export const useManualAttendanceTableConfig = ({
         label: 'Location In / Out',
         render: (_, record) => {
           if (editingId === record.id) {
-            if (['absent', 'holiday', 'on leave'].includes(editingData.status)) {
+            if (['absent', 'holiday', 'on_leave'].includes(editingData.status)) {
               return <span className="text-muted">—</span>
             }
             return (
@@ -221,7 +223,7 @@ export const useManualAttendanceTableConfig = ({
               </div>
             )
           }
-          if (['absent', 'holiday', 'on leave'].includes(record.status)) {
+          if (['absent', 'holiday', 'on_leave'].includes(record.status)) {
             return <span className="text-muted">—</span>
           }
           return (
@@ -241,7 +243,7 @@ export const useManualAttendanceTableConfig = ({
         label: 'Hours / OT',
         render: (_, record) => {
           const currentStatus = editingId === record.id ? editingData.status : record.status
-          if (['absent', 'holiday', 'on leave'].includes(currentStatus)) {
+          if (['absent', 'holiday', 'on_leave'].includes(currentStatus)) {
             return <span className="text-muted">—</span>
           }
           return (

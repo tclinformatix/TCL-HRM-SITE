@@ -466,7 +466,8 @@ const PayrollRunDetailsPage = () => {
                     html[data-bs-theme='dark'] .financial-item.deductions .text-danger {
                         color: #f87171 !important;
                     }
-                `}} />
+                `
+                }} />
 
                 <PageTitle title="Payroll Run Details" />
 
