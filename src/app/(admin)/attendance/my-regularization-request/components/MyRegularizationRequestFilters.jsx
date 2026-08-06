@@ -41,7 +41,7 @@ const MyRegularizationRequestFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} xl={2} lg={3} md={4}>
+                <Col xs={12} lg>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -52,7 +52,7 @@ const MyRegularizationRequestFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col xs={12} xl={2} lg={3} md={4} key={field.queryParamKey}>
+                    <Col xs={12} lg key={field.queryParamKey}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -70,7 +70,7 @@ const MyRegularizationRequestFilters = ({
                     </Col>
                 ))}
 
-                <Col xs={12} xl={2} lg={3} md={4}>
+                <Col xs={12} lg>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>
                         <Form.Control
@@ -83,7 +83,7 @@ const MyRegularizationRequestFilters = ({
                     </Form.Group>
                 </Col>
 
-                <Col xs={12} xl={2} lg={3} md={4}>
+                <Col xs={12} lg>
                     <Form.Group>
                         <Form.Label>End Date</Form.Label>
                         <Form.Control

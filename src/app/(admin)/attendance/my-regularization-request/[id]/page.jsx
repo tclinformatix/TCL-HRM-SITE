@@ -16,6 +16,8 @@ import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi'
 import { showToast } from '@/utils/toast';
 import EditMyRegularizationRequestModal from '../modals/EditMyRegularizationRequestModal';
 import formatDate from '@/utils/formatDate';
+import formatTime from '@/utils/formatTime';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 const MyRegularizationRequestDetailsPage = () => {
     const params = useParams();
@@ -131,6 +133,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 record={{
                     ...details,
                     id: details?.id,
+                    status: details?.regularization_details?.status,
                 }}
                 title={emp.employee_full_name || 'Regularization Request'}
                 can={can}
@@ -144,6 +147,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 historyModelName={`Regularization Request #${details?.id}`}
                 canUpdate={can.update && details?.can_edit}
                 canDelete={can.delete && details?.can_delete}
+                deleteItemName={reg.date}
                 extraActions={extraActions}
                 subTitle={details ? `Employee ID: ${emp.employee_id || '—'} | Date: ${formatDate(reg.date || att.date, '—')}` : ''}
             />
@@ -179,18 +183,17 @@ const MyRegularizationRequestDetailsPage = () => {
                         />
                         <DetailsField
                             label="Current Status"
-                            value={att.status}
+                            value={att.status ? <StatusBadge value={att.status} /> : '—'}
                             xl={6} lg={6} md={12} sm={12}
-                            className="text-capitalize"
                         />
                         <DetailsField
                             label="Current Check-in"
-                            value={att.check_in_time ? formatDate(att.check_in_time, '—', true) : '—'}
+                            value={att.check_in_time ? formatTime(att.check_in_time) : '—'}
                             xl={6} lg={6} md={12} sm={12}
                         />
                         <DetailsField
                             label="Current Check-out"
-                            value={att.check_out_time ? formatDate(att.check_out_time, '—', true) : '—'}
+                            value={att.check_out_time ? formatTime(att.check_out_time) : '—'}
                             xl={6} lg={6} md={12} sm={12}
                         />
                         <DetailsField
@@ -215,16 +218,14 @@ const MyRegularizationRequestDetailsPage = () => {
                             xl={6} lg={6} md={12} sm={12}
                         />
                         <DetailsField
-                            label="Request Status"
-                            value={reg.status}
+                            label="Approval Status"
+                            value={reg.status ? <StatusBadge value={reg.status} /> : '—'}
                             xl={6} lg={6} md={12} sm={12}
-                            className="text-capitalize"
                         />
                         <DetailsField
                             label="Requested Status"
-                            value={reg.requested_status || '—'}
+                            value={reg.requested_status ? <StatusBadge value={reg.requested_status} /> : '—'}
                             xl={6} lg={6} md={12} sm={12}
-                            className="text-capitalize"
                         />
                         <DetailsField
                             label="Requested Leave Type"
@@ -233,12 +234,12 @@ const MyRegularizationRequestDetailsPage = () => {
                         />
                         <DetailsField
                             label="Requested Check-in"
-                            value={reg.requested_check_in_time ? formatDate(reg.requested_check_in_time, '—', true) : '—'}
+                            value={reg.requested_check_in_time ? formatTime(reg.requested_check_in_time) : '—'}
                             xl={6} lg={6} md={12} sm={12}
                         />
                         <DetailsField
                             label="Requested Check-out"
-                            value={reg.requested_check_out_time ? formatDate(reg.requested_check_out_time, '—', true) : '—'}
+                            value={reg.requested_check_out_time ? formatTime(reg.requested_check_out_time) : '—'}
                             xl={6} lg={6} md={12} sm={12}
                         />
                         <DetailsField
@@ -265,18 +266,17 @@ const MyRegularizationRequestDetailsPage = () => {
                         <DetailsCard title="Approval & Review Details">
                             <DetailsField
                                 label="Approved Status"
-                                value={apr.approved_requested_status}
+                                value={apr.approved_requested_status ? <StatusBadge value={apr.approved_requested_status} /> : '—'}
                                 xl={4} lg={4} md={6} sm={12}
-                                className="text-capitalize"
                             />
                             <DetailsField
                                 label="Approved Check-in"
-                                value={apr.approved_check_in_time ? formatDate(apr.approved_check_in_time, '—', true) : '—'}
+                                value={apr.approved_check_in_time ? formatTime(apr.approved_check_in_time) : '—'}
                                 xl={4} lg={4} md={6} sm={12}
                             />
                             <DetailsField
                                 label="Approved Check-out"
-                                value={apr.approved_check_out_time ? formatDate(apr.approved_check_out_time, '—', true) : '—'}
+                                value={apr.approved_check_out_time ? formatTime(apr.approved_check_out_time) : '—'}
                                 xl={4} lg={4} md={6} sm={12}
                             />
                             <DetailsField

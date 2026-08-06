@@ -18,12 +18,17 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
   const { bg, text, icon } = getStatus(layerStatus)
 
   return (
-    <div className="border rounded-3 overflow-auto">
-      <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
+    <div className={`border border-${bg}-subtle rounded-3 overflow-auto`}>
+      <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg}-subtle text-${bg}-emphasis border-bottom border-${bg}-subtle`}>
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
-            className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
+            style={{ 
+              width: 22, 
+              height: 22, 
+              fontSize: 11,
+              color: text === 'dark' ? '#0f172a' : '#ffffff'
+            }}>
             {seq}
           </span>
           Layer {seq}

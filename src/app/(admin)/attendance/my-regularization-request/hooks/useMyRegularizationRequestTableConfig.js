@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import formatDate from '@/utils/formatDate';
+import formatTime from '@/utils/formatTime';
 
 export const useMyRegularizationRequestTableConfig = ({
     onView,
@@ -36,10 +37,12 @@ export const useMyRegularizationRequestTableConfig = ({
                 label: 'Current Attendance',
                 render: (val, row) => {
                     const att = row.attendance_details || {};
+                    const checkIn = att.check_in_time ? formatTime(att.check_in_time) : '—';
+                    const checkOut = att.check_out_time ? formatTime(att.check_out_time) : '—';
                     return (
                         <div>
                             <div className="fw-medium text-dark">
-                                {att.check_in_time || '—'} - {att.check_out_time || '—'}
+                                {checkIn} - {checkOut}
                             </div>
                             <small className="text-muted text-capitalize">
                                 Status: {att.status || '—'}
@@ -53,19 +56,8 @@ export const useMyRegularizationRequestTableConfig = ({
                 label: 'Requested Attendance',
                 render: (val, row) => {
                     const reg = row.regularization_details || {};
-                    const formatTime = (timeStr) => {
-                        if (!timeStr) return '—';
-                        // Extract time part if it is full ISO/DateTime string
-                        if (timeStr.includes(' ')) {
-                            return timeStr.split(' ')[1];
-                        }
-                        if (timeStr.includes('T')) {
-                            return timeStr.split('T')[1].split('+')[0];
-                        }
-                        return timeStr;
-                    };
-                    const checkIn = formatTime(reg.requested_check_in_time);
-                    const checkOut = formatTime(reg.requested_check_out_time);
+                    const checkIn = reg.requested_check_in_time ? formatTime(reg.requested_check_in_time) : '—';
+                    const checkOut = reg.requested_check_out_time ? formatTime(reg.requested_check_out_time) : '—';
                     const isLeave = reg.requested_status === 'on_leave';
                     
                     return (

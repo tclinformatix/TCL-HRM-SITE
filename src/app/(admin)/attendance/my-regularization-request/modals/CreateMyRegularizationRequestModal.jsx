@@ -4,6 +4,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
 import formatDate from '@/utils/formatDate';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 const CreateMyRegularizationRequestModal = ({
     show,
@@ -74,8 +75,8 @@ const CreateMyRegularizationRequestModal = ({
                 date: '',
                 requested_status: '',
                 leave_type: '',
-                check_in_time: '',
-                check_out_time: '',
+                check_in_time: '09:00',
+                check_out_time: '18:00',
                 reason: '',
             });
             setAttendanceRecord(null);
@@ -109,8 +110,8 @@ const CreateMyRegularizationRequestModal = ({
                     setFormData((prev) => ({
                         ...prev,
                         requested_status: record.status || '',
-                        check_in_time: extractTime(record.check_in_time),
-                        check_out_time: extractTime(record.check_out_time),
+                        check_in_time: extractTime(record.check_in_time) || '09:00',
+                        check_out_time: extractTime(record.check_out_time) || '18:00',
                     }));
                 })
                 .catch((err) => {
@@ -185,6 +186,8 @@ const CreateMyRegularizationRequestModal = ({
                             options={companies}
                             value={formData.company}
                             onChange={(e) => handleChange('company', e.target.value)}
+                            valueKey="id"
+                            labelKey="name"
                             disabled
                         />
                     </Col>
@@ -231,40 +234,34 @@ const CreateMyRegularizationRequestModal = ({
                 {attendanceRecord && (
                     <>
                         <Col md={6}>
-                            <Form.Group>
-                                <Form.Label>Requested Status <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
-                                    value={formData.requested_status}
-                                    onChange={(e) => handleChange('requested_status', e.target.value)}
-                                    required
-                                >
-                                    <option value="">Select Status</option>
-                                    {attendanceChoices.map((choice) => (
-                                        <option key={choice.value} value={choice.value}>
-                                            {choice.label}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                            </Form.Group>
+                            <UniversalSearchableDropdown
+                                label="Requested Status"
+                                options={attendanceChoices}
+                                value={formData.requested_status}
+                                onChange={(e) => handleChange('requested_status', e.target.value)}
+                                placeholder="Select Status"
+                                showIcon={false}
+                                required
+                                isClearable={false}
+                                valueKey="value"
+                                labelKey="label"
+                            />
                         </Col>
 
                         {formData.requested_status === 'on_leave' ? (
                             <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
-                                    <Form.Select
-                                        value={formData.leave_type}
-                                        onChange={(e) => handleChange('leave_type', e.target.value)}
-                                        required
-                                    >
-                                        <option value="">Select Leave Type</option>
-                                        {leaveTypes.map((type) => (
-                                            <option key={type.id} value={type.id}>
-                                                {type.leave_type}
-                                            </option>
-                                        ))}
-                                    </Form.Select>
-                                </Form.Group>
+                                <UniversalSearchableDropdown
+                                    label="Leave Type"
+                                    options={leaveTypes}
+                                    value={formData.leave_type}
+                                    onChange={(e) => handleChange('leave_type', e.target.value)}
+                                    placeholder="Select Leave Type"
+                                    showIcon={false}
+                                    required
+                                    isClearable={false}
+                                    valueKey="id"
+                                    labelKey="leave_type"
+                                />
                             </Col>
                         ) : (
                             <>
