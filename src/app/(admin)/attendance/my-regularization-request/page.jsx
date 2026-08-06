@@ -193,8 +193,6 @@ const MyRegularizationRequestPage = () => {
                             can={can}
                             pagination={pagination}
                             tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
                             pageSize={pageSize}
                             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
