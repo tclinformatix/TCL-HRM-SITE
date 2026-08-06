@@ -34,7 +34,9 @@ const SignatoryCard = ({
   uiPermissions = {}, 
   onActionSuccess,
   isHrm = false,
-  taskType: propTaskType
+  taskType: propTaskType,
+  asModal = false,
+  onModalClose,
 }) => {
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data;
   const actualDetails = isWrapped ? signatory_details.data : signatory_details;
@@ -141,88 +143,116 @@ const SignatoryCard = ({
 
   const historyResults = signatory_history?.results || []
 
+  const layersContent = (
+    <div className="d-flex flex-column gap-1">
+      {layers.length === 0 ? (
+        <span className="text-muted small">No signatories assigned.</span>
+      ) : (
+        layers.map(([seq, employees]) => (
+          <LayerCard
+            key={seq}
+            seq={seq}
+            employees={employees}
+            uiPermissions={uiPermissions}
+            onAction={handleOpenModal}
+            actionLoading={actionLoading}
+          />
+        ))
+      )}
+    </div>
+  )
+
+  const headerRow = (
+    <div className="d-flex align-items-center justify-content-between gap-2">
+      <div className="d-flex align-items-center gap-2">
+        <span className="fw-medium d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
+          Signatory Approval
+        </span>
+        <Button
+          variant="soft-secondary"
+          size="sm"
+          className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center"
+          style={{ fontSize: 10, height: 20 }}
+          onClick={(e) => {
+            e.stopPropagation()
+            setHistoryModalOpen(true)
+          }}
+        >
+          <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
+          History
+        </Button>
+      </div>
+      <div className="d-flex align-items-center gap-2">
+        {totalLayers > 0 && (
+          <>
+            <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1" style={{ fontSize: 10 }}>
+              <IconifyIcon icon={lastLayerIcon} /> {lastLayerStatus}
+            </Badge>
+            <span className="text-muted small">
+              {resolvedLayers}/{totalLayers} layers
+            </span>
+          </>
+        )}
+        {!asModal && (
+          <IconifyIcon
+            icon="solar:alt-arrow-down-broken"
+            className="text-muted fs-16"
+            style={{
+              transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease-in-out'
+            }}
+          />
+        )}
+        {asModal && (
+          <button
+            type="button"
+            className="btn-close ms-1"
+            aria-label="Close"
+            onClick={onModalClose}
+          />
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <>
-      <Card className={`border ${expanded ? 'h-100' : ''}`}>
-        <CardHeader 
-          className={`py-2 user-select-none ${expanded ? 'border-bottom' : ''}`}
-          style={{
-            cursor: 'pointer',
-            backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.04)' : 'transparent',
-            transition: 'background-color 0.15s ease-in-out'
-          }}
-          onClick={() => setExpanded(prev => !prev)}
-          onMouseEnter={() => setIsHeaderHovered(true)}
-          onMouseLeave={() => setIsHeaderHovered(false)}
-        >
-          <div className="d-flex align-items-center justify-content-between gap-2">
-            <div className="d-flex align-items-center gap-2">
-              <span className="fw-medium d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
-                Signatory Approval
-              </span>
-              <Button 
-                variant="soft-secondary" 
-                size="sm" 
-                className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center" 
-                style={{ fontSize: 10, height: 20 }}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setHistoryModalOpen(true)
-                }}
-              >
-                <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
-                History
-              </Button>
+      {asModal ? (
+        <div className="d-flex flex-column gap-2">
+          {headerRow}
+          <hr className="my-1" />
+          {layersContent}
+        </div>
+      ) : (
+        <Card className={`border ${expanded ? 'h-100' : ''}`}>
+          <CardHeader
+            className={`py-2 user-select-none ${expanded ? 'border-bottom' : ''}`}
+            style={{
+              cursor: 'pointer',
+              backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.04)' : 'transparent',
+              transition: 'background-color 0.15s ease-in-out'
+            }}
+            onClick={() => setExpanded(prev => !prev)}
+            onMouseEnter={() => setIsHeaderHovered(true)}
+            onMouseLeave={() => setIsHeaderHovered(false)}
+          >
+            {headerRow}
+          </CardHeader>
+          <Collapse in={expanded}>
+            <div>
+              <CardBody className="d-flex flex-column gap-1">
+                {layersContent}
+              </CardBody>
             </div>
-            <div className="d-flex align-items-center gap-2">
-              {totalLayers > 0 && (
-                <>
-                  <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1" style={{ fontSize: 10 }}>
-                    <IconifyIcon icon={lastLayerIcon} /> {lastLayerStatus}
-                  </Badge>
-                  <span className="text-muted small">
-                    {resolvedLayers}/{totalLayers} layers
-                  </span>
-                </>
-              )}
-              <IconifyIcon 
-                icon="solar:alt-arrow-down-broken" 
-                className="text-muted fs-16" 
-                style={{ 
-                  transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.2s ease-in-out'
-                }}
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <Collapse in={expanded}>
-          <div>
-            <CardBody className="d-flex flex-column gap-1">
-              {layers.length === 0 ? (
-                <span className="text-muted small">No signatories assigned.</span>
-              ) : (
-                layers.map(([seq, employees]) => (
-                  <LayerCard
-                    key={seq}
-                    seq={seq}
-                    employees={employees}
-                    uiPermissions={uiPermissions}
-                    onAction={handleOpenModal}
-                    actionLoading={actionLoading}
-                  />
-                ))
-              )}
-            </CardBody>
-          </div>
-        </Collapse>
-      </Card>
+          </Collapse>
+        </Card>
+      )}
 
-      <SignatoryHistoryModal 
-        show={historyModalOpen} 
-        onHide={() => setHistoryModalOpen(false)} 
-        history={historyResults} 
+      <SignatoryHistoryModal
+        show={historyModalOpen}
+        onHide={() => setHistoryModalOpen(false)}
+        history={historyResults}
       />
 
       {activeSignCfg && (
