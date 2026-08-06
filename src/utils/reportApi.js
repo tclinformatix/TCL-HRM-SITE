@@ -73,10 +73,26 @@ export const createReportApi = (basePath) => ({
     return data?.companies || []
   },
 
+  /** Generic paginated/searchable option source — see `<domain>/reports/base/lookup_views.py`. */
+  lookup: async (path, params = {}, search = '', page = 1) => {
+    const query = new URLSearchParams()
+    Object.entries(params || {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') query.set(key, String(value))
+    })
+    if (search) query.set('search', search)
+    query.set('page', String(page || 1))
+    const response = await fetch(`${ERP_BASE_URL}${basePath}/lookups/${path}/?${query.toString()}`, {
+      headers: authHeaders(),
+    })
+    return handle(response)
+  },
+
   // ── one report ───────────────────────────────────────────────────────────
-  getPreview: async (slug, companyId, filters) => {
+  /** `page` is omitted entirely when not given, so the response stays the full, unpaginated payload. */
+  getPreview: async (slug, companyId, filters, page, pageSize) => {
     const query = buildReportQuery(companyId, filters)
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/${slug}/preview/?${query}`, {
+    const pageQuery = page ? `&page=${page}&page_size=${pageSize || 25}` : ''
+    const response = await fetch(`${ERP_BASE_URL}${basePath}/${slug}/preview/?${query}${pageQuery}`, {
       headers: authHeaders(),
     })
     return handle(response)

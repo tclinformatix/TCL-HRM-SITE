@@ -117,8 +117,12 @@ const resolveTotals = (totals = {}, rows = []) => {
   return resolved
 }
 
-const SectionTable = ({ section, serial = false, paginate = false }) => {
-  const [page, setPage] = useState(1)
+const SectionTable = ({
+  section, serial = false, paginate = false,
+  serverPaginate = false, page: serverPage = 1, pageCount: serverPageCount = 1,
+  totalCount: serverTotalCount = 0, pageSize: serverPageSize = PAGE_SIZE, onPageChange,
+}) => {
+  const [localPage, setLocalPage] = useState(1)
   const rows = section.rows || []
   const columns = section.columns || []
   const grouped = Boolean(section.grouped) || rows.some(isMarkerRow)
@@ -136,19 +140,34 @@ const SectionTable = ({ section, serial = false, paginate = false }) => {
   )
 
   const decorated = useMemo(() => withSerials(rows), [rows])
-  const pages = useMemo(
-    () => (paginate && grouped ? paginateGrouped(decorated, PAGE_SIZE) : null),
-    [paginate, grouped, decorated],
+
+  // Local (client-side) pagination — used for breakdown tables, and as the
+  // pre-server-pagination fallback for a table section with no `serverPaginate`.
+  const localPages = useMemo(
+    () => (paginate && !serverPaginate && grouped ? paginateGrouped(decorated, PAGE_SIZE) : null),
+    [paginate, serverPaginate, grouped, decorated],
   )
-  const pageCount = paginate
-    ? (pages ? pages.length : Math.max(1, Math.ceil(rows.length / PAGE_SIZE)))
+  const localPageCount = paginate
+    ? (localPages ? localPages.length : Math.max(1, Math.ceil(rows.length / PAGE_SIZE)))
     : 1
-  const current = Math.min(page, pageCount)
-  const visible = paginate
-    ? (pages ? pages[current - 1] || [] : decorated.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE))
-    : decorated
-  const offset = paginate && !pages ? (current - 1) * PAGE_SIZE : 0
-  const visibleCount = pages ? pages.reduce((sum, p) => sum + p.length, 0) : rows.length
+
+  // Server-paginated: `rows` IS the current page already (whole groups, if
+  // grouped) — never sliced again here, just rendered as given. The pager UI
+  // is driven by the page/count props the backend returned alongside `sections`.
+  const current = serverPaginate ? serverPage : Math.min(localPage, localPageCount)
+  const pageCount = serverPaginate ? serverPageCount : localPageCount
+  const pages = serverPaginate ? (grouped ? true : null) : localPages
+  const visible = serverPaginate
+    ? decorated
+    : (localPages ? localPages[current - 1] || [] : decorated.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE))
+  const offset = serverPaginate
+    ? (current - 1) * serverPageSize
+    : (paginate && !localPages ? (current - 1) * PAGE_SIZE : 0)
+  const rowsTotal = serverPaginate ? serverTotalCount : rows.length
+  const visibleCount = serverPaginate
+    ? serverTotalCount
+    : (localPages ? localPages.reduce((sum, p) => sum + p.length, 0) : rows.length)
+  const setPage = serverPaginate ? (next) => onPageChange && onPageChange(next) : setLocalPage
 
   if (!rows.length) {
     return <div className="text-center text-muted py-4">No records match the selected filters.</div>
@@ -246,7 +265,7 @@ const SectionTable = ({ section, serial = false, paginate = false }) => {
                 of {formatNumber(visibleCount, { minimumFractionDigits: 0, maximumFractionDigits: 0 })})</>
             ) : (
               <>Showing {offset + 1}–{offset + visible.length} of{' '}
-                {formatNumber(rows.length, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</>
+                {formatNumber(rowsTotal, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</>
             )}
           </span>
           <div className="d-flex gap-1">
@@ -268,7 +287,7 @@ const SectionTable = ({ section, serial = false, paginate = false }) => {
  * ReportPreview — renders the very same section spec the PDF and Excel exports
  * are built from, so what a user checks on screen is what they download.
  */
-const ReportPreview = ({ preview }) => {
+const ReportPreview = ({ preview, onPageChange }) => {
   if (!preview) return null
   const sections = preview.sections || []
 
@@ -277,6 +296,11 @@ const ReportPreview = ({ preview }) => {
   // hands ApexCharts a chart of a different shape to update in place.
   const sectionKey = (section, index) =>
     `${preview.file_name || ''}-${index}-${section.kind}-${section.header || ''}`
+
+  // The backend paginates only the first `table`-kind section (the detail
+  // table) — every report has exactly one, so this just tracks whether we've
+  // already rendered it.
+  let detailTableSeen = false
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -342,11 +366,24 @@ const ReportPreview = ({ preview }) => {
         }
 
         if (section.kind === 'table') {
+          const isDetailTable = !detailTableSeen
+          detailTableSeen = true
+          const serverPaginate = isDetailTable && preview.page !== undefined
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-0">
                 <div className="fw-bold text-dark p-3 pb-2">{section.header}</div>
-                <SectionTable section={section} serial={section.serial !== false} paginate />
+                <SectionTable
+                  section={section}
+                  serial={section.serial !== false}
+                  paginate
+                  serverPaginate={serverPaginate}
+                  page={preview.page}
+                  pageCount={preview.total_pages}
+                  totalCount={preview.total_count}
+                  pageSize={preview.page_size}
+                  onPageChange={onPageChange}
+                />
               </CardBody>
             </Card>
           )

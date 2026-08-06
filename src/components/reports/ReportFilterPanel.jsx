@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
@@ -9,6 +10,12 @@ import CompanyFilter from '@/components/ui/CompanyFilter'
  * ReportFilterPanel — renders whatever filters the backend registry declares for
  * the selected report. Nothing here is report-specific, so a new report needs no
  * frontend change.
+ *
+ * A filter with `remote: true` is backed by a paginated/searchable lookup
+ * endpoint (`filter.lookupPath`, under `<basePath>/lookups/`) instead of the
+ * full option list `options` carries — its options are never downloaded up
+ * front, so `reportApi` (the same client the page already uses for preview/
+ * export calls) must be passed in to reach that endpoint.
  */
 const ReportFilterPanel = ({
   report,
@@ -18,6 +25,7 @@ const ReportFilterPanel = ({
   options = {},
   values = {},
   onChange,
+  reportApi,
 }) => {
   const filters = report?.filters || []
 
@@ -27,12 +35,19 @@ const ReportFilterPanel = ({
       label: entry.name || entry.label || entry.code || String(entry.id ?? ''),
     }))
 
+  // Remote-loaded filters hold no local options array, so the applied-filter
+  // chip label can't be looked up from one — remember the label picked for
+  // each, same idiom as MaterialIssueFilters' `pickedLabels`.
+  const [pickedLabels, setPickedLabels] = useState({})
+
   const applied = filters
     .filter((filter) => values[filter.key] !== undefined && values[filter.key] !== '' && values[filter.key] !== false)
     .map((filter) => {
       const raw = values[filter.key]
       let label = String(raw)
-      if (filter.source) {
+      if (filter.remote) {
+        label = pickedLabels[filter.key] || label
+      } else if (filter.source) {
         label = optionsFor(filter.source).find((option) => option.value === String(raw))?.label || label
       } else if (filter.type === 'boolean') {
         label = 'Yes'
@@ -57,6 +72,31 @@ const ReportFilterPanel = ({
   }
 
   const renderFilter = (filter) => {
+    if (filter.type === 'select' && filter.remote) {
+      const parent = filter.dependsOn && filters.find((entry) => entry.key === filter.dependsOn)
+      const locked = Boolean(parent) && !values[filter.dependsOn]
+      const extraParams = filter.dependsOnParam ? { [filter.dependsOnParam]: values[filter.dependsOn] } : {}
+      return (
+        <UniversalSearchableDropdown
+          key={`${filter.key}-${companyId}-${values[filter.dependsOn] || ''}`}
+          className="w-100"
+          valueKey="id"
+          labelKey="label"
+          fetchOptions={locked ? undefined : (search, page) =>
+            reportApi.lookup(filter.lookupPath, { company_id: companyId, ...extraParams }, search, page)}
+          value={values[filter.key] || ''}
+          initialLabel={pickedLabels[filter.key]}
+          label={filter.label}
+          onChange={(e, picked) => {
+            setPickedLabels((prev) => ({ ...prev, [filter.key]: picked?.label || '' }))
+            changeValue(filter.key, e.target.value)
+          }}
+          placeholder={locked ? `Select ${parent.label} first` : (filter.placeholder || 'Search…')}
+          disabled={locked || !companyId}
+          showIcon={false}
+        />
+      )
+    }
     if (filter.type === 'select') {
       const parent = filter.dependsOn && filters.find((entry) => entry.key === filter.dependsOn)
       const locked = Boolean(parent) && !values[filter.dependsOn]

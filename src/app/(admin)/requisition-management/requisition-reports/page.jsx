@@ -43,6 +43,7 @@ const RequisitionReportsPage = () => {
   const [preview, setPreview] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState('')
+  const [detailPage, setDetailPage] = useState(1)
 
   // ── bootstrap: catalogue + companies ──────────────────────────────────────
   useEffect(() => {
@@ -91,6 +92,7 @@ const RequisitionReportsPage = () => {
   const handleCompanyChange = (id) => {
     setCompany(id)
     patchUrl({ company: id })
+    setDetailPage(1)
   }
 
   const openReport = (report) => {
@@ -98,6 +100,7 @@ const RequisitionReportsPage = () => {
     setFilterValues(defaultFilterValues(report))
     setPreview(null)
     setPreviewError('')
+    setDetailPage(1)
   }
 
   const closeReport = () => {
@@ -106,20 +109,26 @@ const RequisitionReportsPage = () => {
     setPreviewError('')
   }
 
+  const handleFilterChange = (key, value) => {
+    setFilterValues((current) => ({ ...current, [key]: value }))
+    setDetailPage(1)
+  }
+
   // ── preview load ───────────────────────────────────────────────────────────
   const loadPreview = useCallback(async () => {
     if (!activeReport || !company) return
     setPreviewLoading(true)
     setPreviewError('')
     try {
-      setPreview(await requisitionReportApi.getPreview(activeReport.slug, company, filterValues))
+      setPreview(await requisitionReportApi.getPreview(
+        activeReport.slug, company, filterValues, detailPage, 25))
     } catch (err) {
       setPreview(null)
       setPreviewError(err.message || 'Failed to load the report.')
     } finally {
       setPreviewLoading(false)
     }
-  }, [activeReport, company, filterValues])
+  }, [activeReport, company, filterValues, detailPage])
 
   useEffect(() => { loadPreview() }, [loadPreview])
 
@@ -175,7 +184,8 @@ const RequisitionReportsPage = () => {
                   onCompanyChange={handleCompanyChange}
                   options={filterOptions}
                   values={filterValues}
-                  onChange={(key, value) => setFilterValues((current) => ({ ...current, [key]: value }))}
+                  onChange={handleFilterChange}
+                  reportApi={requisitionReportApi}
                 />
 
                 {!company ? (
@@ -191,7 +201,7 @@ const RequisitionReportsPage = () => {
                   </div>
                 ) : (
                   <div className={previewLoading ? 'opacity-50' : ''}>
-                    <ReportPreview preview={preview} />
+                    <ReportPreview preview={preview} onPageChange={setDetailPage} />
                   </div>
                 )}
               </>
