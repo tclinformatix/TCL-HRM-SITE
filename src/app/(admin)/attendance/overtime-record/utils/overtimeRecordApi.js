@@ -47,7 +47,7 @@ export const overtimeRecordApi = {
   },
 
   getById: async (id) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/overtime-record/${id}/details/`, {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/overtime-record/${id}/detail/`, {
       headers: getHeaders()
     })
     if (!response.ok) throw new Error('Failed to fetch overtime record details')
@@ -110,7 +110,7 @@ export const overtimeRecordApi = {
 
   approveReject: async (id, status, remarks = '') => {
     const response = await fetch(`${API_BASE_URL}/api/service_attendance/overtime-record/${id}/approve/`, {
-      method: 'POST',
+      method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify({ status, remarks })
     })

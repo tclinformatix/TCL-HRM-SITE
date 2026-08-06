@@ -50,11 +50,6 @@ export const useOvertimeRecordTableConfig = ({
             <span className="text-dark fw-medium fs-13 d-block">
               {record.overtime_type_name || '—'}
             </span>
-            {record.overtime_code && (
-              <small className="text-muted font-monospace fs-11">
-                {record.overtime_code}
-              </small>
-            )}
           </div>
         ),
       },
@@ -115,14 +110,9 @@ export const useOvertimeRecordTableConfig = ({
         isNavigation: true,
       },
       {
-        key: 'edit',
-        onClick: onEdit,
-        disabled: (row) => row?.status !== 'PENDING'
-      },
-      {
         key: 'delete',
         onClick: onDelete,
-        disabled: (row) => row?.status !== 'PENDING'
+        visibleWhen: (row) => row?.status === 'PENDING'
       },
       {
         key: 'history',

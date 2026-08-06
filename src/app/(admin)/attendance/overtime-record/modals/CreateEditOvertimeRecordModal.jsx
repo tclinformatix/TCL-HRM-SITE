@@ -78,7 +78,7 @@ const CreateEditOvertimeRecordModal = ({
           employee: '',
           overtime_type: '',
           pay_period: '',
-          overtime_date: '',
+          overtime_date: new Date().toISOString().split('T')[0],
           hours_worked: '',
           hourly_rate: '',
         })
@@ -227,7 +227,7 @@ const CreateEditOvertimeRecordModal = ({
                 }}
                 placeholder="Select Overtime Type"
                 valueKey="id"
-                labelKey={(o) => o ? `${o.overtime_name} (${o.overtime_code})` : ''}
+                labelKey={(o) => o ? o.overtime_name : ''}
                 isInvalid={!!formErrors.overtime_type}
                 showIcon={false}
               />
@@ -245,8 +245,16 @@ const CreateEditOvertimeRecordModal = ({
                 value={formData.pay_period}
                 onChange={(e) => {
                   const val = e?.target ? e.target.value : e
-                  setFormData(prev => ({ ...prev, pay_period: val }))
+                  setFormData(prev => {
+                    const match = payPeriods.find(p => String(p.id) === String(val))
+                    return {
+                      ...prev,
+                      pay_period: val,
+                      overtime_date: match && match.start_date ? match.start_date : new Date().toISOString().split('T')[0]
+                    }
+                  })
                   if (formErrors.pay_period) setFormErrors(prev => ({ ...prev, pay_period: '' }))
+                  if (formErrors.overtime_date) setFormErrors(prev => ({ ...prev, overtime_date: '' }))
                 }}
                 placeholder="Select Pay Period"
                 valueKey="id"

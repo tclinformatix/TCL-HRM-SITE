@@ -48,7 +48,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
       responseKey: 'overtime_type',
       label: 'Overtime Type',
       valueKey: 'id',
-      labelKey: (ot) => `${ot.overtime_name} (${ot.overtime_code})`,
+      labelKey: (ot) => ot.overtime_name,
     },
     employee_id: {
       dependsOn: 'company',

@@ -36,10 +36,6 @@ const ViewOvertimeTypeModal = ({
             <Col xs={8} className="text-muted">{record.overtime_name || '—'}</Col>
           </Row>
           <Row className="mb-3">
-            <Col xs={4} className="fw-semibold">Overtime Code:</Col>
-            <Col xs={8} className="text-muted font-monospace">{record.overtime_code || '—'}</Col>
-          </Row>
-          <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Company Name:</Col>
             <Col xs={8} className="text-muted">{record.company_name || '—'}</Col>
           </Row>

@@ -18,7 +18,7 @@ export const useOvertimeTypeTableConfig = ({
     () => [
       {
         key: 'overtime_name',
-        label: 'Overtime Name & Code',
+        label: 'Overtime Name',
         underlineOnHover: true,
         width: 220,
         whiteSpace: 'normal',
@@ -31,11 +31,6 @@ export const useOvertimeTypeTableConfig = ({
               <span className="text-dark fw-medium fs-14 d-block">
                 {record.overtime_name || '—'}
               </span>
-              {record.overtime_code && (
-                <small className="text-muted font-monospace fs-11">
-                  {record.overtime_code}
-                </small>
-              )}
             </div>
           </div>
         ),
