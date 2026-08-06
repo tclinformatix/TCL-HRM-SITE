@@ -106,16 +106,11 @@ export const useEmployeeRegularizationTableConfig = ({
                 onClick: onView,
             },
             {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: (row) => !!row.can_delete,
-            },
-            {
                 key: 'history',
                 onClick: onHistory,
             },
         ],
-        [onView, onDelete, onHistory]
+        [onView, onHistory]
     );
 
     return {

@@ -112,24 +112,14 @@ const EmployeeRegularizationPage = () => {
         modelName: 'Employee Regularization',
         basePath: '/attendance/employee-regularization',
         selectedCompany: company,
-        deleteApiFn: employeeRegularizationApi.delete,
         historyApiFn: employeeRegularizationApi.getHistory,
         modelHistoryApiFn: employeeRegularizationApi.getHistory,
         recordLabel: (row) => row.regularization_details?.date || `#${row.id}`,
-        onDeleteSuccess: () => 
-            fetchList({
-                companyId: company,
-                page: pageNo,
-                pageSize: pageSize,
-                search: searchText,
-                filters: activeFilters,
-            }),
     });
 
     const { columns, actions } = useEmployeeRegularizationTableConfig({
         onView: recordActions.handleView,
-        onDelete: recordActions.handleDelete,
-        onHistory: recordActions.handleHistory,
+        onHistory: recordActions.recordHistoryModal.show,
     });
 
     if (permissionsLoading) {

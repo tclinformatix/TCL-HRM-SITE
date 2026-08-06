@@ -66,17 +66,6 @@ const EmployeeRegularizationDetailsPage = () => {
         }
     };
 
-    const handleDelete = async () => {
-        if (!requestId) return;
-        try {
-            await employeeRegularizationApi.delete(requestId);
-            showToast('Regularization request deleted successfully', 'success');
-            handleBack();
-        } catch (err) {
-            showToast(err.message || 'Failed to delete request', 'danger');
-        }
-    };
-
     const handleBack = () => {
         router.push(fallbackUrl);
     };
@@ -108,14 +97,11 @@ const EmployeeRegularizationDetailsPage = () => {
                 modelName="Employee Regularization"
                 setIsEditing={editModal.show}
                 fallbackUrl={fallbackUrl}
-                onDelete={handleDelete}
-                onDeleteSuccess={handleBack}
                 onWorkflowSuccess={loadRequestDetails}
                 historyFetchData={() => employeeRegularizationApi.getHistory(requestId)}
                 historyModelName={`Employee Regularization #${details?.id}`}
                 canUpdate={can.update && (details?.can_edit || details?.can_hr_edit)}
-                canDelete={can.delete && details?.can_delete}
-                deleteItemName={reg.date}
+                showDelete={false}
                 subTitle={details ? `Employee ID: ${emp.employee_id || '—'} | Date: ${formatDate(reg.date || att.date, '—')}` : ''}
             />
 
