@@ -84,7 +84,7 @@ const EmployeeWiseLoanReportModal = ({
             title={
                 <span className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:users-group-rounded-broken" />
-                    <span>Employee-wise Loan Report</span>
+                    <span>Employee-Wise Loan Report</span>
                 </span>
             }
             size="lg"

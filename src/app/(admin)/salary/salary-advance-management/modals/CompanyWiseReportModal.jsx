@@ -89,7 +89,7 @@ const CompanyWiseReportModal = ({
             title={
                 <span className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:buildings-broken" />
-                    <span>Company-wise Salary Advance Report</span>
+                    <span>Company-Wise Salary Advance Report</span>
                 </span>
             }
             size="lg"
