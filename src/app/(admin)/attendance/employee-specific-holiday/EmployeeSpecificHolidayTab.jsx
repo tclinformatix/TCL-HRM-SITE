@@ -68,14 +68,48 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
 
   // 3. Cascading Dropdown Schema
   const dropdownFields = useMemo(() => ({
-    day: {
+    location_id: {
       dependsOn: 'company',
-      apiKey: 'static',
-      queryParamKey: 'day',
-      responseKey: 'day_choices',
-      label: 'Holiday Day',
+      apiKey: 'location',
+      queryParamKey: 'location_id',
+      responseKey: 'locations',
+      label: 'Location',
       valueKey: 'id',
       labelKey: 'name',
+    },
+    department_id: {
+      dependsOn: 'company',
+      optionalDependsOn: 'location_id',
+      apiKey: 'department',
+      queryParamKey: 'department_id',
+      responseKey: 'departments',
+      label: 'Department',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+    designation_id: {
+      dependsOn: 'company',
+      optionalDependsOn: ['location_id', 'department_id'],
+      apiKey: 'designation',
+      queryParamKey: 'designation_id',
+      responseKey: 'designations',
+      label: 'Designation',
+      valueKey: 'id',
+      labelKey: 'title',
+    },
+    employee_id: {
+      dependsOn: 'company',
+      optionalDependsOn: ['location_id', 'department_id'],
+      apiKey: 'employee',
+      queryParamKey: 'employee_id',
+      responseKey: 'employees',
+      label: 'Employee',
+      valueKey: 'employee_id',
+      labelKey: (emp) => {
+        if (!emp) return ''
+        const name = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')
+        return `${name} (ID: ${emp.employee_id})`
+      },
     },
   }), [])
 
@@ -97,7 +131,10 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
     employeeSpecificHolidayApi.getUtils,
     {
       company: { value: company, queryParamKey: 'company_id' },
-      day: dropdownFields.day,
+      location_id: dropdownFields.location_id,
+      department_id: dropdownFields.department_id,
+      designation_id: dropdownFields.designation_id,
+      employee_id: dropdownFields.employee_id,
     },
     { defaultPageSize: 20 }
   )

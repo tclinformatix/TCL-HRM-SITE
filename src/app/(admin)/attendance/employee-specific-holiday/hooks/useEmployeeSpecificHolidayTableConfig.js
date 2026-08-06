@@ -65,8 +65,26 @@ export const useEmployeeSpecificHolidayTableConfig = ({
               value.map((day) => {
                 const variant = getDayBadgeVariant(day)
                 return (
-                  <Badge key={day} bg={`soft-${variant}`} className={`text-${variant}`}>
-                    {day.charAt(0).toUpperCase() + day.slice(1)}
+                  <Badge
+                    key={day}
+                    className={`badge-soft-${variant} border border-${variant} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded fw-semibold`}
+                    style={{
+                      fontSize: '11px',
+                      letterSpacing: '0.2px',
+                      textTransform: 'none',
+                      padding: '4px 8px',
+                    }}
+                  >
+                    <span
+                      className={`bg-${variant} rounded-circle me-1`}
+                      style={{
+                        width: '5px',
+                        height: '5px',
+                        display: 'inline-block',
+                        opacity: 0.85,
+                      }}
+                    />
+                    <span>{day.charAt(0).toUpperCase() + day.slice(1)}</span>
                   </Badge>
                 )
               })

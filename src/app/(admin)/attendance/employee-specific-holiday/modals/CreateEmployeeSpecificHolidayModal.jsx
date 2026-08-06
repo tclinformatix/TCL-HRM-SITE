@@ -96,7 +96,8 @@ const CreateEmployeeSpecificHolidayModal = ({
                 }
               }}
               value={formData.employee}
-              onChange={(val) => {
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
                 setFormData(prev => ({ ...prev, employee: val }))
                 if (formErrors.employee) setFormErrors(prev => ({ ...prev, employee: '' }))
               }}

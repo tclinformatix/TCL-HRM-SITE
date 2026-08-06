@@ -37,7 +37,7 @@ const EmployeeSpecificHolidayFilters = ({
       onRemoveFilter={handleRemoveFilter}
     >
       <Row className="align-items-end g-2">
-        <Col xs={12} sm={6} md={4} lg={3}>
+        <Col xs={12} sm={6} md={4} lg={4}>
           <CompanyFilter
             options={companies}
             value={company}
@@ -48,7 +48,7 @@ const EmployeeSpecificHolidayFilters = ({
         </Col>
 
         {fields.map((field) => (
-          <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey}>
+          <Col xs={12} sm={6} md={4} lg={2} key={field.queryParamKey}>
             <UniversalSearchableDropdown
               label={field.label}
               options={field.options}
@@ -60,7 +60,17 @@ const EmployeeSpecificHolidayFilters = ({
               disabled={field.disabled || !company}
               valueKey="value"
               labelKey="label"
-              icon="solar:calendar-minimalistic-broken"
+              icon={
+                field.queryParamKey === 'location_id'
+                  ? 'solar:map-point-broken'
+                  : field.queryParamKey === 'department_id'
+                  ? 'solar:structure-broken'
+                  : field.queryParamKey === 'designation_id'
+                  ? 'solar:shield-user-broken'
+                  : field.queryParamKey === 'employee_id'
+                  ? 'solar:user-broken'
+                  : 'solar:calendar-minimalistic-broken'
+              }
               hasMore={field.hasMore}
               nextUrl={field.nextUrl}
             />
@@ -70,23 +80,36 @@ const EmployeeSpecificHolidayFilters = ({
 
       <Row className="mt-3">
         <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
-          {canCreate && !!company && (
-            <AppButton variant="info" onClick={onBulkUpdateClick} className="me-2">
-              <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-              Bulk Update
-            </AppButton>
-          )}
           <FilterActionButtons
-            showCreate={canCreate && !!company}
-            onCreate={onCreateClick}
-            createLabel="Add Holiday"
+            showCreate={false}
             showReset={!!company}
             onReset={onResetFilters}
             resetDisabled={isResetDisabled}
             showHistory={canAuditViewModel && !!company}
             onHistory={onOpenHistory}
             className="d-flex gap-2"
-          />
+          >
+            {canCreate && !!company && (
+              <>
+                <AppButton
+                  variant="primary"
+                  onClick={onCreateClick}
+                  icon="solar:add-circle-broken"
+                  style={{ height: 38 }}
+                >
+                  Add Holiday
+                </AppButton>
+                <AppButton
+                  variant="soft-primary"
+                  onClick={onBulkUpdateClick}
+                  style={{ height: 38 }}
+                >
+                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
+                  Bulk Update
+                </AppButton>
+              </>
+            )}
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>
