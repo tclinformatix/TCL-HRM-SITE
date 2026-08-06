@@ -638,8 +638,10 @@ const UniversalSearchableDropdown = ({
               {showIcon && (
                 <div className="me-2">
                   <div
-                    className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
-                    <IconifyIcon icon={icon} className={`text-muted fs-12 ${isDarkTheme ? 'text-secondary' : ''}`} />
+                    className="avatar-xs rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary"
+                    style={{ width: 24, height: 24 }}
+                  >
+                    <IconifyIcon icon={icon} className="fs-12" />
                   </div>
                 </div>
               )}
