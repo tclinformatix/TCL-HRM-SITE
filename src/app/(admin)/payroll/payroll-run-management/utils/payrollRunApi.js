@@ -78,10 +78,11 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    verify: async ({ company_id, location_ids, pay_period_id }) => {
+    verify: async ({ company_id, location_ids, pay_period_id, employee_search = '' }) => {
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);
         if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (employee_search) queryParams.append('employee_search', employee_search);
 
         if (Array.isArray(location_ids)) {
             location_ids.forEach(id => queryParams.append('location_ids', id));

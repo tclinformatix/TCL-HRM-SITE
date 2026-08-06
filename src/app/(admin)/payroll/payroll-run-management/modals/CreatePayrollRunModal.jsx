@@ -44,6 +44,14 @@ const CreatePayrollRunModal = ({
     const [excludedLoading, setExcludedLoading] = useState(false);
     const [loadMoreLoading, setLoadMoreLoading] = useState(false);
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
+    const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedEmployeeSearchTerm(employeeSearchTerm);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [employeeSearchTerm]);
 
     const handleExcludeEmployee = (employeeId) => {
         setManuallyIncludedEmployees((prev) =>
@@ -129,6 +137,7 @@ const CreatePayrollRunModal = ({
     useEffect(() => {
         setManuallyIncludedEmployees([]);
         setEmployeeSearchTerm('');
+        setVerificationResult(null);
     }, [selectedLocations, selectedPayPeriod]);
 
     // Fetch Excluded Employees
@@ -180,12 +189,12 @@ const CreatePayrollRunModal = ({
 
             if (companyId && selectedLocations.length > 0 && payPeriodId) {
                 setVerifyLoading(true);
-                setVerificationResult(null);
                 try {
                     const res = await payrollRunApi.verify({
                         company_id: companyId,
                         location_ids: selectedLocations,
-                        pay_period_id: payPeriodId
+                        pay_period_id: payPeriodId,
+                        employee_search: debouncedEmployeeSearchTerm,
                     });
                     setVerificationResult(res);
                 } catch (err) {
@@ -199,7 +208,7 @@ const CreatePayrollRunModal = ({
         };
 
         verifyRun();
-    }, [preselectedCompany, selectedLocations, payPeriodField?.value]);
+    }, [preselectedCompany, selectedLocations, payPeriodField?.value, debouncedEmployeeSearchTerm]);
 
     // Computed total list of included employees
     const allIncludedEmployees = useMemo(() => {
@@ -213,25 +222,8 @@ const CreatePayrollRunModal = ({
         return [...defaultMapped, ...manualMapped];
     }, [verificationResult?.included_employees, manuallyIncludedEmployees]);
 
-    // Filtered employees for frontend search
-    const filteredIncludedEmployees = useMemo(() => {
-        if (!employeeSearchTerm.trim()) return allIncludedEmployees;
-        const term = employeeSearchTerm.toLowerCase();
-        return allIncludedEmployees.filter(emp => {
-            const name = (emp.employee_full_name || '').toLowerCase();
-            const id = (emp.employee_id || '').toLowerCase();
-            const dept = (emp.department || '').toLowerCase();
-            const desig = (emp.designation || '').toLowerCase();
-            const loc = (emp.working_location || '').toLowerCase();
-            return (
-                name.includes(term) ||
-                id.includes(term) ||
-                dept.includes(term) ||
-                desig.includes(term) ||
-                loc.includes(term)
-            );
-        });
-    }, [allIncludedEmployees, employeeSearchTerm]);
+    // Filtered employees for frontend search (now handled on the backend)
+    const filteredIncludedEmployees = allIncludedEmployees;
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
