@@ -93,17 +93,17 @@ const OvertimeRecordFilters = ({
         <Col xs={12} md={3}>
           <Form.Group>
             <Form.Label className="fs-12 text-muted mb-1">Status</Form.Label>
-            <Form.Select
+            <UniversalSearchableDropdown
+              options={STATUS_CHOICES}
               value={status}
-              onChange={(e) => onStatusChange(e.target.value)}
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
+                onStatusChange(val)
+              }}
+              placeholder="All Statuses"
               disabled={!company}
-              className="fs-13"
-            >
-              <option value="">All Statuses</option>
-              {STATUS_CHOICES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </Form.Select>
+              showIcon={false}
+            />
           </Form.Group>
         </Col>
       </Row>
