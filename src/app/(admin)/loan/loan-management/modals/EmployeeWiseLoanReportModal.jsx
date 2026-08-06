@@ -115,12 +115,14 @@ const EmployeeWiseLoanReportModal = ({
                 </div>
             }
         >
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .modal-footer .me-auto {
                     flex-grow: 1;
                     margin-right: 0 !important;
                 }
-            `}} />
+                `
+            }} />
 
             <div className="alert alert-info d-flex align-items-start gap-2 py-2 px-3 fs-13 mb-3 border-0 bg-info bg-opacity-10 text-info">
                 <IconifyIcon icon="solar:info-circle-broken" className="fs-18 mt-0_5" />
