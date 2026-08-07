@@ -29,7 +29,7 @@ import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsu
 import RequisitionStockTransferPanel from '@/components/views/RequisitionStockTransferPanel'
 import RequisitionPurchaseOrderPanel from '@/components/views/RequisitionPurchaseOrderPanel'
 import { FULFILMENT_STATUS_COLORS, humanizeStatus } from '@/components/views/fulfilmentStatus'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 import RaiseLineItemsForPoModal from './modals/RaiseLineItemsForPoModal'
@@ -629,19 +629,31 @@ const RequisitionDetailsPage = () => {
 
                 <Col xs={12}>
                   <hr className="my-2" />
-                  <div className="d-flex flex-wrap gap-4 align-items-center fs-13 mt-1">
-                    <div>
-                      <span className="text-muted me-1 select-none">Total Amount:</span>
-                      <span className="fw-semibold text-primary font-monospace">{fmt(requisition.total_amount)}</span>
+                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div className="d-flex flex-wrap gap-4 align-items-center fs-13 mt-1">
+                      <div>
+                        <span className="text-muted me-1 select-none">Total Amount:</span>
+                        <span className="fw-semibold text-primary font-monospace">{fmt(requisition.total_amount)}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted me-1 select-none">Items:</span>
+                        <Badge bg="light" text="dark" className="border fw-semibold">{requisition.line_item_count ?? 0}</Badge>
+                      </div>
+                      <div>
+                        <span className="text-muted me-1 select-none">Total Quantity:</span>
+                        <span className="fw-semibold font-monospace">{requisition.total_quantity ?? 0}</span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-muted me-1 select-none">Items:</span>
-                      <Badge bg="light" text="dark" className="border fw-semibold">{requisition.line_item_count ?? 0}</Badge>
-                    </div>
-                    <div>
-                      <span className="text-muted me-1 select-none">Total Quantity:</span>
-                      <span className="fw-semibold font-monospace">{requisition.total_quantity ?? 0}</span>
-                    </div>
+
+                    <SignatoryApprovalButton
+                      signatory_details={requisition.signatory_details ?? {}}
+                      signatory_history={requisition.signatory_history ?? {}}
+                      objectId={requisition.id}
+                      modelName="requisition"
+                      status={requisition.requisition_status}
+                      uiPermissions={{ ...uiPermissions }}
+                      onActionSuccess={loadDetails}
+                    />
                   </div>
                 </Col>
               </DetailsCard>
@@ -729,18 +741,6 @@ const RequisitionDetailsPage = () => {
               />
             </Col>
 
-            {/* Signatories full row */}
-            <Col xs={12}>
-              <SignatoryCard
-                signatory_details={requisition.signatory_details ?? {}}
-                signatory_history={requisition.signatory_history ?? {}}
-                objectId={requisition.id}
-                modelName="requisition"
-                status={requisition.requisition_status}
-                uiPermissions={{ ...uiPermissions }}
-                onActionSuccess={loadDetails}
-              />
-            </Col>
           </Row>
         )}
 

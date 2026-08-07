@@ -28,8 +28,10 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
 // Extracted Modals
 import CreateLoanModal from './modals/CreateLoanModal';
-import ExportLoanReportModal from './modals/ExportLoanReportModal';
-import ExportLoanPeriodicBreakdownModal from './modals/ExportLoanPeriodicBreakdownModal';
+import LoanReportSelectionModal from './modals/LoanReportSelectionModal';
+import CompanyWiseLoanReportModal from './modals/CompanyWiseLoanReportModal';
+import PayPeriodWiseLoanReportModal from './modals/PayPeriodWiseLoanReportModal';
+import EmployeeWiseLoanReportModal from './modals/EmployeeWiseLoanReportModal';
 
 const LoanManagementPage = () => {
     const FEATURE_NAME = 'loan-management';
@@ -196,42 +198,64 @@ const LoanManagementPage = () => {
         errorMessage: 'Failed to fetch loan records.',
     });
 
-    // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-    const [exportFormat, setExportFormat] = useState(null);
+    const [exportingType, setExportingType] = useState(null);
+
     // Modal controllers
     const createModal = useModal();
-    const exportModal = useModal();
-    const exportPeriodicModal = useModal();
+    const reportSelectionModal = useModal();
+    const companyWiseModal = useModal();
+    const payPeriodWiseModal = useModal();
+    const employeeWiseModal = useModal();
 
-    const handleExportReports = async (format, modalFilters) => {
-        setExportFormat(format);
-        try {
-            await loanApi.exportReports(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-            exportModal.hide();
-        } catch (err) {
-            console.error('Failed to export loan reports:', err);
-            showToast(err.message || 'Report generation failed', 'danger');
-        } finally {
-            setExportFormat(null);
+    const handleSelectReportType = (type) => {
+        reportSelectionModal.hide();
+        if (type === 'company') {
+            companyWiseModal.show();
+        } else if (type === 'pay-period') {
+            payPeriodWiseModal.show();
+        } else if (type === 'employee') {
+            employeeWiseModal.show();
         }
     };
 
-    const [exportPeriodicFormat, setExportPeriodicFormat] = useState(null);
-
-    const handleExportPeriodicBreakdown = async (format, modalFilters) => {
-        setExportPeriodicFormat(format);
+    const handleExportCompanyReport = async (format, modalFilters) => {
+        setExportingType('company');
         try {
-            await loanApi.exportPeriodicBreakdown(format, modalFilters);
+            await loanApi.exportCompanyReport(format, modalFilters);
             showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-            exportPeriodicModal.hide();
         } catch (err) {
-            console.error('Failed to export periodic breakdown:', err);
+            console.error('Failed to export company loan report:', err);
             showToast(err.message || 'Report generation failed', 'danger');
         } finally {
-            setExportPeriodicFormat(null);
+            setExportingType(null);
+        }
+    };
+
+    const handleExportPayPeriodReport = async (format, modalFilters) => {
+        setExportingType('pay-period');
+        try {
+            await loanApi.exportPayPeriodReport(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+        } catch (err) {
+            console.error('Failed to export pay period loan report:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportingType(null);
+        }
+    };
+
+    const handleExportEmployeeReport = async (format, modalFilters) => {
+        setExportingType('employee');
+        try {
+            await loanApi.exportEmployeeReport(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+        } catch (err) {
+            console.error('Failed to export employee loan report:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportingType(null);
         }
     };
 
@@ -318,8 +342,7 @@ const LoanManagementPage = () => {
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
-                            onExportClick={exportModal.show}
-                            onExportPeriodicClick={exportPeriodicModal.show}
+                            onExportClick={reportSelectionModal.show}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -389,39 +412,72 @@ const LoanManagementPage = () => {
                     formErrors={formErrors}
                 />
 
-                {exportModal.open && (
-                    <ExportLoanReportModal
-                        show={exportModal.open}
-                        onHide={exportModal.hide}
+                <LoanReportSelectionModal
+                    show={reportSelectionModal.open}
+                    onHide={reportSelectionModal.hide}
+                    selectedCompany={company}
+                    companies={companies}
+                    onSelectReportType={handleSelectReportType}
+                />
+
+                {companyWiseModal.open && (
+                    <CompanyWiseLoanReportModal
+                        show={companyWiseModal.open}
+                        onHide={() => {
+                            companyWiseModal.hide();
+                            reportSelectionModal.show();
+                        }}
                         companies={companies}
                         preselectedCompany={company}
                         preselectedFilters={{
                             status: activeFilters.status,
-                            employee_id: activeFilters.employee_id,
-                            loan_type_id: activeFilters.loan_type_id,
                             start_date: activeFilters.start_date,
                             end_date: activeFilters.end_date,
                         }}
-                        onExport={handleExportReports}
-                        exportFormat={exportFormat}
-                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                        onExport={handleExportCompanyReport}
+                        exportFormat={exportingType === 'company' ? 'pdf' : null}
+                        canExport={can.export}
+                        canExcelExport={can.excel_export}
                     />
                 )}
 
-                {exportPeriodicModal.open && (
-                    <ExportLoanPeriodicBreakdownModal
-                        show={exportPeriodicModal.open}
-                        onHide={exportPeriodicModal.hide}
+                {payPeriodWiseModal.open && (
+                    <PayPeriodWiseLoanReportModal
+                        show={payPeriodWiseModal.open}
+                        onHide={() => {
+                            payPeriodWiseModal.hide();
+                            reportSelectionModal.show();
+                        }}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            pay_period_id: activeFilters.pay_period_id,
+                        }}
+                        onExport={handleExportPayPeriodReport}
+                        exportFormat={exportingType === 'pay-period' ? 'pdf' : null}
+                        canExport={can.export}
+                        canExcelExport={can.excel_export}
+                    />
+                )}
+
+                {employeeWiseModal.open && (
+                    <EmployeeWiseLoanReportModal
+                        show={employeeWiseModal.open}
+                        onHide={() => {
+                            employeeWiseModal.hide();
+                            reportSelectionModal.show();
+                        }}
                         companies={companies}
                         preselectedCompany={company}
                         preselectedFilters={{
                             status: activeFilters.status,
                             employee_id: activeFilters.employee_id,
-                            pay_period_id: activeFilters.pay_period_id,
                         }}
-                        onExport={handleExportPeriodicBreakdown}
-                        exportFormat={exportPeriodicFormat}
-                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                        onExport={handleExportEmployeeReport}
+                        exportFormat={exportingType === 'employee' ? 'pdf' : null}
+                        canExport={can.export}
+                        canExcelExport={can.excel_export}
                     />
                 )}
 

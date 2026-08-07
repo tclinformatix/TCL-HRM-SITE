@@ -9,7 +9,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 import { showToast } from '@/utils/toast'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
@@ -277,22 +277,23 @@ const MyAssetReturnRequestDetailsPage = () => {
                   {toText(request?.reason)}
                 </p>
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={request?.signatory_details}
+                    signatory_history={request?.signatory_history}
+                    objectId={request?.pk}
+                    modelName="assetreturnrequest"
+                    status={request?.status}
+                    onActionSuccess={loadRequest}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
           </Col>
         </Row>
-
-        {!isEditing && (
-          <div className="mt-4">
-            <SignatoryCard
-              signatory_details={request?.signatory_details}
-              signatory_history={request?.signatory_history}
-              objectId={request?.pk}
-              modelName="assetreturnrequest"
-              status={request?.status}
-              onActionSuccess={loadRequest}
-            />
-          </div>
-        )}
       </>
     </PageAccessGuard>
   )

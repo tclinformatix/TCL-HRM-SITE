@@ -238,6 +238,9 @@ const ApprovedRequisitionsPage = () => {
   )
 
   const { columns, actions } = useRequisitionTableConfig({
+    onView: (row) => {
+      router.push(`/requisition-management/requisition-details/${row.id}?from=approved`)
+    },
     onSubmit: () => { },
     onDelete: () => { },
     onHistory: recordActions.recordHistoryModal.show,

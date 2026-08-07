@@ -10,7 +10,9 @@
     "react/prop-types": "off",
     "react/react-in-jsx-scope": "off",
 
-    "no-unused-vars": "warn",
+    "no-unused-vars": "off",
+    "import/no-anonymous-default-export": "off",
+    "@next/next/no-page-custom-font": "off",
     "no-undef": "error",
     "object-property-newline": [
       "error",

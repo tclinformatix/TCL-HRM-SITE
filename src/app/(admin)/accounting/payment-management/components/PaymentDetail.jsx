@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
@@ -137,7 +137,7 @@ reverse: can.reverse,
       </div>
 
       <Row>
-        <Col xl={8}>
+        <Col xs={12}>
           <Card className="mb-3">
             <CardHeader className="py-2 border-bottom"><span className="fw-medium">Payment details</span></CardHeader>
             <CardBody>
@@ -151,6 +151,23 @@ reverse: can.reverse,
                 <Field label="Withheld AIT">{fmt(payment.withheld_ait)}</Field>
                 <Field label="Rejection reason">{payment.rejection_reason || '—'}</Field>
               </Row>
+
+              <hr className="my-2" />
+              <div className="d-flex justify-content-end">
+                <SignatoryApprovalButton
+                  signatory_details={payment.signatory_details ?? {}}
+                  signatory_history={payment.signatory_history ?? {}}
+                  objectId={payment.id}
+                  modelName="payment"
+                  status={payment.status}
+                  uiPermissions={{
+                    canSubmit: can.submit,
+                    canResubmit: can.submit,
+                    canAuditView: can.auditView,
+                  }}
+                  onActionSuccess={fetchPayment}
+                />
+              </div>
             </CardBody>
           </Card>
 
@@ -199,22 +216,6 @@ reverse: can.reverse,
               )}
             </CardBody>
           </Card>
-        </Col>
-
-        <Col xl={4}>
-          <SignatoryCard
-            signatory_details={payment.signatory_details ?? {}}
-            signatory_history={payment.signatory_history ?? {}}
-            objectId={payment.id}
-            modelName="payment"
-            status={payment.status}
-            uiPermissions={{
- canSubmit: can.submit,
-canResubmit: can.submit,
-canAuditView: can.auditView 
-}}
-            onActionSuccess={fetchPayment}
-          />
         </Col>
       </Row>
 

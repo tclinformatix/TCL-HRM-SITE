@@ -666,4 +666,32 @@ export const attendanceRecordApi = {
 
         return response.blob();
     },
+
+    getHistory: async (pk) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/${pk}/history/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    getModelHistory: async () => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/model-history/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
 };

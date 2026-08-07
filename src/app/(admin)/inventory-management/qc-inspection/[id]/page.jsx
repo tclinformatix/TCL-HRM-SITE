@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { qcApi } from '../utils/qcApi'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -235,7 +235,6 @@ const QcDetailsPage = () => {
   }, [lineItemsData, searchText])
 
   const statusLabel = details?.status_display || details?.status
-  const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
     <PageAccessGuard featureName="qc-inspection" requiredAction="view">
@@ -313,6 +312,26 @@ const QcDetailsPage = () => {
                 <DetailsField label="Overall Remarks" xl={12} lg={12} sm={12}>
                   <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.overall_remarks || '—'}</span>
                 </DetailsField>
+
+                <Col xs={12}>
+                  <hr className="my-2" />
+                  <div className="d-flex justify-content-end">
+                    <SignatoryApprovalButton
+                      signatory_details={details?.signatory_details ?? {}}
+                      signatory_history={details?.signatory_history ?? {}}
+                      objectId={details?.id}
+                      modelName="qcinspection"
+                      status={details?.status}
+                      uiPermissions={{
+                        ...can,
+                        canApprove: true,
+                        canReject: true,
+                        canSubmit: true,
+                      }}
+                      onActionSuccess={loadDetails}
+                    />
+                  </div>
+                </Col>
               </DetailsCard>
 
               <QcLineItemsSection
@@ -333,25 +352,6 @@ const QcDetailsPage = () => {
               />
             </div>
           </Col>
-
-          {showSignatoryCard && (
-            <Col xs={12}>
-              <SignatoryCard
-                signatory_details={details.signatory_details ?? {}}
-                signatory_history={details.signatory_history ?? {}}
-                objectId={details.id}
-                modelName="qcinspection"
-                status={details.status}
-                uiPermissions={{
-                  ...can,
-                  canApprove: true,
-                  canReject: true,
-                  canSubmit: true,
-                }}
-                onActionSuccess={loadDetails}
-              />
-            </Col>
-          )}
         </Row>
 
 

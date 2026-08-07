@@ -13,7 +13,8 @@ export const PayrollSummaryMetrics = ({
 
     return (
         <div className="mt-4 p-3 border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp" style={{ backgroundColor: 'var(--bs-card-bg)' }}>
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .btn-view-breakdown {
                     background-color: #f5f3ff !important;
                     border: 1px solid #ddd6fe !important;
@@ -194,7 +195,8 @@ export const PayrollSummaryMetrics = ({
                 html[data-bs-theme='dark'] .metric-net-wages .metric-value {
                     color: #4ade80;
                 }
-            `}} />
+            `
+            }} />
             
             <div className="d-flex align-items-stretch gap-3 flex-wrap">
                 {/* Metric 1 */}

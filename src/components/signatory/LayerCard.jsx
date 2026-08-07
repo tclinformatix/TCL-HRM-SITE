@@ -1,4 +1,5 @@
-import { Badge } from 'react-bootstrap'
+import { useState } from 'react'
+import { Badge, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeRow, { getStatus } from '@/components/signatory/EmployeeRow'
 
@@ -11,49 +12,83 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
+const getApprover = (emp) => emp.sequence_approver_informtion ?? emp.sequence_approver_information ?? {}
+
+const summarizeApprovers = (employeeList) => {
+  const names = employeeList.map((emp) => {
+    const approver = getApprover(emp)
+    return `${approver.full_name || '—'} (${approver.id ?? '—'})`
+  })
+  if (names.length <= 2) return names.join(', ')
+  return `${names.slice(0, 2).join(', ')}... +${names.length - 2} more`
+}
+
 const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) => {
+  const [expanded, setExpanded] = useState(false)
   const employeeList = normalizeEmployeeGroup(employees)
   const layerStatus = employeeList[0]?.layer_final_status || employeeList[0]?.status || 'Pending'
 
   const { bg, text, icon } = getStatus(layerStatus)
 
   return (
-    <div className="border rounded-3 overflow-auto">
-      <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
-        <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
+    <div className="border rounded-3 overflow-hidden">
+      <div
+        className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${expanded ? 'border-bottom' : ''}`}
+        style={{ cursor: 'pointer' }}
+        onClick={() => setExpanded((prev) => !prev)}>
+        <span className="fw-semibold d-flex align-items-center gap-2 min-w-0" style={{ fontSize: 13 }}>
           <span
-            className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
+            style={{ 
+              width: 22, 
+              height: 22, 
+              fontSize: 11,
+              color: text === 'dark' ? '#0f172a' : '#ffffff'
+            }}>
             {seq}
           </span>
-          Layer {seq}
-          <span className="text-muted fw-normal" style={{ fontSize: 11 }}>
-            · {employeeList.length} {employeeList.length === 1 ? 'approver' : 'approvers'}
+          <span className="flex-shrink-0">Layer {seq}</span>
+          <span className="text-muted fw-normal text-truncate" style={{ fontSize: 11 }}>
+            · {summarizeApprovers(employeeList)}
           </span>
         </span>
-        <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-          <IconifyIcon icon={icon} /> {layerStatus}
-        </Badge>
+        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
+            <IconifyIcon icon={icon} /> {layerStatus}
+          </Badge>
+          <IconifyIcon
+            icon="solar:alt-arrow-down-broken"
+            className="text-muted fs-16"
+            style={{
+              transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease-in-out',
+            }}
+          />
+        </div>
       </div>
 
-      <div className="px-3 py-2 d-flex flex-column gap-1">
-        {employeeList.map((emp) => (
-          <EmployeeRow
-            key={emp.sequence_approver_informtion?.id ?? emp.pk}
-            emp={emp}
-            uiPermissions={uiPermissions}
-            onAction={onAction}
-            actionLoading={actionLoading}
-            isMultiApprover={employeeList.length > 1}
-          />
-        ))}
-        {employeeList[0]?.action_at && (
-          <div className="text-muted d-flex align-items-center gap-1 mt-1 pt-1 border-top" style={{ fontSize: 11 }}>
-            <IconifyIcon icon="solar:calendar-broken" />
-            {employeeList[0].action_at}
+      <Collapse in={expanded}>
+        <div>
+          <div className="px-3 py-2 d-flex flex-column gap-1">
+            {employeeList.map((emp) => (
+              <EmployeeRow
+                key={emp.sequence_approver_informtion?.id ?? emp.pk}
+                emp={emp}
+                uiPermissions={uiPermissions}
+                onAction={onAction}
+                actionLoading={actionLoading}
+                isMultiApprover={employeeList.length > 1}
+              />
+            ))}
+            {employeeList[0]?.action_at && (
+              <div className="text-muted d-flex align-items-center gap-1 mt-1 pt-1 border-top" style={{ fontSize: 11 }}>
+                <IconifyIcon icon="solar:calendar-broken" />
+                {employeeList[0].action_at}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      </Collapse>
     </div>
   )
 }

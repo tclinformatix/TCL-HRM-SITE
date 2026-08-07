@@ -112,8 +112,6 @@ const EmployeeLoanRequestPage = () => {
         basePath: '/employees/employee-loan-request',
         selectedCompany: company,
         deleteApiFn: employeeLoanApi.delete,
-        historyApiFn: employeeLoanApi.getHistory,
-        modelHistoryApiFn: employeeLoanApi.getHistory,
         recordLabel: (row) => row?.employee_details?.employee_full_name ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id})` : `#${row.id}`,
         onDeleteSuccess: () => {
             fetchLoans();
@@ -190,7 +188,6 @@ const EmployeeLoanRequestPage = () => {
     const { columns, actions } = useEmployeeLoanTableConfig({
         onView: recordActions.handleView,
         onDelete: recordActions.deleteConfirmModal.show,
-        onHistory: recordActions.recordHistoryModal.show,
     });
 
     return (
@@ -217,9 +214,8 @@ const EmployeeLoanRequestPage = () => {
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={uiPermissions.canCreate}
-                            canAuditViewModel={uiPermissions.canAuditViewModel}
+                            canAuditViewModel={false}
                             onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
                         <SmartTableSection

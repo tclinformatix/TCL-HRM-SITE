@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import StatusBadge from '@/components/planning/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -461,6 +461,24 @@ export default function ContractDetailPage() {
                   <DetailsField label="Defect Liability" value={detail.defect_liability_days ? `${detail.defect_liability_days} days` : '—'} />
                   <DetailsField label="Approved By" value={detail.approved_by || '—'} />
                   <DetailsField label="Approved At" value={detail.approved_at ? formatDate(detail.approved_at) : '—'} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="Contract"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={() => {
+                          loadDetail()
+                          setRefreshKey((k) => k + 1)
+                        }}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
               </Col>
 
@@ -603,23 +621,6 @@ export default function ContractDetailPage() {
                       </CardBody>
                     </Card>
                   </Col>
-
-                  {detail.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-                    <Col xs={12}>
-                      <SignatoryCard
-                        signatory_details={detail.signatory_details}
-                        signatory_history={detail.signatory_history}
-                        objectId={detail.id}
-                        modelName="Contract"
-                        status={detail.status}
-                        uiPermissions={can}
-                        onActionSuccess={() => {
-                          loadDetail()
-                          setRefreshKey((k) => k + 1)
-                        }}
-                      />
-                    </Col>
-                  )}
                 </>
               )}
             </Row>

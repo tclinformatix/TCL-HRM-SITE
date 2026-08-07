@@ -8,7 +8,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
@@ -190,7 +190,6 @@ const GrnDetailsPage = () => {
   }, [details?.transport_cost_currency, currencies])
 
   const isDraft = details?.status === 'DRAFT'
-  const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
@@ -412,6 +411,26 @@ const GrnDetailsPage = () => {
                   </div>
                 </Col>
               )}
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details ?? {}}
+                    signatory_history={details?.signatory_history ?? {}}
+                    objectId={details?.id}
+                    modelName="goodsreceiptnote"
+                    status={details?.status}
+                    uiPermissions={{
+                      ...can,
+                      canApprove: true,
+                      canReject: true,
+                      canSubmit: true,
+                    }}
+                    onActionSuccess={loadDetails}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
 
             <GrnLineItemsSection
@@ -435,24 +454,6 @@ const GrnDetailsPage = () => {
           />
         </Col>
 
-        {showSignatoryCard && (
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={details.signatory_details ?? {}}
-              signatory_history={details.signatory_history ?? {}}
-              objectId={details.id}
-              modelName="goodsreceiptnote"
-              status={details.status}
-              uiPermissions={{
-                ...can,
-                canApprove: true,
-                canReject: true,
-                canSubmit: true,
-              }}
-              onActionSuccess={loadDetails}
-            />
-          </Col>
-        )}
       </Row>
 
 

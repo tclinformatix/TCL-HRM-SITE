@@ -10,7 +10,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
@@ -466,7 +466,8 @@ const PayrollRunDetailsPage = () => {
                     html[data-bs-theme='dark'] .financial-item.deductions .text-danger {
                         color: #f87171 !important;
                     }
-                `}} />
+                `
+                }} />
 
                 <PageTitle title="Payroll Run Details" />
 
@@ -562,6 +563,22 @@ const PayrollRunDetailsPage = () => {
                             >
                                 <StatusBadge value={details?.status} status_display={details?.status_display} />
                             </DetailsField>
+
+                            <Col xs={12}>
+                                <hr className="my-2" />
+                                <div className="d-flex justify-content-end">
+                                    <SignatoryApprovalButton
+                                        signatory_details={details?.signatory_details || {}}
+                                        signatory_history={details?.signatory_history || {}}
+                                        objectId={details?.id}
+                                        modelName="Payroll Run"
+                                        status={details?.status}
+                                        uiPermissions={can}
+                                        onActionSuccess={loadDetails}
+                                        isHrm={true}
+                                    />
+                                </div>
+                            </Col>
                         </DetailsCard>
 
                         {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
@@ -782,21 +799,6 @@ const PayrollRunDetailsPage = () => {
                                 />
                             </div>
                         </DetailsCard>
-                    </Col>
-                </Row>
-
-                <Row className="g-3 mt-1">
-                    <Col xs={12}>
-                        <SignatoryCard
-                            signatory_details={details?.signatory_details || {}}
-                            signatory_history={details?.signatory_history || {}}
-                            objectId={details?.id}
-                            modelName="Payroll Run"
-                            status={details?.status}
-                            uiPermissions={can}
-                            onActionSuccess={loadDetails}
-                            isHrm={true}
-                        />
                     </Col>
                 </Row>
 

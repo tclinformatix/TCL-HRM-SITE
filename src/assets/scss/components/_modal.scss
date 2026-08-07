@@ -13,6 +13,19 @@
   max-width: none;
 }
 
+// Capped-height modal with internal scroll (content-heavy modals, e.g. Signatory Approval).
+// Sizes to content but never exceeds 95% of the viewport height.
+.modal-fixed-height {
+  .modal-content {
+    max-height: 95vh;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    min-height: 0;
+  }
+}
+
 // Modal Positions
 .modal-top {
   margin: 0 auto;

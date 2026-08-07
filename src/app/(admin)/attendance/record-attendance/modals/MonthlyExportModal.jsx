@@ -12,10 +12,14 @@ const MonthlyExportModal = ({
   companies = [],
   selectedCompany = '',
   selectedDate = '',
-  filteredAndSearchedRecords = [],
   uiPermissions = {},
   onSubmit,
   submitting = false,
+  selectedLocation = '',
+  locations = [],
+  selectedDepartment = '',
+  departments = [],
+  selectedStatus = '',
 }) => {
   const canExportPdf = uiPermissions?.canExport || false
   const canExportExcel = uiPermissions?.canExportExcel || false
@@ -61,7 +65,9 @@ const MonthlyExportModal = ({
   )
 
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Unknown Company'
-  const recordCount = filteredAndSearchedRecords.length
+  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || 'All Locations'
+  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || 'All Departments'
+  const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
 
   return (
     <AppModal
@@ -89,8 +95,12 @@ const MonthlyExportModal = ({
             <div className="col-6">Monthly {monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'}</div>
             <div className="col-6"><strong>Month:</strong></div>
             <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
-            <div className="col-6"><strong>Records:</strong></div>
-            <div className="col-6">{recordCount} employee{recordCount !== 1 ? 's' : ''}</div>
+            <div className="col-6"><strong>Location:</strong></div>
+            <div className="col-6">{locationName}</div>
+            <div className="col-6"><strong>Department:</strong></div>
+            <div className="col-6">{departmentName}</div>
+            <div className="col-6"><strong>Status Filter:</strong></div>
+            <div className="col-6">{statusLabel}</div>
           </div>
         </div>
 
@@ -101,8 +111,7 @@ const MonthlyExportModal = ({
               <strong>Export Details:</strong>
               <br />
               <small>
-                The exported report will include monthly {monthlyExportSubtype} attendance data for{' '}
-                {recordCount} employee{recordCount !== 1 ? 's' : ''} based on your current filter settings.
+                The exported report will include monthly {monthlyExportSubtype} attendance data based on your current filter settings.
               </small>
             </div>
           </div>
