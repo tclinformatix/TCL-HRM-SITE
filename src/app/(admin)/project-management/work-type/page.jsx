@@ -14,6 +14,7 @@ import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
+import WorkTypeStatsStrip from './components/WorkTypeStatsStrip';
 import CreateWorkTypeModal from './modals/CreateWorkTypeModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
@@ -180,6 +181,10 @@ const WorkTypePage = () => {
                             onBulkHistory={bulkHistoryModal.show}
                         />
 
+                        {company && (
+                            <WorkTypeStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                        )}
+
                         <SmartTableSection
                             data={workTypes}
                             columns={columns}
@@ -198,8 +203,15 @@ const WorkTypePage = () => {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
-                            emptyText="No work types found for this company. Create the first one."
+                            emptyText={activeFilters.project_code
+                                ? 'This project has no work types yet.'
+                                : 'No work types found for this company. Create the first one.'}
                             selectCompanyText="Select a company to load work types."
+                            emptyAction={can.create ? {
+                                label: 'Create Work Type',
+                                icon: 'solar:add-circle-broken',
+                                onClick: createModal.show,
+                            } : null}
                         />
                     </Col>
                 </Row>

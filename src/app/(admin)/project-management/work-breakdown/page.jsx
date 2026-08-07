@@ -14,6 +14,7 @@ import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workBreakdownApi, workBreakdownBulkApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
+import WorkBreakdownStatsStrip from './components/WorkBreakdownStatsStrip';
 import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
 import EditWorkBreakdownModal from './modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
@@ -360,6 +361,10 @@ const WorkBreakdownPage = () => {
                             onBulkHistory={bulkHistoryModal.show}
                         />
 
+                        {company && (
+                            <WorkBreakdownStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                        )}
+
                         {/* Custom Chart of Accounts style Tree Table */}
                         <Card className="border shadow-sm mb-3">
                             <CardHeader className="py-2 border-bottom bg-transparent">
@@ -428,7 +433,17 @@ const WorkBreakdownPage = () => {
                                     <div className="text-center py-5 text-muted">
                                         <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
                                         <h5>No Work Breakdowns Found</h5>
-                                        <p>Create the first one to get started.</p>
+                                        <p>
+                                            {activeFilters.project_code
+                                                ? 'This project has no work breakdowns yet.'
+                                                : 'Create the first one to get started.'}
+                                        </p>
+                                        {can.create && (
+                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Work Breakdown
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </CardBody>

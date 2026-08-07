@@ -114,6 +114,21 @@ export const workTypeApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    getStats: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                queryParams.append(key, value);
+            }
+        });
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/work-types/get-work-type-statistics/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 
 export const workTypeBulkApi = createBulkApi('/api/project-management/work-types/bulk');
