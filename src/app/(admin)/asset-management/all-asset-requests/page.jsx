@@ -59,7 +59,7 @@ const AllAssetRequestsPage = () => {
 
   // 1. Permissions
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'assign'
+    'view', 'create', 'update', 'assign', 'audit-view-model'
   ])
 
   // 2. Utils Loader
@@ -253,6 +253,7 @@ const AllAssetRequestsPage = () => {
               onResetFilter={handleClearFilters}
               canResetFilter={activeFilterCount > 0}
               canCreate={false}
+              canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />
 

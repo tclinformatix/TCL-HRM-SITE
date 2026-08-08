@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import { REQUISITION_STATUSES, PRIORITY_OPTIONS } from '../utils/helper'
 
 /**
@@ -154,31 +154,15 @@ const RequisitionFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateRequisition}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              {createLabel}
-            </AppButton>
-          )}
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onCreateRequisition}
+            createLabel={createLabel}
+            showReset={true}
+            onReset={onClearFilters}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

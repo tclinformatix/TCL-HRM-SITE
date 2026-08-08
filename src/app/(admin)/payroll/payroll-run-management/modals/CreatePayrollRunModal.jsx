@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
@@ -8,8 +8,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import useOpt from '@/hooks/useOpt';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import TableView from '@/components/table/TableView';
-import { useVerificationTableConfig } from '../hooks/useVerificationTableConfig';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { showToast } from '@/utils/toast';
@@ -22,6 +20,9 @@ const CreatePayrollRunModal = ({
     preselectedCompany = '',
     submitting = false,
 }) => {
+    // Refs
+    const includedScrollRef = useRef(null);
+
     // 1. Local Form States
     const [selectedLocations, setSelectedLocations] = useState([]);
     const [selectedPayPeriod, setSelectedPayPeriod] = useState('');
@@ -33,19 +34,37 @@ const CreatePayrollRunModal = ({
     const [verificationResult, setVerificationResult] = useState(null);
     const [verifyLoading, setVerifyLoading] = useState(false);
 
-    // States for manually included employees and child modal
+    // States for manually included employees and table lists
     const [manuallyIncludedEmployees, setManuallyIncludedEmployees] = useState([]);
-    const [isChildModalOpen, setIsChildModalOpen] = useState(false);
-    const [selectedExcludedIds, setSelectedExcludedIds] = useState([]);
     const [excludedEmployees, setExcludedEmployees] = useState([]);
     const [hasMore, setHasMore] = useState(false);
     const [excludedPage, setExcludedPage] = useState(1);
     const [excludedSearch, setExcludedSearch] = useState('');
+    const [debouncedExcludedSearch, setDebouncedExcludedSearch] = useState('');
     const [excludedLoading, setExcludedLoading] = useState(false);
     const [loadMoreLoading, setLoadMoreLoading] = useState(false);
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
     const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
 
+    // Drag-over hover states
+    const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
+    const [isDragOverExcluded, setIsDragOverExcluded] = useState(false);
+
+    // Scroll to bottom when an employee is manually included
+    useEffect(() => {
+        if (manuallyIncludedEmployees.length > 0 && includedScrollRef.current) {
+            setTimeout(() => {
+                if (includedScrollRef.current) {
+                    includedScrollRef.current.scrollTo({
+                        top: includedScrollRef.current.scrollHeight,
+                        behavior: 'smooth',
+                    });
+                }
+            }, 100);
+        }
+    }, [manuallyIncludedEmployees.length]);
+
+    // Debounce searches
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedEmployeeSearchTerm(employeeSearchTerm);
@@ -53,15 +72,18 @@ const CreatePayrollRunModal = ({
         return () => clearTimeout(timer);
     }, [employeeSearchTerm]);
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedExcludedSearch(excludedSearch);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [excludedSearch]);
+
     const handleExcludeEmployee = (employeeId) => {
         setManuallyIncludedEmployees((prev) =>
             prev.filter((emp) => String(emp.employee_id) !== String(employeeId))
         );
     };
-
-    const { columns: verificationColumns, actions: verificationActions } = useVerificationTableConfig({
-        onExclude: handleExcludeEmployee,
-    });
 
     // 2. Cascading Dropdown States via hook
     const {
@@ -111,7 +133,6 @@ const CreatePayrollRunModal = ({
     const companyOptions = useOpt(companies, 'id', 'name');
 
     // 4. Modal Open Reset Hook
-    // 4. Modal Open Reset Hook
     useEffect(() => {
         if (show) {
             handleClearFilters();
@@ -124,8 +145,6 @@ const CreatePayrollRunModal = ({
             setVerificationResult(null);
             setVerifyLoading(false);
             setManuallyIncludedEmployees([]);
-            setIsChildModalOpen(false);
-            setSelectedExcludedIds([]);
             setExcludedEmployees([]);
             setExcludedSearch('');
             setExcludedPage(1);
@@ -133,10 +152,12 @@ const CreatePayrollRunModal = ({
         }
     }, [show]);
 
-    // Reset manually included employees when locations or pay period change
+    // Reset manually included employees, excluded list when locations or pay period change
     useEffect(() => {
         setManuallyIncludedEmployees([]);
+        setExcludedEmployees([]);
         setEmployeeSearchTerm('');
+        setExcludedSearch('');
         setVerificationResult(null);
     }, [selectedLocations, selectedPayPeriod]);
 
@@ -160,13 +181,19 @@ const CreatePayrollRunModal = ({
             });
             
             const mappedResults = (res?.results || []).map(emp => ({
-                id: String(emp.employee_id),
-                name: emp.employee_full_name,
-                subtitle: `${emp.designation} • ${emp.department} • ${emp.working_location}`,
+                employee_id: String(emp.employee_id),
+                employee_full_name: emp.employee_full_name,
+                designation: emp.designation || '',
+                department: emp.department || '',
+                working_location: emp.working_location || '',
             }));
 
             if (isLoadMore) {
-                setExcludedEmployees(prev => [...prev, ...mappedResults]);
+                setExcludedEmployees(prev => {
+                    const existingIds = new Set(prev.map(emp => String(emp.employee_id)));
+                    const filteredNew = mappedResults.filter(emp => !existingIds.has(String(emp.employee_id)));
+                    return [...prev, ...filteredNew];
+                });
             } else {
                 setExcludedEmployees(mappedResults);
             }
@@ -180,6 +207,16 @@ const CreatePayrollRunModal = ({
             setLoadMoreLoading(false);
         }
     };
+
+    // Auto-fetch Excluded Employees when dependencies change
+    useEffect(() => {
+        const payPeriodId = payPeriodField?.value;
+        if (preselectedCompany && selectedLocations.length > 0 && payPeriodId) {
+            fetchExcludedEmployees(debouncedExcludedSearch, 1, false);
+        } else {
+            setExcludedEmployees([]);
+        }
+    }, [preselectedCompany, selectedLocations, payPeriodField?.value, debouncedExcludedSearch]);
 
     // 5. Verification Auto-Trigger Effect
     useEffect(() => {
@@ -222,8 +259,23 @@ const CreatePayrollRunModal = ({
         return [...defaultMapped, ...manualMapped];
     }, [verificationResult?.included_employees, manuallyIncludedEmployees]);
 
-    // Filtered employees for frontend search (now handled on the backend)
-    const filteredIncludedEmployees = allIncludedEmployees;
+    // Filtered employees for frontend search on Included Employees
+    const filteredIncludedEmployees = useMemo(() => {
+        if (!employeeSearchTerm.trim()) return allIncludedEmployees;
+        const search = employeeSearchTerm.toLowerCase();
+        return allIncludedEmployees.filter(emp => 
+            emp.employee_full_name?.toLowerCase().includes(search) ||
+            String(emp.employee_id).toLowerCase().includes(search) ||
+            emp.designation?.toLowerCase().includes(search) ||
+            emp.department?.toLowerCase().includes(search)
+        );
+    }, [allIncludedEmployees, employeeSearchTerm]);
+
+    // Filtered visible Excluded Employees (hide any employee who is currently manually included)
+    const visibleExcludedEmployees = useMemo(() => {
+        const manualIds = new Set(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
+        return excludedEmployees.filter(emp => !manualIds.has(String(emp.employee_id)));
+    }, [excludedEmployees, manuallyIncludedEmployees]);
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
@@ -249,6 +301,104 @@ const CreatePayrollRunModal = ({
         });
     };
 
+    // Drag-and-drop helpers
+    const includeEmployee = (emp) => {
+        setManuallyIncludedEmployees(prev => {
+            const exists = prev.some(item => String(item.employee_id) === String(emp.employee_id));
+            if (exists) return prev;
+            return [...prev, {
+                employee_id: emp.employee_id,
+                employee_full_name: emp.employee_full_name,
+                designation: emp.designation,
+                department: emp.department,
+                working_location: emp.working_location
+            }];
+        });
+    };
+
+    const handleDragStartFromExcluded = (e, employee) => {
+        e.dataTransfer.setData('application/json', JSON.stringify({
+            source: 'excluded',
+            employeeId: employee.employee_id,
+            employee: employee
+        }));
+        e.dataTransfer.effectAllowed = 'move';
+    };
+
+    const handleDragStartFromIncluded = (e, employee) => {
+        if (!employee.isManuallyIncluded) {
+            e.preventDefault();
+            return;
+        }
+        e.dataTransfer.setData('application/json', JSON.stringify({
+            source: 'included',
+            employeeId: employee.employee_id,
+            employee: employee
+        }));
+        e.dataTransfer.effectAllowed = 'move';
+    };
+
+    const handleDragOverIncluded = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    };
+
+    const handleDragEnterIncluded = (e) => {
+        e.preventDefault();
+        setIsDragOverIncluded(true);
+    };
+
+    const handleDragLeaveIncluded = () => {
+        setIsDragOverIncluded(false);
+    };
+
+    const handleDropOnIncluded = (e) => {
+        e.preventDefault();
+        setIsDragOverIncluded(false);
+        try {
+            const dataStr = e.dataTransfer.getData('application/json');
+            if (!dataStr) return;
+            const data = JSON.parse(dataStr);
+            if (data.source === 'excluded') {
+                includeEmployee(data.employee);
+            }
+        } catch (err) {
+            console.error('Drop on included failed:', err);
+        }
+    };
+
+    const handleDragOverExcluded = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    };
+
+    const handleDragEnterExcluded = (e) => {
+        e.preventDefault();
+        setIsDragOverExcluded(true);
+    };
+
+    const handleDragLeaveExcluded = () => {
+        setIsDragOverExcluded(false);
+    };
+
+    const handleDropOnExcluded = (e) => {
+        e.preventDefault();
+        setIsDragOverExcluded(false);
+        try {
+            const dataStr = e.dataTransfer.getData('application/json');
+            if (!dataStr) return;
+            const data = JSON.parse(dataStr);
+            if (data.source === 'included') {
+                const emp = data.employee;
+                if (emp.isManuallyIncluded) {
+                    handleExcludeEmployee(emp.employee_id);
+                }
+            }
+        } catch (err) {
+            console.error('Drop on excluded failed:', err);
+        }
+    };
+
     const isSubmitDisabled = 
         !preselectedCompany || 
         !formData.run_name.trim() || 
@@ -257,296 +407,409 @@ const CreatePayrollRunModal = ({
         verifyLoading || 
         submitting;
 
+    // Header styling helper
+    const tableHeaderStyle = {
+        whiteSpace: 'nowrap',
+        fontWeight: 600,
+        fontSize: '0.78rem',
+        letterSpacing: '0.05em',
+        color: '#8a929d',
+        backgroundColor: 'var(--bs-light)',
+        paddingTop: '0.5rem',
+        paddingBottom: '0.5rem',
+        position: 'sticky',
+        top: 0,
+        zIndex: 1,
+    };
+
     return (
-        <>
-            <AppModal
-                show={show && !isChildModalOpen}
-                onHide={onHide}
-                title="Create Payroll Run"
-                size="xl"
-                onSubmit={handleSubmit}
-                submitLabel="Create Run"
-                submitting={submitting}
-                submitDisabled={isSubmitDisabled}
-            >
-                <Row className="g-3">
-                    <Col md={12}>
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title="Create Payroll Run"
+            dialogClassName="modal-full-width"
+            onSubmit={handleSubmit}
+            submitLabel="Create Run"
+            submitting={submitting}
+            submitDisabled={isSubmitDisabled}
+        >
+            <Row className="g-3">
+                <Col md={12}>
+                    <UniversalSearchableDropdown
+                        label="Company"
+                        options={companyOptions}
+                        value={preselectedCompany}
+                        onChange={() => {}}
+                        disabled={true}
+                        placeholder="Select Company"
+                        valueKey="value"
+                        labelKey="label"
+                        showIcon={false}
+                    />
+                </Col>
+
+                {/* Locations multi-select search list */}
+                <Col md={12}>
+                    {locationField?.loading ? (
+                        <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                            <Spinner animation="border" size="sm" variant="primary" />
+                            <small className="text-muted">Loading locations...</small>
+                        </div>
+                    ) : (
+                        <SearchableCheckboxList
+                            label="Locations"
+                            items={checkboxItems}
+                            selectedIds={selectedLocations.map(String)}
+                            onToggle={(id) => {
+                                setSelectedLocations((prev) => {
+                                    const idStr = String(id);
+                                    const exists = prev.map(String).includes(idStr);
+                                    return exists 
+                                        ? prev.filter((val) => String(val) !== idStr)
+                                        : [...prev, idStr];
+                                });
+                            }}
+                            onSelectAll={(ids, select) => {
+                                setSelectedLocations((prev) => {
+                                    if (select) {
+                                        return Array.from(new Set([...prev.map(String), ...ids.map(String)]));
+                                    } else {
+                                        return prev.filter((val) => !ids.map(String).includes(String(val)));
+                                    }
+                                });
+                            }}
+                            placeholder="Search locations..."
+                            maxHeight="320px"
+                            required
+                            disabled={!preselectedCompany}
+                            showIdBadge={false}
+                            emptyText="No locations available"
+                        />
+                    )}
+                </Col>
+
+                {/* Pay Period dropdown selector */}
+                <Col md={6}>
+                    {payPeriodField?.loading ? (
+                        <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                            <Spinner animation="border" size="sm" variant="primary" />
+                            <small className="text-muted">Loading pay periods...</small>
+                        </div>
+                    ) : (
                         <UniversalSearchableDropdown
-                            label="Company"
-                            options={companyOptions}
-                            value={preselectedCompany}
-                            onChange={() => {}}
-                            disabled={true}
-                            placeholder="Select Company"
+                            label="Pay Period"
+                            options={payPeriodField?.options || []}
+                            value={payPeriodField?.value || ''}
+                            onChange={(e) => {
+                                setSelectedPayPeriod(e.target.value);
+                                handleFilterChange(payPeriodField?.queryParamKey, e.target.value);
+                            }}
+                            disabled={!preselectedCompany || payPeriodField?.disabled}
+                            placeholder="Select Pay Period"
                             valueKey="value"
                             labelKey="label"
                             showIcon={false}
                         />
-                    </Col>
+                    )}
+                </Col>
 
-                    {/* Locations multi-select search list */}
-                    <Col md={12}>
-                        {locationField?.loading ? (
-                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
-                                <Spinner animation="border" size="sm" variant="primary" />
-                                <small className="text-muted">Loading locations...</small>
-                            </div>
-                        ) : (
-                            <SearchableCheckboxList
-                                label="Locations"
-                                items={checkboxItems}
-                                selectedIds={selectedLocations.map(String)}
-                                onToggle={(id) => {
-                                    setSelectedLocations((prev) => {
-                                        const idStr = String(id);
-                                        const exists = prev.map(String).includes(idStr);
-                                        return exists 
-                                            ? prev.filter((val) => String(val) !== idStr)
-                                            : [...prev, idStr];
-                                    });
-                                }}
-                                onSelectAll={(ids, select) => {
-                                    setSelectedLocations((prev) => {
-                                        if (select) {
-                                            return Array.from(new Set([...prev.map(String), ...ids.map(String)]));
-                                        } else {
-                                            return prev.filter((val) => !ids.map(String).includes(String(val)));
-                                        }
-                                    });
-                                }}
-                                placeholder="Search locations..."
-                                maxHeight="320px"
-                                required
-                                disabled={!preselectedCompany}
-                                showIdBadge={false}
-                                emptyText="No locations available"
-                            />
-                        )}
-                    </Col>
+                <Col md={6}>
+                    <Form.Group>
+                        <Form.Label className="fw-semibold">Run Name <span className="text-danger">*</span></Form.Label>
+                        <Form.Control
+                            type="text"
+                            placeholder="e.g. Regular Payroll - July 2026"
+                            value={formData.run_name}
+                            onChange={(e) => handleInputChange('run_name', e.target.value)}
+                            required
+                        />
+                    </Form.Group>
+                </Col>
 
-                    {/* Pay Period dropdown selector */}
-                    <Col md={6}>
-                        {payPeriodField?.loading ? (
-                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
-                                <Spinner animation="border" size="sm" variant="primary" />
-                                <small className="text-muted">Loading pay periods...</small>
-                            </div>
-                        ) : (
-                            <UniversalSearchableDropdown
-                                label="Pay Period"
-                                options={payPeriodField?.options || []}
-                                value={payPeriodField?.value || ''}
-                                onChange={(e) => {
-                                    setSelectedPayPeriod(e.target.value);
-                                    handleFilterChange(payPeriodField?.queryParamKey, e.target.value);
-                                }}
-                                disabled={!preselectedCompany || payPeriodField?.disabled}
-                                placeholder="Select Pay Period"
-                                valueKey="value"
-                                labelKey="label"
-                                showIcon={false}
-                            />
-                        )}
-                    </Col>
+                <Col md={12}>
+                    <Form.Group>
+                        <Form.Label className="fw-semibold">Notes</Form.Label>
+                        <Form.Control
+                            as="textarea"
+                            rows={2}
+                            placeholder="Monthly payroll."
+                            value={formData.notes}
+                            onChange={(e) => handleInputChange('notes', e.target.value)}
+                        />
+                    </Form.Group>
+                </Col>
+            </Row>
 
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold">Run Name <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="e.g. Regular Payroll - July 2026"
-                                value={formData.run_name}
-                                onChange={(e) => handleInputChange('run_name', e.target.value)}
-                                required
-                            />
-                        </Form.Group>
-                    </Col>
-
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold">Notes</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                placeholder="Monthly payroll."
-                                value={formData.notes}
-                                onChange={(e) => handleInputChange('notes', e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-
-                {/* Payroll Employees section */}
-                {(verifyLoading || verificationResult) && (
-                    <div className="mt-4 border-top pt-3">
-                        <div className="d-flex justify-content-between align-items-center mb-3">
-                            <h5 className="fw-bold mb-0 text-dark">
-                                Payroll Employees {allIncludedEmployees.length > 0 && `(${allIncludedEmployees.length})`}
-                            </h5>
-                            <div className="d-flex align-items-center gap-2">
-                                <AppButton
-                                    variant="outline-primary"
-                                    size="sm"
-                                    onClick={() => {
-                                        setIsChildModalOpen(true);
-                                        setSelectedExcludedIds(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
-                                        fetchExcludedEmployees('', 1, false);
-                                    }}
-                                    disabled={!preselectedCompany || selectedLocations.length === 0 || !payPeriodField?.value}
-                                    icon="solar:add-circle-broken"
-                                >
-                                    Include Employees
-                                </AppButton>
-                                {allIncludedEmployees.length > 0 && (
-                                    <div className="position-relative" style={{ width: '220px' }}>
+            {/* Side-by-side Tables for Included & Excluded Employees */}
+            {(verifyLoading || verificationResult || excludedLoading || excludedEmployees.length > 0) && (
+                <div className="mt-4 border-top pt-3">
+                    <Row className="g-3">
+                        {/* Included Employees Table */}
+                        <Col lg={6}>
+                            <div className="d-flex flex-column h-100">
+                                <div className="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 className="fw-bold mb-0 text-dark">
+                                        Included Employees ({filteredIncludedEmployees.length})
+                                    </h6>
+                                    <div className="position-relative" style={{ width: '180px' }}>
                                         <Form.Control
                                             type="text"
-                                            placeholder="Search By Employees..."
+                                            placeholder="Search Included..."
                                             value={employeeSearchTerm}
                                             onChange={(e) => setEmployeeSearchTerm(e.target.value)}
                                             size="sm"
-                                            style={{ paddingRight: '28px' }}
+                                            style={{ paddingRight: '24px' }}
                                         />
                                         {employeeSearchTerm && (
                                             <button
                                                 type="button"
                                                 onClick={() => setEmployeeSearchTerm('')}
-                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2"
+                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
                                                 style={{ zIndex: 5 }}
                                             >
-                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
+                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
                                             </button>
                                         )}
                                     </div>
-                                )}
-                            </div>
-                        </div>
-                        
-                        {verifyLoading && (
-                            <div className="text-center py-4">
-                                <Spinner animation="border" variant="primary" role="status" className="mb-2" />
-                                <div className="text-muted fs-13">Verifying employees for this run...</div>
-                            </div>
-                        )}
-                        
-                        {!verifyLoading && allIncludedEmployees && (
-                            <div>
-                                {/* Scoped CSS override to wrap text and prevent horizontal scrollbars */}
-                                <style>{`
-                                    .verification-table-container {
-                                        overflow-y: auto !important;
-                                    }
-                                    .verification-table-container td {
-                                        white-space: normal !important;
-                                        word-break: break-word !important;
-                                    }
-                                `}</style>
+                                </div>
 
-                                <div className="border rounded bg-light bg-opacity-25 p-2 verification-table-container" style={{ maxHeight: '300px' }}>
-                                    {filteredIncludedEmployees.length > 0 ? (
-                                        <TableView
-                                            data={filteredIncludedEmployees}
-                                            columns={verificationColumns}
-                                            actions={verificationActions}
-                                            showSerial={false}
-                                            bordered={false}
-                                        />
+                                <div 
+                                    ref={includedScrollRef}
+                                    className={`border rounded p-1 flex-grow-1 ${isDragOverIncluded ? 'bg-light border-primary' : 'bg-light bg-opacity-25'}`} 
+                                    style={{ 
+                                        height: '380px', 
+                                        overflowY: 'auto',
+                                        borderStyle: isDragOverIncluded ? 'dashed' : 'solid',
+                                        borderWidth: '2px',
+                                        transition: 'all 0.2s ease-in-out'
+                                    }}
+                                    onDragOver={handleDragOverIncluded}
+                                    onDragEnter={handleDragEnterIncluded}
+                                    onDragLeave={handleDragLeaveIncluded}
+                                    onDrop={handleDropOnIncluded}
+                                >
+                                    {verifyLoading && filteredIncludedEmployees.length === 0 ? (
+                                        <div className="d-flex flex-column align-items-center justify-content-center h-100 py-4">
+                                            <Spinner animation="border" variant="primary" size="sm" className="mb-2" />
+                                            <span className="text-muted fs-12">Verifying employees...</span>
+                                        </div>
+                                    ) : filteredIncludedEmployees.length > 0 ? (
+                                        <div className="table-responsive">
+                                            <table className="table align-middle table-hover mb-0 text-nowrap" style={{ fontSize: '0.825rem' }}>
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th style={tableHeaderStyle}>Employee</th>
+                                                        <th style={tableHeaderStyle}>Role & Department</th>
+                                                        <th style={tableHeaderStyle}>Location</th>
+                                                        <th style={{ ...tableHeaderStyle, width: '60px', textAlign: 'center' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {filteredIncludedEmployees.map((emp) => (
+                                                        <tr 
+                                                            key={emp.employee_id}
+                                                            draggable={emp.isManuallyIncluded}
+                                                            onDragStart={(e) => handleDragStartFromIncluded(e, emp)}
+                                                            style={{
+                                                                cursor: emp.isManuallyIncluded ? 'grab' : 'default',
+                                                                backgroundColor: emp.isManuallyIncluded ? 'rgba(var(--bs-primary-rgb), 0.04)' : 'transparent',
+                                                            }}
+                                                        >
+                                                            <td className="py-2">
+                                                                <div className="d-flex align-items-center">
+                                                                    {emp.isManuallyIncluded && (
+                                                                        <IconifyIcon 
+                                                                            icon="solar:menu-dots-bold" 
+                                                                            className="text-muted me-2" 
+                                                                            style={{ cursor: 'grab', fontSize: '14px' }} 
+                                                                        />
+                                                                    )}
+                                                                    <div className="d-flex flex-column">
+                                                                        <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                                        <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-2">
+                                                                <div className="d-flex flex-column">
+                                                                    <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                                    <span className="text-muted fs-11">{emp.department || '—'}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-2">
+                                                                <span className="fs-13">{emp.working_location || '—'}</span>
+                                                            </td>
+                                                            <td className="py-2 text-center">
+                                                                {emp.isManuallyIncluded ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                                        style={{ width: '26px', height: '26px', borderRadius: '4px' }}
+                                                                        onClick={() => handleExcludeEmployee(emp.employee_id)}
+                                                                        title="Exclude Employee"
+                                                                    >
+                                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                                                    </button>
+                                                                ) : (
+                                                                    <span className="text-muted fs-11" title="Default included cannot be excluded manually">—</span>
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     ) : (
-                                        <div className="text-center py-3 text-muted fs-12">
-                                            {employeeSearchTerm ? 'No matching employees found.' : 'No included employees.'}
+                                        <div className="d-flex flex-column align-items-center justify-content-center h-100 text-muted py-4">
+                                            <IconifyIcon icon="solar:inbox-broken" className="fs-32 mb-1" />
+                                            <span className="fs-12">{employeeSearchTerm ? 'No matching employees found.' : 'No included employees.'}</span>
                                         </div>
                                     )}
                                 </div>
                             </div>
-                        )}
-                    </div>
-                )}
-            </AppModal>
+                        </Col>
 
-            {/* Child Modal for including excluded employees */}
-            <AppModal
-                show={isChildModalOpen}
-                onHide={() => setIsChildModalOpen(false)}
-                title={
-                    <span className="d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:add-circle-broken" />
-                        <span>Select Employees to Include</span>
-                    </span>
-                }
-                size="lg"
-                onSubmit={(e) => {
-                    if (e?.preventDefault) e.preventDefault();
-                    
-                    const newlyIncluded = selectedExcludedIds.map(id => {
-                        const emp = excludedEmployees.find(e => String(e.id) === String(id));
-                        if (emp) {
-                            const [designation, department, working_location] = emp.subtitle.split(' • ');
-                            return {
-                                employee_id: emp.id,
-                                employee_full_name: emp.name,
-                                department: department || '',
-                                designation: designation || '',
-                                working_location: working_location || '',
-                            };
-                        }
-                        return null;
-                    }).filter(Boolean);
+                        {/* Excluded Employees Table */}
+                        <Col lg={6}>
+                            <div className="d-flex flex-column h-100">
+                                <div className="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 className="fw-bold mb-0 text-dark">
+                                        Excluded Employees ({visibleExcludedEmployees.length})
+                                    </h6>
+                                    <div className="position-relative" style={{ width: '180px' }}>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search Excluded..."
+                                            value={excludedSearch}
+                                            onChange={(e) => setExcludedSearch(e.target.value)}
+                                            size="sm"
+                                            style={{ paddingRight: '24px' }}
+                                        />
+                                        {excludedSearch && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setExcludedSearch('')}
+                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2 py-0"
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-12" />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
 
-                    setManuallyIncludedEmployees(prev => {
-                        const existingIds = prev.map(emp => String(emp.employee_id));
-                        const uniqueNew = newlyIncluded.filter(emp => !existingIds.includes(String(emp.employee_id)));
-                        return [...prev, ...uniqueNew];
-                    });
-
-                    setIsChildModalOpen(false);
-                }}
-                submitLabel="Include"
-            >
-                {excludedLoading && excludedEmployees.length === 0 ? (
-                    <div className="text-center py-4">
-                        <Spinner animation="border" variant="primary" />
-                        <div className="text-muted fs-13 mt-2">Loading excluded employees...</div>
-                    </div>
-                ) : (
-                    <SearchableCheckboxList
-                        label="Excluded Employees"
-                        items={excludedEmployees}
-                        selectedIds={selectedExcludedIds}
-                        onToggle={(id) => {
-                            setSelectedExcludedIds(prev => {
-                                const idStr = String(id);
-                                if (prev.includes(idStr)) {
-                                    return prev.filter(v => v !== idStr);
-                                }
-                                return [...prev, idStr];
-                            });
-                        }}
-                        onSelectAll={(ids, select) => {
-                            setSelectedExcludedIds(prev => {
-                                if (select) {
-                                    return Array.from(new Set([...prev, ...ids.map(String)]));
-                                } else {
-                                    return prev.filter(v => !ids.map(String).includes(v));
-                                }
-                            });
-                        }}
-                        onSearchChange={(searchVal) => {
-                            setExcludedSearch(searchVal);
-                            fetchExcludedEmployees(searchVal, 1, false);
-                        }}
-                        placeholder="Search excluded employees..."
-                        maxHeight="350px"
-                        hasMore={hasMore}
-                        onLoadMore={() => {
-                            fetchExcludedEmployees(excludedSearch, excludedPage + 1, true);
-                        }}
-                        loadMoreLoading={loadMoreLoading}
-                        emptyText="No excluded employees found"
-                        showIdBadge={true}
-                    />
-                )}
-            </AppModal>
-        </>
+                                <div 
+                                    className={`border rounded p-1 flex-grow-1 ${isDragOverExcluded ? 'bg-light border-danger' : 'bg-light bg-opacity-25'}`} 
+                                    style={{ 
+                                        height: '380px', 
+                                        overflowY: 'auto',
+                                        borderStyle: isDragOverExcluded ? 'dashed' : 'solid',
+                                        borderWidth: '2px',
+                                        transition: 'all 0.2s ease-in-out'
+                                    }}
+                                    onDragOver={handleDragOverExcluded}
+                                    onDragEnter={handleDragEnterExcluded}
+                                    onDragLeave={handleDragLeaveExcluded}
+                                    onDrop={handleDropOnExcluded}
+                                >
+                                    {excludedLoading && visibleExcludedEmployees.length === 0 ? (
+                                        <div className="d-flex flex-column align-items-center justify-content-center h-100 py-4">
+                                            <Spinner animation="border" variant="primary" size="sm" className="mb-2" />
+                                            <span className="text-muted fs-12">Loading excluded employees...</span>
+                                        </div>
+                                    ) : visibleExcludedEmployees.length > 0 ? (
+                                        <div className="table-responsive">
+                                            <table className="table align-middle table-hover mb-0 text-nowrap" style={{ fontSize: '0.825rem' }}>
+                                                <thead className="bg-light-subtle">
+                                                    <tr>
+                                                        <th style={tableHeaderStyle}>Employee</th>
+                                                        <th style={tableHeaderStyle}>Role & Department</th>
+                                                        <th style={tableHeaderStyle}>Location</th>
+                                                        <th style={{ ...tableHeaderStyle, width: '60px', textAlign: 'center' }}>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {visibleExcludedEmployees.map((emp) => (
+                                                        <tr 
+                                                            key={emp.employee_id}
+                                                            draggable={true}
+                                                            onDragStart={(e) => handleDragStartFromExcluded(e, emp)}
+                                                            style={{ cursor: 'grab' }}
+                                                        >
+                                                            <td className="py-2">
+                                                                <div className="d-flex align-items-center">
+                                                                    <IconifyIcon 
+                                                                        icon="solar:menu-dots-bold" 
+                                                                        className="text-muted me-2" 
+                                                                        style={{ cursor: 'grab', fontSize: '14px' }} 
+                                                                    />
+                                                                    <div className="d-flex flex-column">
+                                                                        <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
+                                                                        <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-2">
+                                                                <div className="d-flex flex-column">
+                                                                    <span className="text-dark fs-13">{emp.designation || '—'}</span>
+                                                                    <span className="text-muted fs-11">{emp.department || '—'}</span>
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-2">
+                                                                <span className="fs-13">{emp.working_location || '—'}</span>
+                                                            </td>
+                                                            <td className="py-2 text-center">
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-soft-success p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                                    style={{ width: '26px', height: '26px', borderRadius: '4px' }}
+                                                                    onClick={() => includeEmployee(emp)}
+                                                                    title="Include Employee"
+                                                                >
+                                                                    <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                    {hasMore && (
+                                                        <tr>
+                                                            <td colSpan={4} className="text-center py-2 border-0">
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-link text-primary text-decoration-none"
+                                                                    disabled={loadMoreLoading}
+                                                                    onClick={() => {
+                                                                        fetchExcludedEmployees(debouncedExcludedSearch, excludedPage + 1, true);
+                                                                    }}
+                                                                >
+                                                                    {loadMoreLoading ? (
+                                                                        <>
+                                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                                            Loading...
+                                                                        </>
+                                                                    ) : (
+                                                                        'Load More...'
+                                                                    )}
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    ) : (
+                                        <div className="d-flex flex-column align-items-center justify-content-center h-100 text-muted py-4">
+                                            <IconifyIcon icon="solar:inbox-broken" className="fs-32 mb-1" />
+                                            <span className="fs-12">{excludedSearch ? 'No matching excluded employees.' : 'No excluded employees.'}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </Col>
+                    </Row>
+                </div>
+            )}
+        </AppModal>
     );
 };
 

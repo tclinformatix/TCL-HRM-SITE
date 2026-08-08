@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import BorderedTable from './BorderedTable'
 import formatDate from '@/utils/formatDate'
@@ -436,10 +437,10 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
       />
 
       {/* Model Audit History Modal */}
-      <RecordHistoryModal
+      <HistoryViewModal
         show={showModelHistoryModal}
         onHide={() => setShowModelHistoryModal(false)}
-        fetchData={() => summarizerApi.getHeaderModelHistory()}
+        fetchData={summarizerApi.getHeaderModelHistory}
         modelName="Top Sheet Headers Model"
       />
     </div>
