@@ -6,6 +6,18 @@ import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
 
+// Helper to extract the core history root from response data
+const getHistoryRoot = (data) => {
+  if (!data) return null
+  if ('results' in data && data.results) {
+    if (Array.isArray(data.results)) {
+      return data.results[0] || null
+    }
+    return data.results
+  }
+  return data
+}
+
 const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [historyData, setHistoryData] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -35,7 +47,8 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
 
   const isLazy = useMemo(() => {
     if (isExpandedMode) return false
-    return !!(historyData && (historyData.level === 'year' || 'years' in historyData))
+    const root = getHistoryRoot(historyData)
+    return !!(root && (root.level === 'year' || 'years' in root))
   }, [historyData, isExpandedMode])
 
   const loadHistoryData = useCallback(
@@ -52,13 +65,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
         let url = typeof input === 'string' ? input : input?.url
-        if (
-          url &&
-          (url.includes('/history') ||
-            url.includes('-history') ||
-            url.includes('/audit') ||
-            url.includes('model-history'))
-        ) {
+        const isHistoryUrl = url && (
+          url.toLowerCase().includes('history') ||
+          url.toLowerCase().includes('audit')
+        )
+        if (isHistoryUrl) {
           const urlObj = new URL(url, window.location.origin)
           if (targetStart) {
             urlObj.searchParams.set('start_date', targetStart)
@@ -88,9 +99,10 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       try {
         const data = await fetchData()
         setHistoryData(data)
-        if (data && (data.level === 'year' || 'years' in data) && !targetExpand) {
+        const root = getHistoryRoot(data)
+        if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
           setLazyTreeData({
-            years: data.years || [],
+            years: root.years || [],
             months: {},
             dates: {},
             audits: {},
@@ -116,13 +128,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
         let url = typeof input === 'string' ? input : input?.url
-        if (
-          url &&
-          (url.includes('/history') ||
-            url.includes('-history') ||
-            url.includes('/audit') ||
-            url.includes('model-history'))
-        ) {
+        const isHistoryUrl = url && (
+          url.toLowerCase().includes('history') ||
+          url.toLowerCase().includes('audit')
+        )
+        if (isHistoryUrl) {
           const urlObj = new URL(url, window.location.origin)
           if (startDate) urlObj.searchParams.set('start_date', startDate)
           if (endDate) urlObj.searchParams.set('end_date', endDate)
@@ -297,22 +307,20 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const filteredHistoryData = useMemo(() => {
     if (!historyData) return null
 
+    const root = getHistoryRoot(historyData)
+    if (!root) return null
+
     if (isLazy) {
       return {
-        model_name: historyData.model_name,
+        model_name: root.model_name || historyData.model_name,
         total_changes: lazyMetrics.totalChanges,
         total_instances_affected: lazyMetrics.totalInstancesAffected,
         history: null,
       }
     }
 
-    const isPaginated = !!(
-      historyData &&
-      'results' in historyData &&
-      historyData.results &&
-      ('history' in historyData.results || 'years' in historyData.results)
-    )
-    const historyRoot = isPaginated ? historyData.results : historyData
+    const isPaginated = 'results' in historyData
+    const historyRoot = root
 
     let historyObj = null
     if (historyRoot?.years && Array.isArray(historyRoot.years)) {
