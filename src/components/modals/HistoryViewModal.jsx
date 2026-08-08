@@ -6,7 +6,7 @@ import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
 
-const HistoryViewModal = ({ show, onHide, fetchData }) => {
+const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [historyData, setHistoryData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -306,10 +306,38 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       }
     }
 
-    const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
+    const isPaginated = !!(
+      historyData &&
+      'results' in historyData &&
+      historyData.results &&
+      ('history' in historyData.results || 'years' in historyData.results)
+    )
     const historyRoot = isPaginated ? historyData.results : historyData
 
-    if (!historyRoot?.history) return null
+    let historyObj = null
+    if (historyRoot?.years && Array.isArray(historyRoot.years)) {
+      historyObj = {}
+      historyRoot.years.forEach((y) => {
+        const yearStr = String(y.year)
+        historyObj[yearStr] = {}
+        if (y.months && Array.isArray(y.months)) {
+          y.months.forEach((m) => {
+            const monthName = m.month_name
+            historyObj[yearStr][monthName] = {}
+            if (m.dates && Array.isArray(m.dates)) {
+              m.dates.forEach((d) => {
+                const dayStr = String(d.date)
+                historyObj[yearStr][monthName][dayStr] = d.history || []
+              })
+            }
+          })
+        }
+      })
+    } else {
+      historyObj = historyRoot?.history
+    }
+
+    if (!historyObj) return null
 
     const filtered = {}
     let totalChanges = 0
@@ -347,7 +375,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       return true
     }
 
-    Object.entries(historyRoot.history).forEach(([year, months]) => {
+    Object.entries(historyObj).forEach(([year, months]) => {
       const yearFiltered = {}
       Object.entries(months).forEach(([month, days]) => {
         const monthFiltered = {}
@@ -371,7 +399,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     })
 
     return {
-      model_name: historyRoot.model_name,
+      model_name: historyRoot.model_name || historyData.model_name,
       total_changes: isPaginated ? (historyData.count ?? historyRoot.total_changes) : totalChanges,
       total_instances_affected: isPaginated ? (historyRoot.total_records_affected ?? historyRoot.total_instances_affected) : affectedInstances.size,
       history: filtered,
@@ -433,25 +461,21 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
   // Automatically expand all keys when expanded version of history data is loaded
   useEffect(() => {
-    if (isExpandedMode && historyData) {
-      const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
-      const historyRoot = isPaginated ? historyData.results : historyData
-      if (historyRoot?.history) {
-        const keys = new Set()
-        Object.entries(historyRoot.history).forEach(([year, months]) => {
-          keys.add(year)
-          Object.entries(months).forEach(([month, days]) => {
-            const monthKey = `${year}-${month}`
-            keys.add(monthKey)
-            Object.keys(days).forEach((day) => {
-              keys.add(`${monthKey}-${day}`)
-            })
+    if (isExpandedMode && filteredHistoryData?.history) {
+      const keys = new Set()
+      Object.entries(filteredHistoryData.history).forEach(([year, months]) => {
+        keys.add(year)
+        Object.entries(months).forEach(([month, days]) => {
+          const monthKey = `${year}-${month}`
+          keys.add(monthKey)
+          Object.keys(days).forEach((day) => {
+            keys.add(`${monthKey}-${day}`)
           })
         })
-        setExpandedKeys(keys)
-      }
+      })
+      setExpandedKeys(keys)
     }
-  }, [historyData, isExpandedMode])
+  }, [filteredHistoryData, isExpandedMode])
 
   const handleResetFilters = () => {
     setStartDate('')
@@ -496,9 +520,9 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     <div className="d-flex align-items-center gap-2">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
       <span>Audit Trail History</span>
-      {filteredHistoryData?.model_name && (
+      {(modelName || filteredHistoryData?.model_name) && (
         <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
-          {filteredHistoryData.model_name}
+          {modelName || filteredHistoryData.model_name}
         </Badge>
       )}
     </div>
@@ -555,7 +579,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               <div>
                 <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
                 <span className="text-body fs-15">
-                  {filteredHistoryData.model_name || 'Records'}
+                  {modelName || filteredHistoryData.model_name || 'Records'}
                 </span>
               </div>
 
