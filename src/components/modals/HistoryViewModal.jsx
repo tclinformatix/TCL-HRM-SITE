@@ -16,6 +16,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [searchQuery, setSearchQuery] = useState('')
   const [actionFilter, setActionFilter] = useState('ALL')
   const [currentPage, setCurrentPage] = useState(1)
+  const [isExpandedMode, setIsExpandedMode] = useState(false)
 
   const isInitialMount = useRef(true)
 
@@ -33,11 +34,12 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   })
 
   const isLazy = useMemo(() => {
+    if (isExpandedMode) return false
     return !!(historyData && (historyData.level === 'year' || 'years' in historyData))
-  }, [historyData])
+  }, [historyData, isExpandedMode])
 
   const loadHistoryData = useCallback(
-    async (fsStart, fsEnd, fsSearch, fsPage) => {
+    async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
       setLoading(true)
       setError('')
 
@@ -45,6 +47,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       const targetEnd = fsEnd !== undefined ? fsEnd : endDate
       const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
       const targetPage = fsPage !== undefined ? fsPage : currentPage
+      const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
 
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
@@ -69,6 +72,9 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           if (targetPage) {
             urlObj.searchParams.set('page', String(targetPage))
           }
+          if (targetExpand) {
+            urlObj.searchParams.set('expand_all', 'true')
+          }
           url = urlObj.toString()
           if (typeof input === 'string') {
             input = url
@@ -82,7 +88,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       try {
         const data = await fetchData()
         setHistoryData(data)
-        if (data && (data.level === 'year' || 'years' in data)) {
+        if (data && (data.level === 'year' || 'years' in data) && !targetExpand) {
           setLazyTreeData({
             years: data.years || [],
             months: {},
@@ -101,7 +107,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         setLoading(false)
       }
     },
-    [fetchData, startDate, endDate, searchQuery, currentPage]
+    [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode]
   )
 
   // Sub-data fetch helper with dynamic url parameters interception
@@ -410,6 +416,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setSearchQuery('')
       setActionFilter('ALL')
       setCurrentPage(1)
+      setIsExpandedMode(false)
       setLazyTreeData({
         years: [],
         months: {},
@@ -424,12 +431,35 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     }
   }, [show])
 
+  // Automatically expand all keys when expanded version of history data is loaded
+  useEffect(() => {
+    if (isExpandedMode && historyData) {
+      const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
+      const historyRoot = isPaginated ? historyData.results : historyData
+      if (historyRoot?.history) {
+        const keys = new Set()
+        Object.entries(historyRoot.history).forEach(([year, months]) => {
+          keys.add(year)
+          Object.entries(months).forEach(([month, days]) => {
+            const monthKey = `${year}-${month}`
+            keys.add(monthKey)
+            Object.keys(days).forEach((day) => {
+              keys.add(`${monthKey}-${day}`)
+            })
+          })
+        })
+        setExpandedKeys(keys)
+      }
+    }
+  }, [historyData, isExpandedMode])
+
   const handleResetFilters = () => {
     setStartDate('')
     setEndDate('')
     setSearchQuery('')
     setActionFilter('ALL')
     setCurrentPage(1)
+    setIsExpandedMode(false)
   }
 
   const handlePageChange = (newPage) => {
@@ -439,20 +469,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
   const handleExpandAll = () => {
     if (isLazy) {
-      const keys = new Set()
-      lazyTreeData.years.forEach((year) => {
-        keys.add(year)
-        const yearMonths = lazyTreeData.months[year] || []
-        yearMonths.forEach((m) => {
-          const monthKey = `${year}-${m.month}`
-          keys.add(monthKey)
-          const monthDates = lazyTreeData.dates[monthKey] || []
-          monthDates.forEach((d) => {
-            keys.add(`${monthKey}-${d}`)
-          })
-        })
-      })
-      setExpandedKeys(keys)
+      setIsExpandedMode(true)
+      loadHistoryData(startDate, endDate, searchQuery, currentPage, true)
     } else {
       if (!filteredHistoryData?.history) return
       const keys = new Set()
