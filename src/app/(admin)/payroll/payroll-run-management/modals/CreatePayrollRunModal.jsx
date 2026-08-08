@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
@@ -20,6 +20,9 @@ const CreatePayrollRunModal = ({
     preselectedCompany = '',
     submitting = false,
 }) => {
+    // Refs
+    const includedScrollRef = useRef(null);
+
     // 1. Local Form States
     const [selectedLocations, setSelectedLocations] = useState([]);
     const [selectedPayPeriod, setSelectedPayPeriod] = useState('');
@@ -46,6 +49,20 @@ const CreatePayrollRunModal = ({
     // Drag-over hover states
     const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
     const [isDragOverExcluded, setIsDragOverExcluded] = useState(false);
+
+    // Scroll to bottom when an employee is manually included
+    useEffect(() => {
+        if (manuallyIncludedEmployees.length > 0 && includedScrollRef.current) {
+            setTimeout(() => {
+                if (includedScrollRef.current) {
+                    includedScrollRef.current.scrollTo({
+                        top: includedScrollRef.current.scrollHeight,
+                        behavior: 'smooth',
+                    });
+                }
+            }, 100);
+        }
+    }, [manuallyIncludedEmployees.length]);
 
     // Debounce searches
     useEffect(() => {
@@ -557,6 +574,7 @@ const CreatePayrollRunModal = ({
                                 </div>
 
                                 <div 
+                                    ref={includedScrollRef}
                                     className={`border rounded p-1 flex-grow-1 ${isDragOverIncluded ? 'bg-light border-primary' : 'bg-light bg-opacity-25'}`} 
                                     style={{ 
                                         height: '380px', 
