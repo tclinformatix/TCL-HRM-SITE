@@ -26,6 +26,7 @@ const AppModal = ({
   extraFooterContent,
   className = '',
   bodyClassName = '',
+  dialogClassName = '',
 }) => {
   const modalBody = (
     <Modal.Body className={bodyClassName}>
@@ -59,6 +60,7 @@ const AppModal = ({
       centered={centered}
       backdrop={submitting ? 'static' : backdrop}
       className={className}
+      dialogClassName={dialogClassName}
       scrollbarPadding={false}
     >
       <Modal.Header closeButton={!submitting}>
