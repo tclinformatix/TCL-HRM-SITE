@@ -5,6 +5,8 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import ExportButtons from '@/components/ui/ExportButtons';
+import { projectReportApi } from '../../../utils/projectReportApi';
 
 const BudgetItemFilters = ({
     companyOptions = [],
@@ -36,6 +38,8 @@ const BudgetItemFilters = ({
     can = {},
     onBulkUpload,
     onBulkHistory,
+    canExport = false,
+    exportFilters = {},
 }) => {
     const filterFieldMeta = [
         { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
@@ -143,6 +147,14 @@ const BudgetItemFilters = ({
                             onUpload={onBulkUpload}
                             onHistory={onBulkHistory}
                             disabled={!company || !budgetHeader}
+                        />
+                        <ExportButtons
+                            slug="budget-items"
+                            companyId={company}
+                            reportApi={projectReportApi}
+                            filters={exportFilters}
+                            canExport={canExport}
+                            disabled={!company}
                         />
                     </FilterActionButtons>
                 </Col>

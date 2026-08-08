@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast';
 // Module-Specific API, Components, and Table Config
 import { projectWorkApi, projectWorkBulkApi } from './utils/projectWorkApi';
 import { boqApi } from '../boq-management/utils/boqApi';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import CreateWorkModal from './modals/CreateWorkModal';
 import EditWorkModal from './modals/EditWorkModal';
 import ProjectWorksFilters from './components/ProjectWorksFilters';
@@ -31,7 +32,7 @@ const ProjectWorksPage = () => {
 
     const FEATURE_NAME = 'project-works';
     const { loading: permissionsLoading, can: worksCan } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
     const { permissions: boqItemsPerm } = usePagePermissions('boq-items', ['view']);
@@ -242,6 +243,14 @@ const ProjectWorksPage = () => {
         }
     }, [company, router, can.createBoq, handleAutoCreateBoq]);
 
+    const handleDownloadBoq = useCallback((row) => {
+        if (row.boq_header_pk == null) return;
+        openPdfPreview({
+            path: '/api/project-management/reports/boq-receipt/pdf/',
+            query: { boq_header_id: row.boq_header_pk },
+        });
+    }, []);
+
     const optionMaps = useMemo(() => ({
         status: statusOptions.reduce((acc, opt) => {
             acc[opt.value] = opt.label;
@@ -255,6 +264,7 @@ const ProjectWorksPage = () => {
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,
+        onDownloadBoq: handleDownloadBoq,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
         optionMaps,
@@ -290,6 +300,13 @@ const ProjectWorksPage = () => {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project || undefined,
+                                parent_work: activeFilters.parent_work || undefined,
+                                status: activeFilters.status || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
 
                         <SmartTableSection

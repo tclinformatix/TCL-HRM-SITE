@@ -7,6 +7,8 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import ExportButtons from '@/components/ui/ExportButtons';
+import { projectReportApi } from '../../utils/projectReportApi';
 
 const ProjectWorksFilters = ({
     companyOptions = [],
@@ -25,6 +27,8 @@ const ProjectWorksFilters = ({
     can = {},
     onBulkUpload,
     onBulkHistory,
+    canExport = false,
+    exportFilters = {},
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -84,6 +88,14 @@ const ProjectWorksFilters = ({
                             can={can}
                             onUpload={onBulkUpload}
                             onHistory={onBulkHistory}
+                            disabled={!company}
+                        />
+                        <ExportButtons
+                            slug="project-works"
+                            companyId={company}
+                            reportApi={projectReportApi}
+                            filters={exportFilters}
+                            canExport={canExport}
                             disabled={!company}
                         />
                     </FilterActionButtons>

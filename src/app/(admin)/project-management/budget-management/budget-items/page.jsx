@@ -42,7 +42,7 @@ const BudgetItemsAllPage = () => {
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
         'approve', 'reject', 'override',
-        'submit', 'resubmit',
+        'submit', 'resubmit', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
@@ -433,6 +433,15 @@ const BudgetItemsAllPage = () => {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: selectedProjectCode || undefined,
+                                boq_header_pk: selectedBoqHeaderPk || undefined,
+                                boq_header_line_item_pk: selectedBoqItemPk || undefined,
+                                boq_budgeting_header_id: selectedBudgetHeaderId || undefined,
+                                version_id: selectedVersionId || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
 
                         {/* ── Grand Total Summary ───────────────────────── */}

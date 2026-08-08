@@ -29,7 +29,7 @@ export default function BoqManagementPage() {
 
     const FEATURE_NAME = 'boq-management'
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ])
     const [company, setCompany] = useState('')
@@ -212,6 +212,11 @@ export default function BoqManagementPage() {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project || undefined,
+                                status: activeFilters.status || undefined,
+                            }}
                         />
 
                         <SmartTableSection

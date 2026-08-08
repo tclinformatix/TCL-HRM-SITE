@@ -334,6 +334,13 @@ const BoqItemsAllPage = () => {
                             can={uiPermissions}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={uiPermissions.export}
+                            exportFilters={{
+                                project_code: activeFilters.project_code || undefined,
+                                boq_header_code: activeFilters.boq_header_code || undefined,
+                                work_breakdown_id: activeFilters.work_breakdown_id || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
 
                         <SmartTableSection

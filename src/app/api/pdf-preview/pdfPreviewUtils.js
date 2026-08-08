@@ -23,6 +23,7 @@ const SOURCE_PATHS = {
 export const ALLOWED_PATH_PREFIXES = [
   '/api/inventory-management/reports/',
   '/api/requisition-management/reports/',
+  '/api/project-management/reports/',
 ]
 
 export const isAllowedPath = (path) => {

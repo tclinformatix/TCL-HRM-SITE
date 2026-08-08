@@ -4,6 +4,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import ExportButtons from '@/components/ui/ExportButtons';
+import { projectReportApi } from '../../utils/projectReportApi';
 
 const BudgetFilters = ({
     companyOptions = [],
@@ -22,6 +24,8 @@ const BudgetFilters = ({
     onCreateClick,
     onHistoryClick,
     utilsLoading = false,
+    canExport = false,
+    exportFilters = {},
 }) => {
     const canClearFilters = activeFilterCount > 0;
 
@@ -92,7 +96,16 @@ const BudgetFilters = ({
                         
                         showHistory={canAuditViewModel}
                         onHistory={onHistoryClick}
-                    />
+                    >
+                        <ExportButtons
+                            slug="budget-headers"
+                            companyId={company}
+                            reportApi={projectReportApi}
+                            filters={exportFilters}
+                            canExport={canExport}
+                            disabled={!company}
+                        />
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

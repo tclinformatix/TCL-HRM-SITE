@@ -11,6 +11,7 @@ import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { boqHeaderApi, projectApi } from './utils/boqDetailApi';
 import { showToast } from '@/utils/toast';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
 import BoqInfoSection from './components/BoqInfoSection';
 import BoqItemsSection from './components/BoqItemsSection';
@@ -28,7 +29,7 @@ const BoqItemsPage = () => {
     ]);
 
     const { loading: boqPermLoading, can: canBoqManagement } = useModulePermissions('boq-management', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -129,6 +130,13 @@ const BoqItemsPage = () => {
         setFormData((prev) => ({ ...prev, [key]: value }));
     }, []);
 
+    const handleExportBoqPdf = useCallback(() => {
+        openPdfPreview({
+            path: '/api/project-management/reports/boq-receipt/pdf/',
+            query: { boq_header_id: boqHeaderId },
+        });
+    }, [boqHeaderId]);
+
     const handleCancelEdit = useCallback(() => {
         if (data) {
             setFormData({
@@ -201,6 +209,7 @@ const BoqItemsPage = () => {
                             historyFetchData={() => boqHeaderApi.getHistory(boqHeaderId)}
                             submitting={submitting}
                             saveDisabled={!formData.title.trim()}
+                            onExportPdf={handleExportBoqPdf}
                         />
 
                         <Row>
