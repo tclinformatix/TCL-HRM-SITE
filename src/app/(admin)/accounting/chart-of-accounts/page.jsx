@@ -23,6 +23,7 @@ import DeleteConfirmModal from '../../../../components/modals/DeleteConfirmModal
 import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {
@@ -549,55 +550,47 @@ const ChartOfAccountsPage = () => {
                                         )}
                                     </ButtonGroup>
                                 </Col>
-                                <Col xs={12} md={8} className="d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
-                                    {uiPermissions.canCreate && (
-                                        <Button
-                                            variant="primary"
-                                            onClick={() => handleShowModal('create')}
-                                            disabled={loading}
-                                            className="gap-1"
-                                        >
-                                            <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                            Add Root Account
-                                        </Button>
-                                    )}
-                                    {(viewMode === 'tree' || isMultipleCOA) && (
-                                        <Button
-                                            variant="outline-secondary"
-                                            onClick={handleExpandCollapseAll}
-                                            disabled={expanding}
-                                            title={allExpanded ? 'Collapse all accounts' : 'Expand all accounts'}
-                                            className="gap-1"
-                                        >
-                                            {expanding ? (
-                                                <Spinner animation="border" size="sm" />
-                                            ) : (
-                                                <IconifyIcon
-                                                    icon={allExpanded ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
-                                                    className="fs-16"
-                                                />
-                                            )}
-                                            {allExpanded ? 'Collapse All' : 'Expand All'}
-                                        </Button>
-                                    )}
-                                    <Button
-                                        variant="outline-secondary"
-                                        onClick={() => {
+                                <Col xs={12} md={8}>
+                                    <FilterActionButtons
+                                        showReset={true}
+                                        onReset={() => {
                                             setFilterAccountType('');
                                             setSearchTerm('');
                                             setShowInactive(false);
                                             patchUrl({}, ['account_type', 'search', 'show_inactive']);
                                         }}
-                                        disabled={!searchTerm && !filterAccountType && !showInactive}
-                                        className="gap-1"
+                                        resetDisabled={!searchTerm && !filterAccountType && !showInactive}
+                                        showHistory={uiPermissions.canAuditViewModel}
+                                        onHistory={handleShowHistoryModal}
+                                        historyDisabled={loading}
+                                        showCreate={uiPermissions.canCreate}
+                                        onCreate={() => handleShowModal('create')}
+                                        createLabel="Add Root Account"
+                                        createIcon="solar:plus-broken"
+                                        createDisabled={loading}
+                                        className="d-flex justify-content-end gap-2 pb-0 flex-wrap"
                                     >
-                                        <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-                                    </Button>
-                                    <ModelHistoryButton
-                                        show={uiPermissions.canAuditViewModel}
-                                        onClick={handleShowHistoryModal}
-                                        disabled={loading}
-                                    />
+                                        {(viewMode === 'tree' || isMultipleCOA) && (
+                                            <Button
+                                                variant="outline-secondary"
+                                                size="sm"
+                                                onClick={handleExpandCollapseAll}
+                                                disabled={expanding}
+                                                title={allExpanded ? 'Collapse all accounts' : 'Expand all accounts'}
+                                                className="gap-1"
+                                            >
+                                                {expanding ? (
+                                                    <Spinner animation="border" size="sm" />
+                                                ) : (
+                                                    <IconifyIcon
+                                                        icon={allExpanded ? "solar:minimize-square-2-broken" : "solar:maximize-square-2-broken"}
+                                                        className="fs-16"
+                                                    />
+                                                )}
+                                                {allExpanded ? 'Collapse All' : 'Expand All'}
+                                            </Button>
+                                        )}
+                                    </FilterActionButtons>
                                 </Col>
                             </Row>
                         )}
