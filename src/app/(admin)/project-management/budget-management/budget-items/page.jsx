@@ -8,7 +8,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { useModal } from '@/hooks/useModalView';
-import { boqBudgetingApi, boqBudgetingLineApi } from '../utils/budgetApi';
+import { boqBudgetingApi, boqBudgetingLineApi, boqBudgetingLineBulkApi } from '../utils/budgetApi';
 import { formatNumber } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
@@ -17,7 +17,10 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import BudgetItemAllModal from './components/BudgetItemAllModal';
 import BudgetItemFilters from './components/BudgetItemFilters';
 import BudgetGrandTotalCard from './components/BudgetGrandTotalCard';
+import BudgetBulkUploadSettings from './components/BudgetBulkUploadSettings';
 import { useBudgetItemTableConfig } from './hooks/useBudgetItemTableConfig';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 import useModuleFilters from '@/hooks/useModuleFilters';
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
@@ -39,7 +42,8 @@ const BudgetItemsAllPage = () => {
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
         'approve', 'reject', 'override',
-        'submit', 'resubmit',
+        'submit', 'resubmit', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -153,6 +157,15 @@ const BudgetItemsAllPage = () => {
         fetchBudgetHeaderData();
     }, [fetchBudgetHeaderData]);
 
+    // Pick the only mode the header's current status allows; the picker still lets
+    // the user confirm/change it before uploading.
+    useEffect(() => {
+        const status = String(budgetHeaderData?.status_display || '').toLowerCase();
+        if (status === 'draft') setBulkMode('update');
+        else if (status === 'approved') setBulkMode('revision');
+        else setBulkMode('');
+    }, [budgetHeaderData]);
+
     // ── Auto-select latest version ────────────────────────────────────────────
     useEffect(() => {
         if (selectedBudgetHeaderId) {
@@ -186,6 +199,9 @@ const BudgetItemsAllPage = () => {
     const [canUpdateCheck, setCanUpdateCheck] = useState(null);
 
     const itemModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
+    const [bulkMode, setBulkMode] = useState('');
 
     // ── Fetch items ───────────────────────────────────────────────────────────
     const fetchItems = useCallback(async (pg = 1, search = '', size = DEFAULT_PAGE_SIZE) => {
@@ -414,6 +430,18 @@ const BudgetItemsAllPage = () => {
                             onHistoryClick={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
                             itemLoading={itemLoading}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: selectedProjectCode || undefined,
+                                boq_header_pk: selectedBoqHeaderPk || undefined,
+                                boq_header_line_item_pk: selectedBoqItemPk || undefined,
+                                boq_budgeting_header_id: selectedBudgetHeaderId || undefined,
+                                version_id: selectedVersionId || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
 
                         {/* ── Grand Total Summary ───────────────────────── */}
@@ -499,6 +527,34 @@ const BudgetItemsAllPage = () => {
                     initialBoqItemPk={selectedBoqItemPk}
                     initialBudgetHeaderPk={selectedBudgetHeaderId}
                     initialVersionPk={selectedVersionId}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={boqBudgetingLineBulkApi}
+                    company={selectedCompanyId}
+                    title="Bulk Upload Budget Items"
+                    templateParams={{ budget_header_id: selectedBudgetHeaderId, mode: bulkMode }}
+                    settings={(
+                        <BudgetBulkUploadSettings
+                            headerStatus={budgetHeaderData?.status_display}
+                            mode={bulkMode}
+                            onModeChange={setBulkMode}
+                        />
+                    )}
+                    onCompleted={() => {
+                        fetchBudgetHeaderData();
+                        fetchItems(page, activeBackendSearch.current, pageSize);
+                    }}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={boqBudgetingLineBulkApi}
+                    company={selectedCompanyId}
+                    title="Budget Item Bulk Upload History"
                 />
 
                 {/* Reusable Action Modals (Delete / History / Model History) */}

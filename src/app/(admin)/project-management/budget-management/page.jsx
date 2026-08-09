@@ -27,7 +27,9 @@ const FEATURE_NAME = 'budget-management'
 const BudgetingPage = () => {
     const router = useRouter()
 
-    const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME)
+    const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+    ])
 
     const [company, setCompany] = useState('')
 
@@ -215,6 +217,11 @@ const BudgetingPage = () => {
                             onCreateClick={openCreateModal}
                             onHistoryClick={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            canExport={uiPermissions.export}
+                            exportFilters={{
+                                project_code: activeFilters.project || undefined,
+                                status: activeFilters.status || undefined,
+                            }}
                         />
 
                         <SmartTableSection

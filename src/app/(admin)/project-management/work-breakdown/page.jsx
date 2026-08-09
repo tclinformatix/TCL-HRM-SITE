@@ -12,8 +12,9 @@ import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import { workBreakdownApi } from './utils/workBreakdownApi';
+import { workBreakdownApi, workBreakdownBulkApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
+import WorkBreakdownStatsStrip from './components/WorkBreakdownStatsStrip';
 import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
 import EditWorkBreakdownModal from './modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
@@ -21,13 +22,18 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Button from '@/components/ui/AppButton';
 import TreeTableView from '@/components/table/TreeTableView';
 import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const WorkBreakdownPage = () => {
     const FEATURE_NAME = 'work-breakdown';
     const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
+    ]);
 
     // ── Cascading Dropdown Schema ──────────────────────────────────────────────
     const dropdownFields = useMemo(() => ({
@@ -218,6 +224,8 @@ const WorkBreakdownPage = () => {
     // ── Modals & Row Actions Setup ────────────────────────────────────────────
     const createModal = useModal();
     const editModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [editRecord, setEditRecord] = useState(null);
     const [createModalPreselect, setCreateModalPreselect] = useState({
@@ -348,7 +356,20 @@ const WorkBreakdownPage = () => {
                             onCreateClick={handleCreateClick}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project_code || undefined,
+                                work_type_id: activeFilters.work_type_id || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
+
+                        {company && (
+                            <WorkBreakdownStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                        )}
 
                         {/* Custom Chart of Accounts style Tree Table */}
                         <Card className="border shadow-sm mb-3">
@@ -418,7 +439,17 @@ const WorkBreakdownPage = () => {
                                     <div className="text-center py-5 text-muted">
                                         <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
                                         <h5>No Work Breakdowns Found</h5>
-                                        <p>Create the first one to get started.</p>
+                                        <p>
+                                            {activeFilters.project_code
+                                                ? 'This project has no work breakdowns yet.'
+                                                : 'Create the first one to get started.'}
+                                        </p>
+                                        {can.create && (
+                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Work Breakdown
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </CardBody>
@@ -451,6 +482,23 @@ const WorkBreakdownPage = () => {
                         submitting={submitting}
                     />
                 )}
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={workBreakdownBulkApi}
+                    company={company}
+                    title="Bulk Upload Work Breakdowns"
+                    onCompleted={() => fetchWorkBreakdowns(company, pageNo, pageSize, activeFilters)}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={workBreakdownBulkApi}
+                    company={company}
+                    title="Work Breakdown Bulk Upload History"
+                />
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>

@@ -11,11 +11,14 @@ import CreateBoqItemModal from '../../modals/CreateBoqItemModal';
 import EditBoqItemModal from '../../modals/EditBoqItemModal';
 import { useModal } from '@/hooks/useModalView';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
-import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
+import { boqLineItemApi, boqBudgetingApi, boqLineItemBulkApi } from '../../utils/boqItemApi';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
 import { showToast } from '@/utils/toast';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const EMPTY_PAGINATION = {
     currentPage: 1,
@@ -89,6 +92,8 @@ const BoqItemsSection = ({
     const deleteModal = useModal();
     const historyModal = useModal();
     const recordHistory = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
 
     // ── Export PDF (per BOQ item row) ─────────────────────────────────────────
     const [exportingRowId, setExportingRowId] = useState(null);
@@ -293,12 +298,18 @@ const BoqItemsSection = ({
                     <IconifyIcon icon="solar:add-circle-broken" /> Add BOQ Item
                 </AppButton>
             )}
+            <BulkActionsDropdown
+                can={uiPermissions}
+                onUpload={bulkUploadModal.show}
+                onHistory={bulkHistoryModal.show}
+                disabled={!companyId}
+            />
             <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
                 onClick={historyModal.show}
             />
         </>
-    ), [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, itemLoading, historyModal.show]);
+    ), [uiPermissions, companyId, openCreateModal, itemLoading, bulkUploadModal.show, bulkHistoryModal.show, historyModal.show]);
 
     return (
         <>
@@ -371,6 +382,24 @@ const BoqItemsSection = ({
                 fetchData={() => boqLineItemApi.getHistory(selected?.id)}
                 onHide={closeRecordHistory}
                 modelName="BOQ Item"
+            />
+
+            <BulkUploadModal
+                show={bulkUploadModal.open}
+                onHide={bulkUploadModal.hide}
+                api={boqLineItemBulkApi}
+                company={companyId}
+                title="Bulk Upload BOQ Items"
+                templateParams={{ boq_header_id: boqHeaderId }}
+                onCompleted={() => fetchItems(pagination.currentPage, activeBackendSearch.current)}
+            />
+
+            <BulkJobHistoryModal
+                show={bulkHistoryModal.open}
+                onHide={bulkHistoryModal.hide}
+                api={boqLineItemBulkApi}
+                company={companyId}
+                title="BOQ Item Bulk Upload History"
             />
         </>
     );

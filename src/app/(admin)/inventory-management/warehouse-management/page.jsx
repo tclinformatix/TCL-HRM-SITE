@@ -32,6 +32,7 @@ const WarehousePage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('warehouse-management', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
+  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   const warehouseType = searchParams.get('warehouse_type') || ''
   const projectId = searchParams.get('project_id') || ''
@@ -300,6 +301,7 @@ const WarehousePage = () => {
             onCreateClick={createModal.show}
             canAuditViewModel={can.auditViewModel}
             onOpenHistory={modelHistoryModal.show}
+            canExport={Boolean(reportsCan?.export)}
           />
 
           <SmartTableSection

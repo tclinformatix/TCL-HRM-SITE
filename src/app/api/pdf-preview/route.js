@@ -32,7 +32,11 @@ export async function POST(request) {
   // The backend names the file {company_short}-{report}-{datetime}; carry that
   // through so the viewer's Download button saves exactly that name.
   const filename = sanitizeFilename(getDownloadFilename(upstream))
-  await upstream.body?.cancel()
+  // Drain the body fully rather than .cancel() — cancelling a stream that was
+  // never read can leave the underlying keep-alive socket in a bad state in
+  // Node's fetch connection pool, which can hang the *next* fetch to this
+  // same origin (the GET route's re-fetch, moments later).
+  await upstream.arrayBuffer().catch(() => {})
 
   const ticket = crypto.randomUUID()
   const cookieName = `pdf_preview_${ticket.replace(/-/g, '')}`

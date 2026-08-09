@@ -4,7 +4,14 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => {
+export const useStockTransferTableConfig = ({
+  onView,
+  onHistory,
+  onDelete,
+  onExportPdf,
+  canExport = false,
+  exportingId = null,
+}) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -89,10 +96,20 @@ export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => 
       onClick: onDelete,
     },
     {
+      key: 'exportPdf',
+      label: 'Transfer Note PDF',
+      title: 'View Transfer Note PDF',
+      icon: 'solar:file-download-broken',
+      variant: 'soft-success',
+      visible: canExport,
+      loading: (row) => exportingId === row.id,
+      onClick: onExportPdf,
+    },
+    {
       key: 'history',
       onClick: onHistory,
     },
-  ], [onView, onDelete, onHistory])
+  ], [onView, onDelete, onHistory, onExportPdf, canExport, exportingId])
 
   return { columns, actions, searchPlaceholder: 'search by transfer no, status...' }
 }

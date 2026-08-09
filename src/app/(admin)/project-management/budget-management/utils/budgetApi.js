@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = ERP_BASE_URL;
 
@@ -348,6 +349,12 @@ export const budgetLineApi = {
         return handleApiError(response);
     },
 };
+
+// Document-shaped: one upload always targets a single Budget Header, chosen via
+// `params.budget_header_id` + `params.mode` ('update' | 'revision').
+export const boqBudgetingLineBulkApi = createBulkApi(
+    '/api/project-management/budgeting-and-estimation/boq-budgeting-line/bulk',
+);
 
 // Backward compatibility exports
 export const boqBudgetingApi = budgetApi;

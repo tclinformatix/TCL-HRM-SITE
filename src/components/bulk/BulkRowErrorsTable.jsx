@@ -18,7 +18,14 @@ import PaginationBar from '@/components/table/PaginationBar'
 
 const PAGE_SIZE = 10
 
-const BulkRowErrorsTable = ({ api, jobId, documentLabel = '', state = 'invalid' }) => {
+const BulkRowErrorsTable = ({
+  api,
+  jobId,
+  documentLabel = '',
+  state = 'invalid',
+  /** Section key → sheet title, e.g. { works: 'Works', boq_items: 'BOQ Items' }. Present only for sectioned specs. */
+  sectionLabels = null,
+}) => {
   const [rows, setRows] = useState([])
   const [pagination, setPagination] = useState(null)
   const [page, setPage] = useState(1)
@@ -59,6 +66,8 @@ const BulkRowErrorsTable = ({ api, jobId, documentLabel = '', state = 'invalid' 
     return <div className="text-danger fs-13">{error}</div>
   }
 
+  const colCount = 2 + (sectionLabels ? 1 : 0) + (documentLabel ? 1 : 0)
+
   return (
     <div>
       <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
@@ -86,6 +95,7 @@ const BulkRowErrorsTable = ({ api, jobId, documentLabel = '', state = 'invalid' 
           <thead className="sticky-top bg-light">
             <tr>
               <th style={{ width: 70 }}>Row</th>
+              {sectionLabels ? <th style={{ width: 130 }}>Sheet</th> : null}
               {documentLabel ? <th style={{ width: 140 }}>{documentLabel}</th> : null}
               <th>What went wrong</th>
             </tr>
@@ -93,13 +103,13 @@ const BulkRowErrorsTable = ({ api, jobId, documentLabel = '', state = 'invalid' 
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={documentLabel ? 3 : 2} className="text-center py-4">
+                <td colSpan={colCount} className="text-center py-4">
                   <Spinner animation="border" size="sm" /> <span className="ms-1 fs-13">Loading…</span>
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={documentLabel ? 3 : 2} className="text-center text-muted py-4 fs-13">
+                <td colSpan={colCount} className="text-center text-muted py-4 fs-13">
                   Nothing to show.
                 </td>
               </tr>
@@ -107,6 +117,9 @@ const BulkRowErrorsTable = ({ api, jobId, documentLabel = '', state = 'invalid' 
               rows.map((row) => (
                 <tr key={row.id}>
                   <td className="font-monospace fw-semibold">{row.row_number}</td>
+                  {sectionLabels ? (
+                    <td className="fs-12">{sectionLabels[row.section] || row.section || '—'}</td>
+                  ) : null}
                   {documentLabel ? (
                     <td className="font-monospace fs-12">{row.document_key || '—'}</td>
                   ) : null}

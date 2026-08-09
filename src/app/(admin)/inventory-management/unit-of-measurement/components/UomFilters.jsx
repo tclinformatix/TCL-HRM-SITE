@@ -7,6 +7,7 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import ExportButtons from '@/components/ui/ExportButtons'
 
 const UomFilters = ({
   filters = {},
@@ -21,6 +22,7 @@ const UomFilters = ({
   can = {},
   onBulkUpload,
   onBulkHistory,
+  canExport = false,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
@@ -56,6 +58,7 @@ const UomFilters = ({
               onHistory={onBulkHistory}
               disabled={!company}
             />
+            <ExportButtons slug="uom" companyId={company} canExport={canExport} disabled={!company} />
           </FilterActionButtons>
         </Col>
       </Row>

@@ -18,7 +18,14 @@ const reasonVariant = (code) => {
   return 'secondary'
 }
 
-export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete }) => {
+export const useStockAdjustmentTableConfig = ({
+  can,
+  onView,
+  onHistory,
+  onDelete,
+  onExportPdf,
+  exportingId = null,
+}) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -119,6 +126,16 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       onClick: onDelete,
     },
     {
+      key: 'exportPdf',
+      label: 'Adjustment Receipt PDF',
+      title: 'View Stock Adjustment Receipt PDF',
+      icon: 'solar:file-download-broken',
+      variant: 'soft-success',
+      visible: () => can.canExport,
+      loading: (row) => exportingId === row.id,
+      onClick: onExportPdf,
+    },
+    {
       key: 'history',
       label: 'View History',
       icon: 'solar:history-broken',
@@ -126,7 +143,7 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       visible: () => can.canAuditView,
       onClick: onHistory,
     },
-  ], [can.canDelete, can.canAuditView, onView, onDelete, onHistory])
+  ], [can.canDelete, can.canAuditView, can.canExport, onView, onDelete, onHistory, onExportPdf, exportingId])
 
   return { columns, actions, searchPlaceholder: 'search by adjustment no, status...' }
 }

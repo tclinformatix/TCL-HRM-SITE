@@ -57,6 +57,8 @@ const BulkUploadModal = ({
   onCompleted,
   /** Extra query params passed to the template download (spec-specific context). */
   templateParams,
+  /** Optional node rendered above the format cards — e.g. Budget Items' update/revision picker. */
+  settings,
 }) => {
   const [specs, setSpecs] = useState([])
   const [specKey, setSpecKey] = useState('')
@@ -142,11 +144,11 @@ const BulkUploadModal = ({
   const handleUpload = useCallback(async () => {
     if (!file) return
     try {
-      await start(format, { file, spec: activeSpec?.key })
+      await start(format, { file, spec: activeSpec?.key, params: templateParams })
     } catch {
       /* the hook surfaces the message in `error` */
     }
-  }, [file, format, activeSpec?.key, start])
+  }, [file, format, activeSpec?.key, start, templateParams])
 
   const handleCommit = useCallback(async () => {
     try {
@@ -163,6 +165,16 @@ const BulkUploadModal = ({
   }, [reset])
 
   const documentLabel = activeSpec?.is_document_shaped ? 'Document' : ''
+
+  // Section key → sheet title, so the errors table can show which sheet a row came
+  // from. Only sectioned specs (the master template) carry `sections`.
+  const sectionLabels = useMemo(() => {
+    if (!activeSpec?.sections?.length) return null
+    return activeSpec.sections.reduce((acc, section) => {
+      acc[section.key] = section.title
+      return acc
+    }, {})
+  }, [activeSpec])
 
   // ── Footer buttons per stage ──────────────────────────────────────────────
   const footer = (() => {
@@ -263,6 +275,8 @@ const BulkUploadModal = ({
                   ) : null}
                 </div>
               ) : null}
+
+              {settings ? <div className="mb-3">{settings}</div> : null}
 
               {permissionBlock ? (
                 <Alert variant="warning" className="fs-13 mb-0">
@@ -394,6 +408,7 @@ const BulkUploadModal = ({
                   api={api}
                   jobId={job.id}
                   documentLabel={documentLabel}
+                  sectionLabels={sectionLabels}
                   state="invalid"
                 />
                 <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3">
@@ -443,6 +458,7 @@ const BulkUploadModal = ({
                   api={api}
                   jobId={job.id}
                   documentLabel={documentLabel}
+                  sectionLabels={sectionLabels}
                   state="invalid"
                 />
                 <div className="d-flex justify-content-end mt-3">

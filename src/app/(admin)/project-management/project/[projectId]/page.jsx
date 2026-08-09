@@ -8,12 +8,14 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import { projectApi } from '../utils/projectApi';
+import { projectApi, projectMasterBulkApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal } from '@/hooks/useModalView';
 import ProjectEditModal from '../components/ProjectEditModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -25,11 +27,13 @@ const ProjectWorksPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can: canProjectWorks } = useModulePermissions('project-works', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const { loading: projectPermissionsLoading, can: canProject } = useModulePermissions('project', [
         'view', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const { loading: signatoryPermissionsLoading, can: canSignatory } = useModulePermissions('project-signatory', [
@@ -42,6 +46,12 @@ const ProjectWorksPage = () => {
         canDelete: canProjectWorks?.delete,
         canAuditView: canProjectWorks?.auditView,
         canAuditViewModel: canProjectWorks?.auditViewModel,
+        canExport: canProjectWorks?.export,
+        // Passed straight through to BulkActionsDropdown's `can` prop.
+        bulkUploadExcel: canProjectWorks?.bulkUploadExcel,
+        bulkUploadCsv: canProjectWorks?.bulkUploadCsv,
+        bulkUploadJson: canProjectWorks?.bulkUploadJson,
+        view: canProjectWorks?.view,
     }), [canProjectWorks]);
 
     // ── Data ──────────────────────────────────────────────────────────────────
@@ -50,6 +60,8 @@ const ProjectWorksPage = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const editModal = useModal();
+    const masterBulkUploadModal = useModal();
+    const masterBulkHistoryModal = useModal();
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -136,17 +148,40 @@ const ProjectWorksPage = () => {
                             historyFetchData={() => projectApi.getHistory(data?.project_code)}
                             setIsEditing={editModal.show}
                             extraActions={
-                                canSignatory?.view && (
-                                    <AppButton
-                                        variant="soft-info"
-                                        size="sm"
-                                        className="d-inline-flex align-items-center text-nowrap gap-1"
-                                        onClick={() => router.push(`/project-management/project-signatory?company=${data?.project_type?.company?.id}&project=${data?.project_code}`)}
-                                    >
-                                        <IconifyIcon icon="solar:user-speak-broken" />
-                                        <span>Project Signatory</span>
-                                    </AppButton>
-                                )
+                                <>
+                                    {canSignatory?.view && (
+                                        <AppButton
+                                            variant="soft-info"
+                                            size="sm"
+                                            className="d-inline-flex align-items-center text-nowrap gap-1"
+                                            onClick={() => router.push(`/project-management/project-signatory?company=${data?.project_type?.company?.id}&project=${data?.project_code}`)}
+                                        >
+                                            <IconifyIcon icon="solar:user-speak-broken" />
+                                            <span>Project Signatory</span>
+                                        </AppButton>
+                                    )}
+                                    {(canProject?.bulkUploadExcel || canProject?.bulkUploadCsv || canProject?.bulkUploadJson) && (
+                                        <>
+                                            <AppButton
+                                                variant="soft-primary"
+                                                size="sm"
+                                                className="d-inline-flex align-items-center text-nowrap gap-1"
+                                                onClick={masterBulkUploadModal.show}
+                                            >
+                                                <IconifyIcon icon="solar:cloud-upload-broken" />
+                                                <span>Bulk Upload Works + BOQ + Budget</span>
+                                            </AppButton>
+                                            <AppButton
+                                                variant="soft-secondary"
+                                                size="sm"
+                                                title="Bulk upload history"
+                                                onClick={masterBulkHistoryModal.show}
+                                            >
+                                                <IconifyIcon icon="solar:clock-circle-broken" />
+                                            </AppButton>
+                                        </>
+                                    )}
+                                </>
                             }
                         />
 
@@ -181,6 +216,24 @@ const ProjectWorksPage = () => {
                                 project={data}
                             />
                         )}
+
+                        <BulkUploadModal
+                            show={masterBulkUploadModal.open}
+                            onHide={masterBulkUploadModal.hide}
+                            api={projectMasterBulkApi}
+                            company={data?.project_type?.company?.id}
+                            title="Bulk Upload — Works, BOQ & Budget"
+                            templateParams={{ project_code: data?.project_code }}
+                            onCompleted={fetchData}
+                        />
+
+                        <BulkJobHistoryModal
+                            show={masterBulkHistoryModal.open}
+                            onHide={masterBulkHistoryModal.hide}
+                            api={projectMasterBulkApi}
+                            company={data?.project_type?.company?.id}
+                            title="Master Bulk Upload History"
+                        />
                     </>
                 )}
             </>

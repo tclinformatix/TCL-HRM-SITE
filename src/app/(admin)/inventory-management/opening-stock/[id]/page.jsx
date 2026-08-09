@@ -39,6 +39,7 @@ const OpeningStockDetailsPage = () => {
 
   // Edit header states
   const [costCenters, setCostCenters] = useState([])
+  const [projects, setProjects] = useState([])
   const [accounts, setAccounts] = useState([])
   const [warehouses, setWarehouses] = useState([])
 
@@ -46,6 +47,7 @@ const OpeningStockDetailsPage = () => {
     opening_date: '',
     remarks: '',
     cost_center_id: '',
+    project: '',
     warehouse_id: '',
     equity_account_id: '',
   })
@@ -66,15 +68,17 @@ const OpeningStockDetailsPage = () => {
         opening_date: data.opening_date || '',
         remarks: data.remarks || '',
         cost_center_id: data.cost_center || '',
+        project: data.warehouse_project || '',
         warehouse_id: data.warehouse || '',
         equity_account_id: data.equity_account || '',
       })
 
       const companyId = data.company || searchParams.get('company')
       if (companyId) {
-        // Fetch static utilities (cost centers, accounts)
+        // Fetch static utilities (cost centers, projects, accounts)
         const utils = await openingStockApi.getUtils(companyId)
         setCostCenters(utils?.cost_centers || [])
+        setProjects(utils?.projects || [])
         setAccounts(utils?.accounts || [])
       }
     } catch (err) {
@@ -92,22 +96,22 @@ const OpeningStockDetailsPage = () => {
     loadDetails()
   }, [loadDetails])
 
-  // Fetch warehouses dynamically when cost_center_id changes
+  // Fetch warehouses dynamically when project changes
   useEffect(() => {
     const companyId = details?.company || searchParams.get('company')
-    if (!companyId || !formData.cost_center_id) {
+    if (!companyId || !formData.project) {
       setWarehouses([])
       return
     }
     ; (async () => {
       try {
-        const utils = await openingStockApi.getUtils(companyId, '', formData.cost_center_id)
+        const utils = await openingStockApi.getUtils(companyId, '', formData.project)
         setWarehouses(utils?.warehouses || [])
       } catch (err) {
         console.error('Failed to load warehouses', err)
       }
     })()
-  }, [details?.company, searchParams, formData.cost_center_id])
+  }, [details?.company, searchParams, formData.project])
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
@@ -124,6 +128,7 @@ const OpeningStockDetailsPage = () => {
         opening_date: details.opening_date || '',
         remarks: details.remarks || '',
         cost_center_id: details.cost_center || '',
+        project: details.warehouse_project || '',
         warehouse_id: details.warehouse || '',
         equity_account_id: details.equity_account || '',
       })
@@ -134,8 +139,8 @@ const OpeningStockDetailsPage = () => {
   // Header update submission
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id) {
-      showToast('Cost Center, Warehouse, and Equity Account are required.', 'warning')
+    if (!formData.project || !formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id) {
+      showToast('Project, Cost Center, Warehouse, and Equity Account are required.', 'warning')
       return
     }
     if (!formData.opening_date) {
@@ -172,6 +177,7 @@ const OpeningStockDetailsPage = () => {
 
   // Form option lists
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const projectOptions = useOpt(projects, 'project_code', 'project_name')
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const accountOptions = useOpt(accounts, 'id', (acc) => acc.code ? `${acc.code} - ${acc.name}` : acc.name)
 
@@ -207,7 +213,7 @@ const OpeningStockDetailsPage = () => {
           submitting={submitting}
           onSubmitEdit={handleSubmitEdit}
           onCancelEdit={handleCancelEdit}
-          saveDisabled={!formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id || !formData.opening_date}
+          saveDisabled={!formData.project || !formData.cost_center_id || !formData.warehouse_id || !formData.equity_account_id || !formData.opening_date}
           canDelete={can.delete && isDraft}
           onDeleteSuccess={handleDeleteSuccess}
           onWorkflowSuccess={loadDetails}
@@ -232,12 +238,12 @@ const OpeningStockDetailsPage = () => {
                         max={new Date().toISOString().split('T')[0]}
                       />
 
-                      <DetailsFormField label="Cost Center" required >
+                      <DetailsFormField label="Project" required >
                         <UniversalSearchableDropdown
-                          options={costCenterOptions}
-                          value={formData.cost_center_id}
-                          onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
-                          placeholder="Select Cost Center"
+                          options={projectOptions}
+                          value={formData.project}
+                          onChange={(e) => handleFormChange('project', e.target.value)}
+                          placeholder="Select Project"
                           showIcon={false}
                         />
                       </DetailsFormField>
@@ -247,9 +253,19 @@ const OpeningStockDetailsPage = () => {
                           options={warehouseOptions}
                           value={formData.warehouse_id}
                           onChange={(e) => handleFormChange('warehouse_id', e.target.value)}
-                          placeholder="Select Warehouse"
+                          placeholder={formData.project ? 'Select Warehouse' : 'Select Project First'}
                           showIcon={false}
-                          disabled={!formData.cost_center_id}
+                          disabled={!formData.project}
+                        />
+                      </DetailsFormField>
+
+                      <DetailsFormField label="Cost Center" required >
+                        <UniversalSearchableDropdown
+                          options={costCenterOptions}
+                          value={formData.cost_center_id}
+                          onChange={(e) => handleFormChange('cost_center_id', e.target.value)}
+                          placeholder="Select Cost Center"
+                          showIcon={false}
                         />
                       </DetailsFormField>
 
@@ -292,6 +308,7 @@ const OpeningStockDetailsPage = () => {
                 </DetailsField>
                 <DetailsField label="Opening Date" value={details?.opening_date ? new Date(details.opening_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
                 <DetailsField label="Opening Value (Base)" value={details?.opening_value_base ? formatVal(details.opening_value_base) : '—'} fontMonospace />
+                <DetailsField label="Project" value={details?.warehouse_project_name || '—'} />
                 <DetailsField label="Cost Center" value={details?.cost_center_name} />
                 <DetailsField label="Warehouse">
                   <a

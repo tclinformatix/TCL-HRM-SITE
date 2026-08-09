@@ -14,7 +14,7 @@ const OpeningStockFilters = ({
   companyOptions = [],
   company = '',
   onCompanyChange = () => {},
-  costCenterOptions = [],
+  projectOptions = [],
   warehouseOptions = [],
   statusOptions = [],
   canCreate = false,
@@ -34,7 +34,7 @@ const OpeningStockFilters = ({
   ]
 
   const filterFieldMeta = [
-    { key: 'cost_center', label: 'Cost Center', options: costCenterOptions },
+    { key: 'project', label: 'Project', options: projectOptions },
     { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
     { key: 'status', label: 'Status', options: statusOptions },
     { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
@@ -48,7 +48,7 @@ const OpeningStockFilters = ({
         label,
         value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
       }))
-  }, [filters, costCenterOptions, warehouseOptions, statusOptions])
+  }, [filters, projectOptions, warehouseOptions, statusOptions])
 
   const handleRemoveFilter = (key) => onFilterChange(key, '')
 
@@ -64,21 +64,21 @@ const OpeningStockFilters = ({
           />
         </Col>
 
-        {/* Cost Center */}
+        {/* Project */}
         <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
-            options={costCenterOptions}
-            value={filters.cost_center || ''}
-            label="Cost Center"
-            onChange={(e) => onFilterChange('cost_center', e.target.value)}
-            placeholder="Select Cost Center"
+            options={projectOptions}
+            value={filters.project || ''}
+            label="Project"
+            onChange={(e) => onFilterChange('project', e.target.value)}
+            placeholder="Select Project"
             showIcon={false}
             disabled={!company}
           />
         </Col>
 
-        {/* Warehouse */}
+        {/* Warehouse — narrowed by the selected project */}
         <Col className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
@@ -86,9 +86,9 @@ const OpeningStockFilters = ({
             value={filters.warehouse || ''}
             label="Warehouse"
             onChange={(e) => onFilterChange('warehouse', e.target.value)}
-            placeholder={filters.cost_center ? "Select Warehouse" : "Select Cost Center First"}
+            placeholder={filters.project ? "Select Warehouse" : "Select Project First"}
             showIcon={false}
-            disabled={!company || !filters.cost_center}
+            disabled={!company || !filters.project}
           />
         </Col>
 

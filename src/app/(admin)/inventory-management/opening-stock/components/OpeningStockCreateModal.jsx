@@ -15,11 +15,13 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
 
   // Dropdown options
   const [costCenters, setCostCenters] = useState([])
+  const [projects, setProjects] = useState([])
   const [accounts, setAccounts] = useState([])
   const [warehouses, setWarehouses] = useState([])
 
   // Form states
   const [costCenter, setCostCenter] = useState('')
+  const [project, setProject] = useState('')
   const [equityAccount, setEquityAccount] = useState('')
   const [warehouse, setWarehouse] = useState('')
   const [openingDate, setOpeningDate] = useState(() => new Date().toISOString().split('T')[0])
@@ -29,6 +31,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
   useEffect(() => {
     if (show) {
       setCostCenter('')
+      setProject('')
       setEquityAccount('')
       setWarehouse('')
       setOpeningDate(new Date().toISOString().split('T')[0])
@@ -36,10 +39,11 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
     }
   }, [show])
 
-  // Fetch initial cost centers and accounts based on companyId
+  // Fetch initial cost centers, projects and accounts based on companyId
   useEffect(() => {
     if (!show || !companyId) {
       setCostCenters([])
+      setProjects([])
       setAccounts([])
       return
     }
@@ -47,37 +51,43 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
       try {
         const utils = await openingStockApi.getUtils(companyId)
         setCostCenters(utils?.cost_centers || [])
+        setProjects(utils?.projects || [])
         setAccounts(utils?.accounts || [])
       } catch (err) {
-        showToast(err.message || 'Failed to load cost centers and accounts.', 'danger')
+        showToast(err.message || 'Failed to load cost centers, projects and accounts.', 'danger')
       }
     })()
   }, [show, companyId])
 
-  // Fetch warehouses dynamically when costCenter is selected
+  // Fetch warehouses dynamically when project is selected
   useEffect(() => {
-    if (!show || !companyId || !costCenter) {
+    if (!show || !companyId || !project) {
       setWarehouses([])
       setWarehouse('')
       return
     }
     ;(async () => {
       try {
-        const utils = await openingStockApi.getUtils(companyId, '', costCenter)
+        const utils = await openingStockApi.getUtils(companyId, '', project)
         setWarehouses(utils?.warehouses || [])
       } catch (err) {
         showToast(err.message || 'Failed to load warehouses.', 'danger')
       }
     })()
-  }, [show, companyId, costCenter])
+  }, [show, companyId, project])
 
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const projectOptions = useOpt(projects, 'project_code', 'project_name')
   const accountOptions = useOpt(accounts, 'id', (acc) => acc.code ? `${acc.code} - ${acc.name}` : acc.name)
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    if (!project) {
+      showToast('Project is required.', 'warning')
+      return
+    }
     if (!costCenter) {
       showToast('Cost Center is required.', 'warning')
       return
@@ -124,11 +134,11 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
           <Row className="gy-3">
             <Col xs={12}>
               <UniversalSearchableDropdown
-                options={costCenterOptions}
-                value={costCenter}
-                onChange={(e) => setCostCenter(e.target.value)}
-                label="Cost Center"
-                placeholder="Select Cost Center"
+                options={projectOptions}
+                value={project}
+                onChange={(e) => setProject(e.target.value)}
+                label="Project"
+                placeholder="Select Project"
                 showIcon={false}
                 required
               />
@@ -143,13 +153,25 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
                 placeholder="Select Warehouse"
                 showIcon={false}
                 required
-                disabled={!costCenter}
+                disabled={!project}
               />
-              {!costCenter && (
+              {!project && (
                 <div className="text-muted fs-11 mt-1">
-                  Please select a Cost Center first to load warehouses.
+                  Please select a Project first to load warehouses.
                 </div>
               )}
+            </Col>
+
+            <Col xs={12}>
+              <UniversalSearchableDropdown
+                options={costCenterOptions}
+                value={costCenter}
+                onChange={(e) => setCostCenter(e.target.value)}
+                label="Cost Center"
+                placeholder="Select Cost Center"
+                showIcon={false}
+                required
+              />
             </Col>
 
             <Col xs={12}>
@@ -162,6 +184,11 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
                 showIcon={false}
                 required
               />
+              <div className="text-muted fs-11 mt-1">
+                Credited to balance the opening inventory value on approval (Dr each item
+                category&apos;s inventory account / Cr this account) — typically an &quot;Opening
+                Balance Equity&quot; or suspense account, not a bank or expense account.
+              </div>
             </Col>
 
             <Col xs={12}>
@@ -200,7 +227,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
             primaryLabel="Create"
             primaryIcon="solar:diskette-broken"
             primaryLoading={submitting}
-            primaryDisabled={submitting || !costCenter || !warehouse || !equityAccount}
+            primaryDisabled={submitting || !project || !costCenter || !warehouse || !equityAccount}
           />
         </Modal.Footer>
       </Form>

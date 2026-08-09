@@ -15,18 +15,23 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 
 // Module-Specific API, Components, and Table Config
-import { projectApi } from './utils/projectApi'
+import { projectApi, projectBulkApi } from './utils/projectApi'
 import ProjectFilters from './components/ProjectFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useProjectTableConfig } from './hooks/useProjectTableConfig'
 import ProjectCreateModal from './components/ProjectCreateModal'
 import ProjectEditModal from './components/ProjectEditModal'
 import { showToast } from '@/utils/toast'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 
 export default function ProjectPage() {
   const FEATURE_NAME = 'project'
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
+  ])
   const { can: projectTypeCan } = useModulePermissions('project-types')
 
 
@@ -129,6 +134,8 @@ export default function ProjectPage() {
   // Modals & Row Actions Setup
   const projectModal = useModal()
   const editProjectModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
   const [submitting, setSubmitting] = useState(false)
   const [editingSubmitting, setEditingSubmitting] = useState(false)
 
@@ -231,6 +238,16 @@ export default function ProjectPage() {
               onCreateProject={handleCreateClick}
               onOpenHistory={recordActions.modelHistoryModal.show}
               utilsLoading={initLoading}
+              can={can}
+              onBulkUpload={bulkUploadModal.show}
+              onBulkHistory={bulkHistoryModal.show}
+              canExport={can.export}
+              exportFilters={{
+                location: activeFilters.location_id || undefined,
+                project_type: activeFilters.project_type || undefined,
+                manager: activeFilters.manager_id || undefined,
+                search: activeFilters.search || undefined,
+              }}
             />
 
             <SmartTableSection
@@ -277,6 +294,23 @@ export default function ProjectPage() {
             project={recordActions.selectedRecord}
           />
         )}
+
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          api={projectBulkApi}
+          company={company}
+          title="Bulk Upload Projects"
+          onCompleted={() => fetchProjects(company, pageNo, pageSize, activeFilters)}
+        />
+
+        <BulkJobHistoryModal
+          show={bulkHistoryModal.open}
+          onHide={bulkHistoryModal.hide}
+          api={projectBulkApi}
+          company={company}
+          title="Project Bulk Upload History"
+        />
 
         {/* Global Action Modals (Delete / History / Model History) */}
         <ModuleActionModals recordActions={recordActions} />

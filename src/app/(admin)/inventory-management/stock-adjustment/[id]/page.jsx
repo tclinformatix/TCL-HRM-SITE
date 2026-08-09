@@ -202,6 +202,7 @@ const StockAdjustmentDetailsPage = () => {
         api={stockAdjustmentApi}
         modelName="Stock Adjustment"
         subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
+        exportPdfInNewTab
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}

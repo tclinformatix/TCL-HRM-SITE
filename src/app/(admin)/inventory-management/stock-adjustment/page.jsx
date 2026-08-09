@@ -11,7 +11,7 @@ import { showToast } from '@/utils/toast'
 
 const StockAdjustmentPage = () => {
   const { loading: adjustmentLoading, can: adjustmentCan } = useModulePermissions('stock-adjustment', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse', 'export'
   ])
   const { loading: physicalCountLoading, can: physicalCountCan } = useModulePermissions('physical-count', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
@@ -30,6 +30,7 @@ const StockAdjustmentPage = () => {
         canAuditViewModel: adjustmentCan.auditViewModel,
         canSubmit: adjustmentCan.submit,
         canReverse: adjustmentCan.reverse,
+        canExport: adjustmentCan.export,
       },
       physicalCount: {
         canView: physicalCountCan.view,

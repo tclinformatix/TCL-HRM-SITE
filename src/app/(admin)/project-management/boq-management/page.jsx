@@ -16,17 +16,22 @@ import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 
 // Module-Specific API, Components, and Table Config
-import { boqApi } from './utils/boqApi'
+import { boqApi, boqHeaderBulkApi } from './utils/boqApi'
 import BoqModal from './components/BoqModal'
 import BoqFilters from './components/BoqFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useBoqTableConfig } from './hooks/useBoqTableConfig'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 
 export default function BoqManagementPage() {
     const router = useRouter()
 
     const FEATURE_NAME = 'boq-management'
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
+    ])
     const [company, setCompany] = useState('')
 
     // 1. Fetch Lookups (Utils)
@@ -105,6 +110,8 @@ export default function BoqManagementPage() {
 
     // Modals setup
     const boqModal = useModal()
+    const bulkUploadModal = useModal()
+    const bulkHistoryModal = useModal()
     const [selectedRecord, setSelectedRecord] = useState(null)
     const [modalMode, setModalMode] = useState('create')
     const [submitting, setSubmitting] = useState(false)
@@ -202,6 +209,14 @@ export default function BoqManagementPage() {
                             onCreateBoqHeader={openCreateModal}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project || undefined,
+                                status: activeFilters.status || undefined,
+                            }}
                         />
 
                         <SmartTableSection
@@ -242,6 +257,26 @@ export default function BoqManagementPage() {
                     submitting={submitting}
                     preselectedCompany={company}
                     statuses={rawStatuses}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={boqHeaderBulkApi}
+                    company={company}
+                    title="Bulk Upload BOQ Headers"
+                    onCompleted={() => {
+                        refetchUtils()
+                        fetchBoqs(company, pageNo, pageSize, activeFilters)
+                    }}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={boqHeaderBulkApi}
+                    company={company}
+                    title="BOQ Header Bulk Upload History"
                 />
 
                 {/* Global Action Modals (Delete / History / Model History) */}

@@ -12,6 +12,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
@@ -27,6 +28,7 @@ const BudgetItemsPage = () => {
     const { loading: permLoading, can } = useModulePermissions('budget-items', [
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const { loading: budgetMgmtPermLoading, can: canBudgetManagement } = useModulePermissions('budget-management', [
@@ -51,6 +53,32 @@ const BudgetItemsPage = () => {
     const remainingAmount = useMemo(() => {
         return boqHeaderLineEstimatedCost - grandTotal.total_cost;
     }, [boqHeaderLineEstimatedCost, grandTotal.total_cost]);
+
+    // ── Version on screen — drives both the items table and the export ────────
+    const [selectedVersionId, setSelectedVersionId] = useState('');
+
+    useEffect(() => {
+        if (data?.boq_budget_latest_version_pk != null) {
+            setSelectedVersionId(String(data.boq_budget_latest_version_pk));
+        }
+    }, [data?.boq_budget_latest_version_pk]);
+
+    const selectedVersionNo = useMemo(() => {
+        const version = (data?.boq_budget_versions || []).find(
+            (v) => String(v.id) === String(selectedVersionId)
+        );
+        return version?.version_no;
+    }, [data?.boq_budget_versions, selectedVersionId]);
+
+    const handleExportBudgetPdf = useCallback(() => {
+        openPdfPreview({
+            path: '/api/project-management/reports/budget-receipt/pdf/',
+            query: {
+                budget_header_id: budgetHeaderId,
+                ...(selectedVersionNo != null ? { version: selectedVersionNo } : {}),
+            },
+        });
+    }, [budgetHeaderId, selectedVersionNo]);
 
     // Keep resolvedCompanyId in sync with valid query parameters
     useEffect(() => {
@@ -210,6 +238,7 @@ const BudgetItemsPage = () => {
                             onCancelEdit={handleCancelEdit}
                             submitting={submitting}
                             saveDisabled={!formData.title.trim()}
+                            onExportPdf={handleExportBudgetPdf}
                         />
 
                         <Row>
@@ -245,6 +274,8 @@ const BudgetItemsPage = () => {
                                     onRefresh={fetchData}
                                     remainingAmount={remainingAmount}
                                     onGrandTotalChange={setGrandTotal}
+                                    selectedVersionId={selectedVersionId}
+                                    onVersionChange={setSelectedVersionId}
                                 />
                             </Col>
                         </Row>

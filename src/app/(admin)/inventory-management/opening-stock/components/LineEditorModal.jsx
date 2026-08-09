@@ -46,21 +46,21 @@ const LineEditorModal = ({
     })()
   }, [show, companyId])
 
-  // Fetch bins based on companyId, costCenterId, and warehouseId
+  // Fetch bins based on companyId and warehouseId (bins live under a warehouse, not a cost center)
   useEffect(() => {
-    if (!show || !companyId || !costCenterId || !warehouseId) {
+    if (!show || !companyId || !warehouseId) {
       setBins([])
       return
     }
     ;(async () => {
       try {
-        const utils = await openingStockApi.getUtils(companyId, '', costCenterId, warehouseId)
+        const utils = await openingStockApi.getUtils(companyId, '', '', warehouseId)
         setBins(utils?.bins || [])
       } catch (err) {
         showToast(err.message || 'Failed to load bin locations.', 'danger')
       }
     })()
-  }, [show, companyId, costCenterId, warehouseId])
+  }, [show, companyId, warehouseId])
 
   // Fetch batches dynamically when itemId changes
   useEffect(() => {

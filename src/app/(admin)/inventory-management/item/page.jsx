@@ -41,6 +41,7 @@ const ItemsPage = () => {
   ])
   const { loading: categoryPermissionsLoading, can: categoryCan } = useModulePermissions('item-category', ['create'])
   const { loading: subCategoryPermissionsLoading, can: subCategoryCan } = useModulePermissions('item-sub-category', ['create'])
+  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
@@ -412,6 +413,7 @@ const ItemsPage = () => {
               can={can}
               onBulkUpload={bulkUploadModal.show}
               onBulkHistory={bulkHistoryModal.show}
+              canExport={Boolean(reportsCan?.export)}
             />
 
             {company && (

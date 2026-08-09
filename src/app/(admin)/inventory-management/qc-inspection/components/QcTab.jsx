@@ -8,6 +8,7 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import { qcApi, qcBulkApi, QC_BULK_SPEC } from '../utils/qcApi'
 import QcFilters from './QcFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -48,6 +49,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
 
   const [selectedQc, setSelectedQc] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingId, setExportingId] = useState(null)
 
   // Modals
   const createModal = useModal()
@@ -191,7 +193,23 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     bulkUploadCsv: uiPermissions?.canBulkUploadCsv,
     bulkUploadJson: uiPermissions?.canBulkUploadJson,
     bulkSubmit: uiPermissions?.canBulkSubmit,
+    export: uiPermissions?.canExport,
   }), [uiPermissions])
+
+  // Open the report PDF in a new tab, via the same proxy the details page uses so
+  // the tab has a real URL and the download keeps the backend's filename.
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: qcApi.pdfPreviewSource, id: row.id })
+      showAlert('QC inspection report opened in a new tab.', 'success')
+    } catch (err) {
+      showAlert(err.message || 'Failed to export the QC inspection report to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [showAlert])
 
   const statusOptions = useMemo(() => {
     return Object.entries(qcStatuses || {}).map(([key, value]) => ({
@@ -238,6 +256,9 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
       setSelectedQc(row)
       recordHistoryModal.show()
     },
+    onExportPdf: handleExportPdf,
+    canExport: resolvedCan.export,
+    exportingId,
     selectedIds,
     onSelectRow: handleSelectRow,
     isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,

@@ -327,6 +327,24 @@ const GrnDetailsPage = () => {
                     </a>
                   </DetailsField>
                   <DetailsField label="Supplier" value={details?.supplier_name} />
+                  {details?.po_requisition_detail && (
+                    <DetailsField label="Tagged Requisition">
+                      <a
+                        href={`/requisition-management/requisition-details/${details.po_requisition_detail.requisition_id}?company=${searchParams.get('company') || ''}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-monospace text-primary fw-semibold fs-13"
+                        title="Click to view Requisition Details"
+                      >
+                        {details.po_requisition_detail.requisition_no || '—'}
+                      </a>
+                      {details.po_requisition_detail.requisition_date && (
+                        <small className="d-block text-muted fs-12">
+                          {new Date(details.po_requisition_detail.requisition_date).toLocaleDateString('en-GB')}
+                        </small>
+                      )}
+                    </DetailsField>
+                  )}
                 </>
               )}
               <DetailsField label="Warehouse">
