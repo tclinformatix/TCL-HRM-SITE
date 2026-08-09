@@ -489,7 +489,7 @@ const TableView = ({
           })}
 
           {hasActions && (
-            <td style={{
+            <td className="sticky-action-col" style={{
               whiteSpace: 'nowrap',
               width: 1
             }} onClick={(e) => e.stopPropagation?.()}>
@@ -507,6 +507,32 @@ const TableView = ({
 
   return (
     <div className="table-responsive" style={wrapperStyle}>
+      <style>{`
+        .sticky-action-header {
+            position: sticky !important;
+            right: 0 !important;
+            top: 0 !important;
+            background-color: var(--bs-light, #f8fafc) !important;
+            z-index: 12 !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
+            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+            white-space: nowrap !important;
+        }
+        .sticky-action-col {
+            position: sticky !important;
+            right: 0 !important;
+            background-color: var(--bs-card-bg, var(--bs-body-bg, #fff)) !important;
+            z-index: 10 !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
+            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+        }
+        .table-striped tbody tr:nth-of-type(odd) .sticky-action-col {
+            background-color: var(--bs-light-bg-subtle, var(--bs-tertiary-bg, #f8fafc)) !important;
+        }
+        .table-hover tbody tr:hover .sticky-action-col {
+            background-color: var(--bs-tertiary-bg, var(--bs-secondary-bg, #e9ecef)) !important;
+        }
+      `}</style>
       <table
         className={['table align-middle text-nowrap table-hover mb-0', striped ? 'table-striped' : '', bordered ? 'table-bordered' : '']
           .filter(Boolean)
@@ -543,7 +569,7 @@ width: 40
                 {col.label}
               </th>
             ))}
-            {hasActions && <th style={{
+            {hasActions && <th className="sticky-action-header" style={{
             ...thStyle,
             textAlign: 'center' 
             }}>Actions</th>}
