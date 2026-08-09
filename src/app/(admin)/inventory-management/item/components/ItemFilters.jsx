@@ -28,7 +28,7 @@ const ItemFilters = ({
   canExport = false,
 }) => {
   const activeFilterCount = useMemo(() => {
-    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
+    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
   const booleanOptions = [
