@@ -104,11 +104,7 @@ export const useAssetMaintenancePlanTableConfig = ({
         key: 'active',
         label: 'Status',
         align: 'center',
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'danger'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
+
       },
     ],
     [assetMap, router, company],
