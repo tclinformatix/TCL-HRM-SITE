@@ -111,4 +111,13 @@ export const employeeLoanApi = {
         );
         return handleApiError(response);
     },
+
+    getSuggestiveRecovery: async (loanType) => {
+        const queryParams = new URLSearchParams({
+            loan_type: loanType.toString()
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/loan/employee/suggestive-recovery/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };
