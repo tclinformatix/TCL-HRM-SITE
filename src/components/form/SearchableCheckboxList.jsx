@@ -325,7 +325,9 @@ const SearchableCheckboxList = ({
           ) : (
             <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
               <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
-              <span className="fs-12 fw-medium">{emptyText}</span>
+              <span className="fs-12 fw-medium">
+                {hasMore ? "All loaded options are selected" : emptyText}
+              </span>
             </div>
           )}
 
@@ -545,6 +547,8 @@ const SearchableCheckboxList = ({
         .control-bar-wrapper {
           border: 1px solid #e2e8f0 !important;
           background-color: #f8fafc !important;
+          flex-wrap: wrap !important;
+          gap: 6px !important;
         }
         .control-bar-count {
           color: #64748b !important;
@@ -560,6 +564,9 @@ const SearchableCheckboxList = ({
           border-radius: 4px;
           transition: all 0.15s ease;
           cursor: pointer;
+          white-space: normal !important;
+          word-break: break-word !important;
+          text-align: center;
         }
         .control-bar-btn:hover {
           background-color: rgba(0, 0, 0, 0.04);

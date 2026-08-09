@@ -456,13 +456,46 @@ const CreatePayrollRunModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title="Create Payroll Run"
+            size="xl"
             dialogClassName="modal-full-width"
             onSubmit={handleSubmit}
             submitLabel="Create Run"
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
         >
+            <style>{`
+                .sticky-action-header {
+                    position: sticky !important;
+                    right: 0 !important;
+                    top: 0 !important;
+                    background-color: var(--bs-light, #f8fafc) !important;
+                    z-index: 12 !important;
+                    box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
+                    border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+                    width: 100px !important;
+                    min-width: 100px !important;
+                    max-width: 100px !important;
+                    white-space: nowrap !important;
+                }
+                .sticky-action-col {
+                    position: sticky !important;
+                    right: 0 !important;
+                    background-color: var(--bs-light-bg-subtle, var(--bs-tertiary-bg, #f8fafc)) !important;
+                    z-index: 10 !important;
+                    box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
+                    border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+                    width: 100px !important;
+                    min-width: 100px !important;
+                    max-width: 100px !important;
+                }
+                .table-hover tbody tr:hover .sticky-action-col {
+                    background-color: var(--bs-tertiary-bg, #e9ecef) !important;
+                }
+                .employee-table th, .employee-table td {
+                    white-space: normal !important;
+                    word-break: break-word !important;
+                }
+            `}</style>
             <Row className="g-3">
                 <Col md={6}>
                     <UniversalSearchableDropdown
@@ -625,13 +658,13 @@ const CreatePayrollRunModal = ({
                                         </div>
                                     ) : filteredIncludedEmployees.length > 0 ? (
                                         <div className="table-responsive">
-                                            <table className="table align-middle table-hover mb-0 text-nowrap" style={{ fontSize: '0.825rem' }}>
+                                            <table className="table align-middle table-hover mb-0 employee-table" style={{ fontSize: '0.825rem' }}>
                                                 <thead className="bg-light-subtle">
                                                     <tr>
                                                         <th style={tableHeaderStyle}>Employee</th>
                                                         <th style={tableHeaderStyle}>Role & Department</th>
                                                         <th style={tableHeaderStyle}>Location</th>
-                                                        <th style={{ ...tableHeaderStyle, width: '60px', textAlign: 'center' }}>Actions</th>
+                                                        <th className="sticky-action-header" style={{ ...tableHeaderStyle, width: '100px', textAlign: 'center' }}>Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -667,7 +700,7 @@ const CreatePayrollRunModal = ({
                                                             <td className="py-2">
                                                                 <span className="fs-13">{emp.working_location || '—'}</span>
                                                             </td>
-                                                            <td className="py-2 text-center">
+                                                            <td className="py-2 text-center sticky-action-col">
                                                                 <button
                                                                     type="button"
                                                                     className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
@@ -743,13 +776,13 @@ const CreatePayrollRunModal = ({
                                         </div>
                                     ) : visibleExcludedEmployees.length > 0 ? (
                                         <div className="table-responsive">
-                                            <table className="table align-middle table-hover mb-0 text-nowrap" style={{ fontSize: '0.825rem' }}>
+                                            <table className="table align-middle table-hover mb-0 employee-table" style={{ fontSize: '0.825rem' }}>
                                                 <thead className="bg-light-subtle">
                                                     <tr>
                                                         <th style={tableHeaderStyle}>Employee</th>
                                                         <th style={tableHeaderStyle}>Role & Department</th>
                                                         <th style={tableHeaderStyle}>Location</th>
-                                                        <th style={{ ...tableHeaderStyle, width: '60px', textAlign: 'center' }}>Actions</th>
+                                                        <th className="sticky-action-header" style={{ ...tableHeaderStyle, width: '100px', textAlign: 'center' }}>Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -782,7 +815,7 @@ const CreatePayrollRunModal = ({
                                                             <td className="py-2">
                                                                 <span className="fs-13">{emp.working_location || '—'}</span>
                                                             </td>
-                                                            <td className="py-2 text-center">
+                                                            <td className="py-2 text-center sticky-action-col">
                                                                 <button
                                                                     type="button"
                                                                     className="btn btn-sm btn-soft-success p-0 d-inline-flex align-items-center justify-content-center border-0"
@@ -824,7 +857,31 @@ const CreatePayrollRunModal = ({
                                     ) : (
                                         <div className="d-flex flex-column align-items-center justify-content-center h-100 text-muted py-4">
                                             <IconifyIcon icon="solar:inbox-broken" className="fs-32 mb-1" />
-                                            <span className="fs-12">{excludedSearch ? 'No matching excluded employees.' : 'No excluded employees.'}</span>
+                                            <span className="fs-12">
+                                                {hasMore 
+                                                    ? 'All loaded excluded employees on this page have been included.' 
+                                                    : (excludedSearch ? 'No matching excluded employees.' : 'No excluded employees.')
+                                                }
+                                            </span>
+                                            {hasMore && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-outline-primary mt-3 px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
+                                                    disabled={loadMoreLoading}
+                                                    onClick={() => {
+                                                        fetchExcludedEmployees(debouncedExcludedSearch, excludedPage + 1, true);
+                                                    }}
+                                                >
+                                                    {loadMoreLoading ? (
+                                                        <>
+                                                            <Spinner animation="border" size="sm" className="me-2" />
+                                                            Loading...
+                                                        </>
+                                                    ) : (
+                                                        'Load More Employees'
+                                                    )}
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>
