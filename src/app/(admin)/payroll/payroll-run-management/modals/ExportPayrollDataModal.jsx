@@ -388,7 +388,7 @@ export const ExportPayrollDataModal = ({
 
                 {/* Locations Selection Dropdown */}
                 {(exportType === 'basic_export' || exportType === 'location_reports' || exportType === 'tax_report') && (
-                    <Col md={12}>
+                    <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark mb-1">
                                 Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}

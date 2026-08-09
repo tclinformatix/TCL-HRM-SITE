@@ -464,7 +464,7 @@ const CreatePayrollRunModal = ({
             submitDisabled={isSubmitDisabled}
         >
             <Row className="g-3">
-                <Col md={12}>
+                <Col md={6}>
                     <UniversalSearchableDropdown
                         label="Company"
                         options={companyOptions}
@@ -479,7 +479,7 @@ const CreatePayrollRunModal = ({
                 </Col>
 
                 {/* Locations multi-select search list */}
-                <Col md={12}>
+                <Col md={6}>
                     {locationField?.loading ? (
                         <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
                             <Spinner animation="border" size="sm" variant="primary" />
