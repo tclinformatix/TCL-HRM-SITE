@@ -111,21 +111,21 @@ const LineItemsTable = ({
     }
   }, [openingStockId, pageNo, pageSize, searchTextFromUrl, refreshLinesOnly])
 
-  // Fetch bins based on companyId, costCenterId, and warehouseId
+  // Fetch bins based on companyId and warehouseId (bins live under a warehouse, not a cost center)
   useEffect(() => {
-    if (!companyId || !costCenterId || !warehouseId) {
+    if (!companyId || !warehouseId) {
       setBins([])
       return
     }
     ;(async () => {
       try {
-        const utils = await openingStockApi.getUtils(companyId, '', costCenterId, warehouseId)
+        const utils = await openingStockApi.getUtils(companyId, '', '', warehouseId)
         setBins(utils?.bins || [])
       } catch (err) {
         console.error('Failed to load bin locations:', err)
       }
     })()
-  }, [companyId, costCenterId, warehouseId])
+  }, [companyId, warehouseId])
 
   const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
 

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form, Spinner } from 'react-bootstrap'
@@ -271,7 +273,7 @@ const CreateEditOvertimeRecordModal = ({
           <Col xs={12}>
             <Form.Group controlId="overtime_date">
               <Form.Label className="fs-13 text-dark fw-medium">Overtime Date <span className="text-danger">*</span></Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 name="overtime_date"
                 value={formData.overtime_date}

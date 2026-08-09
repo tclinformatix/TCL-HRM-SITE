@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
@@ -174,7 +176,7 @@ const EntryInfoSection = ({
               </DetailsFormField>
 
               <DetailsFormField label="Voucher Date" required>
-                <Form.Control type="date" name="date" value={formData.date || ''} onChange={handleChange} required disabled={busy} />
+                <UniversalDatePicker type="date" name="date" value={formData.date || ''} onChange={handleChange} required disabled={busy} />
               </DetailsFormField>
 
               <DetailsFormField label="Period" required>

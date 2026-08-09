@@ -38,17 +38,7 @@ export const useEmployeeSpecificHolidayTableConfig = ({
           </div>
         ),
       },
-      {
-        key: 'company',
-        label: 'Company',
-        width: 150,
-        whiteSpace: 'normal',
-        render: (value, record) => (
-          <span className="fs-13 text-dark">
-            {record.employee_details?.company_name || '—'}
-          </span>
-        ),
-      },
+
       {
         key: 'holiday_days',
         label: 'Holiday Days',

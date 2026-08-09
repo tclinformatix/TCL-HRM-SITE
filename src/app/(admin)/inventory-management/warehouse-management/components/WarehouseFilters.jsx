@@ -6,6 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import ExportButtons from '@/components/ui/ExportButtons'
 
 const WarehouseFilters = ({
   filters = {},
@@ -21,6 +22,7 @@ const WarehouseFilters = ({
   onCreateClick = () => {},
   canAuditViewModel = false,
   onOpenHistory = () => {},
+  canExport = false,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
@@ -132,7 +134,9 @@ const WarehouseFilters = ({
             onCreate={onCreateClick}
             createLabel="Create Warehouse"
             createDisabled={!company}
-          />
+          >
+            <ExportButtons slug="warehouse" companyId={company} canExport={canExport} disabled={!company} />
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

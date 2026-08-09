@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Table } from 'react-bootstrap'
@@ -161,7 +163,7 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
             <Col md={6}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Count Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={countDate}
                   onChange={(e) => setCountDate(e.target.value)}

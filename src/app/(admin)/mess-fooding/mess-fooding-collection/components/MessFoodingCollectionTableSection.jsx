@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Card, CardBody, CardHeader, InputGroup, Form, Badge, Row, Col } from 'react-bootstrap'
@@ -153,7 +155,7 @@ function MessFoodingCollectionTableSection({
                     />
                   </Col>
                   <Col md={3}>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       size="sm"
                       value={quickAddData.date}

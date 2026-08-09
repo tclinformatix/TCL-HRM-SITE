@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -3776,7 +3778,7 @@ const EmployeeListPage = () => {
               <Col md={6}>
                 <Form.Group>
                   <Form.Label>Start Date</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     value={customRangeStartDate}
                     onChange={(e) => setCustomRangeStartDate(e.target.value)}
@@ -3787,7 +3789,7 @@ const EmployeeListPage = () => {
               <Col md={6}>
                 <Form.Group>
                   <Form.Label>End Date</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     value={customRangeEndDate}
                     onChange={(e) => setCustomRangeEndDate(e.target.value)}
@@ -4326,7 +4328,7 @@ const EmployeeListPage = () => {
                 <Col md={6}>
                   <Form.Group className="mb-3">
                     <Form.Label className="fw-medium">Hire Date From</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={exportConfig.hire_date_from}
                       onChange={(e) =>
@@ -4342,7 +4344,7 @@ const EmployeeListPage = () => {
                 <Col md={6}>
                   <Form.Group className="mb-3">
                     <Form.Label className="fw-medium">Hire Date To</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={exportConfig.hire_date_to}
                       onChange={(e) =>
@@ -5617,7 +5619,7 @@ const EmployeeListPage = () => {
                     <Form.Label className="fw-medium">
                       Start Date <span className="text-danger">*</span>
                     </Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={newcomerFilters.start_date}
                       onChange={(e) => handleNewcomerFiltersChange('start_date', e.target.value)}
@@ -5630,7 +5632,7 @@ const EmployeeListPage = () => {
                     <Form.Label className="fw-medium">
                       End Date <span className="text-danger">*</span>
                     </Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={newcomerFilters.end_date}
                       onChange={(e) => handleNewcomerFiltersChange('end_date', e.target.value)}

@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -77,7 +79,7 @@ const ReportFilters = ({
           <Col key={key} xs={6} sm={6} md={2} lg={2} className="d-flex">
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-2">{label}</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={value}
                 min={bounds.min}

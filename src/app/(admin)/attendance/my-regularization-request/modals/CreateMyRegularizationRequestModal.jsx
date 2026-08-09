@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Alert, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
@@ -197,7 +199,7 @@ const CreateMyRegularizationRequestModal = ({
                 <Col md={6}>
                     <Form.Group>
                         <Form.Label>Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={formData.date}
                             onChange={(e) => handleChange('date', e.target.value)}

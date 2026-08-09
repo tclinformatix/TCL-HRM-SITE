@@ -32,6 +32,7 @@ const ItemCategoryPage = () => {
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
     'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
   ])
+  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
 
@@ -175,6 +176,7 @@ const ItemCategoryPage = () => {
               can={can}
               onBulkUpload={bulkUploadModal.show}
               onBulkHistory={bulkHistoryModal.show}
+              canExport={Boolean(reportsCan?.export)}
             />
 
             <SmartTableSection

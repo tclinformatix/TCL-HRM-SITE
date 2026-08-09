@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -94,7 +96,7 @@ const AttendanceRecordFilters = ({
                 <Col xs={12} md={2}>
                     <Form.Group>
                         <Form.Label className="mb-2">Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={date}
                             onChange={(e) => onDateChange(e.target.value)}

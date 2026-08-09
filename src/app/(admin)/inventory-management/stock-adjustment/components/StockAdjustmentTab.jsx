@@ -10,6 +10,7 @@ import useDebounceSearchSync from '@/hooks/useDebounceSearchSync'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import { toPositiveInt } from '@/utils/query'
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import StockAdjustmentFilters from './StockAdjustmentFilters'
@@ -76,6 +77,22 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
   })
 
+  // Open the receipt PDF in a new tab, via the same proxy the details page uses
+  // so the tab has a real URL and the download keeps the backend's filename.
+  const [exportingId, setExportingId] = useState(null)
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: stockAdjustmentApi.pdfPreviewSource, id: row.id })
+      showAlert('Stock adjustment receipt opened in a new tab.', 'success')
+    } catch (err) {
+      showAlert(err.message || 'Failed to export the stock adjustment receipt to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [showAlert])
+
 
 
   useEffect(() => {
@@ -100,6 +117,8 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    onExportPdf: handleExportPdf,
+    exportingId,
   })
 
   return (

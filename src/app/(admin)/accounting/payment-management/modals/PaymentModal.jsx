@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Modal, Form, Alert, Row, Col, Badge } from 'react-bootstrap'
@@ -170,7 +172,7 @@ cheque_number: ''
             </Col>
             <Col md={4}>
               <RequiredLabel>Payment Date</RequiredLabel>
-              <Form.Control type="date" style={{ height: 42 }} value={form.payment_date} onChange={set('payment_date')} />
+              <UniversalDatePicker type="date" style={{ height: 42 }} value={form.payment_date} onChange={set('payment_date')} />
             </Col>
 
             <Col md={6}>
@@ -226,7 +228,7 @@ cheque_project: e.target.value
                     </Col>
                     <Col md={6}>
                       <Form.Label>Cheque Date</Form.Label>
-                      <Form.Control type="date" style={{ height: 42 }} value={form.cheque_date || form.payment_date} onChange={set('cheque_date')} />
+                      <UniversalDatePicker type="date" style={{ height: 42 }} value={form.cheque_date || form.payment_date} onChange={set('cheque_date')} />
                     </Col>
                     <Col md={6}>
                       <Form.Label>Cheque Number</Form.Label>

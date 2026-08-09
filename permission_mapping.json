@@ -41,6 +41,20 @@
             "app/(admin)/employees/add-employee/page.jsx"
         ]
     },
+    "adjustment-reason-accounts": {
+        "create": [
+            "app/(admin)/inventory-management/adjustment-reason-accounts/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/adjustment-reason-accounts/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/adjustment-reason-accounts/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/adjustment-reason-accounts/page.jsx"
+        ]
+    },
     "all-asset-requests": {
         "assign": [
             "app/(admin)/asset-management/all-asset-requests/[id]/page.jsx",
@@ -412,6 +426,12 @@
         ]
     },
     "attendance-settings": {
+        "audit-view": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ],
         "create": [
             "app/(admin)/attendance/attendance-settings/page.jsx"
         ],
@@ -1243,6 +1263,9 @@
         "delete": [
             "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
         ],
+        "excel_export": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
         "export": [
             "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
         ],
@@ -1518,16 +1541,31 @@
         ]
     },
     "employee-permissions": {
+        "audit-view": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
         "create": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
             "app/(admin)/permissions/employee-permissions/page.jsx"
         ],
         "delete": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
             "app/(admin)/permissions/employee-permissions/page.jsx"
         ],
         "location-permission": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
             "app/(admin)/permissions/employee-permissions/page.jsx"
         ],
         "view": [
+            "app/(admin)/permissions/employee-permissions/[id]/page.jsx",
             "app/(admin)/permissions/employee-permissions/page.jsx"
         ]
     },
@@ -1546,15 +1584,6 @@
         ]
     },
     "employee-role-assign": {
-        "create": [
-            "app/(admin)/permissions/employee-role-assign/page.jsx"
-        ],
-        "delete": [
-            "app/(admin)/permissions/employee-role-assign/page.jsx"
-        ],
-        "update": [
-            "app/(admin)/permissions/employee-role-assign/page.jsx"
-        ],
         "view": [
             "app/(admin)/permissions/employee-role-assign/page.jsx"
         ]
@@ -1890,7 +1919,13 @@
     },
     "inventory-reports": {
         "export": [
-            "app/(admin)/inventory-management/inventory-reports/page.jsx"
+            "app/(admin)/inventory-management/inventory-reports/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx",
+            "app/(admin)/inventory-management/item-sub-category/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx",
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx",
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
         ],
         "view": [
             "app/(admin)/inventory-management/inventory-reports/page.jsx"
@@ -2088,6 +2123,9 @@
             "app/(admin)/loan/loan-management/[id]/page.jsx",
             "app/(admin)/loan/loan-management/page.jsx"
         ],
+        "excel_export": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
         "export": [
             "app/(admin)/loan/loan-management/page.jsx"
         ],
@@ -2157,6 +2195,10 @@
             "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
             "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
         ],
+        "export": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
         "reverse": [
             "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx"
         ],
@@ -2184,6 +2226,27 @@
             "app/(admin)/attendance/manual-attendance/page.jsx"
         ]
     },
+    "manual-tax": {
+        "audit-view": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/manual-tax/ManualTaxTab.jsx",
+            "app/(admin)/payroll/tax-management/page.jsx"
+        ]
+    },
     "material-issue": {
         "audit-view": [
             "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
@@ -2199,6 +2262,9 @@
         ],
         "delete": [
             "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "export": [
             "app/(admin)/inventory-management/material-issue/page.jsx"
         ],
         "reverse": [
@@ -2413,16 +2479,26 @@
         ]
     },
     "pay-period": {
+        "audit-view": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ],
         "create": [
+            "app/(admin)/payroll/pay-period-prev/page.jsx",
             "app/(admin)/payroll/pay-period/page.jsx"
         ],
         "delete": [
+            "app/(admin)/payroll/pay-period-prev/page.jsx",
             "app/(admin)/payroll/pay-period/page.jsx"
         ],
         "update": [
+            "app/(admin)/payroll/pay-period-prev/page.jsx",
             "app/(admin)/payroll/pay-period/page.jsx"
         ],
         "view": [
+            "app/(admin)/payroll/pay-period-prev/page.jsx",
             "app/(admin)/payroll/pay-period/page.jsx"
         ]
     },
@@ -2514,65 +2590,48 @@
     },
     "payroll-run-management": {
         "approve": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "audit-view": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "audit-view-model": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
-        ],
-        "calculate": [
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "create": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "delete": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "excel_export": [
-            "app/(admin)/payroll/payroll-run-management/page.jsx"
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx"
         ],
         "export": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/records/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "export-system-generated": [
-            "app/(admin)/payroll/payroll-run-management/page.jsx"
-        ],
-        "finalize": [
-            "app/(admin)/payroll/payroll-run-management/page.jsx"
-        ],
-        "generate": [
-            "app/(admin)/payroll/payroll-run-management/page.jsx"
-        ],
-        "mark-as-pay": [
-            "app/(admin)/payroll/payroll-run-management/page.jsx"
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx"
         ],
         "reject": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "update": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/records/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ],
         "view": [
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
-            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/[id]/records/page.jsx",
             "app/(admin)/payroll/payroll-run-management/page.jsx"
         ]
     },
@@ -3471,6 +3530,9 @@
             "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
             "app/(admin)/inventory-management/qc-inspection/page.jsx"
         ],
+        "export": [
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
         "submit": [
             "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
             "app/(admin)/inventory-management/qc-inspection/page.jsx"
@@ -3689,6 +3751,14 @@
             "app/(admin)/requisition-management/requisition-list/page.jsx"
         ]
     },
+    "requisition-reports": {
+        "export": [
+            "app/(admin)/requisition-management/requisition-reports/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/requisition-reports/page.jsx"
+        ]
+    },
     "resource-allocation": {
         "audit-view": [
             "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
@@ -3796,6 +3866,12 @@
         ]
     },
     "role-management": {
+        "audit-view": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ],
         "create": [
             "app/(admin)/permissions/role-management/page.jsx"
         ],
@@ -3810,19 +3886,23 @@
         ]
     },
     "role-permissions": {
+        "audit-view": [
+            "app/(admin)/permissions/role-management/[id]/page.jsx"
+        ],
         "create": [
-            "app/(admin)/permissions/role-permissions/page.jsx"
+            "app/(admin)/permissions/role-management/[id]/page.jsx"
         ],
         "delete": [
-            "app/(admin)/permissions/role-permissions/page.jsx"
+            "app/(admin)/permissions/role-management/[id]/page.jsx"
         ],
         "location-permission": [
-            "app/(admin)/permissions/role-permissions/page.jsx"
+            "app/(admin)/permissions/role-management/[id]/page.jsx"
         ],
         "update": [
-            "app/(admin)/permissions/role-permissions/page.jsx"
+            "app/(admin)/permissions/role-management/[id]/page.jsx"
         ],
         "view": [
+            "app/(admin)/permissions/role-management/[id]/page.jsx",
             "app/(admin)/permissions/role-permissions/page.jsx"
         ]
     },
@@ -4131,6 +4211,9 @@
             "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
             "app/(admin)/inventory-management/stock-adjustment/page.jsx"
         ],
+        "export": [
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
         "reverse": [
             "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
             "app/(admin)/inventory-management/stock-adjustment/page.jsx"
@@ -4168,6 +4251,9 @@
         ],
         "delete": [
             "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "export": [
             "app/(admin)/inventory-management/stock-transfer/page.jsx"
         ],
         "reverse": [
@@ -4310,25 +4396,41 @@
         ]
     },
     "tax-brackets": {
+        "audit-view": [
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx"
+        ],
         "create": [
-            "app/(admin)/payroll/tax-brackets/page.jsx"
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx"
         ],
         "delete": [
-            "app/(admin)/payroll/tax-brackets/page.jsx"
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx"
         ],
         "update": [
-            "app/(admin)/payroll/tax-brackets/page.jsx"
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx"
         ],
         "view": [
-            "app/(admin)/payroll/tax-brackets/page.jsx"
+            "app/(admin)/payroll/tax-brackets/TaxBracketsTab.jsx",
+            "app/(admin)/payroll/tax-management/page.jsx"
         ]
     },
     "tax-management": {
-        "excel_export": [
-            "app/(admin)/payroll/tax-management/page.jsx"
-        ],
         "view": [
             "app/(admin)/payroll/tax-management/page.jsx"
+        ]
+    },
+    "tax-summary": {
+        "excel_export": [
+            "app/(admin)/payroll/tax-summary/TaxSummaryTab.jsx"
+        ],
+        "export": [
+            "app/(admin)/payroll/tax-summary/TaxSummaryTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/tax-management/page.jsx",
+            "app/(admin)/payroll/tax-summary/TaxSummaryTab.jsx"
         ]
     },
     "termination-approval": {
@@ -4400,6 +4502,9 @@
             "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
         ],
         "delete": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "excel_export": [
             "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
         ],
         "export": [
@@ -4739,16 +4844,26 @@
         ]
     },
     "workshifts": {
+        "audit-view": [
+            "app/(admin)/attendance/workshifts/[id]/page.jsx",
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ],
         "create": [
             "app/(admin)/attendance/workshifts/page.jsx"
         ],
         "delete": [
+            "app/(admin)/attendance/workshifts/[id]/page.jsx",
             "app/(admin)/attendance/workshifts/page.jsx"
         ],
         "update": [
+            "app/(admin)/attendance/workshifts/[id]/page.jsx",
             "app/(admin)/attendance/workshifts/page.jsx"
         ],
         "view": [
+            "app/(admin)/attendance/workshifts/[id]/page.jsx",
             "app/(admin)/attendance/workshifts/page.jsx"
         ]
     }

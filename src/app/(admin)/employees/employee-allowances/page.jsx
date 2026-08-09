@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1694,7 +1696,7 @@ const EmployeeAllowancePage = () => {
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
                                             <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
+                                            <UniversalDatePicker
                                                 type="date"
                                                 name="effective_from"
                                                 value={formData.effective_from}
@@ -1709,7 +1711,7 @@ const EmployeeAllowancePage = () => {
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
                                             <Form.Label>Effective To</Form.Label>
-                                            <Form.Control
+                                            <UniversalDatePicker
                                                 type="date"
                                                 name="effective_to"
                                                 value={formData.effective_to}
@@ -1887,7 +1889,7 @@ const EmployeeAllowancePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_from"
                                         value={formData.effective_from}
@@ -1902,7 +1904,7 @@ const EmployeeAllowancePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective To</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_to"
                                         value={formData.effective_to}
@@ -2208,7 +2210,7 @@ const EmployeeAllowancePage = () => {
                                                         />
                                                     </td>
                                                     <td>
-                                                        <Form.Control
+                                                        <UniversalDatePicker
                                                             type="date"
                                                             size="sm"
                                                             value={item.effective_from}
@@ -2216,7 +2218,7 @@ const EmployeeAllowancePage = () => {
                                                         />
                                                     </td>
                                                     <td>
-                                                        <Form.Control
+                                                        <UniversalDatePicker
                                                             type="date"
                                                             size="sm"
                                                             value={item.effective_to}

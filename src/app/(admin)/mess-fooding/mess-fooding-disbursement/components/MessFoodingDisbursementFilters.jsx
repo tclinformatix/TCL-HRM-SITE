@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -99,7 +101,7 @@ const MessFoodingDisbursementFilters = ({
             <Col xs={6}>
               <Form.Group className="d-flex flex-column h-100 justify-content-end">
                 <Form.Label className="mb-1">Start Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={startDate}
                   onChange={(e) => onStartDateChange(e.target.value)}
@@ -110,7 +112,7 @@ const MessFoodingDisbursementFilters = ({
             <Col xs={6}>
               <Form.Group className="d-flex flex-column h-100 justify-content-end">
                 <Form.Label className="mb-1">End Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={endDate}
                   onChange={(e) => onEndDateChange(e.target.value)}

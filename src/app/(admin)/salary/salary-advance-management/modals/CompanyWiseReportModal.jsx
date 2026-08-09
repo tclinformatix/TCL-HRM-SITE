@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Form, Row, Col } from 'react-bootstrap';
@@ -168,7 +170,7 @@ const CompanyWiseReportModal = ({
                 <Col md={6}>
                     <Form.Group>
                         <Form.Label>Start Date (Optional)</Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
@@ -181,7 +183,7 @@ const CompanyWiseReportModal = ({
                 <Col md={6}>
                     <Form.Group>
                         <Form.Label>End Date (Optional)</Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}

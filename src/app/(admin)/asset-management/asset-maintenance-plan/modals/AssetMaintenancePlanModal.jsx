@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -238,7 +240,7 @@ const AssetMaintenancePlanModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Last Service Date</Form.Label>
-                <Form.Control type="date" value={formData.last_service_date} onChange={(e) => handleChange('last_service_date', e.target.value)} />
+                <UniversalDatePicker type="date" value={formData.last_service_date} onChange={(e) => handleChange('last_service_date', e.target.value)} />
                 {serviceDateWarning && (
                   <div className="text-warning fs-12 mt-1 fw-medium d-flex align-items-center">
                     <IconifyIcon icon="solar:info-circle-broken" className="" />

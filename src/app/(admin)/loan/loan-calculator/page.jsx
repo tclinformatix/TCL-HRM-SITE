@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1112,7 +1114,7 @@ const LoanCalculatorPage = () => {
 
                                     <Form.Group className="mb-3">
                                         <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="start_date"
                                             value={scheduleData.start_date}
@@ -1546,7 +1548,7 @@ const LoanCalculatorPage = () => {
 
                                     <Form.Group className="mb-3">
                                         <Form.Label>Settlement Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="settlement_date"
                                             value={settlementData.settlement_date}

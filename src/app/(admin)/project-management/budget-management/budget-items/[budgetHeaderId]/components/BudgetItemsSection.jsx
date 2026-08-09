@@ -16,10 +16,14 @@ import BudgetItemModal     from './BudgetItemModal';
 import RecordConsumptionModal from './RecordConsumptionModal';
 import { useModal }       from '@/hooks/useModalView';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
-import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
+import { boqBudgetingApi, boqBudgetingLineApi, boqBudgetingLineBulkApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 import { showToast }       from '@/utils/toast';
 import { formatNumber } from '@/utils/numberFormatter'
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import BudgetBulkUploadSettings from '../../components/BudgetBulkUploadSettings';
 
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
@@ -59,6 +63,8 @@ const BudgetItemsSection = ({
     onRefresh,
     remainingAmount,
     onGrandTotalChange,
+    selectedVersionId,
+    onVersionChange,
 }) => {
 
     // ── Utils ─────────────────────────────────────────────────────────────────
@@ -92,8 +98,6 @@ const BudgetItemsSection = ({
     const [tableLoading,  setTableLoading]  = useState(false);
 
     // ── Version selector ──────────────────────────────────────────────────────
-    const [selectedVersionId, setSelectedVersionId] = useState('');
-
     const versionOptions = useMemo(
         () => budgetVersions.map(v => ({ value: String(v.id), label: `Version ${v.version_no} (${formatDateText(v.created_at)})` })),
         [budgetVersions]
@@ -135,6 +139,16 @@ const BudgetItemsSection = ({
     const historyModal  = useModal();
     const recordHistory = useModal();
     const consumptionModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
+    const [bulkMode, setBulkMode] = useState('');
+
+    useEffect(() => {
+        const status = String(headerStatus || '').toLowerCase();
+        if (status === 'draft') setBulkMode('update');
+        else if (status === 'approved') setBulkMode('revision');
+        else setBulkMode('');
+    }, [headerStatus]);
 
     // ── Record-consumption modal state ─────────────────────────────────────────
     const [consumptionError, setConsumptionError] = useState('');
@@ -157,10 +171,6 @@ const BudgetItemsSection = ({
         })();
     }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Set latest version as default selected on versions load ─────────────────────────────
-    useEffect(() => {
-        if (latestVersionId != null) setSelectedVersionId(String(latestVersionId));
-    }, [latestVersionId]);
 
 
     // ── Fetch items ───────────────────────────────────────────────────────────
@@ -424,6 +434,12 @@ const BudgetItemsSection = ({
                                     <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Budget Item
                                 </AppButton>
                             )}
+                            <BulkActionsDropdown
+                                can={can}
+                                onUpload={bulkUploadModal.show}
+                                onHistory={bulkHistoryModal.show}
+                                disabled={!companyId}
+                            />
                             <ModelHistoryButton
                                 show={can?.auditViewModel}
                                 onClick={historyModal.show}
@@ -452,7 +468,7 @@ const BudgetItemsSection = ({
                                         // label="Version"
                                         options={versionOptions}
                                         value={selectedVersionId}
-                                        onChange={e => { setSelectedVersionId(e.target.value || ''); setSearchText(''); }}
+                                        onChange={e => { onVersionChange?.(e.target.value || ''); setSearchText(''); }}
                                         placeholder="All Versions"
                                         showIcon={false}
                                     />
@@ -623,6 +639,34 @@ const BudgetItemsSection = ({
                 fetchData={() => boqBudgetingLineApi.getHistory(selected?.id)}
                 onHide={() => { recordHistory.hide(); setSelected(null); }}
                 modelName="Budget Item"
+            />
+
+            <BulkUploadModal
+                show={bulkUploadModal.open}
+                onHide={bulkUploadModal.hide}
+                api={boqBudgetingLineBulkApi}
+                company={companyId}
+                title="Bulk Upload Budget Items"
+                templateParams={{ budget_header_id: budgetHeaderId, mode: bulkMode }}
+                settings={(
+                    <BudgetBulkUploadSettings
+                        headerStatus={headerStatus}
+                        mode={bulkMode}
+                        onModeChange={setBulkMode}
+                    />
+                )}
+                onCompleted={() => {
+                    fetchItems(pagination.currentPage, activeBackendSearch.current);
+                    if (onRefresh) onRefresh();
+                }}
+            />
+
+            <BulkJobHistoryModal
+                show={bulkHistoryModal.open}
+                onHide={bulkHistoryModal.hide}
+                api={boqBudgetingLineBulkApi}
+                company={companyId}
+                title="Budget Item Bulk Upload History"
             />
 
         </>

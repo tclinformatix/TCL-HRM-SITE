@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
@@ -215,7 +217,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
 
         <Col md={3}>
           <Form.Label>Period From</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             value={form.period_from || ''}
             onChange={(e) => set('period_from', e.target.value)}
@@ -224,7 +226,7 @@ const ReconciliationModal = ({ show, onHide, companyId, record, onSaved }) => {
 
         <Col md={3}>
           <Form.Label>Period To</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             value={form.period_to || ''}
             onChange={(e) => set('period_to', e.target.value)}

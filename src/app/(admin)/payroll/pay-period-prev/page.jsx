@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1353,7 +1355,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="start_date"
                                         value={formData.start_date}
@@ -1368,7 +1370,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="end_date"
                                         value={formData.end_date}
@@ -1386,7 +1388,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Payment Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="payment_date"
                                         value={formData.payment_date}
@@ -1488,7 +1490,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="start_date"
                                         value={formData.start_date}
@@ -1503,7 +1505,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="end_date"
                                         value={formData.end_date}
@@ -1521,7 +1523,7 @@ const PayPeriodManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Payment Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="payment_date"
                                         value={formData.payment_date}
@@ -1710,7 +1712,7 @@ const PayPeriodManagementPage = () => {
 
                         <Form.Group className="mb-3">
                             <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 value={generateData.start_date}
                                 onChange={(e) => setGenerateData({ ...generateData, start_date: e.target.value })}

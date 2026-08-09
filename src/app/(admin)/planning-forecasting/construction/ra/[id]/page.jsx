@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -205,14 +207,14 @@ export default function RaDetailPage() {
         />
       </DetailsFormField>
       <DetailsFormField label="Period From" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_from}
           onChange={(e) => handleFormChange('period_from', e.target.value)}
         />
       </DetailsFormField>
       <DetailsFormField label="Period To" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_to}
           onChange={(e) => handleFormChange('period_to', e.target.value)}

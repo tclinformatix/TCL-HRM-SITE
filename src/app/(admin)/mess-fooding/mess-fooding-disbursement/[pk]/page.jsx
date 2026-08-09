@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
@@ -167,7 +169,7 @@ function MessFoodingDisbursementDetailsPage() {
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label className="fs-13 fw-bold text-dark">Date</Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                           type="date"
                           required
                           value={editForm.date}

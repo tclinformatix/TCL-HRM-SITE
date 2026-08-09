@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Modal, Table, Spinner, Dropdown } from 'react-bootstrap'
@@ -844,7 +846,7 @@ const EmployeeAttendanceReportPage = () => {
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-1" />
                                         Reference Date
                                     </Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={selectedDate}
                                         onChange={(e) => handleDateChange(e.target.value)}

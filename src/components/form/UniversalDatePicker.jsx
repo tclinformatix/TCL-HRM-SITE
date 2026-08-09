@@ -1,6 +1,11 @@
-import React, { useRef, useState } from 'react'
+import React, { useRef, useState, useEffect } from 'react'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+]
 
 const UniversalDatePicker = ({
   className = '',
@@ -19,28 +24,77 @@ const UniversalDatePicker = ({
   type = 'date',
   ...rest
 }) => {
+  const containerRef = useRef(null)
   const inputRef = useRef(null)
   const [isFocused, setIsFocused] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(false)
 
-  const handleContainerClick = (e) => {
-    // Avoid triggering if the click was on the clear icon
-    if (e.target.closest('.date-clear-btn')) return
-    if (disabled || !inputRef.current) return
-
-    try {
-      if (typeof inputRef.current.showPicker === 'function') {
-        inputRef.current.showPicker()
-      } else {
-        inputRef.current.focus()
-      }
-    } catch (err) {
-      inputRef.current.focus()
+  // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
+  const parseDateString = (val) => {
+    if (!val) return null
+    if (type === 'datetime-local') {
+      const date = new Date(val)
+      if (isNaN(date.getTime())) return null
+      return date
+    } else {
+      const parts = val.split('-').map(Number)
+      if (parts.length < 3 || parts.some(isNaN)) return null
+      const [y, m, d] = parts
+      return new Date(y, m - 1, d)
     }
   }
 
-  const handleClear = (e) => {
-    e.stopPropagation()
+  const getInitialState = () => {
+    const parsed = parseDateString(value)
+    const date = parsed || new Date()
+    return {
+      month: date.getMonth(),
+      year: date.getFullYear(),
+      hour: date.getHours(),
+      minute: date.getMinutes()
+    }
+  }
+
+  const initialState = getInitialState()
+  const [currentMonth, setCurrentMonth] = useState(initialState.month)
+  const [currentYear, setCurrentYear] = useState(initialState.year)
+  const [currentHour, setCurrentHour] = useState(initialState.hour)
+  const [currentMinute, setCurrentMinute] = useState(initialState.minute)
+
+  // Sync state if value changes from parent
+  useEffect(() => {
+    if (value) {
+      const parsed = parseDateString(value)
+      if (parsed) {
+        setCurrentMonth(parsed.getMonth())
+        setCurrentYear(parsed.getFullYear())
+        setCurrentHour(parsed.getHours())
+        setCurrentMinute(parsed.getMinutes())
+      }
+    }
+  }, [value])
+
+  // Close calendar when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setShowCalendar(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleContainerClick = (e) => {
+    if (e.target.closest('.date-clear-btn')) return
+    if (e.target.closest('.custom-calendar-popover')) return
     if (disabled) return
+    setShowCalendar(prev => !prev)
+  }
+
+  const handleClear = (e) => {
+    if (e) e.stopPropagation()
+    setShowCalendar(false)
     if (onChange) {
       onChange({
         target: {
@@ -51,8 +105,205 @@ const UniversalDatePicker = ({
     }
   }
 
+  const formatLocalDate = (y, m, d) => {
+    const pad = (num) => String(num).padStart(2, '0')
+    return `${y}-${pad(m + 1)}-${pad(d)}`
+  }
+
+  const formatLocalDateTime = (y, m, d, hr, min) => {
+    const pad = (num) => String(num).padStart(2, '0')
+    return `${y}-${pad(m + 1)}-${pad(d)}T${pad(hr)}:${pad(min)}`
+  }
+
+  const handleDayClick = (d, m, y) => {
+    if (isDateDisabled(d, m, y)) return
+    let newValue
+    if (type === 'datetime-local') {
+      newValue = formatLocalDateTime(y, m, d, currentHour, currentMinute)
+    } else {
+      newValue = formatLocalDate(y, m, d)
+      setShowCalendar(false)
+    }
+
+    if (onChange) {
+      onChange({
+        target: {
+          name,
+          value: newValue,
+        },
+      })
+    }
+  }
+
+  const handleTodayClick = () => {
+    const today = new Date()
+    const y = today.getFullYear()
+    const m = today.getMonth()
+    const d = today.getDate()
+
+    if (isDateDisabled(d, m, y)) return
+
+    let newValue
+    if (type === 'datetime-local') {
+      newValue = formatLocalDateTime(y, m, d, currentHour, currentMinute)
+    } else {
+      newValue = formatLocalDate(y, m, d)
+      setShowCalendar(false)
+    }
+
+    if (onChange) {
+      onChange({
+        target: {
+          name,
+          value: newValue,
+        },
+      })
+    }
+  }
+
+  const handleHourChange = (e) => {
+    const hr = Math.max(0, Math.min(23, parseInt(e.target.value) || 0))
+    setCurrentHour(hr)
+
+    const parsed = parseDateString(value)
+    if (parsed) {
+      const newValue = formatLocalDateTime(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), hr, currentMinute)
+      if (onChange) {
+        onChange({ target: { name, value: newValue } })
+      }
+    }
+  }
+
+  const handleMinuteChange = (e) => {
+    const minVal = Math.max(0, Math.min(59, parseInt(e.target.value) || 0))
+    setCurrentMinute(minVal)
+
+    const parsed = parseDateString(value)
+    if (parsed) {
+      const newValue = formatLocalDateTime(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), currentHour, minVal)
+      if (onChange) {
+        onChange({ target: { name, value: newValue } })
+      }
+    }
+  }
+
+  const handlePrevMonth = () => {
+    if (currentMonth === 0) {
+      setCurrentMonth(11)
+      setCurrentYear(prev => prev - 1)
+    } else {
+      setCurrentMonth(prev => prev - 1)
+    }
+  }
+
+  const handleNextMonth = () => {
+    if (currentMonth === 11) {
+      setCurrentMonth(0)
+      setCurrentYear(prev => prev + 1)
+    } else {
+      setCurrentMonth(prev => prev + 1)
+    }
+  }
+
+  const getDaysInMonth = (year, month) => {
+    return new Date(year, month + 1, 0).getDate()
+  }
+
+  const getFirstDayOfMonth = (year, month) => {
+    return new Date(year, month, 1).getDay()
+  }
+
+  const generateCalendarDays = () => {
+    const days = []
+    const daysInMonth = getDaysInMonth(currentYear, currentMonth)
+    const firstDay = getFirstDayOfMonth(currentYear, currentMonth)
+
+    // Previous month padding days
+    const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1
+    const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear
+    const daysInPrevMonth = getDaysInMonth(prevYear, prevMonth)
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      days.push({
+        day: daysInPrevMonth - i,
+        month: prevMonth,
+        year: prevYear,
+        isCurrentMonth: false,
+      })
+    }
+
+    // Current month days
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push({
+        day: i,
+        month: currentMonth,
+        year: currentYear,
+        isCurrentMonth: true,
+      })
+    }
+
+    // Next month padding days
+    const totalDays = days.length
+    const nextMonth = currentMonth === 11 ? 0 : currentMonth + 1
+    const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear
+    const remainingDays = 42 - totalDays
+
+    for (let i = 1; i <= remainingDays; i++) {
+      days.push({
+        day: i,
+        month: nextMonth,
+        year: nextYear,
+        isCurrentMonth: false,
+      })
+    }
+
+    return days
+  }
+
+  const isSelectedDay = (d, m, y) => {
+    const parsed = parseDateString(value)
+    if (!parsed) return false
+    return parsed.getDate() === d && parsed.getMonth() === m && parsed.getFullYear() === y
+  }
+
+  const isTodayDay = (d, m, y) => {
+    const today = new Date()
+    return today.getDate() === d && today.getMonth() === m && today.getFullYear() === y
+  }
+
+  const isDateDisabled = (d, m, y) => {
+    const cellDate = new Date(y, m, d)
+    if (min) {
+      const minDate = parseDateString(min)
+      if (minDate && cellDate < minDate) return true
+    }
+    if (max) {
+      const maxDate = parseDateString(max)
+      if (maxDate && cellDate > maxDate) return true
+    }
+    return false
+  }
+
+  const formatDateForDisplay = (val) => {
+    if (!val) return ''
+    if (type === 'datetime-local') {
+      const date = new Date(val)
+      if (isNaN(date.getTime())) return val
+      return date.toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    } else {
+      const parts = val.split('-')
+      if (parts.length < 3) return val
+      const [y, m, d] = parts
+      return `${m}/${d}/${y}` // MM/DD/YYYY
+    }
+  }
+
+  // Generate list of years (current year - 50 to current year + 20)
+  const currentYearNum = new Date().getFullYear()
+  const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
+
   return (
-    <div className={`position-relative w-100 ${className}`}>
+    <div ref={containerRef} className={`position-relative w-100 ${className}`}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -75,33 +326,31 @@ const UniversalDatePicker = ({
           paddingLeft: size === 'sm' ? '8px' : '12px',
           paddingRight: size === 'sm' ? '8px' : '12px',
           fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
-          borderColor: isFocused ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
-          boxShadow: isFocused ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
+          borderColor: showCalendar || isFocused ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
+          boxShadow: showCalendar || isFocused ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
           backgroundColor: disabled ? 'var(--bs-secondary-bg, #f1f5f9)' : undefined,
           ...style,
         }}
       >
-        <div className="d-flex align-items-center flex-grow-1" style={{ minWidth: 0 }}>
+        <div className="flex-grow-1 text-truncate" style={{ minWidth: 0 }}>
+          {value ? (
+            <span style={{ color: 'inherit' }}>{formatDateForDisplay(value)}</span>
+          ) : (
+            <span className="text-muted">{type === 'datetime-local' ? 'mm/dd/yyyy --:-- --' : 'mm/dd/yyyy'}</span>
+          )}
+          
+          {/* Hidden input to support standard form behaviors and refs */}
           <input
             ref={inputRef}
-            type={type}
+            type="text"
             name={name}
             value={value || ''}
-            onChange={onChange}
+            readOnly
+            required={required}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            disabled={disabled}
-            required={required}
-            min={min}
-            max={max}
-            className="w-100 border-0 bg-transparent p-0 outline-none universal-date-input"
-            style={{
-              color: value ? 'inherit' : 'var(--bs-secondary-color, #6c757d)',
-              fontSize: 'inherit',
-              cursor: disabled ? 'not-allowed' : 'pointer',
-              outline: 'none',
-            }}
+            style={{ position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none' }}
             {...rest}
           />
         </div>
@@ -121,6 +370,169 @@ const UniversalDatePicker = ({
           />
         </div>
       </div>
+
+      {/* Custom Calendar Dropdown Popup */}
+      {showCalendar && !disabled && (
+        <div
+          className="position-absolute start-0 w-100 mt-1 custom-calendar-popover"
+          style={{
+            zIndex: 1050,
+            padding: '12px',
+            minWidth: '280px',
+            maxWidth: '300px',
+            top: '100%',
+          }}
+        >
+          {/* Month/Year selector header */}
+          <div className="d-flex align-items-center justify-content-between mb-2">
+            <div className="d-flex align-items-center gap-1">
+              <select
+                value={currentMonth}
+                onChange={(e) => setCurrentMonth(parseInt(e.target.value))}
+                className="form-select form-select-sm bg-transparent border-0 fw-semibold cursor-pointer p-0 pe-4 shadow-none text-body"
+                style={{ width: 'auto', outline: 'none' }}
+              >
+                {MONTHS.map((m, idx) => (
+                  <option key={m} value={idx} style={{ background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)' }}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={currentYear}
+                onChange={(e) => setCurrentYear(parseInt(e.target.value))}
+                className="form-select form-select-sm bg-transparent border-0 fw-semibold cursor-pointer p-0 pe-4 shadow-none text-body"
+                style={{ width: 'auto', outline: 'none' }}
+              >
+                {YEARS.map((y) => (
+                  <option key={y} value={y} style={{ background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)' }}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="d-flex align-items-center gap-1">
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                className="btn btn-link p-1 text-muted border-0 hover-primary shadow-none"
+              >
+                <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-18" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                className="btn btn-link p-1 text-muted border-0 hover-primary shadow-none"
+              >
+                <IconifyIcon icon="solar:alt-arrow-right-broken" className="fs-18" />
+              </button>
+            </div>
+          </div>
+
+          {/* Days Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', textAlign: 'center' }} className="mb-2">
+            {/* Weekdays */}
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((w) => (
+              <small key={w} className="text-muted fw-semibold py-1">
+                {w}
+              </small>
+            ))}
+
+            {/* Days */}
+            {generateCalendarDays().map(({ day, month, year, isCurrentMonth }) => {
+              const selected = isSelectedDay(day, month, year)
+              const today = isTodayDay(day, month, year)
+              const disabledCell = isDateDisabled(day, month, year)
+
+              return (
+                <button
+                  key={`${year}-${month}-${day}`}
+                  type="button"
+                  disabled={disabledCell}
+                  onClick={() => handleDayClick(day, month, year)}
+                  className={`custom-calendar-day-btn d-flex align-items-center justify-content-center ${selected ? 'selected-day' : ''} ${today ? 'today-day' : ''}`}
+                  style={{
+                    height: '32px',
+                    width: '32px',
+                    margin: 'auto',
+                    fontSize: '0.8125rem',
+                    color: selected
+                      ? '#fff'
+                      : !isCurrentMonth
+                        ? 'var(--bs-secondary-color, #6c757d)'
+                        : 'var(--bs-body-color, #212529)',
+                    opacity: !isCurrentMonth ? 0.35 : 1,
+                    cursor: disabledCell ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {day}
+                </button>
+              )
+            })}
+          </div>
+
+          {/* Time Picker Section (if datetime-local) */}
+          {type === 'datetime-local' && (
+            <div className="d-flex align-items-center justify-content-between border-top border-secondary-subtle pt-2 mt-2 gap-2 mb-2">
+              <small className="text-muted">Time:</small>
+              <div className="d-flex align-items-center gap-1">
+                <input
+                  type="number"
+                  min="0"
+                  max="23"
+                  value={String(currentHour).padStart(2, '0')}
+                  onChange={handleHourChange}
+                  className="form-control form-control-sm text-center shadow-none"
+                  style={{ width: '50px', backgroundColor: 'var(--bs-secondary-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--bs-border-color)' }}
+                />
+                <span>:</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="59"
+                  value={String(currentMinute).padStart(2, '0')}
+                  onChange={handleMinuteChange}
+                  className="form-control form-control-sm text-center shadow-none"
+                  style={{ width: '50px', backgroundColor: 'var(--bs-secondary-bg)', color: 'var(--bs-body-color)', border: '1px solid var(--bs-border-color)' }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Footer actions */}
+          <div className="d-flex align-items-center justify-content-between border-top border-secondary-subtle pt-2 mt-2">
+            <button
+              type="button"
+              onClick={handleClear}
+              className="btn btn-sm btn-link text-danger p-0 border-0 shadow-none text-decoration-none"
+              style={{ fontSize: '0.8125rem', fontWeight: '600' }}
+            >
+              Clear
+            </button>
+            
+            {type === 'datetime-local' ? (
+              <button
+                type="button"
+                onClick={() => setShowCalendar(false)}
+                className="btn btn-sm btn-primary px-3 shadow-none border-0"
+                style={{ fontSize: '0.8125rem', fontWeight: '600', backgroundColor: 'var(--bs-primary, #604beb)' }}
+              >
+                Done
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleTodayClick}
+                className="btn btn-sm btn-link text-primary p-0 border-0 shadow-none text-decoration-none"
+                style={{ fontSize: '0.8125rem', fontWeight: '600', color: 'var(--bs-primary, #604beb)' }}
+              >
+                Today
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

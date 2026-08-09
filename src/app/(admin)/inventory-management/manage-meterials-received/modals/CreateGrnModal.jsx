@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner, Table } from 'react-bootstrap'
@@ -214,7 +216,7 @@ const CreateGrnModal = ({
                 <Form.Label className="fs-12 text-muted mb-1">
                   Receive Date <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={receiveDate}
                   onChange={(e) => setReceiveDate(e.target.value)}

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
@@ -474,7 +476,7 @@ const CreateRfqModal = ({
                   <Col md={6}>
                     <Form.Group>
                       <Form.Label className="fw-semibold">Deadline <span className="text-danger">*</span></Form.Label>
-                      <Form.Control
+                      <UniversalDatePicker
                         type="date"
                         value={deadline}
                         onChange={(e) => setDeadline(e.target.value)}
@@ -489,7 +491,7 @@ const CreateRfqModal = ({
                     <Col md={6}>
                       <Form.Group>
                         <Form.Label className="fw-semibold">Item Required Delivery Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                           type="date"
                           value={itemRequiredDeliveryDate}
                           onChange={(e) => setItemRequiredDeliveryDate(e.target.value)}

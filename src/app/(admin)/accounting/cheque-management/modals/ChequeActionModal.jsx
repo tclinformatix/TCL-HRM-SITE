@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
 import { Modal, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -66,7 +68,7 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
           {needs === 'clear' && (
             <Form.Group className="mb-2">
               <Form.Label>Clearing Date</Form.Label>
-              <Form.Control type="date" value={clearDate} onChange={(e) => setClearDate(e.target.value)} />
+              <UniversalDatePicker type="date" value={clearDate} onChange={(e) => setClearDate(e.target.value)} />
               <Form.Text className="text-muted">Posts the stage-2 clearing entry to the bank GL.</Form.Text>
             </Form.Group>
           )}

@@ -1257,6 +1257,12 @@ export const MENU_ITEMS = [
         parentKey: 'requisition-management',
       },
       {
+        key: 'requisition-reports',
+        label: 'Requisition Reports',
+        url: '/requisition-management/requisition-reports',
+        parentKey: 'requisition-management',
+      },
+      {
         key: 'top-sheet',
         label: 'Top Sheet',
         url: '/requisition-management/top-sheet',

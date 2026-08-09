@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -63,7 +65,7 @@ const ReportFilterPanel = ({
       return (
         <Form.Group>
           <Form.Label className="fs-13 fw-semibold text-muted mb-1">{filter.label}</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             size="md"
             style={{ height: 42 }}

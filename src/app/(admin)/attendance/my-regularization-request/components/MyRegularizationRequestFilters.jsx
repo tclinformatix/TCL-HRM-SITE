@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react';
 import { Col, Row, Form } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
@@ -73,7 +75,7 @@ const MyRegularizationRequestFilters = ({
                 <Col xs={12} lg>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={startDateValue}
                             onChange={(e) => onFilterChange('start_date', e.target.value)}
@@ -86,7 +88,7 @@ const MyRegularizationRequestFilters = ({
                 <Col xs={12} lg>
                     <Form.Group>
                         <Form.Label>End Date</Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={endDateValue}
                             onChange={(e) => onFilterChange('end_date', e.target.value)}

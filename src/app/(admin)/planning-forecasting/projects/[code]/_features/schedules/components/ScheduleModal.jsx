@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -67,11 +69,11 @@ const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOpti
           <Row className="g-3">
             <Col md={6}>
               <Form.Label>Planning Start</Form.Label>
-              <Form.Control type="date" value={form.planning_start_date || ''} onChange={(e) => set('planning_start_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.planning_start_date || ''} onChange={(e) => set('planning_start_date', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Planning End</Form.Label>
-              <Form.Control type="date" value={form.planning_end_date || ''} onChange={(e) => set('planning_end_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.planning_end_date || ''} onChange={(e) => set('planning_end_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <UniversalSearchableDropdown

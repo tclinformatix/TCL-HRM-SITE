@@ -1,9 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse from '@/utils/downloadBlob';
+import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
+
+
 
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -314,7 +316,10 @@ export const loanApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export loan details to PDF.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 
     exportExcel: async (id) => {
@@ -327,6 +332,10 @@ export const loanApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export loan details to Excel.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 };
+

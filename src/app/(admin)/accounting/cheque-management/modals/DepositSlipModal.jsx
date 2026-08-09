@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -91,7 +93,7 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Deposit Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control type="date" value={form.deposit_date} onChange={(e) => change('deposit_date', e.target.value)} isInvalid={!!errors.deposit_date} />
+                <UniversalDatePicker type="date" value={form.deposit_date} onChange={(e) => change('deposit_date', e.target.value)} isInvalid={!!errors.deposit_date} />
                 <Form.Control.Feedback type="invalid">{errors.deposit_date}</Form.Control.Feedback>
               </Form.Group>
             </Col>

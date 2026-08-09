@@ -10,6 +10,8 @@ export const useMaterialIssueTable = ({
   onView,
   onHistory,
   onDelete,
+  onExportPdf,
+  exportingId = null,
   // Selection support for bulk submit. The checkbox column is dropped by the page
   // when selection mode is off — see `filteredColumns` there.
   selectedIds = [],
@@ -220,6 +222,16 @@ export const useMaterialIssueTable = ({
       onClick: onDelete,
     },
     {
+      key: 'exportPdf',
+      label: 'Issue Receipt PDF',
+      title: 'View Material Issue Receipt PDF',
+      icon: 'solar:file-download-broken',
+      variant: 'soft-success',
+      visible: () => can.export,
+      loading: (row) => exportingId === row.id,
+      onClick: onExportPdf,
+    },
+    {
       key: 'history',
       label: 'View History',
       icon: 'solar:history-broken',
@@ -227,7 +239,7 @@ export const useMaterialIssueTable = ({
       visible: () => can.auditView,
       onClick: onHistory,
     },
-  ], [can.delete, can.auditView, onView, onDelete, onHistory])
+  ], [can.delete, can.auditView, can.export, onView, onDelete, onHistory, onExportPdf, exportingId])
 
   return { columns, actions, searchPlaceholder: 'search by issue no, status...' }
 }

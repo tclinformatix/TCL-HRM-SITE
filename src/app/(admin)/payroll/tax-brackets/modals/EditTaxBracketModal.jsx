@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -209,7 +211,7 @@ const EditTaxBracketModal = ({
             <Form.Label>
               Effective From <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.effective_from}
               onChange={(e) => handleChange('effective_from', e.target.value)}
@@ -221,7 +223,7 @@ const EditTaxBracketModal = ({
         <Col md={6}>
           <Form.Group>
             <Form.Label>Effective To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.effective_to}
               onChange={(e) => handleChange('effective_to', e.target.value)}

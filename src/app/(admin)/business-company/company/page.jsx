@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1258,7 +1260,7 @@ const CompanyManagementPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Founded Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     name="founded_date"
                                                     value={formData.founded_date}
@@ -1816,7 +1818,7 @@ const CompanyManagementPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Founded Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     name="founded_date"
                                                     value={formData.founded_date}

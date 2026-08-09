@@ -1,5 +1,8 @@
-// pages/hr-dashboard/page.jsx
 'use client';
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+// pages/hr-dashboard/page.jsx
+
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap'
@@ -1425,7 +1428,7 @@ const HRDashboardPage = () => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>Start Date</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 value={customRangeStartDate}
                                 onChange={(e) => setCustomRangeStartDate(e.target.value)}
@@ -1436,7 +1439,7 @@ const HRDashboardPage = () => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>End Date</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 value={customRangeEndDate}
                                 onChange={(e) => setCustomRangeEndDate(e.target.value)}
@@ -3186,7 +3189,7 @@ const HRDashboardPage = () => {
                                         <IconifyIcon icon="solar:calendar-date-broken" className="me-2 text-success" width={16} />
                                         Date
                                     </label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={filters.date}
                                         onChange={(e) => handleFilterChange('date', e.target.value)}

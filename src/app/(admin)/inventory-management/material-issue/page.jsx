@@ -14,6 +14,8 @@ import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
+import { openPdfPreview } from '@/utils/openPdfPreview'
+import { showToast } from '@/utils/toast'
 
 import SmartTableSection from '@/components/table/SmartTableSection'
 import {
@@ -37,7 +39,7 @@ const MaterialIssuePage = () => {
   // defaults are restated here rather than only the additions.
   const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit', 'export',
   ])
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
@@ -119,6 +121,22 @@ const MaterialIssuePage = () => {
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
   })
 
+  // Open the receipt PDF in a new tab, via the same proxy the details page uses
+  // so the tab has a real URL and the download keeps the backend's filename.
+  const [exportingId, setExportingId] = useState(null)
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: materialIssueApi.pdfPreviewSource, id: row.id })
+      showToast('Material issue receipt opened in a new tab.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export the material issue receipt to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [])
+
   useEffect(() => {
     if (selectedCompany) {
       fetchList(selectedCompany, pageNo, pageSize, activeFilters)
@@ -167,10 +185,12 @@ const MaterialIssuePage = () => {
   )
 
   const { columns, actions, searchPlaceholder } = useMaterialIssueTable({
-    can: { auditView: can.auditView, delete: can.delete },
+    can: { auditView: can.auditView, delete: can.delete, export: can.export },
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    onExportPdf: handleExportPdf,
+    exportingId,
     selectedIds,
     onSelectRow: handleSelectRow,
     isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,

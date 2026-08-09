@@ -18,9 +18,15 @@ import CreateWorkModal from '../modals/CreateWorkModal';
 import EditWorkModal from '../modals/EditWorkModal';
 import { useModal } from '@/hooks/useModalView';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
+import { projectWorkApi, projectWorkBulkApi } from '../../../project-works/utils/projectWorkApi';
 import { boqApi } from '../../../boq-management/utils/boqApi';
 import { useProjectWorksTableConfig } from '@/app/(admin)/project-management/project-works/hooks/useProjectWorksTableConfig';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
+import ExportButtons from '@/components/ui/ExportButtons';
+import { projectReportApi } from '../../../utils/projectReportApi';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
 // ─────────────────────────────────────────────────────────────────────────────
 const WorksSection = ({
@@ -109,6 +115,8 @@ const WorksSection = ({
     const deleteModal = useModal();
     const historyModal = useModal(); // model-level history
     const recordHistory = useModal(); // single-record history
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
 
     // ── BOQ auto-create state ─────────────────────────────────────────────────
     const [creatingBoqRowId, setCreatingBoqRowId] = useState(null);
@@ -267,6 +275,15 @@ const WorksSection = ({
         [companyId, router, hasBoqMgmtPerm, handleAutoCreateBoq]
     );
 
+    // ── Download a work's BOQ receipt directly, without navigating away ───────
+    const handleDownloadBoq = useCallback((row) => {
+        if (row.boq_header_pk == null) return;
+        openPdfPreview({
+            path: '/api/project-management/reports/boq-receipt/pdf/',
+            query: { boq_header_id: row.boq_header_pk },
+        });
+    }, []);
+
     // ── Table columns & actions (reused from project-works module) ────────────
     const can = useMemo(
         () => ({
@@ -284,6 +301,7 @@ const WorksSection = ({
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,
+        onDownloadBoq: handleDownloadBoq,
         onDelete: openDeleteModal,
         onHistory: openRecordHistory,
     });
@@ -299,10 +317,24 @@ const WorksSection = ({
                         <IconifyIcon icon="solar:add-circle-broken" /> Add Work
                     </AppButton>
                 )}
+                <BulkActionsDropdown
+                    can={uiPermissions}
+                    onUpload={bulkUploadModal.show}
+                    onHistory={bulkHistoryModal.show}
+                    disabled={!companyId}
+                />
+                <ExportButtons
+                    slug="project-works"
+                    companyId={companyId}
+                    reportApi={projectReportApi}
+                    filters={{ project_code: projectCode }}
+                    canExport={uiPermissions.canExport}
+                    disabled={!companyId}
+                />
                 <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} />
             </>
         ),
-        [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, historyModal.show]
+        [uiPermissions, companyId, projectCode, openCreateModal, bulkUploadModal.show, bulkHistoryModal.show, historyModal.show]
     );
 
     const searchActions = useMemo(
@@ -415,6 +447,24 @@ const WorksSection = ({
                 fetchData={() => projectWorkApi.getHistory(selectedWork?.project_work_id)}
                 onHide={closeRecordHistory}
                 modelName="Project Work"
+            />
+
+            <BulkUploadModal
+                show={bulkUploadModal.open}
+                onHide={bulkUploadModal.hide}
+                api={projectWorkBulkApi}
+                company={companyId}
+                title="Bulk Upload Works"
+                templateParams={{ project_code: projectCode }}
+                onCompleted={() => fetchWorks(urlStatus, urlSearch, page, pageSize)}
+            />
+
+            <BulkJobHistoryModal
+                show={bulkHistoryModal.open}
+                onHide={bulkHistoryModal.hide}
+                api={projectWorkBulkApi}
+                company={companyId}
+                title="Project Work Bulk Upload History"
             />
         </>
     );

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Modal, Form, Spinner, Row, Col } from 'react-bootstrap'
@@ -112,7 +114,7 @@ const AccountDetailsModal = ({ show, account, onHide, showAlert }) => {
             <Form.Label className="mb-1 small d-flex align-items-center gap-1">
               Balance as of {balLoading && <Spinner animation="border" size="sm" />}
             </Form.Label>
-            <Form.Control type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} max={today()} />
+            <UniversalDatePicker type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} max={today()} />
           </Col>
         </Row>
 

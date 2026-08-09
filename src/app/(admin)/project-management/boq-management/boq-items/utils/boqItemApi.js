@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = ERP_BASE_URL;
 
@@ -143,6 +144,10 @@ export const boqLineItemApi = {
         return response.blob();
     },
 };
+
+export const boqLineItemBulkApi = createBulkApi(
+    '/api/project-management/boq-management/boq-header-line-items/bulk',
+);
 
 export const boqBudgetingApi = {
     getUtils: async (params = {}) => {

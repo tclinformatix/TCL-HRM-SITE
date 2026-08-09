@@ -6,6 +6,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AppButton from '@/components/ui/AppButton'
+import ExportButtons from '@/components/ui/ExportButtons'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useFetchList from '@/hooks/useFetchList'
 import { useModal } from '@/hooks/useModalView'
@@ -43,6 +44,7 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId, warehouseCode = 
   const { loading: permissionsLoading, can } = useModulePermissions('bin-location', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
+  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   const {
     dataList: binLocations,
@@ -152,15 +154,26 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId, warehouseCode = 
         onRowClick={openBinDetail}
         emptyText="No Bin Locations Found."
         selectCompanyText="No Company Selected."
-        headerActions={can.create ? (
-          <AppButton
-            variant="primary"
-            icon="solar:add-circle-broken"
-            onClick={createModal.show}
-            disabled={!companyId || !warehouseId}>
-            Create Bin Location
-          </AppButton>
-        ) : null}
+        headerActions={(
+          <div className="d-flex gap-2">
+            <ExportButtons
+              slug="bin"
+              companyId={companyId}
+              filters={{ warehouse_id: warehouseId }}
+              canExport={Boolean(reportsCan?.export)}
+              disabled={!companyId || !warehouseId}
+            />
+            {can.create && (
+              <AppButton
+                variant="primary"
+                icon="solar:add-circle-broken"
+                onClick={createModal.show}
+                disabled={!companyId || !warehouseId}>
+                Create Bin Location
+              </AppButton>
+            )}
+          </div>
+        )}
         searchActions={(
           <div style={{ width: 150 }}>
             <UniversalSearchableDropdown

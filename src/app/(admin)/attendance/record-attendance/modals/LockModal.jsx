@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Form, Badge, Alert } from 'react-bootstrap'
@@ -80,7 +82,7 @@ const LockModal = ({
               <Form.Label>
                 Start Date <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -96,7 +98,7 @@ const LockModal = ({
               <Form.Label>
                 End Date <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}

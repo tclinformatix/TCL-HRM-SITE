@@ -254,6 +254,7 @@ const QcDetailsPage = () => {
           can={can}
           api={qcApi}
           modelName="QC Inspection"
+          exportPdfInNewTab
           onBack={handleBack}
           onWorkflowSuccess={loadDetails}
         />

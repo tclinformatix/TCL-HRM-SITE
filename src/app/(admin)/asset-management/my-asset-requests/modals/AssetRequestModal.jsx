@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -293,7 +295,7 @@ const AssetRequestModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Required By <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={formData.required_date}
                   onChange={(e) => handleChange('required_date', e.target.value)}

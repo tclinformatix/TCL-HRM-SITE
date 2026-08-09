@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -92,7 +94,7 @@ const AssetMeterReadingFilters = ({
         <Col xs={6} sm={6} md={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1">Date From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
@@ -106,7 +108,7 @@ const AssetMeterReadingFilters = ({
         <Col xs={6} sm={6} md={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1">Date To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}

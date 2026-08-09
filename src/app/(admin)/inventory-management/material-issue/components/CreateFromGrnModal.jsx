@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Form, Row, Col, Table, Badge, Spinner } from 'react-bootstrap'
@@ -185,7 +187,7 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Issue Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={formIssueDate}
                   max={new Date().toISOString().split('T')[0]}

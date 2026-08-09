@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
@@ -455,7 +457,7 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
         <Modal.Body>
           <Row className="g-3">
             <Col md={6}><Form.Label>Delay Type</Form.Label><Form.Control value={form.delay_type} onChange={(e) => set('delay_type', e.target.value)} placeholder="e.g. weather, resource, external" /></Col>
-            <Col md={6}><Form.Label>Start Date</Form.Label><Form.Control type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Start Date</Form.Label><UniversalDatePicker type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Expected Days</Form.Label><Form.Control type="number" value={form.expected_days} onChange={(e) => set('expected_days', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>

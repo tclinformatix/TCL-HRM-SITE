@@ -179,6 +179,7 @@ const StockTransferDetailsPage = () => {
         api={stockTransferApi}
         modelName="Stock Transfer"
         subTitle={details?.source_warehouse_name ? `From: ${details.source_warehouse_name} → To: ${details.destination_warehouse_name}` : ''}
+        exportPdfInNewTab
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}

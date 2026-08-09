@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -203,7 +205,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
             <Col xs={12}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Transfer Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={transferDate}
                   onChange={(e) => setTransferDate(e.target.value)}

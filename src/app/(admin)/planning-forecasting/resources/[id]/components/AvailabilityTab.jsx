@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useCallback, useMemo } from 'react'
 import { Form, Row, Col, Table } from 'react-bootstrap'
@@ -83,7 +85,7 @@ export default function AvailabilityTab({ resourceId, companyId, can }) {
       <Row className="g-2 align-items-end mb-3">
         <Col xs={6} sm={3} md={2}>
           <Form.Label className="mb-1 small">From</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
             type="date"
             value={availFrom}
@@ -92,7 +94,7 @@ export default function AvailabilityTab({ resourceId, companyId, can }) {
         </Col>
         <Col xs={6} sm={3} md={2}>
           <Form.Label className="mb-1 small">To</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             size="sm"
             type="date"
             value={availTo}
