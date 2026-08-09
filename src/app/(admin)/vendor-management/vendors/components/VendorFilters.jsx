@@ -114,7 +114,7 @@ const VendorFilters = ({
         createDisabled={!company}
         showReset={true}
         onReset={onClearFilters}
-        resetDisabled={!company}
+        resetDisabled={appliedFilters.length === 0}
       />
     </FilterContainer>
   )

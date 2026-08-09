@@ -117,7 +117,7 @@ const StockBalanceFilters = ({
         className="mt-2"
         showReset={true}
         onReset={onClearFilters}
-        resetDisabled={!company}
+        resetDisabled={activeFilterCount === 0}
       />
     </FilterContainer>
   )

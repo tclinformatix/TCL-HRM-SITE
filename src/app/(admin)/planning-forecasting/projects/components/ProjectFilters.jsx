@@ -38,7 +38,7 @@ const ProjectFilters = ({
           <FilterActionButtons
             showReset={true}
             onReset={onClearFilters}
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
           />
         </Col>
       </Row>
