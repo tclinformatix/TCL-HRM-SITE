@@ -91,6 +91,24 @@ const AppButton = React.forwardRef(({
             color: #334155 !important;
         }
 
+        html:not([data-bs-theme='dark']) .btn-outline-secondary {
+            border: 1px solid #cbd5e1 !important;
+            color: #475569 !important;
+            background-color: transparent !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-outline-secondary:hover:not(:disabled) {
+            background-color: #f1f5f9 !important;
+            border-color: #94a3b8 !important;
+            color: #1e293b !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-outline-secondary:disabled,
+        html:not([data-bs-theme='dark']) .btn-outline-secondary.disabled {
+            border-color: #e2e8f0 !important;
+            color: #cbd5e1 !important;
+            background-color: transparent !important;
+            opacity: 0.65 !important;
+        }
+
         html:not([data-bs-theme='dark']) .btn-soft-success {
             background-color: rgba(21, 128, 61, 0.08) !important;
             border: 1px solid rgba(22, 163, 74, 0.3) !important;
@@ -149,6 +167,23 @@ const AppButton = React.forwardRef(({
         html[data-bs-theme='dark'] .btn-soft-secondary:hover:not(:disabled) {
             background-color: rgba(148, 163, 184, 0.22) !important;
             color: #f8fafc !important;
+        }
+
+        html[data-bs-theme='dark'] .btn-outline-secondary {
+            border: 1px solid #475569 !important;
+            color: #cbd5e1 !important;
+            background-color: transparent !important;
+        }
+        html[data-bs-theme='dark'] .btn-outline-secondary:hover:not(:disabled) {
+            background-color: #475569 !important;
+            color: #ffffff !important;
+        }
+        html[data-bs-theme='dark'] .btn-outline-secondary:disabled,
+        html[data-bs-theme='dark'] .btn-outline-secondary.disabled {
+            border-color: #334155 !important;
+            color: #64748b !important;
+            background-color: transparent !important;
+            opacity: 0.65 !important;
         }
 
         html[data-bs-theme='dark'] .btn-soft-success {

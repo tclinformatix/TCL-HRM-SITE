@@ -378,3 +378,26 @@ html[data-bs-theme='dark'] {
   }
 }
 
+// Light mode overrides for outline-secondary buttons to make them neutral slate-gray
+html:not([data-bs-theme='dark']) {
+  .btn-outline-secondary {
+    border-color: #cbd5e1 !important;
+    color: #475569 !important;
+    background-color: transparent !important;
+
+    &:hover:not(:disabled) {
+      background-color: #f1f5f9 !important;
+      border-color: #94a3b8 !important;
+      color: #1e293b !important;
+    }
+
+    &:disabled,
+    &.disabled {
+      border-color: #e2e8f0 !important;
+      color: #cbd5e1 !important;
+      background-color: transparent !important;
+      opacity: 0.6 !important;
+    }
+  }
+}
+
