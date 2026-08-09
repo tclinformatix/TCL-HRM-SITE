@@ -88,8 +88,9 @@ const SearchableCheckboxList = ({
   }, [filteredItems, selectedIds])
 
   const dropdownOptions = useMemo(() => {
-    return filteredItems
-  }, [filteredItems])
+    if (!dropdown) return filteredItems
+    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
+  }, [filteredItems, selectedIds, dropdown])
 
   const showGroups = !dropdown && selectedIds.length > 0 && !search
 
@@ -862,25 +863,36 @@ const SearchableCheckboxList = ({
         .selection-pill-custom {
           display: inline-flex;
           align-items: center;
-          background-color: rgba(var(--bs-primary-rgb), 0.08) !important;
-          color: var(--bs-primary) !important;
-          border: 1px solid rgba(var(--bs-primary-rgb), 0.2) !important;
+          background-color: rgba(96, 75, 235, 0.08) !important;
+          border: 1px solid rgba(96, 75, 235, 0.25) !important;
           border-radius: 9999px;
           padding: 4px 10px;
           font-size: 11.5px;
-          font-weight: 500;
+          font-weight: 600;
           line-height: 1.2;
           max-height: 28px;
           transition: all 0.15s ease-in-out;
         }
+        .selection-pill-custom, .selection-pill-custom span {
+          color: #604beb !important;
+        }
         .selection-pill-custom:hover {
-          background-color: rgba(var(--bs-primary-rgb), 0.15) !important;
-          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+          background-color: rgba(96, 75, 235, 0.15) !important;
+          border-color: rgba(96, 75, 235, 0.4) !important;
         }
         html[data-bs-theme='dark'] .selection-pill-custom {
-          background-color: rgba(var(--bs-primary-rgb), 0.15) !important;
+          background-color: rgba(96, 165, 250, 0.15) !important;
+          border-color: rgba(96, 165, 250, 0.35) !important;
+        }
+        html[data-bs-theme='dark'] .selection-pill-custom, html[data-bs-theme='dark'] .selection-pill-custom span {
           color: #60a5fa !important;
-          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+        }
+        html[data-bs-theme='dark'] .selection-pill-custom:hover {
+          background-color: rgba(96, 165, 250, 0.25) !important;
+          border-color: rgba(96, 165, 250, 0.5) !important;
+        }
+        html[data-bs-theme='dark'] .selection-pill-custom .text-primary {
+          color: #60a5fa !important;
         }
 
 
