@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Tabs, Tab } from 'react-bootstrap';
@@ -306,7 +308,7 @@ const EditPayrollSettingsModal = ({
                                 <Col md={6}>
                                     <Form.Group>
                                         <Form.Label>Fiscal Year Start</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={formData.fiscal_start}
                                             onChange={(e) => handleInputChange('fiscal_start', e.target.value)}
@@ -317,7 +319,7 @@ const EditPayrollSettingsModal = ({
                                 <Col md={6}>
                                     <Form.Group>
                                         <Form.Label>Fiscal Year End</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={formData.fiscal_end}
                                             onChange={(e) => handleInputChange('fiscal_end', e.target.value)}

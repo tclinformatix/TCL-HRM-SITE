@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -5,7 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const AssetWorkLogFilters = ({
   companyOptions = [],
@@ -108,7 +110,7 @@ const AssetWorkLogFilters = ({
         <Col xs={6} sm={6} md={4} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1">Date From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
@@ -122,7 +124,7 @@ const AssetWorkLogFilters = ({
         <Col xs={6} sm={6} md={4} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1">Date To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}
@@ -134,34 +136,17 @@ const AssetWorkLogFilters = ({
       </Row>
 
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onCreateLog}
-              disabled={!company}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Work Log
-            </AppButton>
-          )}
-
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={onResetFilter}
-            disabled={!canResetFilter}
-            style={{ height: 38 }}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onCreateLog}
+            createLabel="Create Work Log"
+            createDisabled={!company}
+            showReset={true}
+            onReset={onResetFilter}
+            resetDisabled={!canResetFilter}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

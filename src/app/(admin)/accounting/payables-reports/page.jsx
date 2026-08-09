@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -245,18 +247,18 @@ const PayablesReportsContent = () => {
           {showAsOf && (
             <Col md={3}>
               <Form.Label className="small mb-1">As of</Form.Label>
-              <Form.Control size="sm" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+              <UniversalDatePicker size="sm" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
             </Col>
           )}
           {showDateRange && (
             <>
               <Col md={3}>
                 <Form.Label className="small mb-1">From</Form.Label>
-                <Form.Control size="sm" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                <UniversalDatePicker size="sm" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
               </Col>
               <Col md={3}>
                 <Form.Label className="small mb-1">To</Form.Label>
-                <Form.Control size="sm" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                <UniversalDatePicker size="sm" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </Col>
             </>
           )}

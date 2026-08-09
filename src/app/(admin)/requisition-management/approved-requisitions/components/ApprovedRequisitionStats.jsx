@@ -152,7 +152,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
           border-radius: 12px;
           min-height: 380px;
           height: 380px;
-          background: #ffffff;
+          background: var(--bs-card-bg);
         }
         .unified-stat-card:hover {
           transform: translateY(-4px);
@@ -203,7 +203,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
 
         /* Divider inside cards */
         .card-divider {
-          border-top: 1px dotted #cbd5e1;
+          border-top: 1px dotted var(--bs-border-color);
           height: 0;
           width: 100%;
         }
@@ -219,7 +219,7 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
         /* Breakdown list items */
         .breakdown-item {
           padding: 6px 0;
-          border-bottom: 1px solid rgba(241, 245, 249, 0.8);
+          border-bottom: 1px solid var(--bs-border-color);
         }
         .breakdown-item:last-child {
           border-bottom: none;
@@ -249,11 +249,16 @@ const ApprovedRequisitionStats = ({ stats, isApprovedOnly = false, onProjectClic
           background: transparent;
         }
         .scrollbar-slim::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
+          background: var(--bs-border-color);
           border-radius: 4px;
         }
         .scrollbar-slim::-webkit-scrollbar-thumb:hover {
-          background: #94a3b8;
+          background: var(--bs-secondary-color);
+        }
+
+        /* Dark mode safety overrides for badges and text */
+        html[data-bs-theme="dark"] .badge.bg-dark {
+          color: #0f172a !important;
         }
       `}</style>
     </div>

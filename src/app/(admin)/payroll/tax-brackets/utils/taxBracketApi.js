@@ -81,8 +81,8 @@ export const taxBracketApi = {
   },
 
   delete: async (pk) => {
-    // The instructions explicitly specify: "delete: /api/service_payroll/tax-brackets/{pk}/update/"
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/${pk}/update/`, {
+    // The instructions explicitly specify: "delete: /api/service_payroll/tax-brackets/{pk}/delete/"
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax-brackets/${pk}/delete/`, {
       method: 'DELETE',
       headers: getHeaders(),
     })

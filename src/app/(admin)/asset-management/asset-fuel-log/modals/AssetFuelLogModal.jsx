@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -179,7 +181,7 @@ const AssetFuelLogModal = ({
                 <Form.Label>
                   Fuel Date <span className="text-danger">*</span>
                 </Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   max={new Date().toISOString().split('T')[0]}
                   value={formData.fuel_date}

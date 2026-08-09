@@ -41,10 +41,7 @@ export const useGrnLineItemsTableConfig = ({
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
             <span className="fw-semibold text-dark d-block">{value || '—'}</span>
             <span className="fs-11 text-muted d-block">
-              SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span> | Cat: {record.item_category || '—'}
-            </span>
-            <span className="fs-10 text-muted font-monospace d-block text-truncate" style={{ maxWidth: '180px' }} title={record.item_id}>
-              ID: {record.item_id || '—'}
+              Cat: {record.item_category || '—'} | SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
             </span>
           </div>
         ),

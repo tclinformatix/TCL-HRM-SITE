@@ -121,6 +121,19 @@ export const workBreakdownApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    getStats: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                queryParams.append(key, value);
+            }
+        });
+
+        const url = `${API_BASE_URL}/api/project-management/work-breakdowns/get-work-breakdown-statistics/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };
 
 export const workBreakdownBulkApi = createBulkApi('/api/project-management/work-breakdowns/bulk');

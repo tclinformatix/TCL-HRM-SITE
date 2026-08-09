@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import ModalFooter from '@/components/ui/ModalFooter'
@@ -187,7 +189,7 @@ const DecisionModal = ({
 
             <Col md={6}>
               <Form.Label>Decision Date</Form.Label>
-              <Form.Control type="date" value={form.decision_date} onChange={(e) => set('decision_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.decision_date} onChange={(e) => set('decision_date', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Impact</Form.Label>

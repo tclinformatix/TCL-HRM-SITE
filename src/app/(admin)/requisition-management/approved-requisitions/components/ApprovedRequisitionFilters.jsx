@@ -3,8 +3,9 @@ import { Row, Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
@@ -144,53 +145,40 @@ const ApprovedRequisitionFilters = ({
 
         {/* Approval Date From */}
         <Col xs={12} sm={6} md={6} lg={3}>
-          <Form.Group>
-            <Form.Label className="mb-1">Approval Date From</Form.Label>
-            <Form.Control
-              type="datetime-local"
-              step="1"
-              id="approval-date-from"
-              max={filters.approval_date_to ? ensureDateTimeFormat(filters.approval_date_to, '23:59:59') : getMaxDateTimeString()}
-              value={ensureDateTimeFormat(filters.approval_date_from, '00:00:00')}
-              onChange={(e) => onFilterChange('approval_date_from', e.target.value.replace('T', ' '))}
-              style={{ height: 42 }}
-            />
-          </Form.Group>
+          <UniversalDatePicker
+            label="Approval Date From"
+            type="datetime-local"
+            step="1"
+            compact={true}
+            max={filters.approval_date_to ? ensureDateTimeFormat(filters.approval_date_to, '23:59:59') : getMaxDateTimeString()}
+            value={ensureDateTimeFormat(filters.approval_date_from, '00:00:00')}
+            onChange={(e) => onFilterChange('approval_date_from', e.target.value.replace('T', ' '))}
+          />
         </Col>
 
         {/* Approval Date To */}
         <Col xs={12} sm={6} md={6} lg={3}>
-          <Form.Group>
-            <Form.Label className="mb-1">Approval Date To</Form.Label>
-            <Form.Control
-              type="datetime-local"
-              step="1"
-              id="approval-date-to"
-              min={filters.approval_date_from ? ensureDateTimeFormat(filters.approval_date_from, '00:00:00') : undefined}
-              max={getMaxDateTimeString()}
-              value={ensureDateTimeFormat(filters.approval_date_to, '23:59:59')}
-              onChange={(e) => onFilterChange('approval_date_to', e.target.value.replace('T', ' '))}
-              style={{ height: 42 }}
-            />
-          </Form.Group>
+          <UniversalDatePicker
+            label="Approval Date To"
+            type="datetime-local"
+            step="1"
+            compact={true}
+            min={filters.approval_date_from ? ensureDateTimeFormat(filters.approval_date_from, '00:00:00') : undefined}
+            max={getMaxDateTimeString()}
+            value={ensureDateTimeFormat(filters.approval_date_to, '23:59:59')}
+            onChange={(e) => onFilterChange('approval_date_to', e.target.value.replace('T', ' '))}
+          />
         </Col>
       </Row>
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col className="d-flex justify-content-end gap-2 pb-1">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset={true}
+            onReset={onClearFilters}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

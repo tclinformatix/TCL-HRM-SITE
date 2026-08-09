@@ -1,3 +1,4 @@
+import downloadBlobResponse from '@/utils/downloadBlob';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -244,7 +245,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_daily_report_${employeeId}_${date}.pdf`);
     },
 
     /**
@@ -266,7 +267,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_daily_report_${employeeId}_${date}.xlsx`);
     },
 
     /**
@@ -288,7 +289,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_weekly_report_${employeeId}_${date}.pdf`);
     },
 
     /**
@@ -310,7 +311,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_weekly_report_${employeeId}_${date}.xlsx`);
     },
 
     /**
@@ -332,7 +333,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_monthly_report_${employeeId}_${date}.pdf`);
     },
 
     /**
@@ -354,7 +355,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_monthly_report_${employeeId}_${date}.xlsx`);
     },
 
     /**
@@ -381,7 +382,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_custom_range_report_${employeeId}_${startDate}_${endDate}.pdf`);
     },
 
     /**
@@ -408,7 +409,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `employee_custom_range_report_${employeeId}_${startDate}_${endDate}.xlsx`);
     },
 
     /**
@@ -434,7 +435,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_custom_range_report_${startDate}_${endDate}.pdf`);
     },
 
     /**
@@ -460,7 +461,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_custom_range_report_${startDate}_${endDate}.xlsx`);
     },
 
     /**
@@ -486,7 +487,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_daily_report_${date}.pdf`);
     },
 
     /**
@@ -512,7 +513,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_daily_report_${date}.xlsx`);
     },
 
     /**
@@ -538,7 +539,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_report_${date}.pdf`);
     },
 
     /**
@@ -564,7 +565,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_report_${date}.xlsx`);
     },
 
     /**
@@ -589,7 +590,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_summary_report_${date}.pdf`);
     },
 
     /**
@@ -614,7 +615,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_summary_report_${date}.xlsx`);
     },
 
     /**
@@ -639,7 +640,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_calendar_report_${date}.pdf`);
     },
 
     /**
@@ -664,6 +665,34 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response.blob();
+        return downloadBlobResponse(response, `company_monthly_calendar_report_${date}.xlsx`);
+    },
+
+    getHistory: async (pk) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/${pk}/history/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    getModelHistory: async () => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/model-history/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
     },
 };

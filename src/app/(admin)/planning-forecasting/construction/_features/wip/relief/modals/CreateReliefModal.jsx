@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
@@ -125,7 +127,7 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, o
         </Col>
         <Col md={6}>
           <Form.Label>Relief Date</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             value={form.relief_date || ''}
             onChange={(e) => set('relief_date', e.target.value)}

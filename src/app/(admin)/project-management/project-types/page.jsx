@@ -28,7 +28,7 @@ export default function ProjectTypesPage() {
     const FEATURE_NAME = 'project-types';
     const router = useRouter();
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
     const searchParams = useSearchParams();
@@ -145,6 +145,8 @@ export default function ProjectTypesPage() {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{ search: urlSearch || undefined }}
                         />
 
                         <SmartTableSection

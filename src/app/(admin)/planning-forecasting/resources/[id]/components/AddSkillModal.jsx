@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo } from 'react'
 import { Modal, Form } from 'react-bootstrap'
@@ -126,7 +128,7 @@ export default function AddSkillModal({ show, onHide, resourceId, skillOptions, 
           {certified && (
             <div className="mb-3">
               <Form.Label>Certified Until <span className="text-danger">*</span></Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={certifiedUntil}
                 min={todayStr}

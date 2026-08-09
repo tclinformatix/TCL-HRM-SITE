@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
@@ -125,11 +127,11 @@ function AssetAssignmentCreateModal({
 
             <Col md={6}>
               <Form.Label>Assigned From</Form.Label>
-              <Form.Control type="date" value={form.assigned_from} onChange={(e) => handleChange('assigned_from', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.assigned_from} onChange={(e) => handleChange('assigned_from', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Assigned To</Form.Label>
-              <Form.Control type="date" value={form.assigned_to} onChange={(e) => handleChange('assigned_to', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.assigned_to} onChange={(e) => handleChange('assigned_to', e.target.value)} />
             </Col>
 
             <Col md={6} className="asset-dropdown-truncate">

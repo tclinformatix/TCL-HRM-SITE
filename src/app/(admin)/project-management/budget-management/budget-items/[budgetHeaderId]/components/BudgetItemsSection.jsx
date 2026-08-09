@@ -63,6 +63,8 @@ const BudgetItemsSection = ({
     onRefresh,
     remainingAmount,
     onGrandTotalChange,
+    selectedVersionId,
+    onVersionChange,
 }) => {
 
     // ── Utils ─────────────────────────────────────────────────────────────────
@@ -96,8 +98,6 @@ const BudgetItemsSection = ({
     const [tableLoading,  setTableLoading]  = useState(false);
 
     // ── Version selector ──────────────────────────────────────────────────────
-    const [selectedVersionId, setSelectedVersionId] = useState('');
-
     const versionOptions = useMemo(
         () => budgetVersions.map(v => ({ value: String(v.id), label: `Version ${v.version_no} (${formatDateText(v.created_at)})` })),
         [budgetVersions]
@@ -171,10 +171,6 @@ const BudgetItemsSection = ({
         })();
     }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Set latest version as default selected on versions load ─────────────────────────────
-    useEffect(() => {
-        if (latestVersionId != null) setSelectedVersionId(String(latestVersionId));
-    }, [latestVersionId]);
 
 
     // ── Fetch items ───────────────────────────────────────────────────────────
@@ -472,7 +468,7 @@ const BudgetItemsSection = ({
                                         // label="Version"
                                         options={versionOptions}
                                         value={selectedVersionId}
-                                        onChange={e => { setSelectedVersionId(e.target.value || ''); setSearchText(''); }}
+                                        onChange={e => { onVersionChange?.(e.target.value || ''); setSearchText(''); }}
                                         placeholder="All Versions"
                                         showIcon={false}
                                     />

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -10,7 +12,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import AppButton from '@/components/ui/AppButton'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 import { ipcApi } from '../../utils/constructionApi'
@@ -189,14 +191,14 @@ export default function IpcDetailPage() {
   const editContent = (
     <Row className="gy-3 gx-3">
       <DetailsFormField label="Period From" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_from}
           onChange={(e) => handleFormChange('period_from', e.target.value)}
         />
       </DetailsFormField>
       <DetailsFormField label="Period To" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_to}
           onChange={(e) => handleFormChange('period_to', e.target.value)}
@@ -298,6 +300,24 @@ export default function IpcDetailPage() {
                   <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Journal Reference" value={detail.journal_doc_no || '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Receipt Reference" value={detail.receipt_no ? `${detail.receipt_no} (${detail.receipt_status})` : '—'} fontMonospace xl={3} lg={3} md={6} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="InterimPaymentCertificate"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={() => {
+                          loadDetail()
+                          setRefreshKey((k) => k + 1)
+                        }}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
               </Col>
 
@@ -332,23 +352,6 @@ export default function IpcDetailPage() {
                 />
               </Col>
 
-              {/* Signatory Approval panel */}
-              {detail.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-                <Col xs={12}>
-                  <SignatoryCard
-                    signatory_details={detail.signatory_details}
-                    signatory_history={detail.signatory_history}
-                    objectId={detail.id}
-                    modelName="InterimPaymentCertificate"
-                    status={detail.status}
-                    uiPermissions={can}
-                    onActionSuccess={() => {
-                      loadDetail()
-                      setRefreshKey((k) => k + 1)
-                    }}
-                  />
-                </Col>
-              )}
             </Row>
 
             <PostReceiptModal

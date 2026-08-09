@@ -14,6 +14,7 @@ import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
+import WorkTypeStatsStrip from './components/WorkTypeStatsStrip';
 import CreateWorkTypeModal from './modals/CreateWorkTypeModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
@@ -27,7 +28,7 @@ const WorkTypePage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
@@ -178,7 +179,16 @@ const WorkTypePage = () => {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project_code || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
+
+                        {company && (
+                            <WorkTypeStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                        )}
 
                         <SmartTableSection
                             data={workTypes}
@@ -198,8 +208,15 @@ const WorkTypePage = () => {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
-                            emptyText="No work types found for this company. Create the first one."
+                            emptyText={activeFilters.project_code
+                                ? 'This project has no work types yet.'
+                                : 'No work types found for this company. Create the first one.'}
                             selectCompanyText="Select a company to load work types."
+                            emptyAction={can.create ? {
+                                label: 'Create Work Type',
+                                icon: 'solar:add-circle-broken',
+                                onClick: createModal.show,
+                            } : null}
                         />
                     </Col>
                 </Row>

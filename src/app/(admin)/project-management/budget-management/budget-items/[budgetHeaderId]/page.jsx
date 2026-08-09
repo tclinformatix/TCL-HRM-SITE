@@ -12,11 +12,11 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
 import BudgetItemsSection from './components/BudgetItemsSection';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
 
 const BudgetItemsPage = () => {
     const { budgetHeaderId } = useParams();
@@ -53,6 +53,32 @@ const BudgetItemsPage = () => {
     const remainingAmount = useMemo(() => {
         return boqHeaderLineEstimatedCost - grandTotal.total_cost;
     }, [boqHeaderLineEstimatedCost, grandTotal.total_cost]);
+
+    // ── Version on screen — drives both the items table and the export ────────
+    const [selectedVersionId, setSelectedVersionId] = useState('');
+
+    useEffect(() => {
+        if (data?.boq_budget_latest_version_pk != null) {
+            setSelectedVersionId(String(data.boq_budget_latest_version_pk));
+        }
+    }, [data?.boq_budget_latest_version_pk]);
+
+    const selectedVersionNo = useMemo(() => {
+        const version = (data?.boq_budget_versions || []).find(
+            (v) => String(v.id) === String(selectedVersionId)
+        );
+        return version?.version_no;
+    }, [data?.boq_budget_versions, selectedVersionId]);
+
+    const handleExportBudgetPdf = useCallback(() => {
+        openPdfPreview({
+            path: '/api/project-management/reports/budget-receipt/pdf/',
+            query: {
+                budget_header_id: budgetHeaderId,
+                ...(selectedVersionNo != null ? { version: selectedVersionNo } : {}),
+            },
+        });
+    }, [budgetHeaderId, selectedVersionNo]);
 
     // Keep resolvedCompanyId in sync with valid query parameters
     useEffect(() => {
@@ -212,6 +238,7 @@ const BudgetItemsPage = () => {
                             onCancelEdit={handleCancelEdit}
                             submitting={submitting}
                             saveDisabled={!formData.title.trim()}
+                            onExportPdf={handleExportBudgetPdf}
                         />
 
                         <Row>
@@ -227,6 +254,8 @@ const BudgetItemsPage = () => {
                                     remainingAmount={remainingAmount}
                                     canExport={canBudgetManagement?.export}
                                     canAnalysis={canBudgetManagement?.analysis}
+                                    canAuditView={canBudgetManagement?.auditView}
+                                    onSignatoryActionSuccess={fetchData}
                                 />
 
                                 <BudgetSummarySection
@@ -245,23 +274,9 @@ const BudgetItemsPage = () => {
                                     onRefresh={fetchData}
                                     remainingAmount={remainingAmount}
                                     onGrandTotalChange={setGrandTotal}
+                                    selectedVersionId={selectedVersionId}
+                                    onVersionChange={setSelectedVersionId}
                                 />
-
-                                {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
-                                    <Row className="mt-3">
-                                        <Col xl={12}>
-                                            <SignatoryCard
-                                                signatory_details={data.signatory_details}
-                                                signatory_history={data.signatory_history || {}}
-                                                objectId={data.boq_budget_latest_version_pk}
-                                                modelName={'boqbudgetversion'}
-                                                status={data.status_display}
-                                                uiPermissions={{ canAuditView: canBudgetManagement?.auditView }}
-                                                onActionSuccess={fetchData}
-                                            />
-                                        </Col>
-                                    </Row>
-                                )}
                             </Col>
                         </Row>
                     </>

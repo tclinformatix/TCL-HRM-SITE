@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { Card, Form, Row, Col, ButtonGroup, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -71,7 +73,7 @@ variant: 'outline-danger'
           <Col xs={12} md={3}>
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-1.5 small fw-semibold text-muted">Start Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -84,7 +86,7 @@ variant: 'outline-danger'
           <Col xs={12} md={3}>
             <div className="w-100 d-flex flex-column h-100 justify-content-end">
               <Form.Label className="mb-1.5 small fw-semibold text-muted">End Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}

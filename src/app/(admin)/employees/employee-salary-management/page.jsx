@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1025,7 +1027,7 @@ const EmployeeSalaryManagementPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_from"
                                         value={bulkAssignData.effective_from}

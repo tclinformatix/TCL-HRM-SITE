@@ -21,14 +21,17 @@ export const useWorkBreakdownTableConfig = ({
             label: 'Work Breakdown',
             underlineOnHover: true,
             width: '35%',
-            render: (value) => (
-                <span
-                    className="fw-semibold text-primary tree-table-hover-underline"
-                    style={{ textDecoration: 'none' }}
-                >
-                    {truncateText(value, 40)}
-                </span>
-            ),
+            render: (value, row) => {
+                const isRoot = !row?.level;
+                return (
+                    <span
+                        className={`tree-table-hover-underline ${isRoot ? 'fw-semibold text-primary' : 'fw-medium text-dark'}`}
+                        style={{ textDecoration: 'none' }}
+                    >
+                        {truncateText(value, 40)}
+                    </span>
+                );
+            },
         },
         {
             key: 'code',

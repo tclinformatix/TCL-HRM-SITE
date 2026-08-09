@@ -24,7 +24,8 @@ export const PendingChangesPanel = ({ show, onHide, pendingChanges = [], onRever
             centered={true}
             size="lg"
         >
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .chg-badge-old {
                     background-color: rgba(108, 117, 125, 0.08) !important;
                     border: 1px solid rgba(108, 117, 125, 0.2) !important;
@@ -68,7 +69,8 @@ export const PendingChangesPanel = ({ show, onHide, pendingChanges = [], onRever
                     border-color: #f87171 !important;
                     color: #fca5a5 !important;
                 }
-            `}} />
+            `
+            }} />
 
             <div className="mb-3 px-1 d-flex align-items-center justify-content-between">
                 <span className="text-muted fs-12">

@@ -4,29 +4,36 @@ import { useState } from 'react'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
+import { buildReportQuery } from '@/utils/reportApi'
 import {
-  buildReportQuery,
-  inventoryReportApi,
-  reportPdfPath,
+  inventoryReportApi as defaultReportApi,
+  reportPdfPath as defaultReportPdfPath,
 } from '@/app/(admin)/inventory-management/inventory-reports/utils/inventoryReportApi'
 
 /**
  * ExportButtons — a single "Export" dropdown (PDF / Excel) for a feature's own
- * list page, backed by the same inventory-reports engine the central Reports
- * hub uses (`slug`: 'uom' | 'item-category' | 'item-subcategory' |
- * 'item-master' | 'warehouse' | 'bin'). PDF opens in a new tab (A4 portrait);
- * Excel downloads a formula-wired workbook — same behaviour as the hub's
- * ReportExportBar, just collapsed into one toolbar entry.
+ * list page, backed by a report engine's three endpoints (catalogue is not
+ * required — see `@/utils/reportApi`'s `createReportApi`). Defaults to the
+ * inventory-reports engine so existing callers (`slug`: 'uom' | 'item-category'
+ * | 'item-subcategory' | 'item-master' | 'warehouse' | 'bin') keep working
+ * unchanged; pass `reportApi` (e.g. `projectReportApi` from
+ * `project-management/utils/projectReportApi.js`) to point this at a
+ * different module's report engine. PDF opens in a new tab (A4 portrait);
+ * Excel downloads a formula-wired workbook.
  */
-const ExportButtons = ({ slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export' }) => {
+const ExportButtons = ({
+  slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export', reportApi,
+}) => {
   const [busy, setBusy] = useState('')
+  const api = reportApi || defaultReportApi
+  const pdfPath = reportApi ? reportApi.reportPdfPath : defaultReportPdfPath
 
   const handlePdf = () => {
     if (!companyId) return
     setBusy('pdf')
     try {
       openPdfPreview({
-        path: reportPdfPath(slug),
+        path: pdfPath(slug),
         query: buildReportQuery(companyId, filters),
       })
     } catch (error) {
@@ -40,7 +47,7 @@ const ExportButtons = ({ slug, companyId, filters = {}, disabled = false, canExp
     if (!companyId) return
     setBusy('excel')
     try {
-      const { blob, filename } = await inventoryReportApi.downloadExcel(slug, companyId, filters)
+      const { blob, filename } = await api.downloadExcel(slug, companyId, filters)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url

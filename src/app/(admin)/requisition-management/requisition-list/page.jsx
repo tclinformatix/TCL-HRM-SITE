@@ -194,6 +194,9 @@ const RequisitionListPage = () => {
   )
 
   const { columns, actions } = useRequisitionTableConfig({
+    onView: (row) => {
+      router.push(`/requisition-management/requisition-details/${row.id}`)
+    },
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     onRaiseForPo: handleRaiseForPoClick,

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -17,6 +19,8 @@ const EditTaxBracketModal = ({
   submitting = false,
 }) => {
   const [formData, setFormData] = useState({
+    company: '',
+    gender: '',
     bracket_name: '',
     min_amount: '',
     max_amount: '',
@@ -29,6 +33,8 @@ const EditTaxBracketModal = ({
   useEffect(() => {
     if (show && record) {
       setFormData({
+        company: record.company || '',
+        gender: record.gender || '',
         bracket_name: record.bracket_name || '',
         min_amount: record.min_amount || '0.00',
         max_amount: record.max_amount !== null && record.max_amount !== undefined ? record.max_amount : '',
@@ -72,6 +78,8 @@ const EditTaxBracketModal = ({
     }
 
     const payload = {
+      company: Number(formData.company || record?.company),
+      gender: formData.gender || record?.gender,
       bracket_name: formData.bracket_name.trim(),
       min_amount: String(Number(formData.min_amount).toFixed(2)),
       max_amount: formData.max_amount !== '' ? String(Number(formData.max_amount).toFixed(2)) : null,
@@ -203,7 +211,7 @@ const EditTaxBracketModal = ({
             <Form.Label>
               Effective From <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.effective_from}
               onChange={(e) => handleChange('effective_from', e.target.value)}
@@ -215,7 +223,7 @@ const EditTaxBracketModal = ({
         <Col md={6}>
           <Form.Group>
             <Form.Label>Effective To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.effective_to}
               onChange={(e) => handleChange('effective_to', e.target.value)}

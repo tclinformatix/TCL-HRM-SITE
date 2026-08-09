@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { Row, Col, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi'
@@ -233,30 +234,22 @@ const HrLeaveRequestsFilters = ({
 
         {/* Date range filters */}
         <Col md={3} sm={6}>
-          <Form.Group>
-            <Form.Label className="mb-2">Start Date</Form.Label>
-            <Form.Control
-              type="date"
-              size="sm"
-              value={startDate}
-              onChange={(e) => onStartDateChange(e.target.value)}
-              style={{ height: '38px' }}
-            />
-          </Form.Group>
+          <UniversalDatePicker
+            label="Start Date"
+            compact={true}
+            value={startDate}
+            onChange={(e) => onStartDateChange(e.target.value)}
+          />
         </Col>
 
         <Col md={3} sm={6}>
-          <Form.Group>
-            <Form.Label className="mb-2">End Date</Form.Label>
-            <Form.Control
-              type="date"
-              size="sm"
-              value={endDate}
-              min={startDate || undefined}
-              onChange={(e) => onEndDateChange(e.target.value)}
-              style={{ height: '38px' }}
-            />
-          </Form.Group>
+          <UniversalDatePicker
+            label="End Date"
+            compact={true}
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(e) => onEndDateChange(e.target.value)}
+          />
         </Col>
       </Row>
 

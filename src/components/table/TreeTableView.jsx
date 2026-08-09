@@ -90,6 +90,7 @@ const TreeTableView = ({
                                     cursor: isRowLd ? 'wait' : (onRowClick ? 'pointer' : 'default'),
                                     opacity: isRowLd ? 0.7 : 1,
                                     pointerEvents: isRowLd ? 'none' : 'auto',
+                                    borderLeft: level > 0 ? '3px solid var(--bs-info-border-subtle, #b6effb)' : '3px solid transparent',
                                 }}
                                 onClick={onRowClick && !isRowLd ? (e) => handleRowClick(row, e) : undefined}
                             >
@@ -133,6 +134,13 @@ const TreeTableView = ({
                                                     )}
 
                                                     <div className="d-flex align-items-center">
+                                                        {level > 0 && (
+                                                            <IconifyIcon
+                                                                icon="solar:arrow-right-broken"
+                                                                className="text-muted me-1"
+                                                                style={{ fontSize: '0.8rem', opacity: 0.6 }}
+                                                            />
+                                                        )}
                                                         {isLoading || isRowLd ? (
                                                             <div
                                                                 className="spinner-border spinner-border-sm text-warning me-2"
@@ -143,7 +151,7 @@ const TreeTableView = ({
                                                             <IconifyIcon
                                                                 icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
                                                                 className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
-                                                                style={{ fontSize: '1.2rem' }}
+                                                                style={{ fontSize: level > 0 ? '1.05rem' : '1.2rem' }}
                                                             />
                                                         )}
                                                         <div>{content}</div>

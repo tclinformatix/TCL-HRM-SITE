@@ -10,7 +10,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -374,6 +374,21 @@ export default function BudgetVersionDetailPage() {
                   <DetailsField label="Created At" value={detail.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Last Updated" value={detail.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Description" value={detail.description} xl={12} lg={12} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="budgetversion"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={loadDetail}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
 
                 {/* Lines Table Card */}
@@ -424,20 +439,6 @@ export default function BudgetVersionDetailPage() {
                 </Card>
               </div>
             </Col>
-
-            {detail?.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={detail.signatory_details}
-                  signatory_history={detail.signatory_history}
-                  objectId={detail.id}
-                  modelName="budgetversion"
-                  status={detail.status}
-                  uiPermissions={can}
-                  onActionSuccess={loadDetail}
-                />
-              </Col>
-            )}
           </Row>
         )}
 

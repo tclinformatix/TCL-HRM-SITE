@@ -3,9 +3,10 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import { REQUISITION_STATUSES, PRIORITY_OPTIONS } from '../utils/helper'
 
 /**
@@ -127,58 +128,36 @@ const RequisitionFilters = ({
 
         {/* Date From */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date From</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_from}
-              onChange={(e) => onFilterChange('date_from', e.target.value)}
-              style={{ height: 42 }}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            label="Date From"
+            value={filters.date_from}
+            onChange={(e) => onFilterChange('date_from', e.target.value)}
+          />
         </Col>
 
         {/* Date To */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date To</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_to}
-              onChange={(e) => onFilterChange('date_to', e.target.value)}
-              style={{ height: 42 }}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            label="Date To"
+            value={filters.date_to}
+            onChange={(e) => onFilterChange('date_to', e.target.value)}
+          />
         </Col>
       </Row>
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateRequisition}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              {createLabel}
-            </AppButton>
-          )}
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onCreateRequisition}
+            createLabel={createLabel}
+            showReset={true}
+            onReset={onClearFilters}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

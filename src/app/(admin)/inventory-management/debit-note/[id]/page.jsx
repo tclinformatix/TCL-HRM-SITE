@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { debitNoteApi } from '../../qc-inspection/utils/debitNoteApi'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -66,7 +66,6 @@ const DebitNoteDetailsPage = () => {
   }, [])
 
   const statusLabel = details?.status_display || details?.status
-  const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
     <PageAccessGuard featureName="debit-note" requiredAction="view">
@@ -122,6 +121,26 @@ const DebitNoteDetailsPage = () => {
                   <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details.rejection_reason}</span>
                 </DetailsField>
               )}
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details ?? {}}
+                    signatory_history={details?.signatory_history ?? {}}
+                    objectId={details?.id}
+                    modelName="debitnote"
+                    status={details?.status}
+                    uiPermissions={{
+                      ...can,
+                      canApprove: true,
+                      canReject: true,
+                      canSubmit: true,
+                    }}
+                    onActionSuccess={loadDetails}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
 
             <DebitNoteLineItemsTable
@@ -131,25 +150,6 @@ const DebitNoteDetailsPage = () => {
             />
           </div>
         </Col>
-
-        {showSignatoryCard && (
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={details.signatory_details ?? {}}
-              signatory_history={details.signatory_history ?? {}}
-              objectId={details.id}
-              modelName="debitnote"
-              status={details.status}
-              uiPermissions={{
-                ...can,
-                canApprove: true,
-                canReject: true,
-                canSubmit: true,
-              }}
-              onActionSuccess={loadDetails}
-            />
-          </Col>
-        )}
       </Row>
 
 

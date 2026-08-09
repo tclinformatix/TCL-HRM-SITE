@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Row, Col, Card, CardBody, Form, Badge } from 'react-bootstrap'
@@ -230,11 +232,11 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
             <>
               <Col xs={6} sm={3} md={2}>
                 <Form.Label className="mb-1">Date From</Form.Label>
-                <Form.Control type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); setPage(1) }} style={{ height: 38 }} />
+                <UniversalDatePicker type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); setPage(1) }} style={{ height: 38 }} />
               </Col>
               <Col xs={6} sm={3} md={2}>
                 <Form.Label className="mb-1">Date To</Form.Label>
-                <Form.Control type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); setPage(1) }} style={{ height: 38 }} />
+                <UniversalDatePicker type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); setPage(1) }} style={{ height: 38 }} />
               </Col>
             </>
           )}

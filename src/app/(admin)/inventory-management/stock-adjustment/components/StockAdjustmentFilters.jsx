@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useMemo } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
@@ -128,7 +130,7 @@ const StockAdjustmentFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label>Date From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}
@@ -143,7 +145,7 @@ const StockAdjustmentFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label>Date To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}

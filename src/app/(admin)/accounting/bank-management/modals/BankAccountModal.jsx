@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback } from 'react'
 import { Modal, Form, Row, Col, Alert } from 'react-bootstrap'
@@ -209,7 +211,7 @@ opening_date: account.opening_date || '',
             </Col>
             <Col md={4}>
               <Form.Label>Opening Date</Form.Label>
-              <Form.Control type="date" value={form.opening_date} onChange={(e) => set('opening_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.opening_date} onChange={(e) => set('opening_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Address <span className="text-danger">*</span></Form.Label>

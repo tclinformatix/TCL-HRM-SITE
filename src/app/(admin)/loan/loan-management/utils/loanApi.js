@@ -1,9 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse from '@/utils/downloadBlob';
+import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
+
+
 
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -249,4 +251,91 @@ export const loanApi = {
         const fallbackFilename = format === 'excel' ? 'loan_periodic_breakdown.xlsx' : 'loan_periodic_breakdown.pdf';
         return downloadBlobResponse(response, fallbackFilename);
     },
+
+    exportCompanyReport: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = key === 'companyId' ? 'company_id' : key;
+                queryParams.append(apiKey, value);
+            }
+        });
+        const pathSuffix = format === 'excel' ? 'company/excel/' : 'company/';
+        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${pathSuffix}?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const fallbackFilename = format === 'excel' ? 'company_wise_loan_report.xlsx' : 'company_wise_loan_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportPayPeriodReport: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'payPeriodId' || key === 'pay_period_id' ? 'pay_period_id' : key));
+                queryParams.append(apiKey, value);
+            }
+        });
+        const pathSuffix = format === 'excel' ? 'pay-period/excel/' : 'pay-period/';
+        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${pathSuffix}?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const fallbackFilename = format === 'excel' ? 'pay_period_wise_loan_report.xlsx' : 'pay_period_wise_loan_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportEmployeeReport: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'employeeId' || key === 'employee_id' ? 'employee_id' : key));
+                queryParams.append(apiKey, value);
+            }
+        });
+        const pathSuffix = format === 'excel' ? 'employee/excel/' : 'employee/';
+        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${pathSuffix}?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const fallbackFilename = format === 'excel' ? 'employee_wise_loan_report.xlsx' : 'employee_wise_loan_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportPdf: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export loan details to PDF.');
+        }
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
+    },
+
+    exportExcel: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/excel/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export loan details to Excel.');
+        }
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
+    },
 };
+

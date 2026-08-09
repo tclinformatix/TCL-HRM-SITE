@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -403,14 +405,14 @@ const ItemRequisitionHistoryModal = ({
             <div className="col-lg-4 col-xl-2">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Date From</Form.Label>
-                <Form.Control type="date" className="py-2" value={filters.date_from} onChange={(e) => setFilter('date_from', e.target.value)} />
+                <UniversalDatePicker type="date" className="py-2" value={filters.date_from} onChange={(e) => setFilter('date_from', e.target.value)} />
               </Form.Group>
             </div>
 
             <div className="col-lg-4 col-xl-2">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Date To</Form.Label>
-                <Form.Control type="date" className="py-2" value={filters.date_to} onChange={(e) => setFilter('date_to', e.target.value)} />
+                <UniversalDatePicker type="date" className="py-2" value={filters.date_to} onChange={(e) => setFilter('date_to', e.target.value)} />
               </Form.Group>
             </div>
 

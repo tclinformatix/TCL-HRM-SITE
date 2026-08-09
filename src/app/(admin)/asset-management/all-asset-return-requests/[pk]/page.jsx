@@ -11,7 +11,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import { assetReturnRequestApi } from '../utils/assetReturnRequestApi'
 import { showToast } from '@/utils/toast'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 
 const formatDate = (value) => {
   if (!value) return '—'
@@ -134,20 +134,21 @@ const AssetReturnRequestDetailsPage = () => {
               </Col>
               <DetailsField label="Condition at Return" value={request?.condition} xl={12} lg={12} sm={12} xs={12} />
               <DetailsField label="Reason for Return" value={request?.reason} xl={12} lg={12} sm={12} xs={12} />
-            </DetailsCard>
-          </Col>
-        </Row>
 
-        <Row className="mt-3">
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={request?.signatory_details}
-              signatory_history={request?.signatory_history}
-              objectId={request?.pk}
-              modelName="assetreturnrequest"
-              status={request?.status}
-              onActionSuccess={loadRequest}
-            />
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={request?.signatory_details}
+                    signatory_history={request?.signatory_history}
+                    objectId={request?.pk}
+                    modelName="assetreturnrequest"
+                    status={request?.status}
+                    onActionSuccess={loadRequest}
+                  />
+                </div>
+              </Col>
+            </DetailsCard>
           </Col>
         </Row>
       </>

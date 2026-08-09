@@ -363,7 +363,7 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       lg={6}
                       sm={12}
                     />
-                    <Col md={12}>
+                    <Col md={6}>
                       <Form.Group>
                         {loadingChoices ? (
                           <div className="alert alert-light mb-0">

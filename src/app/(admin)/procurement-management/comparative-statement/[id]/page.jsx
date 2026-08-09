@@ -16,7 +16,7 @@ import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { comparativeStatementApi } from '../utils/comparativeStatementApi'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 
@@ -375,6 +375,24 @@ const ComparativeStatementDetailsPage = () => {
                       </div>
                     </div>
                   )}
+
+                  <hr className="my-2 col-12" />
+                  <div className="d-flex justify-content-end col-12">
+                    <SignatoryApprovalButton
+                      signatory_details={record.signatory_details ?? {}}
+                      signatory_history={record.signatory_history ?? {}}
+                      objectId={record.id}
+                      modelName="supplierquotationcomparison"
+                      status={record.comparison_status}
+                      uiPermissions={{
+                        ...can,
+                        canApprove: true,
+                        canReject: true,
+                        canSubmit: true,
+                      }}
+                      onActionSuccess={() => fetchDetails(false)}
+                    />
+                  </div>
                 </DetailsCard>
               </Col>
 
@@ -471,24 +489,6 @@ const ComparativeStatementDetailsPage = () => {
                 </Card>
               </Col>
 
-              {record.signatory_details && Object.keys(record.signatory_details).length > 0 && (
-                <Col xs={12} className="mt-4">
-                  <SignatoryCard
-                    signatory_details={record.signatory_details ?? {}}
-                    signatory_history={record.signatory_history ?? {}}
-                    objectId={record.id}
-                    modelName="supplierquotationcomparison"
-                    status={record.comparison_status}
-                    uiPermissions={{
-                      ...can,
-                      canApprove: true,
-                      canReject: true,
-                      canSubmit: true,
-                    }}
-                    onActionSuccess={() => fetchDetails(false)}
-                  />
-                </Col>
-              )}
             </Row>
           </>
         )}

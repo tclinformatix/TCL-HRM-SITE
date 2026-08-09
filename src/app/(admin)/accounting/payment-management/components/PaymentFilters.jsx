@@ -1,10 +1,11 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import { PAYMENT_STATUSES, PAYMENT_TYPES } from '../utils/helper'
 
@@ -68,7 +69,7 @@ const PaymentFilters = ({
         </Col>
         <Col md={3}>
           <Form.Label>From date</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             style={{ height: 42 }}
             value={filters.date_from || ''}
@@ -78,7 +79,7 @@ const PaymentFilters = ({
         </Col>
         <Col md={3}>
           <Form.Label>To date</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             style={{ height: 42 }}
             value={filters.date_to || ''}
@@ -86,16 +87,19 @@ const PaymentFilters = ({
             disabled={!company}
           />
         </Col>
-        <Col md={9} className="d-flex justify-content-end align-items-end gap-2">
-          <AppButton variant="soft-secondary" icon="solar:restart-broken" onClick={onClearFilters}>
-            Reset
-          </AppButton>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenModelHistory} />
-          {canCreate && (
-            <AppButton variant="primary" icon="solar:add-circle-broken" onClick={onCreate} disabled={!company}>
-              New Payment
-            </AppButton>
-          )}
+      </Row>
+      <Row className="mt-2">
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onCreate}
+            createLabel="New Payment"
+            createDisabled={!company}
+            showReset={true}
+            onReset={onClearFilters}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenModelHistory}
+          />
         </Col>
       </Row>
     </FilterContainer>

@@ -78,10 +78,11 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    verify: async ({ company_id, location_ids, pay_period_id }) => {
+    verify: async ({ company_id, location_ids, pay_period_id, employee_search = '' }) => {
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);
         if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (employee_search) queryParams.append('employee_search', employee_search);
 
         if (Array.isArray(location_ids)) {
             location_ids.forEach(id => queryParams.append('location_ids', id));
@@ -94,13 +95,13 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchExcluded: async ({ company_id, location_ids, pay_period_id, page = 1, page_size = 10, search = '' }) => {
+    fetchExcluded: async ({ company_id, location_ids, pay_period_id, page = 1, page_size = 10, employee_search = '' }) => {
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);
         if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
         if (page) queryParams.append('page', page);
         if (page_size) queryParams.append('page_size', page_size);
-        if (search) queryParams.append('search', search);
+        if (employee_search) queryParams.append('employee_search', employee_search);
 
         if (Array.isArray(location_ids)) {
             location_ids.forEach(id => queryParams.append('location_ids', id));
@@ -112,7 +113,6 @@ export const payrollRunApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
-
 
     delete: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/delete/`;
@@ -194,8 +194,11 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async () => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/`;
+    fetchEmployeesDueLoan: async (companyId) => {
+        if (!companyId) {
+            throw new Error('company_id is required');
+        }
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/?company_id=${companyId}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
@@ -278,6 +281,18 @@ export const payrollRunApi = {
             body: formData,
         });
         return handleApiError(response);
+    },
+
+    exportPayPeriodSummary: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' || key === 'company_id') ? 'company' : key;
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-pay-period-summary/?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
     },
 };
 

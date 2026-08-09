@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -3218,7 +3220,7 @@ const SalaryStructureManagementPage = () => {
                                             <Form.Label>
                                                 Effective From <span className="text-danger">*</span>
                                             </Form.Label>
-                                            <Form.Control
+                                            <UniversalDatePicker
                                                 type="date"
                                                 value={assignmentFormData.effective_from}
                                                 onChange={(e) => setAssignmentFormData({
@@ -3479,7 +3481,7 @@ const SalaryStructureManagementPage = () => {
 
                         <Form.Group>
                             <Form.Label>Effective To Date (Optional)</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 value={removeEffectiveTo}
                                 onChange={(e) => setRemoveEffectiveTo(e.target.value)}

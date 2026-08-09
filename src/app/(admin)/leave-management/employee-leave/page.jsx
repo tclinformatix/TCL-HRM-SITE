@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1745,7 +1747,7 @@ const EmployeeLeavePage = () => {
                                         {/* Start Date Field */}
                                         <Form.Group className="mb-3">
                                             <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
+                                            <UniversalDatePicker
                                                 type="date"
                                                 value={formData.leave_start_date}
                                                 onChange={(e) => {
@@ -1782,7 +1784,7 @@ const EmployeeLeavePage = () => {
                                     <Col md={6}>
                                         <Form.Group className="mb-3">
                                             <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                                            <Form.Control
+                                            <UniversalDatePicker
                                                 type="date"
                                                 value={formData.leave_end_date}
                                                 onChange={(e) => {

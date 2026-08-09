@@ -8,6 +8,7 @@ export const useProjectWorksTableConfig = ({
     onEdit,
     onViewBoq,
     onCreateBoq,
+    onDownloadBoq,
     onDelete,
     onHistory,
     optionMaps,
@@ -95,6 +96,15 @@ export const useProjectWorksTableConfig = ({
                 onClick: onViewBoq,
             },
             {
+                key: 'boq-download',
+                label: 'Download BOQ',
+                icon: 'solar:download-minimalistic-broken',
+                variant: 'soft-primary',
+                visible: can?.viewBoqItems && Boolean(onDownloadBoq),
+                visibleWhen: (row) => row.boq_header_pk != null,
+                onClick: onDownloadBoq,
+            },
+            {
                 key: 'edit',
                 visible: can?.update,
                 onClick: onEdit,
@@ -119,7 +129,7 @@ export const useProjectWorksTableConfig = ({
                 onClick: onHistory,
             },
         ],
-        [can?.update, can?.viewBoqItems, can?.createBoq, can?.delete, can?.auditView, onViewBoq, onEdit, onCreateBoq, onDelete, onHistory]
+        [can?.update, can?.viewBoqItems, can?.createBoq, can?.delete, can?.auditView, onViewBoq, onEdit, onCreateBoq, onDownloadBoq, onDelete, onHistory]
     );
 
     return {

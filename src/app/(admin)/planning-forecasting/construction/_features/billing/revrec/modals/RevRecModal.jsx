@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -212,7 +214,7 @@ const RevRecModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>As Of</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.as_of_date || ''}
                 onChange={(e) => set('as_of_date', e.target.value)}

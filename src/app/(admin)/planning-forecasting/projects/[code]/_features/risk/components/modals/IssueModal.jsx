@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -117,7 +119,7 @@ export default function IssueModal({
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>

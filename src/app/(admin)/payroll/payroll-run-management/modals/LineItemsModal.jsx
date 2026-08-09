@@ -66,7 +66,8 @@ export const LineItemsModal = ({
                 </div>
             }
         >
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 :root {
                     --lim-th-bg: #ffffff;
                     --lim-th-color: #334155;
@@ -252,7 +253,8 @@ export const LineItemsModal = ({
                     line-height: 1.5 !important;
                     max-width: 650px;
                 }
-            `}} />
+            `
+            }} />
 
             {lineItems && lineItems.length > 0 ? (
                 <div className="table-responsive border border-light-subtle rounded-3 shadow-sm bg-white" style={{ maxHeight: '60vh', overflowY: 'auto' }}>

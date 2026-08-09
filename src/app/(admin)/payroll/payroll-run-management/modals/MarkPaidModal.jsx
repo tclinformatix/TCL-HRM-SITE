@@ -66,7 +66,8 @@ export const MarkPaidModal = ({ show, onHide, onSubmit, employees, submitting })
             submitVariant="success"
             submitting={submitting}
         >
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .custom-checkbox-container {
                     display: inline-flex;
                     align-items: center;
@@ -140,7 +141,8 @@ export const MarkPaidModal = ({ show, onHide, onSubmit, employees, submitting })
                 .hover-row:hover {
                     background-color: #f8fafc;
                 }
-            `}} />
+            `
+            }} />
 
             <p className="text-muted fs-13 mb-3">
                 Select the employees whom you want to disburse payments for. By default, all unpaid employees are selected.

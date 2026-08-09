@@ -9,6 +9,7 @@ import formatDateText from '@/utils/formatDateText';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BudgetAnalysisSection from './BudgetAnalysisSection';
 import StatusBadge from '@/components/ui/StatusBadge';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 
 const BudgetInfoSection = ({
     data,
@@ -21,6 +22,8 @@ const BudgetInfoSection = ({
     remainingAmount,
     canExport,
     canAnalysis,
+    canAuditView,
+    onSignatoryActionSuccess,
 }) => {
     const { columns } = useBudgetVersionTableConfig();
     const [versionsOpen, setVersionsOpen] = useState(false);
@@ -207,6 +210,21 @@ const BudgetInfoSection = ({
                     </Collapse>
                 </Col>
             )}
+
+            <Col xs={12} className="mt-3">
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                    <SignatoryApprovalButton
+                        signatory_details={data?.signatory_details ?? {}}
+                        signatory_history={data?.signatory_history ?? {}}
+                        objectId={data?.boq_budget_latest_version_pk}
+                        modelName="boqbudgetversion"
+                        status={data?.status_display}
+                        uiPermissions={{ canAuditView }}
+                        onActionSuccess={onSignatoryActionSuccess}
+                    />
+                </div>
+            </Col>
         </DetailsCard>
     );
 };

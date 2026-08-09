@@ -56,7 +56,7 @@ const SmartTableSection = ({
   onPageSizeChange,
   onPageChange,
   company = '',
-  onRowClick = () => { },
+  onRowClick = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
   emptyText = 'No records found.',

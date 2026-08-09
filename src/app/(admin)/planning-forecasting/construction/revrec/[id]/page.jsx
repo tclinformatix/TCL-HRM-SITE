@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -279,7 +281,7 @@ export default function RevRecDetailPage() {
         />
       </Col>
       <DetailsFormField label="As Of Date" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.as_of_date}
           onChange={(e) => handleFormChange('as_of_date', e.target.value)}

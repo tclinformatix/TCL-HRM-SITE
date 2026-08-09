@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -9,7 +11,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import AppButton from '@/components/ui/AppButton'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 import { raBillApi } from '../../utils/constructionApi'
@@ -205,14 +207,14 @@ export default function RaDetailPage() {
         />
       </DetailsFormField>
       <DetailsFormField label="Period From" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_from}
           onChange={(e) => handleFormChange('period_from', e.target.value)}
         />
       </DetailsFormField>
       <DetailsFormField label="Period To" xl={3} lg={3} md={6}>
-        <Form.Control
+        <UniversalDatePicker
           type="date"
           value={formData.period_to}
           onChange={(e) => handleFormChange('period_to', e.target.value)}
@@ -324,6 +326,24 @@ export default function RaDetailPage() {
                   <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} xl={3} lg={3} md={6} />
                   <DetailsField label="Journal Reference" value={detail.journal_doc_no || detail.ap_payable_ref || '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Payment Reference" value={detail.payment_no || detail.payment_ref || '—'} fontMonospace xl={3} lg={3} md={6} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="SubcontractorRABill"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={() => {
+                          loadDetail()
+                          setRefreshKey((k) => k + 1)
+                        }}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
               </Col>
 
@@ -338,23 +358,6 @@ export default function RaDetailPage() {
                 </Col>
               )}
 
-              {/* Signatory Approval panel */}
-              {detail.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-                <Col xs={12}>
-                  <SignatoryCard
-                    signatory_details={detail.signatory_details}
-                    signatory_history={detail.signatory_history}
-                    objectId={detail.id}
-                    modelName="SubcontractorRABill"
-                    status={detail.status}
-                    uiPermissions={can}
-                    onActionSuccess={() => {
-                      loadDetail()
-                      setRefreshKey((k) => k + 1)
-                    }}
-                  />
-                </Col>
-              )}
             </Row>
 
             <PayRaModal

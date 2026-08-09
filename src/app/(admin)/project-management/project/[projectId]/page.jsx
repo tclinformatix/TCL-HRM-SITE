@@ -27,7 +27,7 @@ const ProjectWorksPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can: canProjectWorks } = useModulePermissions('project-works', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
@@ -46,6 +46,7 @@ const ProjectWorksPage = () => {
         canDelete: canProjectWorks?.delete,
         canAuditView: canProjectWorks?.auditView,
         canAuditViewModel: canProjectWorks?.auditViewModel,
+        canExport: canProjectWorks?.export,
         // Passed straight through to BulkActionsDropdown's `can` prop.
         bulkUploadExcel: canProjectWorks?.bulkUploadExcel,
         bulkUploadCsv: canProjectWorks?.bulkUploadCsv,

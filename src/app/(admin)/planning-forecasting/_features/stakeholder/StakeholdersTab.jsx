@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
@@ -217,7 +219,7 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
           <Row className="g-3">
             <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
             <Col md={4}><UniversalSearchableDropdown options={MEETING_TYPE} value={form.meeting_type} label="Type" onChange={(e) => set('meeting_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={5}><Form.Label>Scheduled at</Form.Label><Form.Control type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} /></Col>
+            <Col md={5}><Form.Label>Scheduled at</Form.Label><UniversalDatePicker type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Duration (min)</Form.Label><Form.Control type="number" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} /></Col>
             <Col md={4}><UniversalSearchableDropdown options={MEETING_STATUS} value={form.status} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
             <Col md={12}><Form.Label>Agenda</Form.Label><Form.Control as="textarea" rows={2} value={form.agenda} onChange={(e) => set('agenda', e.target.value)} /></Col>
@@ -249,7 +251,7 @@ const ActionItemsModal = ({ show, onHide, meeting, can }) => {
           </tbody></Table>
         )}
         {can.create && (
-          <Form onSubmit={add} className="border-top pt-3"><Row className="g-2 align-items-end"><Col md={7}><Form.Label>Action</Form.Label><Form.Control value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} /></Col><Col md={3}><Form.Label>Due</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} /></Col><Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col></Row></Form>
+          <Form onSubmit={add} className="border-top pt-3"><Row className="g-2 align-items-end"><Col md={7}><Form.Label>Action</Form.Label><Form.Control value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} /></Col><Col md={3}><Form.Label>Due</Form.Label><UniversalDatePicker type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} /></Col><Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col></Row></Form>
         )}
       </Modal.Body>
       <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide}>Close</Button></Modal.Footer>
@@ -304,7 +306,7 @@ const DecisionModal = ({ show, onHide, projectCode, companyId, record, onSuccess
           <Row className="g-3">
             <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
             <Col md={4}><UniversalSearchableDropdown options={DECISION_TYPE} value={form.decision_type} label="Type" onChange={(e) => set('decision_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><Form.Label>Decision Date</Form.Label><Form.Control type="date" value={form.decision_date} onChange={(e) => set('decision_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Decision Date</Form.Label><UniversalDatePicker type="date" value={form.decision_date} onChange={(e) => set('decision_date', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Rationale</Form.Label><Form.Control as="textarea" rows={2} value={form.rationale} onChange={(e) => set('rationale', e.target.value)} /></Col>
           </Row>

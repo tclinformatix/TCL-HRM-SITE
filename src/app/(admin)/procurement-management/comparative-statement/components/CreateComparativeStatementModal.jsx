@@ -197,7 +197,7 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
 
               {/* Quotations Checklist */}
               {rfqId && (
-                <Col md={12}>
+                <Col md={6}>
                   {loadingQuotations ? (
                     <div className="text-center py-4">
                       <Spinner size="sm" className="text-primary mb-2" />

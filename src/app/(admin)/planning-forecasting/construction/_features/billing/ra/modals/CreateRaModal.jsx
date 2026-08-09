@@ -1,4 +1,7 @@
- 'use client'
+'use client';
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+ 
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -191,7 +194,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>Period From</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.period_from || ''}
                 onChange={(e) => set('period_from', e.target.value)}
@@ -199,7 +202,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>Period To</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.period_to || ''}
                 onChange={(e) => set('period_to', e.target.value)}

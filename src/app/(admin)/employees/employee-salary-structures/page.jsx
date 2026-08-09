@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1346,7 +1348,7 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_from"
                                         value={formData.effective_from}
@@ -1361,7 +1363,7 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective To</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_to"
                                         value={formData.effective_to}
@@ -1518,7 +1520,7 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_from"
                                         value={formData.effective_from}
@@ -1533,7 +1535,7 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective To</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="effective_to"
                                         value={formData.effective_to}
@@ -1816,7 +1818,7 @@ const EmployeeSalaryStructurePage = () => {
 
                                 <Form.Group>
                                     <Form.Label>Effective To Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={deactivateData.effective_to}
                                         onChange={(e) => setDeactivateData({ effective_to: e.target.value })}
@@ -2119,7 +2121,7 @@ const EmployeeSalaryStructurePage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={bulkAssignData.effective_from}
                                         onChange={(e) => setBulkAssignData(prev => ({ ...prev, effective_from: e.target.value }))}

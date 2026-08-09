@@ -9,7 +9,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -158,7 +158,6 @@ const StockTransferDetailsPage = () => {
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
-  const showSignatories = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   const isSameWarehouse = formData.source_warehouse_id && formData.destination_warehouse_id && String(formData.source_warehouse_id) === String(formData.destination_warehouse_id)
 
@@ -363,6 +362,26 @@ const StockTransferDetailsPage = () => {
               <DetailsField label="Remarks" xl={6} lg={6} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details ?? {}}
+                    signatory_history={details?.signatory_history ?? {}}
+                    objectId={details?.id}
+                    modelName="stocktransfer"
+                    status={details?.status}
+                    uiPermissions={{
+                      ...can,
+                      canApprove: true,
+                      canReject: true,
+                      canSubmit: true,
+                    }}
+                    onActionSuccess={loadDetails}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
 
             {/* Line Items Card */}
@@ -380,26 +399,6 @@ const StockTransferDetailsPage = () => {
             />
           </div>
         </Col>
-
-        {/* Signatory Card Flow */}
-        {showSignatories && (
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={details.signatory_details ?? {}}
-              signatory_history={details.signatory_history ?? {}}
-              objectId={details.id}
-              modelName="stocktransfer"
-              status={details.status}
-              uiPermissions={{
-                ...can,
-                canApprove: true,
-                canReject: true,
-                canSubmit: true,
-              }}
-              onActionSuccess={loadDetails}
-            />
-          </Col>
-        )}
       </Row>
 
       </ModuleStateGuard>

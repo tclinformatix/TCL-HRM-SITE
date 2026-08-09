@@ -121,12 +121,12 @@ const WorkShiftDetailsPage = () => {
         {
             key: 'department',
             label: 'Department',
-            render: (val, row) => <span>{row?.department?.name || row?.department_name || '—'}</span>,
+            render: (val, row) => <span>{row?.department?.name || row?.department_name || row?.employee_department_name || '—'}</span>,
         },
         {
             key: 'designation',
             label: 'Designation',
-            render: (val, row) => <span>{row?.designation?.name || row?.designation_name || '—'}</span>,
+            render: (val, row) => <span>{row?.designation?.name || row?.designation_name || row?.employee_designation_name || '—'}</span>,
         },
     ], []);
 
@@ -235,14 +235,14 @@ const WorkShiftDetailsPage = () => {
 
                                 <Col xl={3} lg={4} sm={6}>
                                     <span className="text-muted fs-12 mb-1 d-block">Flexible Hours</span>
-                                    <Badge bg={details?.flexible_hours ? 'light-success' : 'light-secondary'} className={details?.flexible_hours ? 'text-success' : 'text-secondary'}>
+                                    <Badge bg={details?.flexible_hours ? 'soft-success' : 'soft-secondary'} className={details?.flexible_hours ? 'text-success' : 'text-secondary'}>
                                         {details?.flexible_hours ? 'Yes' : 'No'}
                                     </Badge>
                                 </Col>
 
                                 <Col xl={3} lg={4} sm={6}>
                                     <span className="text-muted fs-12 mb-1 d-block">Night Shift</span>
-                                    <Badge bg={details?.is_night_shift ? 'light-danger' : 'light-secondary'} className={details?.is_night_shift ? 'text-danger' : 'text-secondary'}>
+                                    <Badge bg={details?.is_night_shift ? 'soft-danger' : 'soft-secondary'} className={details?.is_night_shift ? 'text-danger' : 'text-secondary'}>
                                         {details?.is_night_shift ? 'Yes' : 'No'}
                                     </Badge>
                                 </Col>
@@ -256,7 +256,7 @@ const WorkShiftDetailsPage = () => {
 
                                 <Col xl={3} lg={4} sm={6}>
                                     <span className="text-muted fs-12 mb-1 d-block">24 Hour Shift</span>
-                                    <Badge bg={details?.is_24_hour_shift ? 'light-info' : 'light-secondary'} className={details?.is_24_hour_shift ? 'text-info' : 'text-secondary'}>
+                                    <Badge bg={details?.is_24_hour_shift ? 'soft-info' : 'soft-secondary'} className={details?.is_24_hour_shift ? 'text-info' : 'text-secondary'}>
                                         {details?.is_24_hour_shift ? 'Yes' : 'No'}
                                     </Badge>
                                 </Col>

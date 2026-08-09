@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -439,7 +441,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
 
               <Col md={3}>
                 <Form.Label>Due Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={form.due_date || ''}
                   onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
@@ -620,7 +622,7 @@ const IssueModal = ({ show, onHide, projectCode, companyId, record, onSuccess })
           <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
           <Row className="g-3">
             <Col md={6}><UniversalSearchableDropdown options={SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><Form.Label>Due Date</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Due Date</Form.Label><UniversalDatePicker type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>

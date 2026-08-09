@@ -8,7 +8,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
@@ -315,6 +315,21 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
               )}
             </DetailsField>
             <DetailsField label="Exchange Rate" value={bill.exchange_rate} fontMonospace />
+
+            <Col xs={12}>
+              <hr className="my-2" />
+              <div className="d-flex justify-content-end">
+                <SignatoryApprovalButton
+                  signatory_details={bill.signatory_details ?? {}}
+                  signatory_history={bill.signatory_history ?? {}}
+                  objectId={bill.id}
+                  modelName="vendorbill"
+                  status={bill.status}
+                  uiPermissions={uiPermissions}
+                  onActionSuccess={fetchBill}
+                />
+              </div>
+            </Col>
           </DetailsCard>
         </Col>
 
@@ -415,17 +430,6 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
           </Col>
         )}
 
-        <Col xs={12}>
-          <SignatoryCard
-            signatory_details={bill.signatory_details ?? {}}
-            signatory_history={bill.signatory_history ?? {}}
-            objectId={bill.id}
-            modelName="vendorbill"
-            status={bill.status}
-            uiPermissions={uiPermissions}
-            onActionSuccess={fetchBill}
-          />
-        </Col>
       </Row>
 
       <VendorBillActionModal

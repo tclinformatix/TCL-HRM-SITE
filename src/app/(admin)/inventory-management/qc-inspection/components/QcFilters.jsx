@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useMemo } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
@@ -96,7 +98,7 @@ const QcFilters = ({
         <Col xs={12} sm={6} md={2} className="d-flex">
           <Form.Group className="w-100">
             <Form.Label>Date From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}
@@ -111,7 +113,7 @@ const QcFilters = ({
         <Col xs={12} sm={6} md={2} className="d-flex">
           <Form.Group className="w-100">
             <Form.Label>Date To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}

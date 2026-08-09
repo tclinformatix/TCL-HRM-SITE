@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast';
 // Module Components
 import PayrollRunFilters from './components/PayrollRunFilters';
 import CreatePayrollRunModal from './modals/CreatePayrollRunModal';
+import ExportPayPeriodSummaryModal from './modals/ExportPayPeriodSummaryModal';
 import { payrollRunApi } from './utils/payrollRunApi';
 import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
 
@@ -26,7 +27,7 @@ const PayrollRunManagementPage = () => {
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -120,6 +121,7 @@ const PayrollRunManagementPage = () => {
 
     // 6. Record Actions Orchestration
     const createModal = useModal();
+    const exportPayPeriodModal = useModal();
     const recordActions = useRecordActions({
         modelName: 'Payroll Run',
         basePath: '/payroll/payroll-run-management',
@@ -182,6 +184,8 @@ const PayrollRunManagementPage = () => {
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            can={can}
+                            onExportPayPeriodClick={exportPayPeriodModal.show}
                         />
 
                         <SmartTableSection
@@ -209,6 +213,14 @@ const PayrollRunManagementPage = () => {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                <ExportPayPeriodSummaryModal
+                    show={exportPayPeriodModal.open}
+                    onHide={exportPayPeriodModal.hide}
+                    company={company}
+                    payPeriodField={fields.find((f) => f.queryParamKey === 'pay_period_id')}
+                    can={can}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -73,7 +75,7 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Release date</Form.Label>
-                <Form.Control type="date" value={form.release_date} onChange={(e) => change('release_date', e.target.value)} />
+                <UniversalDatePicker type="date" value={form.release_date} onChange={(e) => change('release_date', e.target.value)} />
               </Form.Group>
             </Col>
           </Row>

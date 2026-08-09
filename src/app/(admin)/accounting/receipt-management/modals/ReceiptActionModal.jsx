@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect } from 'react'
 import Button from '@/components/ui/AppButton';
@@ -66,7 +68,7 @@ const ReceiptActionModal = ({ action, onHide, onDone, showAlert }) => {
           {needs === 'reverse' && (
             <Form.Group className="mb-2">
               <Form.Label>Reversal Date</Form.Label>
-              <Form.Control type="date" value={reversalDate} onChange={(e) => setReversalDate(e.target.value)} />
+              <UniversalDatePicker type="date" value={reversalDate} onChange={(e) => setReversalDate(e.target.value)} />
               <Form.Text className="text-muted">Posts a mirror entry and unwinds the AR collection.</Form.Text>
             </Form.Group>
           )}

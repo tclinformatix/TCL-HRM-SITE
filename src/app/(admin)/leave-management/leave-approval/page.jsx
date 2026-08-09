@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1868,7 +1870,7 @@ const LeaveApprovalsPage = () => {
                                         <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">Start Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={startDate}
                                                     onChange={(e) => setStartDate(e.target.value)}
@@ -1878,7 +1880,7 @@ const LeaveApprovalsPage = () => {
                                         <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">End Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={endDate}
                                                     min={startDate}
@@ -3253,7 +3255,7 @@ const LeaveApprovalsPage = () => {
                                                 <Form.Label>
                                                     Start Date <span className="text-danger">*</span>
                                                 </Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={editLeaveData.startDate}
                                                     onChange={(e) => setEditLeaveData(prev => ({
@@ -3269,7 +3271,7 @@ const LeaveApprovalsPage = () => {
                                                 <Form.Label>
                                                     End Date <span className="text-danger">*</span>
                                                 </Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={editLeaveData.endDate}
                                                     min={editLeaveData.startDate}

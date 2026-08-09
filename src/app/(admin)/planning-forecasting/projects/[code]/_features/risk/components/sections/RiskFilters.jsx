@@ -3,7 +3,7 @@ import { Row, Col } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const LEVEL_OPTIONS = [
   { value: 'project', label: 'Project' },
@@ -101,31 +101,20 @@ export default function RiskFilters({
           />
         </Col>
       </Row>
-      <div className="d-flex justify-content-end gap-2 mt-2">
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={onNewRiskClick}
-          >
-            New Risk
-          </AppButton>
-        )}
-        <AppButton
-          variant="outline-primary"
-          size="sm"
-          icon="solar:restart-broken"
-          onClick={onClearFilters}
-          disabled={activeFilterCount === 0}
-        >
-          Reset
-        </AppButton>
-        <ModelHistoryButton
-          show={can.auditViewModel}
-          onClick={onAuditHistoryClick}
-        />
-      </div>
+      <Row className="mt-2">
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={can.create}
+            onCreate={onNewRiskClick}
+            createLabel="New Risk"
+            showReset={true}
+            onReset={onClearFilters}
+            resetDisabled={activeFilterCount === 0}
+            showHistory={can.auditViewModel}
+            onHistory={onAuditHistoryClick}
+          />
+        </Col>
+      </Row>
     </FilterContainer>
   )
 }

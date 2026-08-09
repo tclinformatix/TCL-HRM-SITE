@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -50,7 +52,7 @@ const ProgressModal = ({ show, onHide, task, onSuccess }) => {
           <Row className="g-3">
             <Col md={6}>
               <Form.Label>Log Date</Form.Label>
-              <Form.Control type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} />
+              <UniversalDatePicker type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Progress %</Form.Label>

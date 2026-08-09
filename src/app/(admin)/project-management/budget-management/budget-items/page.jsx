@@ -13,7 +13,7 @@ import { formatNumber } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
 import BudgetItemsTable from './[budgetHeaderId]/components/BudgetItemsTable';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import BudgetItemAllModal from './components/BudgetItemAllModal';
 import BudgetItemFilters from './components/BudgetItemFilters';
 import BudgetGrandTotalCard from './components/BudgetGrandTotalCard';
@@ -42,7 +42,7 @@ const BudgetItemsAllPage = () => {
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
         'approve', 'reject', 'override',
-        'submit', 'resubmit',
+        'submit', 'resubmit', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
@@ -433,6 +433,15 @@ const BudgetItemsAllPage = () => {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: selectedProjectCode || undefined,
+                                boq_header_pk: selectedBoqHeaderPk || undefined,
+                                boq_header_line_item_pk: selectedBoqItemPk || undefined,
+                                boq_budgeting_header_id: selectedBudgetHeaderId || undefined,
+                                version_id: selectedVersionId || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
 
                         {/* ── Grand Total Summary ───────────────────────── */}
@@ -478,26 +487,23 @@ const BudgetItemsAllPage = () => {
                             }
                         />
 
-                        {/* ── Signatory section (only when a budget header is selected) ── */}
-                        {selectedBudgetHeaderId && !budgetHeaderLoading && budgetHeaderData?.signatory_details
-                            && Object.keys(budgetHeaderData.signatory_details).length > 0 && (
-                                <Row className="mt-3">
-                                    <Col xl={12}>
-                                        <SignatoryCard
-                                            signatory_details={budgetHeaderData.signatory_details}
-                                            signatory_history={budgetHeaderData.signatory_history || {}}
-                                            objectId={budgetHeaderData.boq_budget_latest_version_pk}
-                                            modelName="boqbudgetversion"
-                                            status={budgetHeaderData.status_display}
-                                            uiPermissions={uiPermissions}
-                                            onActionSuccess={() => {
-                                                fetchBudgetHeaderData();
-                                                fetchItems(page, activeBackendSearch.current, pageSize);
-                                            }}
-                                        />
-                                    </Col>
-                                </Row>
-                            )}
+                        {/* ── Signatory approval (only when a budget header is selected) ── */}
+                        {selectedBudgetHeaderId && !budgetHeaderLoading && (
+                            <div className="d-flex justify-content-end mt-3">
+                                <SignatoryApprovalButton
+                                    signatory_details={budgetHeaderData?.signatory_details ?? {}}
+                                    signatory_history={budgetHeaderData?.signatory_history || {}}
+                                    objectId={budgetHeaderData?.boq_budget_latest_version_pk}
+                                    modelName="boqbudgetversion"
+                                    status={budgetHeaderData?.status_display}
+                                    uiPermissions={uiPermissions}
+                                    onActionSuccess={() => {
+                                        fetchBudgetHeaderData();
+                                        fetchItems(page, activeBackendSearch.current, pageSize);
+                                    }}
+                                />
+                            </div>
+                        )}
 
                     </Col>
                 </Row>

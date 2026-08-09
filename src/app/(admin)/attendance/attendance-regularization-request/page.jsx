@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1354,7 +1356,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">From Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={dateFrom}
                                                     onChange={(e) => setDateFrom(e.target.value)}
@@ -1364,7 +1366,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={2}>
                                             <Form.Group>
                                                 <Form.Label className="small">To Date</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="date"
                                                     value={dateTo}
                                                     onChange={(e) => setDateTo(e.target.value)}
@@ -1474,7 +1476,7 @@ const AttendanceRegularizationPage = () => {
                                                 <Col md={3}>
                                                     <Form.Group>
                                                         <Form.Label>Date</Form.Label>
-                                                        <Form.Control
+                                                        <UniversalDatePicker
                                                             type="date"
                                                             value={selectedDate}
                                                             onChange={(e) => setSelectedDate(e.target.value)}
@@ -1911,7 +1913,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Requested Check-in Time</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="datetime-local"
                                                     value={createFormData.requested_check_in_time}
                                                     onChange={(e) => {
@@ -1932,7 +1934,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Requested Check-out Time</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="datetime-local"
                                                     value={createFormData.requested_check_out_time}
                                                     onChange={(e) => {
@@ -2149,7 +2151,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Requested Check-in Time</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="datetime-local"
                                                     value={editFormData.requested_check_in_time ?
                                                         formatDateTimeForInput(editFormData.requested_check_in_time) : ''}
@@ -2169,7 +2171,7 @@ const AttendanceRegularizationPage = () => {
                                         <Col md={6}>
                                             <Form.Group className="mb-3">
                                                 <Form.Label>Requested Check-out Time</Form.Label>
-                                                <Form.Control
+                                                <UniversalDatePicker
                                                     type="datetime-local"
                                                     value={editFormData.requested_check_out_time ?
                                                         formatDateTimeForInput(editFormData.requested_check_out_time) : ''}
@@ -2425,7 +2427,7 @@ const AttendanceRegularizationPage = () => {
                                                 <Col md={6}>
                                                     <Form.Group className="mb-3">
                                                         <Form.Label>Final Check-in Time</Form.Label>
-                                                        <Form.Control
+                                                        <UniversalDatePicker
                                                             type="datetime-local"
                                                             value={approvalFormData.approved_check_in_time}
                                                             onChange={(e) => setApprovalFormData(prev => ({
@@ -2442,7 +2444,7 @@ const AttendanceRegularizationPage = () => {
                                                 <Col md={6}>
                                                     <Form.Group className="mb-3">
                                                         <Form.Label>Final Check-out Time</Form.Label>
-                                                        <Form.Control
+                                                        <UniversalDatePicker
                                                             type="datetime-local"
                                                             value={approvalFormData.approved_check_out_time}
                                                             onChange={(e) => setApprovalFormData(prev => ({

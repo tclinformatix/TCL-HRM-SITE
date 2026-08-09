@@ -3,6 +3,7 @@ import { Col, Row, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 const LedgerFilters = ({
   fields,
@@ -86,27 +87,21 @@ const LedgerFilters = ({
 
         {dateFromField && (
           <Col xs={12} md={2}>
-            <Form.Group>
-              <Form.Label className="mb-1 small">{dateFromField.label}</Form.Label>
-              <Form.Control
-                type="date"
-                value={dateFromField.value}
-                onChange={(e) => handleFilterChange(dateFromField.queryParamKey, e.target.value)}
-              />
-            </Form.Group>
+            <UniversalDatePicker
+              label={dateFromField.label}
+              value={dateFromField.value}
+              onChange={(e) => handleFilterChange(dateFromField.queryParamKey, e.target.value)}
+            />
           </Col>
         )}
 
         {dateToField && (
           <Col xs={12} md={2}>
-            <Form.Group>
-              <Form.Label className="mb-1 small">{dateToField.label}</Form.Label>
-              <Form.Control
-                type="date"
-                value={dateToField.value}
-                onChange={(e) => handleFilterChange(dateToField.queryParamKey, e.target.value)}
-              />
-            </Form.Group>
+            <UniversalDatePicker
+              label={dateToField.label}
+              value={dateToField.value}
+              onChange={(e) => handleFilterChange(dateToField.queryParamKey, e.target.value)}
+            />
           </Col>
         )}
       </Row>

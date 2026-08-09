@@ -14,6 +14,7 @@ import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workBreakdownApi, workBreakdownBulkApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
+import WorkBreakdownStatsStrip from './components/WorkBreakdownStatsStrip';
 import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
 import EditWorkBreakdownModal from './modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
@@ -30,7 +31,7 @@ const WorkBreakdownPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
         'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
@@ -358,7 +359,17 @@ const WorkBreakdownPage = () => {
                             can={can}
                             onBulkUpload={bulkUploadModal.show}
                             onBulkHistory={bulkHistoryModal.show}
+                            canExport={can.export}
+                            exportFilters={{
+                                project_code: activeFilters.project_code || undefined,
+                                work_type_id: activeFilters.work_type_id || undefined,
+                                search: activeFilters.search || undefined,
+                            }}
                         />
+
+                        {company && (
+                            <WorkBreakdownStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                        )}
 
                         {/* Custom Chart of Accounts style Tree Table */}
                         <Card className="border shadow-sm mb-3">
@@ -428,7 +439,17 @@ const WorkBreakdownPage = () => {
                                     <div className="text-center py-5 text-muted">
                                         <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
                                         <h5>No Work Breakdowns Found</h5>
-                                        <p>Create the first one to get started.</p>
+                                        <p>
+                                            {activeFilters.project_code
+                                                ? 'This project has no work breakdowns yet.'
+                                                : 'Create the first one to get started.'}
+                                        </p>
+                                        {can.create && (
+                                            <Button variant="primary" size="sm" onClick={handleCreateClick}>
+                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                                Create Work Breakdown
+                                            </Button>
+                                        )}
                                     </div>
                                 )}
                             </CardBody>

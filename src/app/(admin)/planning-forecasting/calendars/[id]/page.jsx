@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, Col, Form, Modal, Row, Collapse } from 'react-bootstrap'
@@ -395,7 +397,7 @@ const CalendarDetailPage = () => {
                   <Col xs={12} lg="auto" className="d-flex align-items-center gap-3 flex-wrap">
                     <div className="d-flex align-items-center gap-2">
                       <span className="text-muted small">From</span>
-                      <Form.Control
+                      <UniversalDatePicker
                         size="sm"
                         type="date"
                         value={probeFrom}
@@ -405,7 +407,7 @@ const CalendarDetailPage = () => {
                     </div>
                     <div className="d-flex align-items-center gap-2">
                       <span className="text-muted small">To</span>
-                      <Form.Control
+                      <UniversalDatePicker
                         size="sm"
                         type="date"
                         value={probeTo}
@@ -594,7 +596,7 @@ const AddHolidayModal = ({ show, onHide, calendarId, onSuccess }) => {
               <Form.Label>
                 Date <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <UniversalDatePicker type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Col>
             <Col md={7}>
               <Form.Label>

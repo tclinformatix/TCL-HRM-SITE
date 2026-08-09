@@ -6,6 +6,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import DailySiteReportTable from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -523,10 +524,10 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       />
 
       {/* MODEL AUDIT LOGS MODAL */}
-      <RecordHistoryModal
+      <HistoryViewModal
         show={showModelHistoryModal}
         onHide={() => setShowModelHistoryModal(false)}
-        fetchData={() => summarizerApi.getLineItemModelHistory()}
+        fetchData={summarizerApi.getLineItemModelHistory}
         modelName="Daily Site Requisition Lines Model"
       />
     </div>

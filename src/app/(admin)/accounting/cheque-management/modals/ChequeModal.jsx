@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -374,7 +376,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                     <Form.Label>
                       Cheque Date <span className="text-danger">*</span>
                     </Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={form.cheque_date}
                       onChange={(e) => change('cheque_date', e.target.value)}
@@ -386,7 +388,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                 <Col md={4}>
                   <Form.Group className="mb-3">
                     <Form.Label>{issued ? 'Issued Date' : 'Received Date'}</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={form.received_or_issued_date}
                       onChange={(e) => change('received_or_issued_date', e.target.value)}
@@ -396,7 +398,7 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
                 <Col md={4}>
                   <Form.Group className="mb-3">
                     <Form.Label>Clearing Date</Form.Label>
-                    <Form.Control type="date" value={form.clearing_date} onChange={(e) => change('clearing_date', e.target.value)} />
+                    <UniversalDatePicker type="date" value={form.clearing_date} onChange={(e) => change('clearing_date', e.target.value)} />
                   </Form.Group>
                 </Col>
               </Row>

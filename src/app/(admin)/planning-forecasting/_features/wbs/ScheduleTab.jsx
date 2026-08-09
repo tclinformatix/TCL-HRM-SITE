@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
@@ -326,7 +328,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   ) : (
                     <>
                       <Row className="g-2 align-items-end mb-3">
-                        <Col xs="auto"><Form.Label className="mb-1 small">As of</Form.Label><Form.Control size="sm" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></Col>
+                        <Col xs="auto"><Form.Label className="mb-1 small">As of</Form.Label><UniversalDatePicker size="sm" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></Col>
                         <Col xs="auto"><AppButton variant="soft-primary" size="sm" icon="solar:play-broken" loading={varLoading} onClick={() => runVariance(false)}>Compute</AppButton></Col>
                         <Col xs="auto"><AppButton variant="soft-success" size="sm" icon="solar:diskette-broken" loading={varLoading} disabled={!variance} onClick={() => runVariance(true)}>Persist</AppButton></Col>
                         {variance && <Col xs="auto"><Badge bg={variance.worst_finish_slip_days > 0 ? 'danger' : 'success'}>Worst slip: {variance.worst_finish_slip_days ?? 0}d</Badge></Col>}
@@ -400,8 +402,8 @@ const ScheduleModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
           <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
           <div className="mb-3"><UniversalSearchableDropdown options={calendars} value={form.calendar} label="Calendar" onChange={(e) => set('calendar', e.target.value)} placeholder="Select calendar" required showIcon={false} /></div>
           <Row className="g-3">
-            <Col md={6}><Form.Label>Planning Start</Form.Label><Form.Control type="date" value={form.planning_start_date} onChange={(e) => set('planning_start_date', e.target.value)} /></Col>
-            <Col md={6}><Form.Label>Planning End</Form.Label><Form.Control type="date" value={form.planning_end_date} onChange={(e) => set('planning_end_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Planning Start</Form.Label><UniversalDatePicker type="date" value={form.planning_start_date} onChange={(e) => set('planning_start_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Planning End</Form.Label><UniversalDatePicker type="date" value={form.planning_end_date} onChange={(e) => set('planning_end_date', e.target.value)} /></Col>
             <Col md={12}><UniversalSearchableDropdown options={programs} value={form.program} label="Program" onChange={(e) => set('program', e.target.value)} placeholder="Optional" showIcon={false} /></Col>
           </Row>
         </Modal.Body>
@@ -487,7 +489,7 @@ parent_task: form.parent_task || null,
             <Col md={8}><Form.Label>Task Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.task_name} onChange={(e) => set('task_name', e.target.value)} autoFocus /></Col>
             <Col md={4}><UniversalSearchableDropdown options={TASK_TYPES} value={form.task_type} label="Type" onChange={(e) => set('task_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
             <Col md={6}><UniversalSearchableDropdown options={taskOptions.filter((o) => o.value !== String(record?.id))} value={form.parent_task} label="Parent Task" onChange={(e) => set('parent_task', e.target.value)} placeholder="None (top-level)" showIcon={false} /></Col>
-            <Col md={3}><Form.Label>Planned Start</Form.Label><Form.Control type="date" value={form.planned_start} disabled={isSummary} onChange={(e) => set('planned_start', e.target.value)} /></Col>
+            <Col md={3}><Form.Label>Planned Start</Form.Label><UniversalDatePicker type="date" value={form.planned_start} disabled={isSummary} onChange={(e) => set('planned_start', e.target.value)} /></Col>
             <Col md={3}><Form.Label>Duration (days)</Form.Label><Form.Control type="number" min="0" value={form.planned_duration_days} disabled={isSummary} onChange={(e) => set('planned_duration_days', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Weight</Form.Label><Form.Control type="number" value={form.weight} onChange={(e) => set('weight', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Budget at Completion</Form.Label><Form.Control type="number" value={form.budget_at_completion} onChange={(e) => set('budget_at_completion', e.target.value)} /></Col>
@@ -519,7 +521,7 @@ const ProgressModal = ({ show, onHide, task, onSuccess }) => {
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={6}><Form.Label>Log Date</Form.Label><Form.Control type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Log Date</Form.Label><UniversalDatePicker type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} /></Col>
             <Col md={6}><Form.Label>Progress %</Form.Label><Form.Control type="number" min="0" max="100" value={pct} onChange={(e) => setPct(e.target.value)} /></Col>
             <Col md={12}><Form.Label>Remarks</Form.Label><Form.Control as="textarea" rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Col>
           </Row>
@@ -593,7 +595,7 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, onSucce
             <Col md={8}><Form.Label>Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus /></Col>
             <Col md={4}><UniversalSearchableDropdown options={MILESTONE_TYPES} value={form.milestone_type} label="Type" onChange={(e) => set('milestone_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
             <Col md={6}><UniversalSearchableDropdown options={taskOptions} value={form.task} label="Linked Task" onChange={(e) => set('task', e.target.value)} placeholder="Optional" showIcon={false} /></Col>
-            <Col md={6}><Form.Label>Target Date</Form.Label><Form.Control type="date" value={form.target_date} onChange={(e) => set('target_date', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Target Date</Form.Label><UniversalDatePicker type="date" value={form.target_date} onChange={(e) => set('target_date', e.target.value)} /></Col>
           </Row>
           <div className="d-flex gap-3 mt-3">
             <Form.Check type="switch" id="ms-contractual" label="Contractual" checked={form.is_contractual} onChange={(e) => set('is_contractual', e.target.checked)} />

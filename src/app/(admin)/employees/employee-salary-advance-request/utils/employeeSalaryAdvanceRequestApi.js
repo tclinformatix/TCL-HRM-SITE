@@ -79,4 +79,14 @@ export const employeeSalaryAdvanceRequestApi = {
         );
         return handleApiError(response);
     },
+    submit: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/submit/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
 };

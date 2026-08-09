@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -250,7 +252,7 @@ const EditMaterialModal = ({ show, onHide, detail, onSaved }) => {
             </Col>
             <Col md={4}>
               <Form.Label>Issue Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.issue_date || ''}
                 onChange={(e) => set('issue_date', e.target.value)}

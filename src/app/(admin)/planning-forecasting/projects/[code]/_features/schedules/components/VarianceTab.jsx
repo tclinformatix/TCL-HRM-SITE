@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React from 'react'
 import { Badge, Col, Form, Row } from 'react-bootstrap'
@@ -29,7 +31,7 @@ const VarianceTab = ({
           <Row className="g-2 align-items-end mb-3">
             <Col xs="auto">
               <Form.Label className="mb-1 small">As of</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 size="sm"
                 type="date"
                 value={asOf}
