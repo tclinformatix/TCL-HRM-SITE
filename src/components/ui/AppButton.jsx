@@ -70,6 +70,67 @@ const AppButton = React.forwardRef(({
       <style
         dangerouslySetInnerHTML={{
           __html: `
+        /* Light mode overrides (default or theme=light) */
+        html:not([data-bs-theme='dark']) .btn-soft-primary {
+            background-color: rgba(29, 78, 216, 0.08) !important;
+            border: 1px solid rgba(37, 99, 235, 0.3) !important;
+            color: #1d4ed8 !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-primary:hover:not(:disabled) {
+            background-color: rgba(37, 99, 235, 0.18) !important;
+            color: #1e40af !important;
+        }
+
+        html:not([data-bs-theme='dark']) .btn-soft-secondary {
+            background-color: rgba(71, 85, 105, 0.08) !important;
+            border: 1px solid rgba(100, 116, 139, 0.3) !important;
+            color: #475569 !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-secondary:hover:not(:disabled) {
+            background-color: rgba(100, 116, 139, 0.18) !important;
+            color: #334155 !important;
+        }
+
+        html:not([data-bs-theme='dark']) .btn-soft-success {
+            background-color: rgba(21, 128, 61, 0.08) !important;
+            border: 1px solid rgba(22, 163, 74, 0.3) !important;
+            color: #15803d !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-success:hover:not(:disabled) {
+            background-color: rgba(22, 163, 74, 0.18) !important;
+            color: #166534 !important;
+        }
+
+        html:not([data-bs-theme='dark']) .btn-soft-warning {
+            background-color: rgba(180, 83, 9, 0.08) !important;
+            border: 1px solid rgba(217, 119, 6, 0.3) !important;
+            color: #b45309 !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-warning:hover:not(:disabled) {
+            background-color: rgba(217, 119, 6, 0.18) !important;
+            color: #92400e !important;
+        }
+
+        html:not([data-bs-theme='dark']) .btn-soft-danger {
+            background-color: rgba(185, 28, 28, 0.08) !important;
+            border: 1px solid rgba(220, 38, 38, 0.3) !important;
+            color: #b91c1c !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-danger:hover:not(:disabled) {
+            background-color: rgba(220, 38, 38, 0.18) !important;
+            color: #991b1b !important;
+        }
+
+        html:not([data-bs-theme='dark']) .btn-soft-info {
+            background-color: rgba(15, 118, 110, 0.08) !important;
+            border: 1px solid rgba(13, 148, 136, 0.3) !important;
+            color: #0f766e !important;
+        }
+        html:not([data-bs-theme='dark']) .btn-soft-info:hover:not(:disabled) {
+            background-color: rgba(13, 148, 136, 0.18) !important;
+            color: #115e59 !important;
+        }
+
         html[data-bs-theme='dark'] .btn-soft-primary {
             background-color: rgba(96, 165, 250, 0.12) !important;
             border: 1px solid rgba(96, 165, 250, 0.25) !important;
@@ -130,7 +191,13 @@ const AppButton = React.forwardRef(({
             color: #99f6e4 !important;
         }
 
-        /* Make sure icons inherit the color in dark mode */
+        /* Make sure icons inherit the color in both modes */
+        html:not([data-bs-theme='dark']) .btn-soft-primary *,
+        html:not([data-bs-theme='dark']) .btn-soft-secondary *,
+        html:not([data-bs-theme='dark']) .btn-soft-success *,
+        html:not([data-bs-theme='dark']) .btn-soft-warning *,
+        html:not([data-bs-theme='dark']) .btn-soft-danger *,
+        html:not([data-bs-theme='dark']) .btn-soft-info *,
         html[data-bs-theme='dark'] .btn-soft-primary *,
         html[data-bs-theme='dark'] .btn-soft-secondary *,
         html[data-bs-theme='dark'] .btn-soft-success *,
@@ -145,7 +212,7 @@ const AppButton = React.forwardRef(({
       <Button
         ref={ref}
         size={size}
-        style={{...style, height: '32px' }}
+        style={{ height: '32px', ...style }}
         className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
         disabled={disabled || isBtnLoading}
         onClick={handleClick}

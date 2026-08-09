@@ -1,8 +1,9 @@
-import { Badge, Button } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
+import AppButton from '@/components/ui/AppButton'
 
 const STATUS_MAP = {
   Pending: { bg: 'warning', text: 'dark', icon: 'solar:clock-circle-broken' },
@@ -12,18 +13,21 @@ const STATUS_MAP = {
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
-const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
-  <Button
-    size="sm"
-    variant={variant}
-    className="d-inline-flex align-items-center gap-1"
-    disabled={disabled}
-    onClick={onClick}
-    style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
-    <IconifyIcon icon={icon} style={{ marginTop: '2px' }} />
-    {label}
-  </Button>
-)
+const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => {
+  const softVariant = variant === 'success' ? 'soft-success' : variant === 'danger' ? 'soft-danger' : variant
+  return (
+    <AppButton
+      size="sm"
+      variant={softVariant}
+      className="d-inline-flex align-items-center gap-1"
+      disabled={disabled}
+      onClick={onClick}
+      style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5, height: '24px' }}>
+      <IconifyIcon icon={icon} style={{ marginTop: '2px' }} />
+      {label}
+    </AppButton>
+  )
+}
 
 const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
   const approver = emp.sequence_approver_informtion ?? emp.sequence_approver_information ?? {}
@@ -139,15 +143,16 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           )}
 
           {uiPermissions.canAuditView && (
-            <Button
+            <AppButton
               size="sm"
               disabled={actionLoading}
               onClick={recordHistoryModal.show}
               title="View History"
+              variant="outline-secondary"
               className="rounded-pill"
-              style={{ fontSize: 10, padding: '2px 4px', lineHeight: 1.5, backgroundColor: '#C0C0C0', borderColor: '#C0C0C0', color: '#fff' }}>
-              <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
-            </Button>
+              style={{ fontSize: 10, padding: '2px 4px', lineHeight: 1.5, height: '24px' }}>
+              <IconifyIcon icon="solar:info-circle-broken" />
+            </AppButton>
           )}
         </div>
       </div>
