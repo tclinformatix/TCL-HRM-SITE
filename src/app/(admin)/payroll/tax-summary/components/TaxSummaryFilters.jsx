@@ -4,6 +4,7 @@ import React, { useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -194,38 +195,33 @@ const TaxSummaryFilters = ({
 
       {company && (
         <Row className="mt-3">
-          <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
-            {/* Fiscal Summary Actions */}
-            {fiscalStart && fiscalEnd && (
-              <>
-                <AppButton
-                  variant="outline-info"
-                  size="sm"
-                  onClick={onFiscalSummaryClick}
-                  className="d-flex align-items-center"
-                >
-                  <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
-                  View Fiscal Summary
-                </AppButton>
-
-                <ExportDropdown
-                  onExport={onExportFiscalSummary}
-                  can={{ export: hasExportPermission, excel_export: hasExcelExportPermission }}
-                  exportFormat={exportFormat}
-                />
-              </>
-            )}
-
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={onResetFilters}
-              disabled={isResetDisabled}
-              className="d-flex align-items-center"
+          <Col xs={12}>
+            <FilterActionButtons
+              showReset={true}
+              onReset={onResetFilters}
+              resetDisabled={isResetDisabled}
             >
-              <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-              Reset Filters
-            </AppButton>
+              {/* Fiscal Summary Actions */}
+              {fiscalStart && fiscalEnd && (
+                <>
+                  <AppButton
+                    variant="outline-info"
+                    size="sm"
+                    onClick={onFiscalSummaryClick}
+                    className="d-flex align-items-center"
+                  >
+                    <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                    View Fiscal Summary
+                  </AppButton>
+
+                  <ExportDropdown
+                    onExport={onExportFiscalSummary}
+                    can={{ export: hasExportPermission, excel_export: hasExcelExportPermission }}
+                    exportFormat={exportFormat}
+                  />
+                </>
+              )}
+            </FilterActionButtons>
           </Col>
         </Row>
       )}
