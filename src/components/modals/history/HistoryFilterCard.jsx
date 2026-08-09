@@ -2,6 +2,7 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { Card, Form, Row, Col, ButtonGroup, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const HistoryFilterCard = ({
@@ -18,29 +19,29 @@ const HistoryFilterCard = ({
 }) => {
   const ACTION_TYPES = [
     {
- key: 'ALL',
-label: 'All Actions',
-icon: 'solar:layers-bold',
-variant: 'outline-secondary' 
-},
+      key: 'ALL',
+      label: 'All Actions',
+      icon: 'solar:layers-bold',
+      variant: 'outline-secondary' 
+    },
     {
- key: 'CREATE',
-label: 'Created',
-icon: 'solar:add-circle-bold',
-variant: 'outline-success' 
-},
+      key: 'CREATE',
+      label: 'Created',
+      icon: 'solar:add-circle-bold',
+      variant: 'outline-success' 
+    },
     {
- key: 'UPDATE',
-label: 'Updated',
-icon: 'solar:pen-2-bold',
-variant: 'outline-primary' 
-},
+      key: 'UPDATE',
+      label: 'Updated',
+      icon: 'solar:pen-2-bold',
+      variant: 'outline-primary' 
+    },
     {
- key: 'DELETE',
-label: 'Deleted',
-icon: 'solar:trash-bin-minimalistic-bold',
-variant: 'outline-danger' 
-},
+      key: 'DELETE',
+      label: 'Deleted',
+      icon: 'solar:trash-bin-minimalistic-bold',
+      variant: 'outline-danger' 
+    },
   ]
 
   return (
@@ -113,10 +114,10 @@ variant: 'outline-danger'
                     icon="solar:close-circle-bold"
                     className="position-absolute text-muted cursor-pointer"
                     style={{
- right: 10,
-top: 10,
-fontSize: '0.9rem' 
-}}
+                      right: 10,
+                      top: 10,
+                      fontSize: '0.9rem' 
+                    }}
                     onClick={() => setSearchQuery('')}
                   />
                 )}
@@ -125,15 +126,12 @@ fontSize: '0.9rem'
           </Col>
 
           <Col xs={12} md={2}>
-            <AppButton
-              variant="outline-secondary"
+            <ResetButton
               className="w-100 btn-sm"
               style={{ height: 36 }}
               onClick={handleResetFilters}
-              disabled={loading || (!startDate && !endDate && !searchQuery && actionFilter === 'ALL')}>
-              <IconifyIcon icon="solar:restart-broken" className="me-1" />
-              Reset
-            </AppButton>
+              disabled={loading || (!startDate && !endDate && !searchQuery && actionFilter === 'ALL')}
+            />
           </Col>
         </Row>
       </Card.Body>

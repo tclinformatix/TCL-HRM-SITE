@@ -97,9 +97,15 @@ const LoanFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
-                        showCreate={false}
-                        showReset={false}
-                        showHistory={false}
+                        showCreate={canCreate}
+                        onCreate={onCreateClick}
+                        createLabel="Create Loan"
+                        createDisabled={!company}
+                        showReset={true}
+                        onReset={onResetFilters}
+                        resetDisabled={activeFilterCount === 0}
+                        showHistory={canAuditViewModel}
+                        onHistory={onOpenHistory}
                     >
                         {canExport && (
                             <AppButton
@@ -110,39 +116,6 @@ const LoanFilters = ({
                                 style={{ height: 38 }}
                             >
                                 Export Reports
-                            </AppButton>
-                        )}
-
-                        {canCreate && (
-                            <AppButton
-                                variant="primary"
-                                onClick={onCreateClick}
-                                disabled={!company}
-                                icon="solar:add-circle-broken"
-                                style={{ height: 38 }}
-                            >
-                                Create Loan
-                            </AppButton>
-                        )}
-
-                        <AppButton
-                            variant="outline-secondary"
-                            onClick={onResetFilters}
-                            disabled={activeFilterCount === 0}
-                            icon="solar:refresh-broken"
-                            style={{ height: 38 }}
-                        >
-                            Reset
-                        </AppButton>
-
-                        {canAuditViewModel && (
-                            <AppButton
-                                variant="outline-secondary"
-                                onClick={onOpenHistory}
-                                icon="solar:clipboard-list-broken"
-                                style={{ height: 38 }}
-                            >
-                                Audit History
                             </AppButton>
                         )}
                     </FilterActionButtons>

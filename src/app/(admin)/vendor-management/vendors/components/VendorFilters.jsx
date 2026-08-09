@@ -2,11 +2,10 @@
 
 import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const STATUS_OPTIONS = [
   { label: 'Active', value: 'true' },
@@ -107,34 +106,16 @@ const VendorFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-              disabled={!company}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Add Vendor
-            </AppButton>
-          )}
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            className="d-inline-flex align-items-center gap-1"
-            style={{ height: 38 }}
-            disabled={!company}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-            Reset
-          </AppButton>
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Add Vendor"
+        createDisabled={!company}
+        showReset={true}
+        onReset={onClearFilters}
+        resetDisabled={!company}
+      />
     </FilterContainer>
   )
 }

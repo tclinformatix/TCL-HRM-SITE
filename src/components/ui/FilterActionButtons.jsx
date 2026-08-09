@@ -1,6 +1,7 @@
 import React from 'react'
 import AppButton from './AppButton'
 import ModelHistoryButton from './ModelHistoryButton'
+import ResetButton from './buttons/ResetButton'
 
 /**
  * A global action buttons component for table filters and general views.
@@ -49,18 +50,15 @@ const FilterActionButtons = React.forwardRef(({
   return (
     <div ref={ref} className={className} style={style} {...props}>
       {showReset && (
-        <AppButton
+        <ResetButton
           variant={resetVariant}
-          size="sm"
           onClick={onReset}
           disabled={resetDisabled}
           loading={resetLoading}
-          icon={resetIcon}
-          style={{ height: 38, ...resetProps.style }}
+          label={resetLabel}
+          style={resetProps.style}
           {...resetProps}
-        >
-          {resetLabel}
-        </AppButton>
+        />
       )}
 
       {showHistory && (
