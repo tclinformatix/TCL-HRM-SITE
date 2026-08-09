@@ -324,6 +324,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
                 hasMore={hasMoreEmployees}
                 onLoadMore={loadMoreEmployees}
                 loadMoreLoading={loadingMoreEmployees}
+                dropdown={true}
               />
             </div>
           </div>

@@ -33,15 +33,33 @@ const SearchableCheckboxList = ({
   hasMore = false,
   onLoadMore = null,
   loadMoreLoading = false,
+  dropdown = true,
 }) => {
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
 
   useEffect(() => {
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (!dropdown) return
+    const handleClickOutside = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [dropdown])
+
+  const allSelectedList = useMemo(() => {
+    return items.filter((item) => selectedIds.includes(String(item.id)))
+  }, [items, selectedIds])
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase()
@@ -69,15 +87,22 @@ const SearchableCheckboxList = ({
     return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
   }, [filteredItems, selectedIds])
 
-  const showGroups = selectedIds.length > 0 && !search
+  const dropdownOptions = useMemo(() => {
+    if (!dropdown) return filteredItems
+    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
+  }, [filteredItems, selectedIds, dropdown])
+
+  const showGroups = !dropdown && selectedIds.length > 0 && !search
 
   const allFilteredSelected = useMemo(() => {
-    return filteredItems.length > 0 && filteredItems.every((item) => selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    const listToCheck = dropdown ? dropdownOptions : filteredItems
+    return listToCheck.length > 0 && listToCheck.every((item) => selectedIds.includes(String(item.id)))
+  }, [dropdown, dropdownOptions, filteredItems, selectedIds])
 
   const noneFilteredSelected = useMemo(() => {
-    return filteredItems.every((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    const listToCheck = dropdown ? allSelectedList : filteredItems
+    return listToCheck.every((item) => !selectedIds.includes(String(item.id)))
+  }, [dropdown, allSelectedList, filteredItems, selectedIds])
 
   const formatId = (id) => {
     const idStr = String(id)
@@ -90,17 +115,28 @@ const SearchableCheckboxList = ({
 
   const handleBulkSelect = (select) => {
     if (disabled) return
-    const targetIds = filteredItems.map((item) => String(item.id))
-    if (onSelectAll) {
-      onSelectAll(targetIds, select)
+    if (select) {
+      const targetIds = dropdown ? dropdownOptions.map((item) => String(item.id)) : filteredItems.map((item) => String(item.id))
+      if (onSelectAll) {
+        onSelectAll(targetIds, true)
+      } else {
+        targetIds.forEach((id) => {
+          if (!selectedIds.includes(id)) {
+            onToggle(id)
+          }
+        })
+      }
     } else {
-      // Fallback: update individual items
-      targetIds.forEach((id) => {
-        const isSelected = selectedIds.includes(id)
-        if (select !== isSelected) {
-          onToggle(id)
-        }
-      })
+      const targetIds = dropdown ? selectedIds : filteredItems.filter((item) => selectedIds.includes(String(item.id))).map((item) => String(item.id))
+      if (onSelectAll) {
+        onSelectAll(targetIds, false)
+      } else {
+        targetIds.forEach((id) => {
+          if (selectedIds.includes(id)) {
+            onToggle(id)
+          }
+        })
+      }
     }
   }
 
@@ -162,8 +198,155 @@ const SearchableCheckboxList = ({
     )
   }
 
+   const renderInnerContent = () => {
+    return (
+      <>
+        {/* Search Input Box */}
+        <div className="search-box-wrapper mb-2">
+          <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
+          <Form.Control
+            className="search-box-input"
+            placeholder={placeholder}
+            value={search}
+            onChange={(e) => {
+              const val = e.target.value
+              setSearch(val)
+              if (onSearchChange) {
+                if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+                searchTimerRef.current = setTimeout(() => {
+                  onSearchChange(val)
+                }, 300)
+              }
+            }}
+            disabled={disabled}
+          />
+          {search && (
+            <button
+              type="button"
+              className="search-box-clear"
+              onClick={() => {
+                setSearch('')
+                if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+                if (onSearchChange) {
+                  onSearchChange('')
+                }
+              }}
+              disabled={disabled}
+            >
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+            </button>
+          )}
+        </div>
+
+        {/* Control Bar (Select All / Deselect All) */}
+        {!disabled && (dropdown ? dropdownOptions.length > 0 : filteredItems.length > 0) && !(allFilteredSelected && noneFilteredSelected) && (
+          <div className="control-bar-wrapper d-flex align-items-center justify-content-between mb-2 px-2 py-1 bg-light rounded-2 border">
+            <span className="control-bar-count text-muted fs-11 fw-medium">
+              {search
+                ? `Found ${dropdown ? dropdownOptions.length : filteredItems.length} of ${items.length}`
+                : `Showing ${dropdown ? dropdownOptions.length : filteredItems.length} option${(dropdown ? dropdownOptions.length : filteredItems.length) !== 1 ? 's' : ''}`}
+            </span>
+            <div className="d-flex align-items-center gap-2">
+              {!allFilteredSelected && (
+                <button
+                  type="button"
+                  className="control-bar-btn select-all text-primary"
+                  onClick={() => handleBulkSelect(true)}
+                >
+                  Select All
+                </button>
+              )}
+              {!allFilteredSelected && !noneFilteredSelected && (
+                <span className="control-bar-separator">|</span>
+              )}
+              {!noneFilteredSelected && (
+                <button
+                  type="button"
+                  className="control-bar-btn deselect-all text-danger"
+                  onClick={() => handleBulkSelect(false)}
+                >
+                  Deselect All
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* List Container */}
+        <div
+          className="scrollable-list-container custom-scrollable-container"
+          style={{
+            maxHeight,
+            overflowY: 'auto',
+          }}
+        >
+          {dropdownOptions.length > 0 ? (
+            showGroups ? (
+              <>
+                <div className="group-header d-flex align-items-center justify-content-between">
+                  <span className="group-title">
+                    <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-14 me-2" />
+                    Selected ({selectedIds.length})
+                  </span>
+                </div>
+                <div className="checkbox-list-grid mb-3" style={gridStyle}>
+                  {selectedList.map((item) => renderItem(item, true))}
+                </div>
+
+                <div className="group-header d-flex align-items-center justify-content-between">
+                  <span className="group-title">
+                    <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-14 me-2" />
+                    Available Options
+                  </span>
+                  <span className="badge bg-light text-secondary rounded-pill fs-10 fw-semibold px-2 py-0.5">
+                    {unselectedList.length}
+                  </span>
+                </div>
+                <div className="checkbox-list-grid" style={gridStyle}>
+                  {unselectedList.map((item) => renderItem(item, false))}
+                </div>
+              </>
+            ) : (
+              <div className="checkbox-list-grid" style={gridStyle}>
+                {dropdownOptions.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
+              </div>
+            )
+          ) : (
+            <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
+              <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
+              <span className="fs-12 fw-medium">{emptyText}</span>
+            </div>
+          )}
+
+          {hasMore && onLoadMore && (
+            <div className="text-center mt-3 pt-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
+                onClick={onLoadMore}
+                disabled={disabled || loadMoreLoading}
+              >
+                {loadMoreLoading ? (
+                  <>
+                    <Spinner animation="border" size="sm" className="me-1" />
+                    Loading more options...
+                  </>
+                ) : (
+                  <>
+                    <IconifyIcon icon="solar:alt-arrow-down-broken" className="me-1 fs-14" />
+                    Load More Options
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+      </>
+    )
+  }
+
   return (
-    <Form.Group className="mb-3">
+    <Form.Group className="mb-3" ref={containerRef} style={{ position: 'relative' }}>
       {label && (
         <div className="d-flex align-items-center justify-content-between mb-2">
           <Form.Label className="fw-semibold mb-0 fs-13 text-dark">
@@ -174,147 +357,107 @@ const SearchableCheckboxList = ({
           </Badge>
         </div>
       )}
-
-      {/* Search Input Box */}
-      <div className="search-box-wrapper mb-2">
-        <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
-        <Form.Control
-          className="search-box-input"
-          placeholder={placeholder}
-          value={search}
-          onChange={(e) => {
-            const val = e.target.value
-            setSearch(val)
-            if (onSearchChange) {
-              if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-              searchTimerRef.current = setTimeout(() => {
-                onSearchChange(val)
-              }, 300)
-            }
-          }}
-          disabled={disabled}
-        />
-        {search && (
-          <button
-            type="button"
-            className="search-box-clear"
-            onClick={() => {
-              setSearch('')
-              if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-              if (onSearchChange) {
-                onSearchChange('')
-              }
+      {dropdown ? (
+        <div className="searchable-checkbox-dropdown-wrapper">
+          {/* Combined Trigger Box with inline pills */}
+          <div
+            className={`form-control d-flex align-items-center justify-content-between cursor-pointer flex-wrap gap-2 ${
+              disabled ? 'bg-light text-muted' : 'bg-white text-dark'
+            }`}
+            onClick={() => !disabled && setIsOpen(!isOpen)}
+            style={{
+              minHeight: '42px',
+              padding: '8px 50px 8px 12px',
+              borderRadius: '8px',
+              border: '1px solid var(--bs-border-color)',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              position: 'relative',
+              boxShadow: isOpen ? '0 0 0 3px rgba(var(--bs-primary-rgb), 0.12)' : 'none',
+              borderColor: isOpen ? 'var(--bs-primary)' : 'var(--bs-border-color)',
+              transition: 'all 0.2s ease',
             }}
-            disabled={disabled}
           >
-            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-          </button>
-        )}
-      </div>
-
-      {/* Control Bar (Select All / Deselect All) */}
-      {!disabled && filteredItems.length > 0 && !(allFilteredSelected && noneFilteredSelected) && (
-        <div className="control-bar-wrapper d-flex align-items-center justify-content-between mb-2 px-2 py-1 bg-light rounded-2 border">
-          <span className="control-bar-count text-muted fs-11 fw-medium">
-            {search
-              ? `Found ${filteredItems.length} of ${items.length}`
-              : `Showing ${filteredItems.length} option${filteredItems.length !== 1 ? 's' : ''}`}
-          </span>
-          <div className="d-flex align-items-center gap-2">
-            {!allFilteredSelected && (
-              <button
-                type="button"
-                className="control-bar-btn select-all text-primary"
-                onClick={() => handleBulkSelect(true)}
-              >
-                Select All
-              </button>
-            )}
-            {!allFilteredSelected && !noneFilteredSelected && (
-              <span className="control-bar-separator">|</span>
-            )}
-            {!noneFilteredSelected && (
-              <button
-                type="button"
-                className="control-bar-btn deselect-all text-danger"
-                onClick={() => handleBulkSelect(false)}
-              >
-                Deselect All
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* List Container */}
-      <div
-        className="scrollable-list-container custom-scrollable-container"
-        style={{
-          maxHeight,
-          overflowY: 'auto',
-        }}
-      >
-        {filteredItems.length > 0 ? (
-          showGroups ? (
-            <>
-              <div className="group-header d-flex align-items-center justify-content-between">
-                <span className="group-title">
-                  <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-14 me-2" />
-                  Selected ({selectedIds.length})
-                </span>
-              </div>
-              <div className="checkbox-list-grid mb-3" style={gridStyle}>
-                {selectedList.map((item) => renderItem(item, true))}
-              </div>
-
-              <div className="group-header d-flex align-items-center justify-content-between">
-                <span className="group-title">
-                  <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-14 me-2" />
-                  Available Options
-                </span>
-                <span className="badge bg-light text-secondary rounded-pill fs-10 fw-semibold px-2 py-0.5">
-                  {unselectedList.length}
-                </span>
-              </div>
-              <div className="checkbox-list-grid" style={gridStyle}>
-                {unselectedList.map((item) => renderItem(item, false))}
-              </div>
-            </>
-          ) : (
-            <div className="checkbox-list-grid" style={gridStyle}>
-              {filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
-            </div>
-          )
-        ) : (
-          <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
-            <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
-            <span className="fs-12 fw-medium">{emptyText}</span>
-          </div>
-        )}
-
-        {hasMore && onLoadMore && (
-          <div className="text-center mt-3 pt-2">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-primary px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
-              onClick={onLoadMore}
-              disabled={disabled || loadMoreLoading}
-            >
-              {loadMoreLoading ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-1" />
-                  Loading more options...
-                </>
+            <div className="d-flex flex-wrap gap-2 flex-grow-1 align-items-center" style={{ maxWidth: '100%' }}>
+              {allSelectedList.length === 0 ? (
+                <span className="fs-13 text-muted">{placeholder || 'Select options...'}</span>
               ) : (
-                <>
-                  <IconifyIcon icon="solar:alt-arrow-down-broken" className="me-1 fs-14" />
-                  Load More Options
-                </>
+                allSelectedList.map((item) => (
+                  <span
+                    key={item.id}
+                    className="selection-pill-custom animate-scale-in"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                    }}
+                  >
+                    <span className="text-truncate" style={{ maxWidth: '140px' }}>
+                      {item.name}
+                    </span>
+                    <span
+                      className="d-flex align-items-center justify-content-center ms-1 text-primary hover-text-danger"
+                      style={{ cursor: 'pointer', transition: 'color 0.15s ease' }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (!disabled) onToggle(item.id)
+                      }}
+                    >
+                      <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
+                    </span>
+                  </span>
+                ))
               )}
-            </button>
+            </div>
+
+            {/* Right Action Icons (positioned absolutely) */}
+            <div
+              className="d-flex align-items-center gap-2"
+              style={{
+                position: 'absolute',
+                right: '12px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                zIndex: 5,
+              }}
+            >
+              {allSelectedList.length > 0 && (
+                <button
+                  type="button"
+                  className="clear-all-btn"
+                  title="Clear all"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (!disabled) {
+                      handleBulkSelect(false)
+                    }
+                  }}
+                >
+                  <IconifyIcon icon="solar:trash-bin-trash-bold-duotone" className="fs-18" />
+                </button>
+              )}
+              <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} className="text-muted fs-16" />
+            </div>
           </div>
-        )}
-      </div>
+          {/* Dropdown Menu Container */}
+          {isOpen && (
+            <div
+              className="dropdown-menu-box border rounded-3 p-3 shadow-lg animate-fade-in"
+              style={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                width: '100%',
+                zIndex: 1050,
+                marginTop: '4px',
+                backgroundColor: 'var(--bs-card-bg)',
+                borderColor: 'var(--bs-border-color)',
+              }}
+            >
+              {renderInnerContent()}
+            </div>
+          )}
+        </div>
+      ) : (
+        renderInnerContent()
+      )}
 
       <style jsx global>{`
         .search-box-wrapper {
@@ -499,17 +642,16 @@ const SearchableCheckboxList = ({
         .item-id-badge {
           font-size: 11px;
           font-weight: 600;
-          padding: 3px 8px;
+          color: #64748b;
           background-color: #f1f5f9;
-          color: #334155;
+          border: 1px solid #e2e8f0;
+          padding: 1px 6px;
           border-radius: 4px;
-          border: 1px solid #cbd5e1;
-          transition: all 0.15s ease;
         }
         .list-item-interactive.item-selected .item-id-badge {
-          background-color: rgba(var(--bs-primary-rgb), 0.1);
+          background-color: rgba(var(--bs-primary-rgb), 0.08);
           color: var(--bs-primary);
-          border-color: rgba(var(--bs-primary-rgb), 0.25);
+          border-color: rgba(var(--bs-primary-rgb), 0.15);
         }
 
         /* Optional coloured variants for the badge slot (e.g. RFQ coverage:
@@ -593,6 +735,7 @@ const SearchableCheckboxList = ({
 
         .custom-scrollable-container::-webkit-scrollbar {
           width: 6px;
+          height: 6px;
         }
         .custom-scrollable-container::-webkit-scrollbar-track {
           background: #f8fafc;
@@ -605,6 +748,38 @@ const SearchableCheckboxList = ({
         .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
           background: #94a3b8;
           border-radius: 4px;
+        }
+
+        .searchable-checkbox-dropdown-wrapper {
+          position: relative;
+        }
+        .dropdown-menu-box {
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        }
+        html[data-bs-theme='dark'] .dropdown-menu-box {
+          background-color: var(--bs-card-bg) !important;
+          border-color: var(--bs-border-color) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
+        }
+        .scrollbar-slim::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+        }
+        .scrollbar-slim::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .scrollbar-slim::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 10px;
+        }
+        .scrollbar-slim::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        html[data-bs-theme='dark'] .scrollbar-slim::-webkit-scrollbar-thumb {
+          background: #475569;
+        }
+        html[data-bs-theme='dark'] .scrollbar-slim::-webkit-scrollbar-thumb:hover {
+          background: #64748b;
         }
 
         /* ── Dark Mode Overrides ── */
@@ -684,10 +859,67 @@ const SearchableCheckboxList = ({
           background: var(--bs-body-bg) !important;
         }
         html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb {
-          background: #475569 !important;
+          background: #475569;
         }
         html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
-          background: #64748b !important;
+          background: #64748b;
+        }
+
+        /* selection pill premium styles */
+        .selection-pill-custom {
+          display: inline-flex;
+          align-items: center;
+          background-color: rgba(var(--bs-primary-rgb), 0.08) !important;
+          color: var(--bs-primary) !important;
+          border: 1px solid rgba(var(--bs-primary-rgb), 0.2) !important;
+          border-radius: 9999px;
+          padding: 4px 10px;
+          font-size: 11.5px;
+          font-weight: 500;
+          line-height: 1.2;
+          max-height: 28px;
+          transition: all 0.15s ease-in-out;
+        }
+        .selection-pill-custom:hover {
+          background-color: rgba(var(--bs-primary-rgb), 0.15) !important;
+          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+        }
+        html[data-bs-theme='dark'] .selection-pill-custom {
+          background-color: rgba(var(--bs-primary-rgb), 0.15) !important;
+          color: #60a5fa !important;
+          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+        }
+
+        /* Clear all button premium styles */
+        .clear-all-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          border-radius: 6px;
+          background-color: rgba(0, 0, 0, 0.04);
+          color: #64748b;
+          border: 1px solid transparent;
+          transition: all 0.2s ease-in-out;
+          cursor: pointer;
+          padding: 0;
+        }
+        .clear-all-btn:hover {
+          background-color: rgba(220, 38, 38, 0.08); /* soft red */
+          color: #dc2626; /* danger red */
+          border-color: rgba(220, 38, 38, 0.2);
+          transform: scale(1.05);
+        }
+        html[data-bs-theme='dark'] .clear-all-btn {
+          background-color: rgba(255, 255, 255, 0.04);
+          color: #94a3b8;
+        }
+        html[data-bs-theme='dark'] .clear-all-btn:hover {
+          background-color: rgba(239, 68, 68, 0.15); /* soft red in dark mode */
+          color: #ef4444;
+          border-color: rgba(239, 68, 68, 0.3);
+          transform: scale(1.05);
         }
       `}</style>
     </Form.Group>
