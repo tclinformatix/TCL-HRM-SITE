@@ -1072,38 +1072,29 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const companyId = selectedCompany
 
         if (reportType === 'daily') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
           }
         } else if (reportType === 'weekly') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
           }
         } else if (reportType === 'monthly') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeMonthlyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeMonthlyExcel({ employeeId, date, companyId })
           }
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${reportType}_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting ${reportType} ${format}:`, error)
         showAlert(`Failed to export ${reportType} ${format.toUpperCase()} report`, 'danger')
@@ -1139,27 +1130,7 @@ const AttendanceRecordPage = () => {
 
         if (response.ok) {
           const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          let filename = `${reportType}_report_${employeeId}_${date}.pdf`
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
-          }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} PDF report exported successfully`, 'success')
+                    showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} PDF report exported successfully`, 'success')
         } else {
           throw new Error('Export failed')
         }
@@ -1246,7 +1217,6 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const date = selectedDate
         const companyId = selectedCompany
         const locationId = selectedLocation
@@ -1254,21 +1224,12 @@ const AttendanceRecordPage = () => {
         const status = selectedStatus
 
         if (subtype === 'summarized') {
-          blob = await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
         } else {
-          blob = await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-        a.download = `monthly_${subtype}_report_${date}.${extension}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting monthly ${subtype} ${format}:`, error)
         showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
@@ -1327,28 +1288,18 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const companyId = selectedCompany
         const locationId = selectedLocation
         const departmentId = selectedDepartment
         const status = selectedStatus
 
         if (type === 'employee') {
-          blob = await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
         } else {
-          blob = await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-        a.download = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting custom range ${format}:`, error)
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
@@ -1409,7 +1360,6 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const date = selectedDate
         const companyId = selectedCompany
         const locationId = selectedLocation
@@ -1418,35 +1368,12 @@ const AttendanceRecordPage = () => {
         const search = searchText.trim()
 
         if (reportType === 'daily') {
-          blob = await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
+          await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
         } else {
-          blob = await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+          await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-
-        const extension = 'pdf'
-        let filename = `company_${reportType}_report_${date}`
-        if (locationId) {
-          const matchedLoc = locations.find((l) => l?.id?.toString() === locationId || l?.value?.toString() === locationId)
-          const locationName = matchedLoc?.label || matchedLoc?.name || 'location'
-          filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
-        }
-        if (departmentId) {
-          const matchedDept = departments.find((d) => d?.id?.toString() === departmentId || d?.value?.toString() === departmentId)
-          const deptName = matchedDept?.label || matchedDept?.name || 'dept'
-          filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
-        }
-        filename += `.${extension}`
-
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company PDF report exported successfully`, 'success')
+                showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company PDF report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting ${reportType} company PDF:`, error)
         showAlert(`Failed to export ${reportType} company PDF report`, 'danger')
