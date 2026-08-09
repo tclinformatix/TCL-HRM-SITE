@@ -4,7 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
@@ -178,19 +178,12 @@ const ApprovedRequisitionFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col className="d-flex justify-content-end gap-2 pb-1">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset={true}
+            onReset={onClearFilters}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

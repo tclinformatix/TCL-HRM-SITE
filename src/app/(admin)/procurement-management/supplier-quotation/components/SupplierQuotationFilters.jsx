@@ -6,7 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 /**
  * SupplierQuotationFilters
@@ -154,20 +154,13 @@ const SupplierQuotationFilters = ({
 
       {/* Action Buttons */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset={true}
+            onReset={onClearFilters}
+            resetDisabled={!company}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>

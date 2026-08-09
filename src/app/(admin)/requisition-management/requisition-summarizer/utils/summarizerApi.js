@@ -117,8 +117,18 @@ export const summarizerApi = {
    * Get whole model's change log/history
    * GET /api/requisition-management/daily-requisition-summary-header/model-history/
    */
-  getHeaderModelHistory: async () => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/model-history/`
+  getHeaderModelHistory: async (params = {}) => {
+    const query = new URLSearchParams()
+    if (params.page) query.append('page', params.page)
+    if (params.page_size) query.append('page_size', params.page_size)
+    if (params.search) query.append('search', params.search)
+    if (params.user) query.append('user', params.user)
+    if (params.action) query.append('action', params.action)
+    if (params.start_date) query.append('start_date', params.start_date)
+    if (params.end_date) query.append('end_date', params.end_date)
+    if (params.expand) query.append('expand', params.expand)
+
+    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/model-history/?${query.toString()}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiResponse(response)
   },
@@ -268,8 +278,18 @@ export const summarizerApi = {
    * Get daily site requisitions model-level history
    * GET /api/requisition-management/daily-requisition-summary-line-item/model-history/
    */
-  getLineItemModelHistory: async () => {
-    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/model-history/`
+  getLineItemModelHistory: async (params = {}) => {
+    const query = new URLSearchParams()
+    if (params.page) query.append('page', params.page)
+    if (params.page_size) query.append('page_size', params.page_size)
+    if (params.search) query.append('search', params.search)
+    if (params.user) query.append('user', params.user)
+    if (params.action) query.append('action', params.action)
+    if (params.start_date) query.append('start_date', params.start_date)
+    if (params.end_date) query.append('end_date', params.end_date)
+    if (params.expand) query.append('expand', params.expand)
+
+    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/model-history/?${query.toString()}`
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiResponse(response)
   },

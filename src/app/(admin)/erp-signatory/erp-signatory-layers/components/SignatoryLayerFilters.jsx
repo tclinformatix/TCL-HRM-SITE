@@ -6,8 +6,8 @@ import AppButton from "@/components/ui/AppButton";
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import FilterContainer from "@/components/ui/FilterContainer";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
-import ModelHistoryButton from "@/components/ui/ModelHistoryButton";
-import CompanyFilter from "@/components/ui/CompanyFilter";
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const SignatoryLayerFilters = ({
     companies = [],
@@ -65,40 +65,23 @@ const SignatoryLayerFilters = ({
                 </Col>
             </Row>
             <Row className="mt-2">
-                <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                    {can.create && (
-                        <AppButton
-                            variant="primary"
-                            size="sm"
-                            style={{ height: 38 }}
-                            onClick={onCreateClick}
-                            disabled={!selectedEngineId}
-                            title={
-                                !selectedCompanyId ? "Select a Company first"
+                <Col xs={12}>
+                    <FilterActionButtons
+                        showCreate={can.create}
+                        onCreate={onCreateClick}
+                        createLabel="Create Layer"
+                        createDisabled={!selectedEngineId}
+                        createProps={{
+                            title: !selectedCompanyId ? "Select a Company first"
                                 : !selectedEngineId ? "Select an Engine first"
                                 : `Add a new layer to "${selectedEngineName}"`
-                            }
-                            className="d-inline-flex align-items-center gap-1"
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                            Create Layer
-                        </AppButton>
-                    )}
-                    <AppButton
-                        variant="outline-secondary"
-                        size="sm"
-                        style={{ height: 38 }}
-                        onClick={resetFilters}
-                        disabled={!selectedCompanyId}
-                        className="d-inline-flex align-items-center gap-1"
-                    >
-                        <IconifyIcon icon="solar:restart-broken" />
-                        Reset All
-                    </AppButton>
-                    <ModelHistoryButton
-                        show={can.auditViewModel}
-                        onClick={onAuditHistoryClick}
-                        style={{ height: 38 }}
+                        }}
+                        showReset={true}
+                        onReset={resetFilters}
+                        resetDisabled={!selectedCompanyId}
+                        resetLabel="Reset All"
+                        showHistory={can.auditViewModel}
+                        onHistory={onAuditHistoryClick}
                     />
                 </Col>
             </Row>

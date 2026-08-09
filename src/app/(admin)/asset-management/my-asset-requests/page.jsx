@@ -28,7 +28,7 @@ const MyAssetRequestsPage = () => {
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'submit'
+    'view', 'create', 'update', 'delete', 'submit', 'audit-view-model'
   ])
 
   // ── Company Selected State ────────────────────────────────────────────────
@@ -231,6 +231,7 @@ const MyAssetRequestsPage = () => {
               onResetFilter={handleResetFilter}
               canResetFilter={Object.keys(activeFilters).length > 0}
               canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
               onCreateRequest={() => setShowCreateModal(true)}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />

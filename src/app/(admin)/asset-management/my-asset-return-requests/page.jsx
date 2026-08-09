@@ -28,7 +28,7 @@ const MyAssetReturnRequestsPage = () => {
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete'
+    'view', 'create', 'update', 'delete', 'audit-view-model'
   ])
 
   // ── Company Selected State ────────────────────────────────────────────────
@@ -256,6 +256,7 @@ const MyAssetReturnRequestsPage = () => {
               onResetFilter={handleResetFilter}
               canResetFilter={Object.keys(activeFilters).length > 0}
               canCreate={can.create}
+              canAuditViewModel={can.auditViewModel}
               onCreateRequest={() => setShowCreateModal(true)}
               onOpenHistory={recordActions.modelHistoryModal.show}
             />

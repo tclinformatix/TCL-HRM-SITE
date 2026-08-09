@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const AssetSubCategorySignatoryFilters = ({
   companyOptions = [],
@@ -92,23 +92,15 @@ const AssetSubCategorySignatoryFilters = ({
       </Row>
 
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onOpenCreate}
-              disabled={!company || !category || !subCategory}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Layer
-            </AppButton>
-          )}
-          <ModelHistoryButton
-            show={canAuditViewModel}
-            onClick={onOpenHistory}
-            disabled={!company || !category || !subCategory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onOpenCreate}
+            createLabel="Create Layer"
+            createDisabled={!company || !category || !subCategory}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
+            historyDisabled={!company || !category || !subCategory}
           />
         </Col>
       </Row>
