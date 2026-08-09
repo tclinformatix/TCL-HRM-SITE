@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Modal, Row, Col, Form } from 'react-bootstrap'
@@ -102,7 +104,7 @@ export default function DelayModal({ show, onHide, editingRow, scheduleId, onSuc
             </Col>
             <Col md={6}>
               <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-              <Form.Control type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required />
+              <UniversalDatePicker type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required />
             </Col>
             <Col md={6}>
               <Form.Label>Expected Days</Form.Label>

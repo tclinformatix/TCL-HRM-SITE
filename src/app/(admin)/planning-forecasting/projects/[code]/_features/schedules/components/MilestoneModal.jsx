@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -90,7 +92,7 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
             </Col>
             <Col md={6}>
               <Form.Label>Target Date</Form.Label>
-              <Form.Control type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
             </Col>
           </Row>
           <div className="d-flex gap-3 mt-3">

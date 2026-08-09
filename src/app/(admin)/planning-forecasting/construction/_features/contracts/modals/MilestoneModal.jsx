@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useEffect, useState } from 'react'
 import { Modal, Row, Col, Form, Button } from 'react-bootstrap'
 import { contractMilestoneApi } from '../../../utils/constructionApi'
@@ -70,7 +72,7 @@ const MilestoneModal = ({ show, onHide, contractId, onSaved }) => {
             </Col>
             <Col md={6}>
               <Form.Label>Target Date</Form.Label>
-              <Form.Control type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

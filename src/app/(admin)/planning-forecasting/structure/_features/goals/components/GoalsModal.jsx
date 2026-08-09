@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -183,7 +185,7 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
               <Form.Label className="fw-medium text-dark">
                 Target Date
               </Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.target_date || ''}
                 onChange={(e) => set('target_date', e.target.value)}

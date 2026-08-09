@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
@@ -234,7 +236,7 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSa
                                 <Form.Label>
                                     Start Date <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={formData.start_date}
                                     onChange={(e) => handleChange('start_date', e.target.value)}
@@ -255,7 +257,7 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSa
                                 <Form.Label>
                                     End Date <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={formData.end_date}
                                     onChange={(e) => handleChange('end_date', e.target.value)}

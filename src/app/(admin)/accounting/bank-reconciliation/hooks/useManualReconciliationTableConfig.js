@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useMemo } from 'react'
 import { Form, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -101,7 +103,7 @@ export const useManualReconciliationTableConfig = ({
           return reconciled ? (
             <span className="text-muted">{v}</span>
           ) : (
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               size="sm"
               value={passDates[r.journal_line] || ''}

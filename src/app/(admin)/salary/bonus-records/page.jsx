@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -2163,7 +2165,7 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bonus Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="bonus_date"
                                         value={formData.bonus_date}
@@ -2480,7 +2482,7 @@ const BonusRecordPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Bonus Date <span className="text-danger">*</span></Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         name="bonus_date"
                                         value={formData.bonus_date}

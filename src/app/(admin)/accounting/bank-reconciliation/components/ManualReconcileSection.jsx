@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { Row, Col, Form, Alert } from 'react-bootstrap'
@@ -208,7 +210,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           <Row className="g-2 align-items-end">
             <Col md={4}>
               <Form.Label className="small text-muted mb-1">From Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={fromDate}
                 onChange={(e) => handleFilterChange('from_date', e.target.value)}
@@ -217,7 +219,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
             </Col>
             <Col md={4}>
               <Form.Label className="small text-muted mb-1">To Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={toDate}
                 onChange={(e) => handleFilterChange('to_date', e.target.value)}

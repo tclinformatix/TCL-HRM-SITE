@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -961,7 +963,7 @@ const EmployeeResignationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Submission Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="submission_date"
                                             value={formData.submission_date}
@@ -1008,7 +1010,7 @@ const EmployeeResignationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Notice Period Start Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="notice_period_start_date"
                                             value={formData.notice_period_start_date}
@@ -1159,7 +1161,7 @@ const EmployeeResignationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Submission Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="submission_date"
                                             value={formData.submission_date}
@@ -1206,7 +1208,7 @@ const EmployeeResignationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Notice Period Start Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="notice_period_start_date"
                                             value={formData.notice_period_start_date}

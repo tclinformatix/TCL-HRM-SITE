@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
@@ -211,7 +213,7 @@ const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) =>
 
               <Col md={6}>
                 <Form.Label>Found Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={form.found_date || ''}
                   onChange={(e) => set('found_date', e.target.value)}
@@ -220,7 +222,7 @@ const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) =>
 
               <Col md={6}>
                 <Form.Label>Due Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={form.due_date || ''}
                   onChange={(e) => set('due_date', e.target.value)}

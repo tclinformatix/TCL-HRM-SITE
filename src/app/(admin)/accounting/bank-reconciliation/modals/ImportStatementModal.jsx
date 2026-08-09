@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
@@ -74,7 +76,7 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Statement Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control type="date" value={form.statement_date} onChange={(e) => change('statement_date', e.target.value)} isInvalid={!!errors.statement_date} />
+                <UniversalDatePicker type="date" value={form.statement_date} onChange={(e) => change('statement_date', e.target.value)} isInvalid={!!errors.statement_date} />
                 <Form.Control.Feedback type="invalid">{errors.statement_date}</Form.Control.Feedback>
               </Form.Group>
             </Col>
@@ -94,13 +96,13 @@ const ImportStatementModal = ({ show, bankAccounts = [], defaultBankAccount = ''
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Period Start</Form.Label>
-                <Form.Control type="date" value={form.period_start} onChange={(e) => change('period_start', e.target.value)} />
+                <UniversalDatePicker type="date" value={form.period_start} onChange={(e) => change('period_start', e.target.value)} />
               </Form.Group>
             </Col>
             <Col md={6}>
               <Form.Group className="mb-3">
                 <Form.Label>Period End</Form.Label>
-                <Form.Control type="date" value={form.period_end} onChange={(e) => change('period_end', e.target.value)} />
+                <UniversalDatePicker type="date" value={form.period_end} onChange={(e) => change('period_end', e.target.value)} />
               </Form.Group>
             </Col>
             <Col md={6}>

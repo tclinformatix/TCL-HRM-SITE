@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -957,7 +959,7 @@ const CompanyTerminationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Initiation Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="initiation_date"
                                             value={formData.initiation_date}
@@ -1000,7 +1002,7 @@ const CompanyTerminationPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Notice Period Start Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="notice_period_start_date"
                                             value={formData.notice_period_start_date}

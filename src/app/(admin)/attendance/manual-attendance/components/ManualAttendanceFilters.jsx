@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -65,7 +67,7 @@ const ManualAttendanceFilters = ({
             <Col xs={12} sm={6} md={3} lg={2}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted fw-semibold">Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={filters.date || ''}
                   onChange={(e) => onFilterChange('date', e.target.value)}

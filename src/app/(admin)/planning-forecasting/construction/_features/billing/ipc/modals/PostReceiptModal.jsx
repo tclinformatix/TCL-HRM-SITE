@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -126,7 +128,7 @@ const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
             </Col>
             <Col md={6}>
               <Form.Label>Receipt Date <span className="text-danger">*</span></Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.receipt_date || ''}
                 onChange={(e) => setForm((f) => ({

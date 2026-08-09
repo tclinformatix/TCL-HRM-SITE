@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState } from 'react'
 import { Row, Col, Button, Form } from 'react-bootstrap'
@@ -62,7 +64,7 @@ const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouse
           </Col>
           <Col xs={12} sm={6} md={3}>
             <Form.Label className="fs-13 fw-semibold">Cut-off date</Form.Label>
-            <Form.Control type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <UniversalDatePicker type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
           </Col>
           <Col xs={12} sm={6} md={3}>
             <UniversalSearchableDropdown

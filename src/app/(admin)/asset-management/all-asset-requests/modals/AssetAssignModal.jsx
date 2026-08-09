@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
@@ -92,7 +94,7 @@ const AssetAssignModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Assignment Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={formData.assignment_date}
                   onChange={(e) => handleChange('assignment_date', e.target.value)}

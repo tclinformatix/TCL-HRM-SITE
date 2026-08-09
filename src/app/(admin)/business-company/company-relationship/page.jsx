@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -948,7 +950,7 @@ const CompanyRelationshipManagementPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Start Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="start_date"
                                             value={formData.start_date}
@@ -959,7 +961,7 @@ const CompanyRelationshipManagementPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>End Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="end_date"
                                             value={formData.end_date}
@@ -1116,7 +1118,7 @@ const CompanyRelationshipManagementPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Start Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="start_date"
                                             value={formData.start_date}
@@ -1127,7 +1129,7 @@ const CompanyRelationshipManagementPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>End Date</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             name="end_date"
                                             value={formData.end_date}

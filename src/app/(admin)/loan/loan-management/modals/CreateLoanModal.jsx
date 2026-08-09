@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
@@ -321,7 +323,7 @@ const CreateLoanModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 name="loan_date"
                                 value={formData.loan_date}
@@ -370,7 +372,7 @@ const CreateLoanModal = ({
                     <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 name="repayment_start_date"
                                 value={formData.repayment_start_date}

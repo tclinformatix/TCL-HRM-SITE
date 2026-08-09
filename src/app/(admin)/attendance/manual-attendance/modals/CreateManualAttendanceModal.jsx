@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -345,7 +347,7 @@ const CreateManualAttendanceModal = ({
         <Col md={3}>
           <Form.Group>
             <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -358,7 +360,7 @@ const CreateManualAttendanceModal = ({
         <Col md={3}>
           <Form.Group>
             <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}

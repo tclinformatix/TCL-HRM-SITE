@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useEffect, useState } from 'react'
 import { Modal, Row, Col, Form, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -247,7 +249,7 @@ const CreateEditMeasurementModal = ({
                 {/* Period From & Period To */}
                 <Col md={6}>
                   <Form.Label>Period From</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     value={form.period_from || ''}
                     onChange={(e) => set('period_from', e.target.value)}
@@ -255,7 +257,7 @@ const CreateEditMeasurementModal = ({
                 </Col>
                 <Col md={6}>
                   <Form.Label>Period To</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     value={form.period_to || ''}
                     onChange={(e) => set('period_to', e.target.value)}

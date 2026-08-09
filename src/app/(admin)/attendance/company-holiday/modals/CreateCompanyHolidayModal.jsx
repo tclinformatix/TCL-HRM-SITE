@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -306,7 +308,7 @@ const CreateCompanyHolidayModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   name="date"
                   value={formData.date}
@@ -321,7 +323,7 @@ const CreateCompanyHolidayModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   name="end_date"
                   value={formData.end_date}

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Modal, Form, Row, Col, Table, Spinner } from 'react-bootstrap'
@@ -759,7 +761,7 @@ const CreatePurchaseOrderModal = ({
                     <Col lg={6} xl={3}>
                       <Form.Group>
                         <Form.Label className="fw-semibold">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                           type="date"
                           value={expectedDeliveryDate}
                           onChange={(e) => setExpectedDeliveryDate(e.target.value)}

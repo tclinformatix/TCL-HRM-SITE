@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav } from 'react-bootstrap'
@@ -1516,7 +1518,7 @@ const EmployeeWorkingLocationTransferPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Transfer Date <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={formData.transfer_date}
                                     onChange={(e) => setFormData({ ...formData, transfer_date: e.target.value })}

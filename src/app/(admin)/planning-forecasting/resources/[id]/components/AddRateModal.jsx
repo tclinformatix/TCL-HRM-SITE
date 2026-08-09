@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -138,7 +140,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
             </Col>
             <Col md={6}>
               <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 required
                 value={form.effective_from}
@@ -147,7 +149,7 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
             </Col>
             <Col md={6}>
               <Form.Label>Effective To</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.effective_to}
                 onChange={(e) => set('effective_to', e.target.value)}

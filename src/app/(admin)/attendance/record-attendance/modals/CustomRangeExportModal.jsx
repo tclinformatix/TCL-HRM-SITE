@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Card, CardBody, Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
@@ -134,7 +136,7 @@ const CustomRangeExportModal = ({
         <Col md={6}>
           <Form.Group>
             <Form.Label>Start Date</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -146,7 +148,7 @@ const CustomRangeExportModal = ({
         <Col md={6}>
           <Form.Group>
             <Form.Label>End Date</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}

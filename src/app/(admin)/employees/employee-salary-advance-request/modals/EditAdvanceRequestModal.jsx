@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
@@ -208,7 +210,7 @@ const EditAdvanceRequestModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>Advance Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 name="advance_date"
                                 value={formData.advance_date}

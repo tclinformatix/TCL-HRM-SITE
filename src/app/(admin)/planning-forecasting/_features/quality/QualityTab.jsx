@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
@@ -301,7 +303,7 @@ const DefectModal = ({ show, onHide, companyId, onSuccess, defect = null }) => {
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.due_date || ''}
                 onChange={(e) => set('due_date', e.target.value)}

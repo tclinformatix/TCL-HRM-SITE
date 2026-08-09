@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
@@ -109,7 +111,7 @@ const EditPayPeriodModal = ({
             <Form.Label>
               Start Date <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.start_date}
               onChange={(e) => handleChange('start_date', e.target.value)}
@@ -123,7 +125,7 @@ const EditPayPeriodModal = ({
             <Form.Label>
               End Date <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.end_date}
               onChange={(e) => handleChange('end_date', e.target.value)}
@@ -137,7 +139,7 @@ const EditPayPeriodModal = ({
             <Form.Label>
               Payment Date <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={formData.payment_date}
               onChange={(e) => handleChange('payment_date', e.target.value)}
