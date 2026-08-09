@@ -6,7 +6,19 @@ import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
 
-const HistoryViewModal = ({ show, onHide, fetchData }) => {
+// Helper to extract the core history root from response data
+const getHistoryRoot = (data) => {
+  if (!data) return null
+  if ('results' in data && data.results) {
+    if (Array.isArray(data.results)) {
+      return data.results[0] || null
+    }
+    return data.results
+  }
+  return data
+}
+
+const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [historyData, setHistoryData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -16,6 +28,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [searchQuery, setSearchQuery] = useState('')
   const [actionFilter, setActionFilter] = useState('ALL')
   const [currentPage, setCurrentPage] = useState(1)
+  const [isExpandedMode, setIsExpandedMode] = useState(false)
 
   const isInitialMount = useRef(true)
 
@@ -33,11 +46,13 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   })
 
   const isLazy = useMemo(() => {
-    return !!(historyData && (historyData.level === 'year' || 'years' in historyData))
-  }, [historyData])
+    if (isExpandedMode) return false
+    const root = getHistoryRoot(historyData)
+    return !!(root && (root.level === 'year' || 'years' in root))
+  }, [historyData, isExpandedMode])
 
   const loadHistoryData = useCallback(
-    async (fsStart, fsEnd, fsSearch, fsPage) => {
+    async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
       setLoading(true)
       setError('')
 
@@ -45,17 +60,16 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       const targetEnd = fsEnd !== undefined ? fsEnd : endDate
       const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
       const targetPage = fsPage !== undefined ? fsPage : currentPage
+      const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
 
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
         let url = typeof input === 'string' ? input : input?.url
-        if (
-          url &&
-          (url.includes('/history') ||
-            url.includes('-history') ||
-            url.includes('/audit') ||
-            url.includes('model-history'))
-        ) {
+        const isHistoryUrl = url && (
+          url.toLowerCase().includes('history') ||
+          url.toLowerCase().includes('audit')
+        )
+        if (isHistoryUrl) {
           const urlObj = new URL(url, window.location.origin)
           if (targetStart) {
             urlObj.searchParams.set('start_date', targetStart)
@@ -68,6 +82,9 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           }
           if (targetPage) {
             urlObj.searchParams.set('page', String(targetPage))
+          }
+          if (targetExpand) {
+            urlObj.searchParams.set('expand_all', 'true')
           }
           url = urlObj.toString()
           if (typeof input === 'string') {
@@ -82,9 +99,10 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       try {
         const data = await fetchData()
         setHistoryData(data)
-        if (data && (data.level === 'year' || 'years' in data)) {
+        const root = getHistoryRoot(data)
+        if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
           setLazyTreeData({
-            years: data.years || [],
+            years: root.years || [],
             months: {},
             dates: {},
             audits: {},
@@ -101,7 +119,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         setLoading(false)
       }
     },
-    [fetchData, startDate, endDate, searchQuery, currentPage]
+    [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode]
   )
 
   // Sub-data fetch helper with dynamic url parameters interception
@@ -110,13 +128,11 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
         let url = typeof input === 'string' ? input : input?.url
-        if (
-          url &&
-          (url.includes('/history') ||
-            url.includes('-history') ||
-            url.includes('/audit') ||
-            url.includes('model-history'))
-        ) {
+        const isHistoryUrl = url && (
+          url.toLowerCase().includes('history') ||
+          url.toLowerCase().includes('audit')
+        )
+        if (isHistoryUrl) {
           const urlObj = new URL(url, window.location.origin)
           if (startDate) urlObj.searchParams.set('start_date', startDate)
           if (endDate) urlObj.searchParams.set('end_date', endDate)
@@ -291,19 +307,45 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const filteredHistoryData = useMemo(() => {
     if (!historyData) return null
 
+    const root = getHistoryRoot(historyData)
+    if (!root) return null
+
     if (isLazy) {
       return {
-        model_name: historyData.model_name,
+        model_name: root.model_name || historyData.model_name,
         total_changes: lazyMetrics.totalChanges,
         total_instances_affected: lazyMetrics.totalInstancesAffected,
         history: null,
       }
     }
 
-    const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
-    const historyRoot = isPaginated ? historyData.results : historyData
+    const isPaginated = 'results' in historyData
+    const historyRoot = root
 
-    if (!historyRoot?.history) return null
+    let historyObj = null
+    if (historyRoot?.years && Array.isArray(historyRoot.years)) {
+      historyObj = {}
+      historyRoot.years.forEach((y) => {
+        const yearStr = String(y.year)
+        historyObj[yearStr] = {}
+        if (y.months && Array.isArray(y.months)) {
+          y.months.forEach((m) => {
+            const monthName = m.month_name
+            historyObj[yearStr][monthName] = {}
+            if (m.dates && Array.isArray(m.dates)) {
+              m.dates.forEach((d) => {
+                const dayStr = String(d.date)
+                historyObj[yearStr][monthName][dayStr] = d.history || []
+              })
+            }
+          })
+        }
+      })
+    } else {
+      historyObj = historyRoot?.history
+    }
+
+    if (!historyObj) return null
 
     const filtered = {}
     let totalChanges = 0
@@ -341,7 +383,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       return true
     }
 
-    Object.entries(historyRoot.history).forEach(([year, months]) => {
+    Object.entries(historyObj).forEach(([year, months]) => {
       const yearFiltered = {}
       Object.entries(months).forEach(([month, days]) => {
         const monthFiltered = {}
@@ -365,7 +407,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     })
 
     return {
-      model_name: historyRoot.model_name,
+      model_name: historyRoot.model_name || historyData.model_name,
       total_changes: isPaginated ? (historyData.count ?? historyRoot.total_changes) : totalChanges,
       total_instances_affected: isPaginated ? (historyRoot.total_records_affected ?? historyRoot.total_instances_affected) : affectedInstances.size,
       history: filtered,
@@ -410,6 +452,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setSearchQuery('')
       setActionFilter('ALL')
       setCurrentPage(1)
+      setIsExpandedMode(false)
       setLazyTreeData({
         years: [],
         months: {},
@@ -424,12 +467,31 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     }
   }, [show])
 
+  // Automatically expand all keys when expanded version of history data is loaded
+  useEffect(() => {
+    if (isExpandedMode && filteredHistoryData?.history) {
+      const keys = new Set()
+      Object.entries(filteredHistoryData.history).forEach(([year, months]) => {
+        keys.add(year)
+        Object.entries(months).forEach(([month, days]) => {
+          const monthKey = `${year}-${month}`
+          keys.add(monthKey)
+          Object.keys(days).forEach((day) => {
+            keys.add(`${monthKey}-${day}`)
+          })
+        })
+      })
+      setExpandedKeys(keys)
+    }
+  }, [filteredHistoryData, isExpandedMode])
+
   const handleResetFilters = () => {
     setStartDate('')
     setEndDate('')
     setSearchQuery('')
     setActionFilter('ALL')
     setCurrentPage(1)
+    setIsExpandedMode(false)
   }
 
   const handlePageChange = (newPage) => {
@@ -439,20 +501,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
   const handleExpandAll = () => {
     if (isLazy) {
-      const keys = new Set()
-      lazyTreeData.years.forEach((year) => {
-        keys.add(year)
-        const yearMonths = lazyTreeData.months[year] || []
-        yearMonths.forEach((m) => {
-          const monthKey = `${year}-${m.month}`
-          keys.add(monthKey)
-          const monthDates = lazyTreeData.dates[monthKey] || []
-          monthDates.forEach((d) => {
-            keys.add(`${monthKey}-${d}`)
-          })
-        })
-      })
-      setExpandedKeys(keys)
+      setIsExpandedMode(true)
+      loadHistoryData(startDate, endDate, searchQuery, currentPage, true)
     } else {
       if (!filteredHistoryData?.history) return
       const keys = new Set()
@@ -478,9 +528,9 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     <div className="d-flex align-items-center gap-2">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
       <span>Audit Trail History</span>
-      {filteredHistoryData?.model_name && (
+      {(modelName || filteredHistoryData?.model_name) && (
         <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
-          {filteredHistoryData.model_name}
+          {modelName || filteredHistoryData.model_name}
         </Badge>
       )}
     </div>
@@ -537,7 +587,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               <div>
                 <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
                 <span className="text-body fs-15">
-                  {filteredHistoryData.model_name || 'Records'}
+                  {modelName || filteredHistoryData.model_name || 'Records'}
                 </span>
               </div>
 

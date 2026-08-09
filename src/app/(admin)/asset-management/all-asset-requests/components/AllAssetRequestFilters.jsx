@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const AllAssetRequestFilters = ({
   companyOptions = [],
@@ -22,6 +22,7 @@ const AllAssetRequestFilters = ({
   onResetFilter,
   canResetFilter = false,
   canCreate = false,
+  canAuditViewModel = false,
   onCreateRequest,
   onOpenHistory,
 }) => {
@@ -144,33 +145,17 @@ const AllAssetRequestFilters = ({
       </Row>
 
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onCreateRequest}
-              disabled={!company}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Request
-            </AppButton>
-          )}
-
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={onResetFilter}
-            disabled={!canResetFilter}
-            style={{ height: 38 }}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-
-          <ModelHistoryButton
-            onClick={onOpenHistory}
+        <Col xs={12}>
+          <FilterActionButtons
+            showCreate={canCreate}
+            onCreate={onCreateRequest}
+            createLabel="Create Request"
+            createDisabled={!company}
+            showReset={true}
+            onReset={onResetFilter}
+            resetDisabled={!canResetFilter}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
           />
         </Col>
       </Row>
