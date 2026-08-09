@@ -337,5 +337,15 @@ export const loanApi = {
             filename: getDownloadFilename(response),
         };
     },
+
+    getSuggestiveRecovery: async (loanType, employeeId) => {
+        const queryParams = new URLSearchParams({
+            loan_type: loanType.toString(),
+            employee_id: employeeId.toString()
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/loan/suggestive-recovery/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };
 

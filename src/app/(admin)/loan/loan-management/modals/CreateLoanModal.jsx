@@ -126,6 +126,26 @@ const CreateLoanModal = ({
         }
     }, [show, handleClearFilters]);
 
+    useEffect(() => {
+        const fetchSuggestiveRecovery = async () => {
+            if (formData.employee && formData.loan_type) {
+                try {
+                    const res = await loanApi.getSuggestiveRecovery(formData.loan_type, formData.employee);
+                    const targetDate = res?.suggestive_recovery_start_date || res?.repayment_start_date || res?.suggested_repayment_start_date || res?.date || res?.suggested_date;
+                    if (targetDate) {
+                        setFormData(prev => ({
+                            ...prev,
+                            repayment_start_date: targetDate.split('T')[0]
+                        }));
+                    }
+                } catch (err) {
+                    console.error('Failed to fetch suggestive recovery start date:', err);
+                }
+            }
+        };
+        fetchSuggestiveRecovery();
+    }, [formData.employee, formData.loan_type]);
+
     const handleFormChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({
