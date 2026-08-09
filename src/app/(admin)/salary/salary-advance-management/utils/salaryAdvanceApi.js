@@ -5,6 +5,23 @@ import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
+/** The name the backend put on the export, so a download keeps it. */
+const getDownloadFilename = (response) => {
+    const contentDisposition = response.headers.get('content-disposition') || '';
+    const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+    if (encodedMatch?.[1]) {
+        try {
+            return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''));
+        } catch {
+            return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '');
+        }
+    }
+
+    const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i);
+    return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim();
+};
+
+
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
     return {
@@ -304,7 +321,10 @@ export const salaryAdvanceApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export salary advance details to PDF.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 
     exportExcel: async (id) => {
@@ -317,6 +337,9 @@ export const salaryAdvanceApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export salary advance details to Excel.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 };
