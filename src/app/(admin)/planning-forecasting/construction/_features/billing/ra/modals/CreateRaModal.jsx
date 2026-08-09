@@ -1,6 +1,7 @@
+'use client';
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
- 'use client'
+ 
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'

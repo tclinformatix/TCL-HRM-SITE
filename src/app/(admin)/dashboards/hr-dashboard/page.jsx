@@ -1,7 +1,8 @@
+'use client';
 
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 // pages/hr-dashboard/page.jsx
-'use client';
+
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Alert, Badge, Form, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Modal, InputGroup, Spinner } from 'react-bootstrap'
