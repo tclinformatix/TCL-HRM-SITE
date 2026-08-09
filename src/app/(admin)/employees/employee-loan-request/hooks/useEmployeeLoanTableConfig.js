@@ -110,7 +110,7 @@ export const useEmployeeLoanTableConfig = ({
             {
                 key: 'delete',
                 onClick: onDelete,
-                visibleWhen: (row) => row.can_delete || row.status === 'PENDING',
+                visibleWhen: (row) => row.can_delete,
             },
         ],
         [onView, onDelete]

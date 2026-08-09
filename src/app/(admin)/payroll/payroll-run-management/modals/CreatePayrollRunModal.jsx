@@ -36,6 +36,7 @@ const CreatePayrollRunModal = ({
 
     // States for manually included employees and table lists
     const [manuallyIncludedEmployees, setManuallyIncludedEmployees] = useState([]);
+    const [manuallyExcludedEmployeeIds, setManuallyExcludedEmployeeIds] = useState([]);
     const [excludedEmployees, setExcludedEmployees] = useState([]);
     const [hasMore, setHasMore] = useState(false);
     const [excludedPage, setExcludedPage] = useState(1);
@@ -79,10 +80,20 @@ const CreatePayrollRunModal = ({
         return () => clearTimeout(timer);
     }, [excludedSearch]);
 
-    const handleExcludeEmployee = (employeeId) => {
+    const handleExcludeEmployee = (emp) => {
+        const empId = String(emp.employee_id);
         setManuallyIncludedEmployees((prev) =>
-            prev.filter((emp) => String(emp.employee_id) !== String(employeeId))
+            prev.filter((item) => String(item.employee_id) !== empId)
         );
+
+        const defaultIncluded = verificationResult?.included_employees || [];
+        const isDefault = defaultIncluded.some((item) => String(item.employee_id) === empId);
+        if (isDefault) {
+            setManuallyExcludedEmployeeIds((prev) => {
+                if (prev.includes(empId)) return prev;
+                return [...prev, empId];
+            });
+        }
     };
 
     // 2. Cascading Dropdown States via hook
@@ -145,6 +156,7 @@ const CreatePayrollRunModal = ({
             setVerificationResult(null);
             setVerifyLoading(false);
             setManuallyIncludedEmployees([]);
+            setManuallyExcludedEmployeeIds([]);
             setExcludedEmployees([]);
             setExcludedSearch('');
             setExcludedPage(1);
@@ -155,6 +167,7 @@ const CreatePayrollRunModal = ({
     // Reset manually included employees, excluded list when locations or pay period change
     useEffect(() => {
         setManuallyIncludedEmployees([]);
+        setManuallyExcludedEmployeeIds([]);
         setExcludedEmployees([]);
         setEmployeeSearchTerm('');
         setExcludedSearch('');
@@ -250,14 +263,16 @@ const CreatePayrollRunModal = ({
     // Computed total list of included employees
     const allIncludedEmployees = useMemo(() => {
         const defaultIncluded = verificationResult?.included_employees || [];
-        const defaultIds = new Set(defaultIncluded.map(emp => String(emp.employee_id)));
-        const filteredManual = manuallyIncludedEmployees.filter(emp => !defaultIds.has(String(emp.employee_id)));
+        const excludedIdsSet = new Set(manuallyExcludedEmployeeIds.map(String));
+        const filteredDefault = defaultIncluded.filter(emp => !excludedIdsSet.has(String(emp.employee_id)));
+        const defaultMapped = filteredDefault.map(emp => ({ ...emp, isManuallyIncluded: false }));
 
-        const defaultMapped = defaultIncluded.map(emp => ({ ...emp, isManuallyIncluded: false }));
+        const defaultIds = new Set(defaultMapped.map(emp => String(emp.employee_id)));
+        const filteredManual = manuallyIncludedEmployees.filter(emp => !defaultIds.has(String(emp.employee_id)));
         const manualMapped = filteredManual.map(emp => ({ ...emp, isManuallyIncluded: true }));
 
         return [...defaultMapped, ...manualMapped];
-    }, [verificationResult?.included_employees, manuallyIncludedEmployees]);
+    }, [verificationResult?.included_employees, manuallyIncludedEmployees, manuallyExcludedEmployeeIds]);
 
     // Filtered employees for frontend search on Included Employees
     const filteredIncludedEmployees = useMemo(() => {
@@ -273,9 +288,24 @@ const CreatePayrollRunModal = ({
 
     // Filtered visible Excluded Employees (hide any employee who is currently manually included)
     const visibleExcludedEmployees = useMemo(() => {
-        const manualIds = new Set(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
-        return excludedEmployees.filter(emp => !manualIds.has(String(emp.employee_id)));
-    }, [excludedEmployees, manuallyIncludedEmployees]);
+        const defaultIncluded = verificationResult?.included_employees || [];
+        const excludedDefaultSet = new Set(manuallyExcludedEmployeeIds.map(String));
+        const manuallyExcludedObjects = defaultIncluded.filter(emp => excludedDefaultSet.has(String(emp.employee_id)));
+
+        const combined = [...excludedEmployees, ...manuallyExcludedObjects];
+        const includedIds = new Set(allIncludedEmployees.map(emp => String(emp.employee_id)));
+
+        const result = [];
+        const seenIds = new Set();
+        for (const emp of combined) {
+            const idStr = String(emp.employee_id);
+            if (!includedIds.has(idStr) && !seenIds.has(idStr)) {
+                seenIds.add(idStr);
+                result.push(emp);
+            }
+        }
+        return result;
+    }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees]);
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
@@ -303,8 +333,14 @@ const CreatePayrollRunModal = ({
 
     // Drag-and-drop helpers
     const includeEmployee = (emp) => {
+        const empId = String(emp.employee_id);
+        if (manuallyExcludedEmployeeIds.includes(empId)) {
+            setManuallyExcludedEmployeeIds(prev => prev.filter(id => id !== empId));
+            return;
+        }
+
         setManuallyIncludedEmployees(prev => {
-            const exists = prev.some(item => String(item.employee_id) === String(emp.employee_id));
+            const exists = prev.some(item => String(item.employee_id) === empId);
             if (exists) return prev;
             return [...prev, {
                 employee_id: emp.employee_id,
@@ -326,10 +362,6 @@ const CreatePayrollRunModal = ({
     };
 
     const handleDragStartFromIncluded = (e, employee) => {
-        if (!employee.isManuallyIncluded) {
-            e.preventDefault();
-            return;
-        }
         e.dataTransfer.setData('application/json', JSON.stringify({
             source: 'included',
             employeeId: employee.employee_id,
@@ -390,9 +422,7 @@ const CreatePayrollRunModal = ({
             const data = JSON.parse(dataStr);
             if (data.source === 'included') {
                 const emp = data.employee;
-                if (emp.isManuallyIncluded) {
-                    handleExcludeEmployee(emp.employee_id);
-                }
+                handleExcludeEmployee(emp);
             }
         } catch (err) {
             console.error('Drop on excluded failed:', err);
@@ -608,22 +638,20 @@ const CreatePayrollRunModal = ({
                                                     {filteredIncludedEmployees.map((emp) => (
                                                         <tr 
                                                             key={emp.employee_id}
-                                                            draggable={emp.isManuallyIncluded}
+                                                            draggable={true}
                                                             onDragStart={(e) => handleDragStartFromIncluded(e, emp)}
                                                             style={{
-                                                                cursor: emp.isManuallyIncluded ? 'grab' : 'default',
+                                                                cursor: 'grab',
                                                                 backgroundColor: emp.isManuallyIncluded ? 'rgba(var(--bs-primary-rgb), 0.04)' : 'transparent',
                                                             }}
                                                         >
                                                             <td className="py-2">
                                                                 <div className="d-flex align-items-center">
-                                                                    {emp.isManuallyIncluded && (
-                                                                        <IconifyIcon 
-                                                                            icon="solar:menu-dots-bold" 
-                                                                            className="text-muted me-2" 
-                                                                            style={{ cursor: 'grab', fontSize: '14px' }} 
-                                                                        />
-                                                                    )}
+                                                                    <IconifyIcon 
+                                                                        icon="solar:menu-dots-bold" 
+                                                                        className="text-muted me-2" 
+                                                                        style={{ cursor: 'grab', fontSize: '14px' }} 
+                                                                    />
                                                                     <div className="d-flex flex-column">
                                                                         <span className="fw-semibold text-dark fs-13">{emp.employee_full_name}</span>
                                                                         <span className="text-muted fs-11 font-monospace">{emp.employee_id}</span>
@@ -640,19 +668,15 @@ const CreatePayrollRunModal = ({
                                                                 <span className="fs-13">{emp.working_location || '—'}</span>
                                                             </td>
                                                             <td className="py-2 text-center">
-                                                                {emp.isManuallyIncluded ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
-                                                                        style={{ width: '26px', height: '26px', borderRadius: '4px' }}
-                                                                        onClick={() => handleExcludeEmployee(emp.employee_id)}
-                                                                        title="Exclude Employee"
-                                                                    >
-                                                                        <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-                                                                    </button>
-                                                                ) : (
-                                                                    <span className="text-muted fs-11" title="Default included cannot be excluded manually">—</span>
-                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-soft-danger p-0 d-inline-flex align-items-center justify-content-center border-0"
+                                                                    style={{ width: '26px', height: '26px', borderRadius: '4px' }}
+                                                                    onClick={() => handleExcludeEmployee(emp)}
+                                                                    title="Exclude Employee"
+                                                                >
+                                                                    <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+                                                                </button>
                                                             </td>
                                                         </tr>
                                                     ))}

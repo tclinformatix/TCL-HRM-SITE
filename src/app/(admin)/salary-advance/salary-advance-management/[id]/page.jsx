@@ -81,7 +81,7 @@ const SalaryAdvanceDetailsPage = () => {
 
   const handleViewAdvance = useCallback((recovery) => {
     if (recovery && recovery.advance_id) {
-      router.push(`/salary/salary-advance-management/${recovery.advance_id}?company_id=${companyId}`);
+      router.push(`/salary-advance/salary-advance-management/${recovery.advance_id}?company_id=${companyId}`);
     }
   }, [router, companyId]);
 
@@ -175,7 +175,7 @@ const SalaryAdvanceDetailsPage = () => {
   // companyId is defined at the top
   const urlParams = new URLSearchParams();
   if (companyId) urlParams.set('company_id', String(companyId));
-  const fallbackUrl = `/salary/salary-advance-management${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
+  const fallbackUrl = `/salary-advance/salary-advance-management${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
 
   const handleDeleteSuccess = useCallback(() => {
     router.push(fallbackUrl);

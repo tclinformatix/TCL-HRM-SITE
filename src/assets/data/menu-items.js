@@ -511,12 +511,12 @@ export const MENU_ITEMS = [
         url: '/salary/salary-deduction-type',
         parentKey: 'salary',
       },
-      {
-        key: 'salary-advance-management',
-        label: 'Salary Advance Management',
-        url: '/salary/salary-advance-management',
-        parentKey: 'salary',
-      },
+      // {
+      //   key: 'salary-advance-management',
+      //   label: 'Salary Advance Management',
+      //   url: '/salary/salary-advance-management',
+      //   parentKey: 'salary',
+      // },
       {
         key: 'bonus-types',
         label: 'Bonus Types',
@@ -574,37 +574,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  // {
-  //   key: 'salary-advance',
-  //   label: 'Salary Advance',
-  //   icon: 'ri:hand-coin-line',
-  //   children: [
-  //     // {
-  //     //   key: 'salary-advance-settings',
-  //     //   label: 'Settings',
-  //     //   url: '/salary-advance/salary-advance-settings',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     // {
-  //     //   key: 'salary-advance-signatory',
-  //     //   label: 'Signatory Layers',
-  //     //   url: '/salary-advance/salary-advance-signatory',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     // {
-  //     //   key: 'salary-advance-approval',
-  //     //   label: 'Approval',
-  //     //   url: '/salary-advance/salary-advance-approval',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     {
-  //       key: 'salary-advance-management',
-  //       label: 'Advance Management',
-  //       url: '/salary-advance/salary-advance-management',
-  //       parentKey: 'salary-advance',
-  //     },
-  //   ],
-  // },
+  {
+    key: 'salary-advance',
+    label: 'Salary Advance',
+    icon: 'ri:hand-coin-line',
+    children: [
+      // {
+      //   key: 'salary-advance-settings',
+      //   label: 'Settings',
+      //   url: '/salary-advance/salary-advance-settings',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-signatory',
+      //   label: 'Signatory Layers',
+      //   url: '/salary-advance/salary-advance-signatory',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-approval',
+      //   label: 'Approval',
+      //   url: '/salary-advance/salary-advance-approval',
+      //   parentKey: 'salary-advance',
+      // },
+      {
+        key: 'salary-advance-management',
+        label: 'Advance Management',
+        url: '/salary-advance/salary-advance-management',
+        parentKey: 'salary-advance',
+      },
+    ],
+  },
   {
     key: 'investment',
     label: 'Investment',
