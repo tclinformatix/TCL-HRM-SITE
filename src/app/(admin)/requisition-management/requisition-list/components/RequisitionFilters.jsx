@@ -3,6 +3,7 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
@@ -127,28 +128,22 @@ const RequisitionFilters = ({
 
         {/* Date From */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date From</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_from}
-              onChange={(e) => onFilterChange('date_from', e.target.value)}
-              style={{ height: 42 }}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            label="Date From"
+            value={filters.date_from}
+            onChange={(e) => onFilterChange('date_from', e.target.value)}
+          />
         </Col>
 
         {/* Date To */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date To</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_to}
-              onChange={(e) => onFilterChange('date_to', e.target.value)}
-              style={{ height: 42 }}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            label="Date To"
+            value={filters.date_to}
+            onChange={(e) => onFilterChange('date_to', e.target.value)}
+          />
         </Col>
       </Row>
 

@@ -2,6 +2,7 @@ import React from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
@@ -123,27 +124,19 @@ const MessFoodingCollectionFilters = ({
         <Col md={4}>
           <Row className="g-2">
             <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">Start Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => onStartDateChange(e.target.value)}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="Start Date"
+                value={startDate}
+                onChange={(e) => onStartDateChange(e.target.value)}
+              />
             </Col>
             <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">End Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => onEndDateChange(e.target.value)}
-                  min={startDate}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="End Date"
+                value={endDate}
+                onChange={(e) => onEndDateChange(e.target.value)}
+                min={startDate}
+              />
             </Col>
           </Row>
         </Col>
