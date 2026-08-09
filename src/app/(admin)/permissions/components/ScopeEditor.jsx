@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Spinner, Row, Col } from 'react-bootstrap'
 
 import AppButton from '@/components/ui/AppButton'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
@@ -224,31 +224,37 @@ const ScopeEditor = ({
             actions can be performed — that is the Permissions tab.
           </p>
 
-          <SearchableCheckboxList
-            label="Companies"
-            items={companyItems}
-            selectedIds={selectedCompanyIds}
-            onToggle={toggle(setSelectedCompanyIds)}
-            onSelectAll={selectAll(setSelectedCompanyIds)}
-            placeholder="Search companies…"
-            emptyText="No companies found."
-            disabled={!canEdit}
-            showIdBadge={false}
-            maxHeight="220px"
-          />
+          <Row className="g-3">
+            <Col md={6}>
+              <SearchableCheckboxList
+                label="Companies"
+                items={companyItems}
+                selectedIds={selectedCompanyIds}
+                onToggle={toggle(setSelectedCompanyIds)}
+                onSelectAll={selectAll(setSelectedCompanyIds)}
+                placeholder="Search companies…"
+                emptyText="No companies found."
+                disabled={!canEdit}
+                showIdBadge={false}
+                maxHeight="220px"
+              />
+            </Col>
 
-          <SearchableCheckboxList
-            label="Locations"
-            items={locationItems}
-            selectedIds={selectedLocationIds}
-            onToggle={toggle(setSelectedLocationIds)}
-            onSelectAll={selectAll(setSelectedLocationIds)}
-            placeholder="Search locations…"
-            emptyText="No locations found."
-            disabled={!canEdit}
-            showIdBadge={false}
-            maxHeight="260px"
-          />
+            <Col md={6}>
+              <SearchableCheckboxList
+                label="Locations"
+                items={locationItems}
+                selectedIds={selectedLocationIds}
+                onToggle={toggle(setSelectedLocationIds)}
+                onSelectAll={selectAll(setSelectedLocationIds)}
+                placeholder="Search locations…"
+                emptyText="No locations found."
+                disabled={!canEdit}
+                showIdBadge={false}
+                maxHeight="260px"
+              />
+            </Col>
+          </Row>
         </CardBody>
       </Card>
 

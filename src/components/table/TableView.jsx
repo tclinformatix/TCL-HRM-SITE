@@ -285,6 +285,8 @@ const TableView = ({
     return [...actions].sort((a, b) => {
       if (a.key === 'history' && b.key !== 'history') return 1
       if (b.key === 'history' && a.key !== 'history') return -1
+      if (a.key === 'delete' && b.key !== 'delete') return 1
+      if (b.key === 'delete' && a.key !== 'delete') return -1
       const ai = ROW_ACTION_ORDER.indexOf(a.key)
       const bi = ROW_ACTION_ORDER.indexOf(b.key)
       return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)
@@ -489,7 +491,7 @@ const TableView = ({
           })}
 
           {hasActions && (
-            <td style={{
+            <td className="sticky-action-col" style={{
               whiteSpace: 'nowrap',
               width: 1
             }} onClick={(e) => e.stopPropagation?.()}>
@@ -507,6 +509,26 @@ const TableView = ({
 
   return (
     <div className="table-responsive" style={wrapperStyle}>
+      <style>{`
+        .sticky-action-header {
+            position: sticky !important;
+            right: 0 !important;
+            top: 0 !important;
+            background-color: var(--bs-light, #f8fafc) !important;
+            z-index: 12 !important;
+            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+            white-space: nowrap !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
+        }
+        .sticky-action-col {
+            position: sticky !important;
+            right: 0 !important;
+            background-color: var(--bs-card-bg, var(--bs-body-bg, #fff)) !important;
+            z-index: 10 !important;
+            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
+        }
+      `}</style>
       <table
         className={['table align-middle text-nowrap table-hover mb-0', striped ? 'table-striped' : '', bordered ? 'table-bordered' : '']
           .filter(Boolean)
@@ -543,7 +565,7 @@ width: 40
                 {col.label}
               </th>
             ))}
-            {hasActions && <th style={{
+            {hasActions && <th className="sticky-action-header" style={{
             ...thStyle,
             textAlign: 'center' 
             }}>Actions</th>}
