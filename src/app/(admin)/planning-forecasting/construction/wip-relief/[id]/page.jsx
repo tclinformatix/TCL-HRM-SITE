@@ -10,7 +10,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -209,6 +209,24 @@ export default function WipReliefDetailPage() {
                     <DetailsField label="Linked Journal Entry" value={detail.journal_doc_no} fontMonospace />
                   )}
                   <DetailsField label="Narration" value={detail.narration || '—'} xl={12} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="WIPReliefDocument"
+                        status={detail.status}
+                        uiPermissions={{ canAuditView: true }}
+                        onActionSuccess={async () => {
+                          await loadDetail(false)
+                          setRefreshKey((k) => k + 1)
+                        }}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
               </Col>
 
@@ -239,22 +257,6 @@ export default function WipReliefDetailPage() {
                       />
                     </div>
                   }
-                />
-              </Col>
-
-              {/* Signatories Section */}
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={detail.signatory_details}
-                  signatory_history={detail.signatory_history}
-                  objectId={detail.id}
-                  modelName="WIPReliefDocument"
-                  status={detail.status}
-                  uiPermissions={{ canAuditView: true }}
-                  onActionSuccess={async () => {
-                    await loadDetail(false)
-                    setRefreshKey((k) => k + 1)
-                  }}
                 />
               </Col>
 

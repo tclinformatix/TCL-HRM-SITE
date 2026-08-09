@@ -5,6 +5,7 @@ import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -172,30 +173,20 @@ const TaxSummaryFilters = ({
 
             {/* Fiscal Year Start */}
             <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Fiscal Start Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={fiscalStart}
-                  onChange={(e) => onFiscalStartChange(e.target.value)}
-                  className="form-control-sm"
-                  style={{ height: 38 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="Fiscal Start Date"
+                value={fiscalStart}
+                onChange={(e) => onFiscalStartChange(e.target.value)}
+              />
             </Col>
 
             {/* Fiscal Year End */}
             <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Fiscal End Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={fiscalEnd}
-                  onChange={(e) => onFiscalEndChange(e.target.value)}
-                  className="form-control-sm"
-                  style={{ height: 38 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="Fiscal End Date"
+                value={fiscalEnd}
+                onChange={(e) => onFiscalEndChange(e.target.value)}
+              />
             </Col>
           </>
         )}

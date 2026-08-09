@@ -16,6 +16,8 @@ const UniversalDatePicker = ({
   style = {},
   min = '',
   max = '',
+  type = 'date',
+  ...rest
 }) => {
   const inputRef = useRef(null)
   const [isFocused, setIsFocused] = useState(false)
@@ -83,7 +85,7 @@ const UniversalDatePicker = ({
         <div className="d-flex align-items-center flex-grow-1" style={{ minWidth: 0 }}>
           <input
             ref={inputRef}
-            type="date"
+            type={type}
             name={name}
             value={value || ''}
             onChange={onChange}
@@ -100,6 +102,7 @@ const UniversalDatePicker = ({
               cursor: disabled ? 'not-allowed' : 'pointer',
               outline: 'none',
             }}
+            {...rest}
           />
         </div>
 

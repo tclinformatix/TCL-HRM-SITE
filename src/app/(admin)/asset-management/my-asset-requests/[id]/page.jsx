@@ -15,7 +15,7 @@ import { assetReturnRequestApi } from '@/app/(admin)/asset-management/my-asset-r
 import AssetReturnRequestModal from '@/app/(admin)/asset-management/my-asset-return-requests/modals/AssetReturnRequestModal'
 import { showToast } from '@/utils/toast'
 import useTimedState from '@/hooks/useTimedState'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
@@ -527,22 +527,23 @@ const AssetRequestDetailsPage = () => {
                   {toText(request?.justification)}
                 </p>
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={request?.signatory_details}
+                    signatory_history={request?.signatory_history}
+                    objectId={request?.id}
+                    modelName="assetrequest"
+                    status={request?.status}
+                    onActionSuccess={loadRequest}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
           </Col>
         </Row>
-
-        {!isEditing && (
-          <div className="mt-4">
-            <SignatoryCard
-              signatory_details={request?.signatory_details}
-              signatory_history={request?.signatory_history}
-              objectId={request?.id}
-              modelName="assetrequest"
-              status={request?.status}
-              onActionSuccess={loadRequest}
-            />
-          </div>
-        )}
 
         <AssetReturnRequestModal
           show={returnModal.open}

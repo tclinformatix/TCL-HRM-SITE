@@ -131,8 +131,8 @@ const PowerInterestGrid = ({ rows = [] }) => {
           background-size: 14px 14px;
         }
         .stakeholder-card {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
+          background: var(--bs-card-bg);
+          border: 1px solid var(--bs-border-color);
           border-radius: 10px;
           padding: 8px 12px;
           transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -312,8 +312,8 @@ const PowerInterestGrid = ({ rows = [] }) => {
                                 >
                                   {initialText}
                                 </div>
-                                <div className="d-flex flex-column text-truncate" style={{ flexGrow: 1 }}>
-                                  <span className="text-truncate fw-semibold" style={{ fontSize: '11px', color: '#1e293b' }}>
+                                 <div className="d-flex flex-column text-truncate" style={{ flexGrow: 1 }}>
+                                  <span className="text-truncate fw-semibold text-dark" style={{ fontSize: '11px' }}>
                                     {displayName}
                                   </span>
                                   {roleDisplay && (
@@ -335,8 +335,8 @@ const PowerInterestGrid = ({ rows = [] }) => {
                           <div
                             className="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-center py-3 px-2 rounded-3 select-none"
                             style={{
-                              border: '1.5px dashed rgba(148, 163, 184, 0.2)',
-                              background: 'rgba(255, 255, 255, 0.4)',
+                              border: '1.5px dashed var(--bs-border-color)',
+                              background: 'var(--bs-light)',
                               minHeight: '80px'
                             }}
                           >

@@ -96,6 +96,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
       apiKey: 'employee',
       queryParamKey: 'employee_id',
       responseKey: 'employees',
+      searchParam: 'employee_search',
       label: 'Employee',
       valueKey: 'employee_id',
       labelKey: (emp) => {

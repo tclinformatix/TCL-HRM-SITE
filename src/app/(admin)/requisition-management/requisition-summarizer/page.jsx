@@ -12,6 +12,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
@@ -189,10 +190,12 @@ const RequisitionSummarizerPage = () => {
               </Col>
 
               <Col xs={12} md={3}>
-                <Form.Group controlId="requisitionSummaryDateFilter">
-                  <Form.Label className="small mb-1">Date</Form.Label>
-                  <Form.Control type="date" value={selectedDate} style={{ height: 42 }} onChange={(e) => patchUrl({ date: e.target.value })} max="9999-12-31" />
-                </Form.Group>
+                <UniversalDatePicker
+                  label="Date"
+                  value={selectedDate}
+                  onChange={(e) => patchUrl({ date: e.target.value })}
+                  max="9999-12-31"
+                />
               </Col>
             </Row>
           </Card.Body>

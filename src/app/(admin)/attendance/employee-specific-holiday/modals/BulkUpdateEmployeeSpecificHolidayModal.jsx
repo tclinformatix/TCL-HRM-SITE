@@ -116,10 +116,14 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
   // Fetch employees list dynamically based on all selected filter states
   const [employees, setEmployees] = useState([])
   const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const [employeesPage, setEmployeesPage] = useState(1)
+  const [hasMoreEmployees, setHasMoreEmployees] = useState(false)
+  const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false)
 
   const fetchEmployees = async () => {
     if (!bulkCompanyFilter) {
       setEmployees([])
+      setHasMoreEmployees(false)
       return
     }
     setLoadingEmployees(true)
@@ -130,13 +134,41 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         department_id: bulkDepartmentFilter,
         designation_id: bulkDesignationFilter,
         employee: 'true',
-        search: employeeSearchTerm,
+        employee_search: employeeSearchTerm,
+        employees_page: 1,
       })
       setEmployees(res.employees?.results || [])
+      setEmployeesPage(1)
+      setHasMoreEmployees(Boolean(res.employees?.next))
     } catch (e) {
       console.error('Failed to fetch employees list for bulk:', e)
     } finally {
       setLoadingEmployees(false)
+    }
+  }
+
+  const loadMoreEmployees = async () => {
+    if (loadingMoreEmployees || !hasMoreEmployees) return
+    setLoadingMoreEmployees(true)
+    const nextPage = employeesPage + 1
+    try {
+      const res = await employeeSpecificHolidayApi.getUtils({
+        company_id: bulkCompanyFilter,
+        location_id: bulkLocationFilter,
+        department_id: bulkDepartmentFilter,
+        designation_id: bulkDesignationFilter,
+        employee: 'true',
+        employee_search: employeeSearchTerm,
+        employees_page: nextPage,
+      })
+      const newResults = res.employees?.results || []
+      setEmployees(prev => [...prev, ...newResults])
+      setEmployeesPage(nextPage)
+      setHasMoreEmployees(Boolean(res.employees?.next))
+    } catch (e) {
+      console.error('Failed to load more employees for bulk:', e)
+    } finally {
+      setLoadingMoreEmployees(false)
     }
   }
 
@@ -195,144 +227,146 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
       show={show}
       onHide={onHide}
       title="Bulk Update Employee Specific Holidays"
-      size="xl"
+      size="lg"
       onSubmit={handleSubmit}
       submitLabel="Apply Bulk Update"
       submitting={submitting}
       submitDisabled={selectedEmployees.length === 0 || selectedDays.length === 0}
     >
-      <Row className="g-3">
+      <div className="d-flex flex-column gap-4">
         {/* Step 1: Filter Employees */}
-        <Col lg={4}>
-          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
-            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
-                1
-              </div>
-              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Filter Employees</h6>
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+          <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+              1
             </div>
+            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Filter Employees</h6>
+          </div>
 
-            <Form.Group className="mb-3">
-              <CompanyFilter
-                options={companies}
-                value={bulkCompanyFilter}
-                onChange={(e) => setBulkCompanyFilter(e.target.value)}
-                valueKey="id"
-                labelKey={(c) => c.name || c.company_name}
-              />
-            </Form.Group>
-
-            {fields.map((field) => (
-              <Form.Group className="mb-3" key={field.queryParamKey}>
-                <Form.Label className="fs-12 text-muted fw-semibold mb-1.5">{field.label}</Form.Label>
-                <UniversalSearchableDropdown
-                  options={field.options}
-                  value={field.value}
-                  onChange={(e) => {
-                    handleFilterChange(field.queryParamKey, e.target.value)
-                    if (field.queryParamKey === 'location_id') setBulkLocationFilter(e.target.value)
-                    if (field.queryParamKey === 'department_id') setBulkDepartmentFilter(e.target.value)
-                    if (field.queryParamKey === 'designation_id') setBulkDesignationFilter(e.target.value)
-                  }}
-                  placeholder={field.placeholder}
-                  disabled={field.disabled}
-                  valueKey="value"
-                  labelKey="label"
-                  icon={
-                    field.queryParamKey === 'location_id'
-                      ? 'solar:map-point-broken'
-                      : field.queryParamKey === 'department_id'
-                      ? 'solar:structure-broken'
-                      : 'solar:shield-user-broken'
-                  }
+          <Row className="g-3">
+            <Col md={6}>
+              <Form.Group>
+                <CompanyFilter
+                  options={companies}
+                  value={bulkCompanyFilter}
+                  onChange={(e) => setBulkCompanyFilter(e.target.value)}
+                  valueKey="id"
+                  labelKey={(c) => c.name || c.company_name}
                 />
               </Form.Group>
+            </Col>
+            {fields.map((field) => (
+              <Col md={6} key={field.queryParamKey}>
+                <Form.Group>
+                  <Form.Label className="fs-12 text-muted fw-semibold mb-1.5">{field.label}</Form.Label>
+                  <UniversalSearchableDropdown
+                    options={field.options}
+                    value={field.value}
+                    onChange={(e) => {
+                      handleFilterChange(field.queryParamKey, e.target.value)
+                      if (field.queryParamKey === 'location_id') setBulkLocationFilter(e.target.value)
+                      if (field.queryParamKey === 'department_id') setBulkDepartmentFilter(e.target.value)
+                      if (field.queryParamKey === 'designation_id') setBulkDesignationFilter(e.target.value)
+                    }}
+                    placeholder={field.placeholder}
+                    disabled={field.disabled}
+                    valueKey="value"
+                    labelKey="label"
+                    icon={
+                      field.queryParamKey === 'location_id'
+                        ? 'solar:map-point-broken'
+                        : field.queryParamKey === 'department_id'
+                        ? 'solar:structure-broken'
+                        : 'solar:shield-user-broken'
+                    }
+                  />
+                </Form.Group>
+              </Col>
             ))}
-          </div>
-        </Col>
+          </Row>
+        </div>
 
         {/* Step 2: Select Employees */}
-        <Col lg={4}>
-          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
-            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
-                2
-              </div>
-              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Select Employees</h6>
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+          <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+              2
             </div>
-
-            <div className="flex-grow-1">
-              <SearchableCheckboxList
-                items={checkboxListItems}
-                selectedIds={selectedEmployees}
-                onToggle={handleEmployeeToggle}
-                onSelectAll={(ids, select) => {
-                  if (select) {
-                    setSelectedEmployees(prev => {
-                      const next = [...prev]
-                      ids.forEach(id => {
-                        const idStr = String(id)
-                        if (!next.includes(idStr)) next.push(idStr)
-                      })
-                      return next
-                    })
-                  } else {
-                    setSelectedEmployees(prev => prev.filter(id => !ids.includes(String(id))))
-                  }
-                }}
-                onSearchChange={(search) => {
-                  setEmployeeSearchTerm(search)
-                }}
-                placeholder="Search employees in list..."
-                maxHeight="320px"
-                disabled={loadingEmployees}
-                showIdBadge={true}
-                emptyText={loadingEmployees ? "Loading employees..." : "No matching employees"}
-                gridMinWidth="100%"
-              />
-            </div>
+            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Select Employees</h6>
           </div>
-        </Col>
+
+          <SearchableCheckboxList
+            items={checkboxListItems}
+            selectedIds={selectedEmployees}
+            onToggle={handleEmployeeToggle}
+            onSelectAll={(ids, select) => {
+              if (select) {
+                setSelectedEmployees(prev => {
+                  const next = [...prev]
+                  ids.forEach(id => {
+                    const idStr = String(id)
+                    if (!next.includes(idStr)) next.push(idStr)
+                  })
+                  return next
+                })
+              } else {
+                setSelectedEmployees(prev => prev.filter(id => !ids.includes(String(id))))
+              }
+            }}
+            onSearchChange={(search) => {
+              setEmployeeSearchTerm(search)
+            }}
+            placeholder="Search employees in list..."
+            maxHeight="250px"
+            disabled={loadingEmployees}
+            showIdBadge={true}
+            emptyText={loadingEmployees ? "Loading employees..." : "No matching employees"}
+            gridMinWidth="260px"
+            hasMore={hasMoreEmployees}
+            onLoadMore={loadMoreEmployees}
+            loadMoreLoading={loadingMoreEmployees}
+            dropdown={true}
+          />
+        </div>
 
         {/* Step 3: Define Holiday Days */}
-        <Col lg={4}>
-          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
-            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
-              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
-                3
-              </div>
-              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Define Holiday Days</h6>
+        <div className="bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+          <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+              3
             </div>
+            <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Define Holiday Days</h6>
+          </div>
 
-            <div className="d-flex flex-column gap-2 overflow-y-auto" style={{ maxHeight: '420px' }}>
-              {dayChoices.map(day => {
-                const isChecked = selectedDays.includes(day.value)
-                return (
+          <Row className="g-2">
+            {dayChoices.map(day => {
+              const isChecked = selectedDays.includes(day.value)
+              return (
+                <Col key={day.value} xs={6} sm={4} md={3}>
                   <div
-                    key={day.value}
                     onClick={() => handleBulkDayToggle(day.value)}
-                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive ${
+                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive h-100 ${
                       isChecked ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold' : 'border-light-subtle bg-white text-dark'
                     }`}
                     style={{
                       cursor: 'pointer',
                       transition: 'all 0.2s ease-in-out',
-                      padding: '12px 16px',
+                      padding: '10px 12px',
                     }}
                   >
-                    <span className="fs-13">{day.label}</span>
+                    <span className="fs-12">{day.label}</span>
                     {isChecked ? (
-                      <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-18 animate-scale-in" />
+                      <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-16 animate-scale-in" />
                     ) : (
-                      <div className="checkbox-outline-custom bg-light-subtle" style={{ border: '2px solid var(--bs-border-color)' }} />
+                      <div className="checkbox-outline-custom bg-light-subtle" style={{ border: '2px solid var(--bs-border-color)', width: '16px', height: '16px' }} />
                     )}
                   </div>
-                )
-              })}
-            </div>
-          </div>
-        </Col>
-      </Row>
+                </Col>
+              )
+            })}
+          </Row>
+        </div>
+      </div>
     </AppModal>
   )
 }

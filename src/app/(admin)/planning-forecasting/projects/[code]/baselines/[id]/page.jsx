@@ -10,7 +10,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -260,6 +260,20 @@ export default function BaselineDetailPage() {
                   </DetailsField>
                   <DetailsField label="Created At" value={formatDate(detail.created_at)} xl={3} lg={3} md={6} />
 
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="ScopeBaseline"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={loadDetail}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
 
                 {/* Scope And Deliverables Section */}
@@ -272,20 +286,6 @@ export default function BaselineDetailPage() {
                 />
               </div>
             </Col>
-
-            {detail?.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={detail.signatory_details}
-                  signatory_history={detail.signatory_history}
-                  objectId={detail.id}
-                  modelName="ScopeBaseline"
-                  status={detail.status}
-                  uiPermissions={can}
-                  onActionSuccess={loadDetail}
-                />
-              </Col>
-            )}
           </Row>
         )}
 

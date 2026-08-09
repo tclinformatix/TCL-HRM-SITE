@@ -9,7 +9,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { employeeLoanApi } from '../utils/employeeLoanApi';
 import { showToast } from '@/utils/toast';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import { useModal } from '@/hooks/useModalView';
@@ -202,6 +202,21 @@ const EmployeeLoanDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details || {}}
+                    signatory_history={details?.signatory_history || {}}
+                    objectId={details?.id}
+                    modelName="loan"
+                    status={details?.status}
+                    onActionSuccess={loadRequest}
+                    isHrm={true}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
           </Col>
         </Row>
@@ -300,18 +315,6 @@ const EmployeeLoanDetailsPage = () => {
           )}
 
         </Row>
-
-        <div className="mt-4">
-          <SignatoryCard
-            signatory_details={details?.signatory_details || {}}
-            signatory_history={details?.signatory_history || {}}
-            objectId={details?.id}
-            modelName="loan"
-            status={details?.status}
-            onActionSuccess={loadRequest}
-            isHrm={true}
-          />
-        </div>
 
         {/* Modal wrapper */}
         <EditEmployeeLoanModal

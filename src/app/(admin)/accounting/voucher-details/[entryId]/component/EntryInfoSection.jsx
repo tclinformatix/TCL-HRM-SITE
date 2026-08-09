@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Form, Row } from 'react-bootstrap'
+import { Badge, Col, Form, Row } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi } from '../../../voucher-management/utils/voucherApi'
@@ -43,7 +44,17 @@ const SourceDocLink = ({ doc }) => {
   )
 }
 
-const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, formId, onSaved, showAlert }) => {
+const EntryInfoSection = ({
+  entry,
+  isEditing,
+  setIsEditing,
+  onSubmittingChange,
+  formId,
+  onSaved,
+  showAlert,
+  signatoryUiPermissions,
+  onSignatoryActionSuccess,
+}) => {
   const [formData, setFormData] = useState({})
 
   const {
@@ -277,6 +288,21 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
           </div>
         </DetailsField>
       )}
+
+      <Col xs={12}>
+        <hr className="my-2" />
+        <div className="d-flex justify-content-end">
+          <SignatoryApprovalButton
+            signatory_details={entry.signatory_details ?? {}}
+            signatory_history={entry.signatory_history ?? {}}
+            objectId={entry.id}
+            modelName="journalentry"
+            status={entry.status}
+            uiPermissions={signatoryUiPermissions}
+            onActionSuccess={onSignatoryActionSuccess}
+          />
+        </div>
+      </Col>
     </DetailsCard>
   )
 }

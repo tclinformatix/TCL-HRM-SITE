@@ -14,7 +14,7 @@ import TableView from '@/components/table/TableView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { showToast } from '@/utils/toast';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
@@ -368,6 +368,21 @@ const SalaryAdvanceDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
+
+              <Col xs={12}>
+                <hr className="my-2" />
+                <div className="d-flex justify-content-end">
+                  <SignatoryApprovalButton
+                    signatory_details={details?.signatory_details || {}}
+                    signatory_history={details?.signatory_history || {}}
+                    objectId={details?.id}
+                    modelName="salaryadvance"
+                    status={details?.status}
+                    onActionSuccess={loadRequest}
+                    isHrm={true}
+                  />
+                </div>
+              </Col>
             </DetailsCard>
           </Col>
         </Row>
@@ -617,18 +632,6 @@ const SalaryAdvanceDetailsPage = () => {
             </Card>
           </Col>
         </Row>
-
-        <div className="mt-4">
-          <SignatoryCard
-            signatory_details={details?.signatory_details || {}}
-            signatory_history={details?.signatory_history || {}}
-            objectId={details?.id}
-            modelName="salaryadvance"
-            status={details?.status}
-            onActionSuccess={loadRequest}
-            isHrm={true}
-          />
-        </div>
 
         {/* Modal wrappers */}
         <EditSalaryAdvanceModal

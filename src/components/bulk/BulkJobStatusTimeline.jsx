@@ -23,7 +23,7 @@ const STEPS = [
   { key: 'upload', label: 'Uploading', match: [] },
   { key: 'read', label: 'Reading file', match: ['QUEUED', 'PARSING'] },
   { key: 'check', label: 'Checking rows', match: ['VALIDATING'] },
-  { key: 'review', label: 'Checked', match: ['VALIDATED'], waitsForUser: true },
+  { key: 'review', label: 'Review', match: ['VALIDATED'], waitsForUser: true },
   { key: 'import', label: 'Importing', match: ['COMMITTING'] },
   { key: 'done', label: 'Completed', match: ['COMPLETED', 'PARTIAL'] },
 ]
@@ -51,17 +51,18 @@ const BulkJobStatusTimeline = ({ job, uploading = false }) => {
           // Active, but nothing is running — the job is sitting still until the
           // user decides. A spinner here would tell them the opposite of the truth.
           const isWaitingOnUser = isActive && step.waitsForUser
+          const isCompleted = index === STEPS.length - 1 && step.match.includes(status)
 
           let icon = 'solar:record-circle-broken'
           let tone = 'text-muted'
           if (isFailedHere) {
             icon = 'solar:close-circle-bold'
             tone = 'text-danger'
-          } else if (isDone) {
+          } else if (isDone || isCompleted) {
             icon = 'solar:check-circle-bold'
             tone = 'text-success'
           } else if (isWaitingOnUser) {
-            icon = 'solar:cursor-broken'
+            icon = 'solar:pen-2-broken'
             tone = 'text-warning'
           } else if (isActive) {
             tone = 'text-primary'
@@ -69,7 +70,7 @@ const BulkJobStatusTimeline = ({ job, uploading = false }) => {
 
           return (
             <div key={step.key} className="d-flex align-items-center gap-1">
-              {isActive && !isWaitingOnUser ? (
+              {isActive && !isWaitingOnUser && !isCompleted ? (
                 <Spinner animation="border" size="sm" variant="primary" style={{ width: 14, height: 14 }} />
               ) : (
                 <IconifyIcon icon={icon} className={`fs-16 ${tone}`} />

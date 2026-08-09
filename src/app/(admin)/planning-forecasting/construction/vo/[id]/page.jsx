@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
@@ -414,6 +414,24 @@ label: 'Extra Item'
                   <DetailsField label="Decided At" value={detail.decided_at ? formatDate(detail.decided_at) : '—'} />
                   <DetailsField label="Description" value={detail.description || '—'} xl={12} />
                   <DetailsField label="Justification" value={detail.justification || '—'} xl={12} />
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="VariationOrder"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={() => {
+                          loadDetail(false)
+                          setRefreshKey((k) => k + 1)
+                        }}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
               </Col>
 
@@ -448,24 +466,6 @@ label: 'Extra Item'
                       }
                     />
                   </Col>
-
-                  {/* Signatories Section */}
-                  {detail.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-                    <Col xs={12}>
-                      <SignatoryCard
-                        signatory_details={detail.signatory_details}
-                        signatory_history={detail.signatory_history}
-                        objectId={detail.id}
-                        modelName="VariationOrder"
-                        status={detail.status}
-                        uiPermissions={can}
-                        onActionSuccess={() => {
-                          loadDetail(false)
-                          setRefreshKey((k) => k + 1)
-                        }}
-                      />
-                    </Col>
-                  )}
                 </>
               )}
             </Row>

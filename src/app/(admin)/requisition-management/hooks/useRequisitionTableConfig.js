@@ -3,7 +3,7 @@ import { Badge } from 'react-bootstrap'
 import { fmtDate, fmt, PRIORITY_COLORS, STATUS_COLORS } from '../requisition-list/utils/helper'
 import formatDate from '@/utils/formatDate'
 
-export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRaiseForPo }) => {
+export const useRequisitionTableConfig = ({ onView, onSubmit, onDelete, onHistory, onRaiseForPo }) => {
   const columns = useMemo(
     () => [
       {
@@ -104,6 +104,10 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        onClick: onView,
+      },
+      {
         key: 'raiseForPo',
         disabled: (r) => r.can_raise_for_po?.can === false,
         title: (r) => r.can_raise_for_po?.can === false ? r.can_raise_for_po?.reason : 'Raise for PO',
@@ -124,7 +128,7 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
         onClick: onHistory,
       },
     ],
-    [onSubmit, onDelete, onHistory, onRaiseForPo],
+    [onView, onSubmit, onDelete, onHistory, onRaiseForPo],
   )
 
   return { columns, actions }

@@ -16,7 +16,6 @@ import { showToast } from '@/utils/toast';
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
 import BudgetItemsSection from './components/BudgetItemsSection';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
 
 const BudgetItemsPage = () => {
     const { budgetHeaderId } = useParams();
@@ -226,6 +225,8 @@ const BudgetItemsPage = () => {
                                     remainingAmount={remainingAmount}
                                     canExport={canBudgetManagement?.export}
                                     canAnalysis={canBudgetManagement?.analysis}
+                                    canAuditView={canBudgetManagement?.auditView}
+                                    onSignatoryActionSuccess={fetchData}
                                 />
 
                                 <BudgetSummarySection
@@ -245,22 +246,6 @@ const BudgetItemsPage = () => {
                                     remainingAmount={remainingAmount}
                                     onGrandTotalChange={setGrandTotal}
                                 />
-
-                                {data.signatory_details && Object.keys(data.signatory_details).length > 0 && (
-                                    <Row className="mt-3">
-                                        <Col xl={12}>
-                                            <SignatoryCard
-                                                signatory_details={data.signatory_details}
-                                                signatory_history={data.signatory_history || {}}
-                                                objectId={data.boq_budget_latest_version_pk}
-                                                modelName={'boqbudgetversion'}
-                                                status={data.status_display}
-                                                uiPermissions={{ canAuditView: canBudgetManagement?.auditView }}
-                                                onActionSuccess={fetchData}
-                                            />
-                                        </Col>
-                                    </Row>
-                                )}
                             </Col>
                         </Row>
                     </>

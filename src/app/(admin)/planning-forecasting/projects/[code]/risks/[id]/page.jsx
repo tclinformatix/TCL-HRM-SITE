@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -349,6 +349,21 @@ export default function RiskDetailPage() {
                   ) : (
                     <DetailsField label="" xl={9} lg={8} sm={6} />
                   )}
+
+                  <Col xs={12}>
+                    <hr className="my-2" />
+                    <div className="d-flex justify-content-end">
+                      <SignatoryApprovalButton
+                        signatory_details={detail.signatory_details}
+                        signatory_history={detail.signatory_history}
+                        objectId={detail.id}
+                        modelName="Risk"
+                        status={detail.status}
+                        uiPermissions={can}
+                        onActionSuccess={loadDetail}
+                      />
+                    </div>
+                  </Col>
                 </DetailsCard>
 
                 {/* Risk Assessment Card */}
@@ -481,20 +496,6 @@ export default function RiskDetailPage() {
                 </Card>
               </div>
             </Col>
-
-            {detail?.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
-              <Col xs={12}>
-                <SignatoryCard
-                  signatory_details={detail.signatory_details}
-                  signatory_history={detail.signatory_history}
-                  objectId={detail.id}
-                  modelName="Risk"
-                  status={detail.status}
-                  uiPermissions={can}
-                  onActionSuccess={loadDetail}
-                />
-              </Col>
-            )}
           </Row>
         )}
 
