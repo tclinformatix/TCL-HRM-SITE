@@ -20,6 +20,7 @@ import ChequeReprintModal from '../modals/ChequeReprintModal'
 import DepositChoiceModal from '../modals/DepositChoiceModal'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
@@ -256,25 +257,26 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
           <Row className="mt-2">
             <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
               {!isPdc && uiPermissions.canCreate && (
-                <Dropdown>
-                  <Dropdown.Toggle
-                    as={AppButton}
-                    variant="primary"
-                    className="arrow-none"
-                    style={{ height: '38px' }}
-                  >
-                    New Cheque
-                    <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-5" />
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu align="end">
-                    <Dropdown.Item onClick={() => openCreate('ISSUED')}>
-                      <IconifyIcon icon="solar:arrow-right-down-broken" className="me-2" />Issued (outgoing)
-                    </Dropdown.Item>
-                    <Dropdown.Item onClick={() => openCreate('RECEIVED')}>
-                      <IconifyIcon icon="solar:arrow-left-down-broken" className="me-2" />Received (incoming)
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown>
+                <RichActionDropdown
+                  id="new-cheque-dropdown"
+                  label="New Cheque"
+                  icon="solar:add-circle-broken"
+                  variant="primary"
+                  toggleAs={AppButton}
+                  className="arrow-none"
+                  items={[
+                    {
+                      label: 'Issued (outgoing)',
+                      icon: 'solar:arrow-right-down-broken',
+                      onClick: () => openCreate('ISSUED'),
+                    },
+                    {
+                      label: 'Received (incoming)',
+                      icon: 'solar:arrow-left-down-broken',
+                      onClick: () => openCreate('RECEIVED'),
+                    }
+                  ]}
+                />
               )}
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}

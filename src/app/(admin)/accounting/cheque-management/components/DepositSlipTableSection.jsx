@@ -155,7 +155,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
                   size="sm"
                   onClick={() => setShowModal(true)}
                   className="d-inline-flex align-items-center gap-1"
-                  style={{ height: 38 }}
                 >
                   <IconifyIcon icon="solar:plus-broken" /> New Deposit Slip
                 </AppButton>
@@ -163,7 +162,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
               <ModelHistoryButton
                 show={uiPermissions.canAuditViewModel}
                 onClick={recordActions.modelHistoryModal.show}
-                style={{ height: 38 }}
               />
             </>
           }
