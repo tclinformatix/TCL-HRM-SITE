@@ -113,7 +113,6 @@ const LoanFilters = ({
                                 onClick={onExportClick}
                                 disabled={!company}
                                 icon="solar:download-minimalistic-broken"
-                                style={{ height: 38 }}
                             >
                                 Export Reports
                             </AppButton>

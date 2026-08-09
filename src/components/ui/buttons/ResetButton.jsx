@@ -24,7 +24,7 @@ const ResetButton = React.forwardRef(({
       className={className}
       icon="solar:restart-broken"
       title={title}
-      style={{ height: 38, ...style }}
+      style={style}
       {...props}
     >
       <span>{label}</span>
