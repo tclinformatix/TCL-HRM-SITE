@@ -130,7 +130,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         department_id: bulkDepartmentFilter,
         designation_id: bulkDesignationFilter,
         employee: 'true',
-        search: employeeSearchTerm,
+        employee_search: employeeSearchTerm,
       })
       setEmployees(res.employees?.results || [])
     } catch (e) {
