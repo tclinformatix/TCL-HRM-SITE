@@ -171,7 +171,7 @@ const CreateTermsAndConditionsModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={12}>
+            <Col md={6}>
               {loadingSuppliers ? (
                 <div className="text-center py-3">
                   <Spinner size="sm" className="me-2" />

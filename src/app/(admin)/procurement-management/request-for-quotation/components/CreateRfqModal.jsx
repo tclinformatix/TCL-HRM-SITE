@@ -416,7 +416,7 @@ const CreateRfqModal = ({
                   )}
 
                   {/* Suppliers — ranked by what they can actually deliver for this RFQ */}
-                  <Col md={12}>
+                  <Col md={6}>
                     {matchedSuppliers && (
                       <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                         <div className="text-muted fs-12 d-flex align-items-center gap-1">

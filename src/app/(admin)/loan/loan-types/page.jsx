@@ -44,6 +44,7 @@ const LoanTypePage = () => {
         max_repayment_period_months: '',
         repayment_type: 'MONTHLY',
         is_active: true,
+        allow_multiple: false,
         description: ''
     });
 
@@ -211,6 +212,7 @@ const LoanTypePage = () => {
             max_repayment_period_months: '',
             repayment_type: 'MONTHLY',
             is_active: true,
+            allow_multiple: false,
             description: ''
         });
         setFormErrors({});
@@ -281,6 +283,7 @@ const LoanTypePage = () => {
             max_repayment_period_months: loanType.max_repayment_period_months,
             repayment_type: loanType.repayment_type,
             is_active: loanType.is_active,
+            allow_multiple: loanType.allow_multiple || false,
             description: loanType.description || ''
         });
         setFormErrors({});
@@ -407,6 +410,12 @@ const LoanTypePage = () => {
         return isActive ?
             <Badge bg="success" className="fs-12">Active</Badge> :
             <Badge bg="secondary" className="fs-12">Inactive</Badge>;
+    };
+
+    const getAllowMultipleBadge = (allowMultiple) => {
+        return allowMultiple ?
+            <Badge bg="success" className="fs-12">Yes</Badge> :
+            <Badge bg="secondary" className="fs-12">No</Badge>;
     };
 
     const getRepaymentTypeBadge = (repaymentType) => {
@@ -665,6 +674,7 @@ const LoanTypePage = () => {
                                                     <th>Max Amount</th>
                                                     <th>Interest Rate</th>
                                                     <th>Repayment</th>
+                                                    <th>Allow Multiple</th>
                                                     <th>Status</th>
                                                     <th style={{ width: '200px' }}>Actions</th>
                                                 </tr>
@@ -717,6 +727,9 @@ const LoanTypePage = () => {
                                                                     Max: {loanType.max_repayment_period_months} months
                                                                 </small>
                                                             </div>
+                                                        </td>
+                                                        <td>
+                                                            {getAllowMultipleBadge(loanType.allow_multiple)}
                                                         </td>
                                                         <td>
                                                             {getStatusBadge(loanType.is_active)}
@@ -1008,15 +1021,29 @@ const LoanTypePage = () => {
                                     </Form.Select>
                                 </Form.Group>
                             </Col>
-                            <Col md={6}>
+                            <Col md={3}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Status</Form.Label>
                                     <Form.Check
                                         type="switch"
+                                        id="create-is-active"
                                         name="is_active"
                                         checked={formData.is_active}
                                         onChange={handleInputChange}
                                         label="Active"
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={3}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Allow Multiple</Form.Label>
+                                    <Form.Check
+                                        type="switch"
+                                        id="create-allow-multiple"
+                                        name="allow_multiple"
+                                        checked={formData.allow_multiple}
+                                        onChange={handleInputChange}
+                                        label="Yes"
                                     />
                                 </Form.Group>
                             </Col>
@@ -1242,15 +1269,29 @@ const LoanTypePage = () => {
                                     </Form.Select>
                                 </Form.Group>
                             </Col>
-                            <Col md={6}>
+                            <Col md={3}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Status</Form.Label>
                                     <Form.Check
                                         type="switch"
+                                        id="edit-is-active"
                                         name="is_active"
                                         checked={formData.is_active}
                                         onChange={handleInputChange}
                                         label="Active"
+                                    />
+                                </Form.Group>
+                            </Col>
+                            <Col md={3}>
+                                <Form.Group className="mb-3">
+                                    <Form.Label>Allow Multiple</Form.Label>
+                                    <Form.Check
+                                        type="switch"
+                                        id="edit-allow-multiple"
+                                        name="allow_multiple"
+                                        checked={formData.allow_multiple}
+                                        onChange={handleInputChange}
+                                        label="Yes"
                                     />
                                 </Form.Group>
                             </Col>
@@ -1364,6 +1405,12 @@ const LoanTypePage = () => {
                                     <div className="mb-3">
                                         <label className="form-label text-muted">Repayment Type</label>
                                         <div>{getRepaymentTypeBadge(selectedLoanType.repayment_type)}</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Allow Multiple</label>
+                                        <div>{getAllowMultipleBadge(selectedLoanType.allow_multiple)}</div>
                                     </div>
                                 </Col>
                                 <Col md={6}>

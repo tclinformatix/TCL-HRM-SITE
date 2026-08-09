@@ -282,5 +282,17 @@ export const payrollRunApi = {
         });
         return handleApiError(response);
     },
+
+    exportPayPeriodSummary: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' || key === 'company_id') ? 'company' : key;
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-pay-period-summary/?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
+    },
 };
 

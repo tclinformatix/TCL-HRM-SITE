@@ -205,7 +205,7 @@ const AssetSubCategorySignatoryModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={12}>
+            <Col md={6}>
               <Form.Group>
                 {employeesLoading ? (
                   <div className="d-flex align-items-center text-muted p-3 bg-light rounded border">

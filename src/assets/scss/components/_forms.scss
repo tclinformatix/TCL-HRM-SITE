@@ -220,6 +220,57 @@ $value in $theme-colors {
   }
 }
 
+// Custom Select Option styling
+.select-option-btn {
+  color: var(--bs-body-color, #212529);
+
+  &:hover {
+    background-color: var(--bs-secondary-bg, #f1f5f9) !important;
+    color: var(--bs-body-color, #212529) !important;
+  }
+
+  &.active-option {
+    background-color: var(--bs-primary, #604beb) !important;
+    color: #ffffff !important;
+  }
+}
+
+// Custom scrollbar styling for select dropdown menus
+.custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--bs-border-color, #cbd5e1);
+    border-radius: 4px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--bs-text-muted, #94a3b8);
+  }
+}
+
+// Global form label typography and spacing alignment
+form label, 
+.form-label {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--bs-body-color, #212529) !important;
+  margin-bottom: 8px !important;
+}
+
+// Eliminate double margin-bottom inside Bootstrap columns to ensure perfect grid alignment
+.row > [class*="col"] {
+  > .mb-3,
+  > div.mb-3 {
+    margin-bottom: 0 !important;
+  }
+}
+
+
+
 
 
 

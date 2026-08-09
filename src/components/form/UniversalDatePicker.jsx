@@ -28,6 +28,9 @@ const UniversalDatePicker = ({
   const inputRef = useRef(null)
   const [isFocused, setIsFocused] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
+  const [showMonthDropdown, setShowMonthDropdown] = useState(false)
+  const [showYearDropdown, setShowYearDropdown] = useState(false)
+  const yearMenuRef = useRef(null)
 
   // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
   const parseDateString = (val) => {
@@ -79,11 +82,35 @@ const UniversalDatePicker = ({
     const handleClickOutside = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
         setShowCalendar(false)
+        setShowMonthDropdown(false)
+        setShowYearDropdown(false)
+      } else {
+        // Close dropdowns if clicking elsewhere inside the calendar
+        const monthBtn = containerRef.current.querySelector('.month-dropdown-btn')
+        const monthMenu = containerRef.current.querySelector('.month-dropdown-menu')
+        if (monthBtn && !monthBtn.contains(event.target) && monthMenu && !monthMenu.contains(event.target)) {
+          setShowMonthDropdown(false)
+        }
+        const yearBtn = containerRef.current.querySelector('.year-dropdown-btn')
+        const yearMenu = containerRef.current.querySelector('.year-dropdown-menu')
+        if (yearBtn && !yearBtn.contains(event.target) && yearMenu && !yearMenu.contains(event.target)) {
+          setShowYearDropdown(false)
+        }
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  // Scroll current year option into view
+  useEffect(() => {
+    if (showYearDropdown && yearMenuRef.current) {
+      const activeBtn = yearMenuRef.current.querySelector(`[data-year="${currentYear}"]`)
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ block: 'nearest' })
+      }
+    }
+  }, [showYearDropdown, currentYear])
 
   const handleContainerClick = (e) => {
     if (e.target.closest('.date-clear-btn')) return
@@ -385,31 +412,112 @@ const UniversalDatePicker = ({
         >
           {/* Month/Year selector header */}
           <div className="d-flex align-items-center justify-content-between mb-2">
-            <div className="d-flex align-items-center gap-1">
-              <select
-                value={currentMonth}
-                onChange={(e) => setCurrentMonth(parseInt(e.target.value))}
-                className="form-select form-select-sm bg-transparent border-0 fw-semibold cursor-pointer p-0 pe-4 shadow-none text-body"
-                style={{ width: 'auto', outline: 'none' }}
-              >
-                {MONTHS.map((m, idx) => (
-                  <option key={m} value={idx} style={{ background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)' }}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={currentYear}
-                onChange={(e) => setCurrentYear(parseInt(e.target.value))}
-                className="form-select form-select-sm bg-transparent border-0 fw-semibold cursor-pointer p-0 pe-4 shadow-none text-body"
-                style={{ width: 'auto', outline: 'none' }}
-              >
-                {YEARS.map((y) => (
-                  <option key={y} value={y} style={{ background: 'var(--bs-body-bg)', color: 'var(--bs-body-color)' }}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+            <div className="d-flex align-items-center gap-2">
+              {/* Custom Month Dropdown */}
+              <div className="position-relative">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShowMonthDropdown(prev => !prev)
+                    setShowYearDropdown(false)
+                  }}
+                  className="btn btn-sm d-flex align-items-center gap-1 fw-bold text-body border-0 shadow-none p-1 month-dropdown-btn"
+                  style={{ fontSize: '0.875rem' }}
+                >
+                  {MONTHS[currentMonth]}
+                  <IconifyIcon icon="solar:alt-arrow-down-broken" className="fs-12 text-muted" />
+                </button>
+                {showMonthDropdown && (
+                  <div
+                    className="position-absolute start-0 mt-1 month-dropdown-menu custom-scrollbar"
+                    style={{
+                      zIndex: 1060,
+                      background: 'var(--bs-body-bg, #1a202c)',
+                      border: '1px solid var(--bs-border-color, #2d3748)',
+                      borderRadius: '8px',
+                      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15)',
+                      padding: '4px',
+                      minWidth: '120px',
+                      maxHeight: '240px',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {MONTHS.map((m, idx) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCurrentMonth(idx)
+                          setShowMonthDropdown(false)
+                        }}
+                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentMonth === idx ? 'active-option' : ''}`}
+                        style={{
+                          fontSize: '0.8125rem',
+                          transition: 'background 0.15s ease',
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Custom Year Dropdown */}
+              <div className="position-relative">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShowYearDropdown(prev => !prev)
+                    setShowMonthDropdown(false)
+                  }}
+                  className="btn btn-sm d-flex align-items-center gap-1 fw-bold text-body border-0 shadow-none p-1 year-dropdown-btn"
+                  style={{ fontSize: '0.875rem' }}
+                >
+                  {currentYear}
+                  <IconifyIcon icon="solar:alt-arrow-down-broken" className="fs-12 text-muted" />
+                </button>
+                {showYearDropdown && (
+                  <div
+                    ref={yearMenuRef}
+                    className="position-absolute start-0 mt-1 year-dropdown-menu custom-scrollbar"
+                    style={{
+                      zIndex: 1060,
+                      background: 'var(--bs-body-bg, #1a202c)',
+                      border: '1px solid var(--bs-border-color, #2d3748)',
+                      borderRadius: '8px',
+                      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15)',
+                      padding: '4px',
+                      minWidth: '100px',
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {YEARS.map((y) => (
+                      <button
+                        key={y}
+                        type="button"
+                        data-year={y}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCurrentYear(y)
+                          setShowYearDropdown(false)
+                        }}
+                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentYear === y ? 'active-option' : ''}`}
+                        style={{
+                          fontSize: '0.8125rem',
+                          transition: 'background 0.15s ease',
+                        }}
+                      >
+                        {y}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="d-flex align-items-center gap-1">
