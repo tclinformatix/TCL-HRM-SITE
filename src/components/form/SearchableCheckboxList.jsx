@@ -105,6 +105,14 @@ const SearchableCheckboxList = ({
     return listToCheck.every((item) => !selectedIds.includes(String(item.id)))
   }, [dropdown, allSelectedList, filteredItems, selectedIds])
 
+  const showSelectAll = useMemo(() => {
+    return dropdown ? dropdownOptions.length > 0 : !allFilteredSelected
+  }, [dropdown, dropdownOptions, allFilteredSelected])
+
+  const showDeselectAll = useMemo(() => {
+    return dropdown ? allSelectedList.length > 0 : !noneFilteredSelected
+  }, [dropdown, allSelectedList, noneFilteredSelected])
+
 
 
   const formatId = (id) => {
@@ -242,7 +250,7 @@ const SearchableCheckboxList = ({
         </div>
 
         {/* Control Bar (Select All / Deselect All) */}
-        {!disabled && (dropdown ? dropdownOptions.length > 0 : filteredItems.length > 0) && !(allFilteredSelected && noneFilteredSelected) && (
+        {!disabled && (showSelectAll || showDeselectAll) && (
           <div className="control-bar-wrapper d-flex align-items-center justify-content-between mb-2 px-2 py-1 bg-light rounded-2 border">
             <span className="control-bar-count text-muted fs-11 fw-medium">
               {search
@@ -250,7 +258,7 @@ const SearchableCheckboxList = ({
                 : `Showing ${dropdown ? dropdownOptions.length : filteredItems.length} option${(dropdown ? dropdownOptions.length : filteredItems.length) !== 1 ? 's' : ''}`}
             </span>
             <div className="d-flex align-items-center gap-2">
-              {!allFilteredSelected && (
+              {showSelectAll && (
                 <button
                   type="button"
                   className="control-bar-btn select-all text-primary"
@@ -259,10 +267,10 @@ const SearchableCheckboxList = ({
                   Select All
                 </button>
               )}
-              {!allFilteredSelected && !noneFilteredSelected && (
+              {showSelectAll && showDeselectAll && (
                 <span className="control-bar-separator">|</span>
               )}
-              {!noneFilteredSelected && (
+              {showDeselectAll && (
                 <button
                   type="button"
                   className="control-bar-btn deselect-all text-danger"
