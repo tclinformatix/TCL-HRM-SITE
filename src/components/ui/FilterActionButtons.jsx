@@ -12,7 +12,7 @@ import ResetButton from './buttons/ResetButton'
  */
 const FilterActionButtons = React.forwardRef(({
   // Container props
-  className = 'd-flex justify-content-end gap-2 pb-1 flex-wrap',
+  className = '',
   style,
   children,
 
@@ -48,7 +48,7 @@ const FilterActionButtons = React.forwardRef(({
   ...props
 }, ref) => {
   return (
-    <div ref={ref} className={className} style={style} {...props}>
+    <div ref={ref} className={`d-flex justify-content-end gap-2 pb-1 flex-wrap ${className}`} style={style} {...props}>
       {showReset && (
         <ResetButton
           variant={resetVariant}

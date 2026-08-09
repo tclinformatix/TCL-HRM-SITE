@@ -2,9 +2,18 @@ import { useState, useEffect } from 'react'
 import { Modal, Spinner, Badge, Row, Col, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { formatAmount } from '@/utils/numberFormatter'
 import { toArray } from '../../accounting-configuration/shared/normalize'
 import { eftApi, EFT_STATUS_COLORS } from '../utils/eftApi'
+
+const EFT_STATUS_DISPLAY = {
+  GENERATED: 'Generated',
+  TRANSMITTED: 'Transmitted',
+  ACKED: 'Acknowledged',
+  SETTLED: 'Settled',
+  REJECTED: 'Rejected',
+}
 
 const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
   const [eft, setEft] = useState(null)
@@ -29,7 +38,11 @@ const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
         ) : (
           <>
             <div className="d-flex align-items-center gap-2 mb-3">
-              <Badge bg={EFT_STATUS_COLORS[eft.status] || 'secondary'}>{eft.status}</Badge>
+              <StatusBadge
+                value={eft.status}
+                variant={EFT_STATUS_COLORS[eft.status] || 'secondary'}
+                status_display={EFT_STATUS_DISPLAY[eft.status] || eft.status}
+              />
               <Badge bg="light" text="dark">{eft.channel} · {eft.file_format}</Badge>
               <span className="ms-auto h5 mb-0">{formatAmount(eft.total_amount)}</span>
             </div>
