@@ -514,23 +514,17 @@ const TableView = ({
             top: 0 !important;
             background-color: var(--bs-light, #f8fafc) !important;
             z-index: 12 !important;
-            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
             border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
             white-space: nowrap !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
         }
         .sticky-action-col {
             position: sticky !important;
             right: 0 !important;
             background-color: var(--bs-card-bg, var(--bs-body-bg, #fff)) !important;
             z-index: 10 !important;
-            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15) !important;
             border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
-        }
-        .table-striped tbody tr:nth-of-type(odd) .sticky-action-col {
-            background-color: var(--bs-light-bg-subtle, var(--bs-tertiary-bg, #f8fafc)) !important;
-        }
-        .table-hover tbody tr:hover .sticky-action-col {
-            background-color: var(--bs-tertiary-bg, var(--bs-secondary-bg, #e9ecef)) !important;
+            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
         }
       `}</style>
       <table
