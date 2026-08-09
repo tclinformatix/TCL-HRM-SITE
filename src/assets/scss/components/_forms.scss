@@ -222,11 +222,16 @@ $value in $theme-colors {
 
 // Custom Select Option styling
 .select-option-btn {
-  color: var(--bs-body-color, #212529) !important;
+  color: var(--bs-body-color, #212529);
 
   &:hover {
     background-color: var(--bs-secondary-bg, #f1f5f9) !important;
     color: var(--bs-body-color, #212529) !important;
+  }
+
+  &.active-option {
+    background-color: var(--bs-primary, #604beb) !important;
+    color: #ffffff !important;
   }
 }
 

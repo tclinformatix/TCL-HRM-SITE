@@ -452,11 +452,9 @@ const UniversalDatePicker = ({
                           setCurrentMonth(idx)
                           setShowMonthDropdown(false)
                         }}
-                        className="btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn"
+                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentMonth === idx ? 'active-option' : ''}`}
                         style={{
                           fontSize: '0.8125rem',
-                          background: currentMonth === idx ? 'var(--bs-primary, #604beb)' : 'transparent',
-                          color: currentMonth === idx ? '#fff' : undefined,
                           transition: 'background 0.15s ease',
                         }}
                       >
@@ -508,11 +506,9 @@ const UniversalDatePicker = ({
                           setCurrentYear(y)
                           setShowYearDropdown(false)
                         }}
-                        className="btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn"
+                        className={`btn btn-sm w-100 text-start border-0 py-1.5 px-3 rounded-2 select-option-btn ${currentYear === y ? 'active-option' : ''}`}
                         style={{
                           fontSize: '0.8125rem',
-                          background: currentYear === y ? 'var(--bs-primary, #604beb)' : 'transparent',
-                          color: currentYear === y ? '#fff' : undefined,
                           transition: 'background 0.15s ease',
                         }}
                       >
