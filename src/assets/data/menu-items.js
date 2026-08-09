@@ -599,7 +599,7 @@ export const MENU_ITEMS = [
       // },
       {
         key: 'salary-advance-management',
-        label: 'Advance Management',
+        label: 'Salary Advance Management',
         url: '/salary-advance/salary-advance-management',
         parentKey: 'salary-advance',
       },
