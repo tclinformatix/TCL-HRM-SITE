@@ -16,8 +16,9 @@ const VendorBillFilters = ({
   matchStatusOptions = [],
   supplierOptions = [],
   canCreate = false,
-  canResetFilter = false,
   onCreateClick = () => {},
+  canAuditViewModel = false,
+  onOpenHistory = () => {},
 }) => {
   const filterFields = useMemo(
     () => [
@@ -120,7 +121,9 @@ const VendorBillFilters = ({
         createDisabled={!company}
         showReset={true}
         onReset={onClearFilters}
-        resetDisabled={!company || !canResetFilter}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
       />
     </FilterContainer>
   )
