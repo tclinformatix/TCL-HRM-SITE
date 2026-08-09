@@ -88,9 +88,8 @@ const SearchableCheckboxList = ({
   }, [filteredItems, selectedIds])
 
   const dropdownOptions = useMemo(() => {
-    if (!dropdown) return filteredItems
-    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds, dropdown])
+    return filteredItems
+  }, [filteredItems])
 
   const showGroups = !dropdown && selectedIds.length > 0 && !search
 
@@ -103,6 +102,8 @@ const SearchableCheckboxList = ({
     const listToCheck = dropdown ? allSelectedList : filteredItems
     return listToCheck.every((item) => !selectedIds.includes(String(item.id)))
   }, [dropdown, allSelectedList, filteredItems, selectedIds])
+
+
 
   const formatId = (id) => {
     const idStr = String(id)
@@ -362,22 +363,22 @@ const SearchableCheckboxList = ({
           {/* Combined Trigger Box with inline pills */}
           <div
             className={`form-control d-flex align-items-center justify-content-between cursor-pointer flex-wrap gap-2 ${
-              disabled ? 'bg-light text-muted' : 'bg-white text-dark'
+              disabled ? 'bg-light text-muted' : ''
             }`}
             onClick={() => !disabled && setIsOpen(!isOpen)}
             style={{
               minHeight: '42px',
-              padding: '8px 50px 8px 12px',
+              padding: '8px 40px 8px 12px',
               borderRadius: '8px',
               border: '1px solid var(--bs-border-color)',
               cursor: disabled ? 'not-allowed' : 'pointer',
               position: 'relative',
-              boxShadow: isOpen ? '0 0 0 3px rgba(var(--bs-primary-rgb), 0.12)' : 'none',
-              borderColor: isOpen ? 'var(--bs-primary)' : 'var(--bs-border-color)',
+              boxShadow: isOpen ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
+              borderColor: isOpen ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
               transition: 'all 0.2s ease',
             }}
           >
-            <div className="d-flex flex-wrap gap-2 flex-grow-1 align-items-center" style={{ maxWidth: '100%' }}>
+            <div className="d-flex flex-wrap gap-2 flex-grow-1 align-items-center selection-pills-container" style={{ maxWidth: '100%' }}>
               {allSelectedList.length === 0 ? (
                 <span className="fs-13 text-muted">{placeholder || 'Select options...'}</span>
               ) : (
@@ -418,37 +419,21 @@ const SearchableCheckboxList = ({
                 zIndex: 5,
               }}
             >
-              {allSelectedList.length > 0 && (
-                <button
-                  type="button"
-                  className="clear-all-btn"
-                  title="Clear all"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    if (!disabled) {
-                      handleBulkSelect(false)
-                    }
-                  }}
-                >
-                  <IconifyIcon icon="solar:trash-bin-trash-bold-duotone" className="fs-18" />
-                </button>
-              )}
               <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} className="text-muted fs-16" />
             </div>
           </div>
           {/* Dropdown Menu Container */}
           {isOpen && (
             <div
-              className="dropdown-menu-box border rounded-3 p-3 shadow-lg animate-fade-in"
+              className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
               style={{
                 position: 'absolute',
                 top: '100%',
                 left: 0,
                 width: '100%',
+                maxWidth: 'min(480px, 100vw)',
                 zIndex: 1050,
                 marginTop: '4px',
-                backgroundColor: 'var(--bs-card-bg)',
-                borderColor: 'var(--bs-border-color)',
               }}
             >
               {renderInnerContent()}
@@ -514,38 +499,7 @@ const SearchableCheckboxList = ({
           background-color: #f1f5f9;
         }
 
-        .control-bar-wrapper {
-          border: 1px solid #e2e8f0 !important;
-          background-color: #f8fafc !important;
-        }
-        .control-bar-count {
-          color: #64748b !important;
-        }
-        .control-bar-btn {
-          background: none;
-          border: none;
-          padding: 2px 6px;
-          font-size: 10.5px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          border-radius: 4px;
-          transition: all 0.15s ease;
-        }
-        .control-bar-btn:hover {
-          background-color: rgba(0, 0, 0, 0.04);
-        }
-        .control-bar-btn.select-all:hover {
-          color: var(--bs-primary-hover) !important;
-        }
-        .control-bar-btn.deselect-all:hover {
-          color: #b91c1c !important;
-        }
-        .control-bar-separator {
-          color: #cbd5e1;
-          font-size: 11px;
-          user-select: none;
-        }
+
 
         .scrollable-list-container {
           border: 1px solid #e2e8f0 !important;
@@ -576,6 +530,40 @@ const SearchableCheckboxList = ({
           color: #64748b;
           display: flex;
           align-items: center;
+        }
+
+        .control-bar-wrapper {
+          border: 1px solid #e2e8f0 !important;
+          background-color: #f8fafc !important;
+        }
+        .control-bar-count {
+          color: #64748b !important;
+        }
+        .control-bar-btn {
+          background: none;
+          border: none;
+          padding: 2px 6px;
+          font-size: 10.5px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          border-radius: 4px;
+          transition: all 0.15s ease;
+          cursor: pointer;
+        }
+        .control-bar-btn:hover {
+          background-color: rgba(0, 0, 0, 0.04);
+        }
+        .control-bar-btn.select-all:hover {
+          color: var(--bs-primary-hover) !important;
+        }
+        .control-bar-btn.deselect-all:hover {
+          color: #b91c1c !important;
+        }
+        .control-bar-separator {
+          color: #cbd5e1;
+          font-size: 11px;
+          user-select: none;
         }
 
         .btn-link-action {
@@ -754,12 +742,15 @@ const SearchableCheckboxList = ({
           position: relative;
         }
         .dropdown-menu-box {
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+          background-color: #ffffff !important;
+          border: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.15)) !important;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+          border-radius: 8px !important;
         }
         html[data-bs-theme='dark'] .dropdown-menu-box {
-          background-color: var(--bs-card-bg) !important;
-          border-color: var(--bs-border-color) !important;
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4) !important;
+          background-color: #1e2227 !important;
+          border-color: #2e343b !important;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
         }
         .scrollbar-slim::-webkit-scrollbar {
           width: 5px;
@@ -845,6 +836,17 @@ const SearchableCheckboxList = ({
           background-color: rgba(255, 255, 255, 0.05) !important;
           color: var(--bs-body-color) !important;
         }
+
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-track {
+          background: var(--bs-body-bg) !important;
+        }
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb {
+          background: #475569;
+        }
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
+          background: #64748b;
+        }
+
         html[data-bs-theme='dark'] .control-bar-wrapper {
           border-color: var(--bs-border-color) !important;
           background-color: var(--bs-body-bg) !important;
@@ -854,15 +856,6 @@ const SearchableCheckboxList = ({
         }
         html[data-bs-theme='dark'] .control-bar-separator {
           color: #475569 !important;
-        }
-        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-track {
-          background: var(--bs-body-bg) !important;
-        }
-        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb {
-          background: #475569;
-        }
-        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
-          background: #64748b;
         }
 
         /* selection pill premium styles */
@@ -890,36 +883,89 @@ const SearchableCheckboxList = ({
           border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
         }
 
-        /* Clear all button premium styles */
-        .clear-all-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 28px;
-          height: 28px;
-          border-radius: 6px;
-          background-color: rgba(0, 0, 0, 0.04);
-          color: #64748b;
-          border: 1px solid transparent;
-          transition: all 0.2s ease-in-out;
-          cursor: pointer;
-          padding: 0;
+
+        /* ── Dropdown Mode Clean Styling (Matching UniversalSearchableDropdown) ── */
+        .searchable-checkbox-dropdown-wrapper .scrollable-list-container {
+          border: none !important;
+          background-color: transparent !important;
+          box-shadow: none !important;
+          padding: 4px 0 0 0 !important;
         }
-        .clear-all-btn:hover {
-          background-color: rgba(220, 38, 38, 0.08); /* soft red */
-          color: #dc2626; /* danger red */
-          border-color: rgba(220, 38, 38, 0.2);
-          transform: scale(1.05);
+
+        .searchable-checkbox-dropdown-wrapper .control-bar-wrapper {
+          border: none !important;
+          background-color: transparent !important;
+          padding: 4px 6px !important;
+          margin-bottom: 4px !important;
         }
-        html[data-bs-theme='dark'] .clear-all-btn {
-          background-color: rgba(255, 255, 255, 0.04);
-          color: #94a3b8;
+
+        .searchable-checkbox-dropdown-wrapper .checkbox-list-grid {
+          grid-template-columns: 1fr !important;
+          gap: 4px !important;
         }
-        html[data-bs-theme='dark'] .clear-all-btn:hover {
-          background-color: rgba(239, 68, 68, 0.15); /* soft red in dark mode */
-          color: #ef4444;
-          border-color: rgba(239, 68, 68, 0.3);
-          transform: scale(1.05);
+        .searchable-checkbox-dropdown-wrapper .list-item-interactive {
+          background-color: transparent !important;
+          border: none !important;
+          border-left: 3px solid transparent !important;
+          box-shadow: none !important;
+          padding: 8px 12px !important;
+          border-radius: 6px !important;
+        }
+        .searchable-checkbox-dropdown-wrapper .list-item-interactive:hover {
+          background-color: rgba(96, 75, 235, 0.08) !important;
+          color: var(--bs-primary, #604beb) !important;
+          transform: none !important;
+        }
+        .searchable-checkbox-dropdown-wrapper .list-item-interactive.item-selected {
+          background-color: rgba(96, 75, 235, 0.12) !important;
+          border-left-color: var(--bs-primary, #604beb) !important;
+        }
+
+        /* ── Dark Mode Overrides for Dropdown ── */
+        html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive {
+          background-color: transparent !important;
+          border: none !important;
+          color: #dee2e6 !important;
+        }
+        html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive:hover {
+          background-color: rgba(96, 75, 235, 0.15) !important;
+          color: #b8aeff !important;
+        }
+        html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive.item-selected {
+          background-color: rgba(96, 75, 235, 0.25) !important;
+          border-left-color: #b8aeff !important;
+        }
+
+        /* ── Selection Pills Scrollable Container ── */
+        .selection-pills-container {
+          max-height: 80px;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(100, 116, 139, 0.25) transparent;
+          padding-right: 8px;
+          margin-right: 4px;
+        }
+        .selection-pills-container::-webkit-scrollbar {
+          width: 4px;
+        }
+        .selection-pills-container::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .selection-pills-container::-webkit-scrollbar-thumb {
+          background-color: rgba(100, 116, 139, 0.25);
+          border-radius: 4px;
+        }
+        .selection-pills-container::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(100, 116, 139, 0.45);
+        }
+        html[data-bs-theme='dark'] .selection-pills-container {
+          scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+        html[data-bs-theme='dark'] .selection-pills-container::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+        html[data-bs-theme='dark'] .selection-pills-container::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.35);
         }
       `}</style>
     </Form.Group>
