@@ -5,6 +5,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const PayrollRunFilters = ({
     companyOptions = [],
@@ -19,6 +20,8 @@ const PayrollRunFilters = ({
     canAuditViewModel = false,
     onCreateClick,
     onOpenHistory,
+    can = {},
+    onExportPayPeriodClick,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -107,7 +110,19 @@ const PayrollRunFilters = ({
                         
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        {(can?.export || can?.excel_export) && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportPayPeriodClick}
+                                disabled={!company}
+                                icon="solar:download-minimalistic-broken"
+                                style={{ height: 38 }}
+                            >
+                                Export by Pay Period
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>
