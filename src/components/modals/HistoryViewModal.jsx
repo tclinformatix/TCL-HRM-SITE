@@ -607,7 +607,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
             </div>
 
             {/* Tree Expansion Controls */}
-            <div className="d-flex align-items-center gap-2">
+            {/* <div className="d-flex align-items-center gap-2">
               <Button
                 variant="outline-secondary"
                 size="sm"
@@ -624,7 +624,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
                 <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
                 Collapse All
               </Button>
-            </div>
+            </div> */}
           </div>
         </div>
       )}
