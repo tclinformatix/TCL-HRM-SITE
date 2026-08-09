@@ -290,7 +290,6 @@ const MaterialIssueFilters = ({
           <FilterActionButtons
             showReset
             onReset={onClearFilters}
-            resetVariant="secondary"
             resetDisabled={!company}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}

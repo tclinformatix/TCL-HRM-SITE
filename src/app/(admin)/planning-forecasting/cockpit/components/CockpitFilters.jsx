@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterContainer from '@/components/ui/FilterContainer'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const CockpitFilters = ({
   companyOptions = [],
@@ -107,19 +108,14 @@ const CockpitFilters = ({
           </div>
 
           {/* Right: Actions (Reset & Refresh) */}
-          <div className="d-flex align-items-center gap-2">
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              onClick={onClearFilters}
-              style={{ height: 32 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={activeFilterCount === 0}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-15" />
-              Reset Filters
-            </Button>
-
+          <FilterActionButtons
+            className="d-flex align-items-center gap-2 p-0 m-0"
+            showReset={true}
+            onReset={onClearFilters}
+            resetDisabled={activeFilterCount === 0}
+            resetLabel="Reset Filters"
+            resetProps={{ style: { height: 32 } }}
+          >
             <Button
               variant="outline-secondary"
               size="sm"
@@ -134,7 +130,7 @@ const CockpitFilters = ({
               />
               Refresh
             </Button>
-          </div>
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

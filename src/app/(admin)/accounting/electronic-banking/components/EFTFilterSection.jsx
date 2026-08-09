@@ -1,11 +1,9 @@
 import { useMemo } from 'react'
 import { Row, Col } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const EFTFilterSection = ({
   companyId,
@@ -55,31 +53,18 @@ const EFTFilterSection = ({
           />
         </Col>
       </Row>
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {can.create && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              style={{ height: 38 }}
-              onClick={onGenerateClick}
-              className="d-inline-flex align-items-center gap-1"
-            >
-              <IconifyIcon icon="solar:plus-broken" /> Generate EFT File
-            </AppButton>
-          )}
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            style={{ height: 38 }}
-            onClick={onClearClick}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" /> Clear
-          </AppButton>
-          <ModelHistoryButton show={can.auditViewModel} onClick={onHistoryClick} />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={can.create}
+        onCreate={onGenerateClick}
+        createLabel="Generate EFT File"
+        createIcon="solar:plus-broken"
+        showReset={true}
+        onReset={onClearClick}
+        resetLabel="Clear"
+        showHistory={can.auditViewModel}
+        onHistory={onHistoryClick}
+      />
     </FilterContainer>
   )
 }
