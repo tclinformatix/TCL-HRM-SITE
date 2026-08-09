@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
+import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppModal from '@/components/ui/AppModal';
 import { accountApi } from '../utils/accountApi';
 
 
@@ -289,28 +290,38 @@ const AccountModal = ({
 
     const isReadOnly = mode === 'view';
 
-    return (
-        <Modal show={show} onHide={onHide} size="lg" backdrop="static" keyboard={false}>
-            <Form onSubmit={handleSubmit}>
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <div className="d-flex align-items-center">
-                            <IconifyIcon
-                                icon={
-                                    mode === 'create' ? 'solar:add-square-broken' :
-                                        mode === 'edit' ? 'solar:pen-2-broken' :
-                                            'solar:eye-broken'
-                                }
-                                className="me-2"
-                            />
-                            {mode === 'create' ? 'Create New Account' :
-                                mode === 'edit' ? 'Edit Account' :
-                                    'View Account Details'}
-                        </div>
-                    </Modal.Title>
-                </Modal.Header>
+    const modalTitle = (
+        <div className="d-flex align-items-center">
+            <IconifyIcon
+                icon={
+                    mode === 'create' ? 'solar:add-square-broken' :
+                        mode === 'edit' ? 'solar:pen-2-broken' :
+                            'solar:eye-broken'
+                }
+                className="me-2"
+            />
+            <span>
+                {mode === 'create' ? 'Create New Account' :
+                    mode === 'edit' ? 'Edit Account' :
+                        'View Account Details'}
+            </span>
+        </div>
+    );
 
-                <Modal.Body>
+    return (
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title={modalTitle}
+            size="lg"
+            onSubmit={isReadOnly ? null : handleSubmit}
+            showSubmit={!isReadOnly}
+            submitLabel={mode === 'create' ? 'Create Account' : 'Update Account'}
+            submitIcon="solar:check-circle-broken"
+            cancelLabel={isReadOnly ? 'Close' : 'Cancel'}
+            submitting={submitting}
+            submitDisabled={submitting || Object.keys(validationErrors).length > 0}
+        >
                     {/* Error Alert */}
                     {(error || modalError) && (
                         <Alert variant="danger" onClose={() => setModalError('')} dismissible>
@@ -637,34 +648,7 @@ const AccountModal = ({
                             </div>
                         </div>
                     </Alert>
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>
-                        {isReadOnly ? 'Close' : 'Cancel'}
-                    </AppButton>
-                    {!isReadOnly && (
-                        <AppButton
-                            variant="primary"
-                            type="submit"
-                            disabled={submitting || Object.keys(validationErrors).length > 0}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="" />
-                                    {mode === 'create' ? 'Creating...' : 'Updating...'}
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:check-circle-broken" className="" />
-                                    {mode === 'create' ? 'Create Account' : 'Update Account'}
-                                </>
-                            )}
-                        </AppButton>
-                    )}
-                </Modal.Footer>
-            </Form>
-        </Modal>
+        </AppModal>
     );
 };
 
