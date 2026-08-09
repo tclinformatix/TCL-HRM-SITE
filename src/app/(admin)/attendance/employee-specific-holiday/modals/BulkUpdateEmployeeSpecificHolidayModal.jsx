@@ -116,10 +116,14 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
   // Fetch employees list dynamically based on all selected filter states
   const [employees, setEmployees] = useState([])
   const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const [employeesPage, setEmployeesPage] = useState(1)
+  const [hasMoreEmployees, setHasMoreEmployees] = useState(false)
+  const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false)
 
   const fetchEmployees = async () => {
     if (!bulkCompanyFilter) {
       setEmployees([])
+      setHasMoreEmployees(false)
       return
     }
     setLoadingEmployees(true)
@@ -131,12 +135,40 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         designation_id: bulkDesignationFilter,
         employee: 'true',
         employee_search: employeeSearchTerm,
+        employees_page: 1,
       })
       setEmployees(res.employees?.results || [])
+      setEmployeesPage(1)
+      setHasMoreEmployees(Boolean(res.employees?.next))
     } catch (e) {
       console.error('Failed to fetch employees list for bulk:', e)
     } finally {
       setLoadingEmployees(false)
+    }
+  }
+
+  const loadMoreEmployees = async () => {
+    if (loadingMoreEmployees || !hasMoreEmployees) return
+    setLoadingMoreEmployees(true)
+    const nextPage = employeesPage + 1
+    try {
+      const res = await employeeSpecificHolidayApi.getUtils({
+        company_id: bulkCompanyFilter,
+        location_id: bulkLocationFilter,
+        department_id: bulkDepartmentFilter,
+        designation_id: bulkDesignationFilter,
+        employee: 'true',
+        employee_search: employeeSearchTerm,
+        employees_page: nextPage,
+      })
+      const newResults = res.employees?.results || []
+      setEmployees(prev => [...prev, ...newResults])
+      setEmployeesPage(nextPage)
+      setHasMoreEmployees(Boolean(res.employees?.next))
+    } catch (e) {
+      console.error('Failed to load more employees for bulk:', e)
+    } finally {
+      setLoadingMoreEmployees(false)
     }
   }
 
@@ -203,7 +235,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
     >
       <Row className="g-3">
         {/* Step 1: Filter Employees */}
-        <Col lg={4}>
+        <Col lg={3}>
           <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
             <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
               <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
@@ -252,7 +284,7 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
         </Col>
 
         {/* Step 2: Select Employees */}
-        <Col lg={4}>
+        <Col lg={6}>
           <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
             <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
               <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
@@ -289,13 +321,16 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
                 showIdBadge={true}
                 emptyText={loadingEmployees ? "Loading employees..." : "No matching employees"}
                 gridMinWidth="100%"
+                hasMore={hasMoreEmployees}
+                onLoadMore={loadMoreEmployees}
+                loadMoreLoading={loadingMoreEmployees}
               />
             </div>
           </div>
         </Col>
 
         {/* Step 3: Define Holiday Days */}
-        <Col lg={4}>
+        <Col lg={3}>
           <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
             <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
               <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
