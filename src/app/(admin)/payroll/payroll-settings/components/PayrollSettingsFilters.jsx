@@ -42,35 +42,24 @@ const PayrollSettingsFilters = ({
                             <FilterActionButtons
                                 showHistory={can.auditViewModel}
                                 onHistory={onModelHistory}
-                                className="d-inline-flex gap-2"
+                                showCreate={can.update}
+                                onCreate={onEditSettings}
+                                createLabel="Edit Settings"
+                                createIcon="ri:edit-line"
                             >
-                                {can.update && (
-                                    <AppButton
-                                        variant="primary"
-                                        icon="ri:edit-line"
-                                        onClick={onEditSettings}
-                                        className="shadow-sm"
-                                        style={{ height: 38 }}
-                                    >
-                                        Edit Settings
-                                    </AppButton>
+                                {can.auditView && (
+                                    <HistoryButton
+                                        onClick={onRecordHistory}
+                                    />
                                 )}
                                 {can.delete && (
                                     <AppButton
                                         variant="danger"
-                                        icon="ri:refresh-line"
+                                        icon="solar:restart-broken"
                                         onClick={onResetSettings}
-                                        className="shadow-sm"
-                                        style={{ height: 38 }}
                                     >
                                         Reset Settings
                                     </AppButton>
-                                )}
-                                {can.auditView && (
-                                    <HistoryButton
-                                        onClick={onRecordHistory}
-                                        style={{ height: 38 }}
-                                    />
                                 )}
                             </FilterActionButtons>
                         ) : (
