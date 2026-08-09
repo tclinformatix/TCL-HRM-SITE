@@ -24,3 +24,55 @@
         box-shadow: none;
     }
 }
+
+// High-Contrast Light Mode Soft Badges & Status Dots
+html:not([data-bs-theme='dark']) {
+    .badge-soft-primary {
+        color: #4f3cc3 !important;
+        background-color: rgba(96, 74, 227, 0.08) !important;
+        border-color: rgba(96, 74, 227, 0.25) !important;
+        .bg-primary {
+            background-color: #4f3cc3 !important;
+        }
+    }
+    .badge-soft-secondary {
+        color: #495057 !important;
+        background-color: rgba(108, 117, 125, 0.08) !important;
+        border-color: rgba(108, 117, 125, 0.25) !important;
+        .bg-secondary {
+            background-color: #495057 !important;
+        }
+    }
+    .badge-soft-success {
+        color: #15803d !important;
+        background-color: rgba(22, 163, 74, 0.08) !important;
+        border-color: rgba(22, 163, 74, 0.25) !important;
+        .bg-success {
+            background-color: #15803d !important;
+        }
+    }
+    .badge-soft-danger {
+        color: #b91c1c !important;
+        background-color: rgba(220, 38, 38, 0.08) !important;
+        border-color: rgba(220, 38, 38, 0.25) !important;
+        .bg-danger {
+            background-color: #b91c1c !important;
+        }
+    }
+    .badge-soft-warning {
+        color: #b45309 !important;
+        background-color: rgba(217, 119, 6, 0.08) !important;
+        border-color: rgba(217, 119, 6, 0.25) !important;
+        .bg-warning {
+            background-color: #b45309 !important;
+        }
+    }
+    .badge-soft-info {
+        color: #0369a1 !important;
+        background-color: rgba(14, 116, 144, 0.08) !important;
+        border-color: rgba(14, 116, 144, 0.25) !important;
+        .bg-info {
+            background-color: #0369a1 !important;
+        }
+    }
+}

@@ -24,6 +24,7 @@ import HistoryViewModal from '../../../../components/modals/HistoryViewModal';
 import RecordHistoryModal from '../../../../components/modals/RecordHistoryModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { showToast } from '@/utils/toast';
 
 const ChartOfAccountsPage = () => {
@@ -941,14 +942,18 @@ const ChartOfAccountsPage = () => {
                                                                     )}
                                                                 </td>
                                                                 <td>
-                                                                    <Badge bg={accountTypeColors[account.account_type] || 'secondary'}>
-                                                                        {account.account_type}
-                                                                    </Badge>
+                                                                    <StatusBadge
+                                                                        value={account.account_type}
+                                                                        variant={accountTypeColors[account.account_type] || 'secondary'}
+                                                                        status_display={account.account_type || 'N/A'}
+                                                                    />
                                                                 </td>
                                                                 <td>
-                                                                    <Badge bg={account.normal_balance === 'DEBIT' ? 'info' : 'warning'}>
-                                                                        {account.normal_balance === 'DEBIT' ? 'DR' : 'CR'}
-                                                                    </Badge>
+                                                                    <StatusBadge
+                                                                        value={account.normal_balance}
+                                                                        variant={account.normal_balance === 'DEBIT' ? 'info' : 'warning'}
+                                                                        status_display={account.normal_balance === 'DEBIT' ? 'DR' : 'CR'}
+                                                                    />
                                                                 </td>
                                                                 <td>
                                                                     {account.parent_name ? (
@@ -958,11 +963,11 @@ const ChartOfAccountsPage = () => {
                                                                     )}
                                                                 </td>
                                                                 <td>
-                                                                    {account.is_active ? (
-                                                                        <Badge bg="success">Active</Badge>
-                                                                    ) : (
-                                                                        <Badge bg="danger">Inactive</Badge>
-                                                                    )}
+                                                                    <StatusBadge
+                                                                        value={account.is_active ? 'active' : 'inactive'}
+                                                                        status_display={account.is_active ? 'Active' : 'Inactive'}
+                                                                        variant={account.is_active ? 'success' : 'danger'}
+                                                                    />
                                                                 </td>
                                                                 <td>
                                                                     <div className="d-flex gap-1">
