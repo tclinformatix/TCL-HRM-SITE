@@ -400,7 +400,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={12}>
+        <Col md={6}>
           <SearchableCheckboxList
             label="Select Employees"
             required
@@ -416,6 +416,7 @@ const CreateManualAttendanceModal = ({
             onLoadMore={handleLoadMoreEmployees}
             loadMoreLoading={loadingEmployees}
             gridMinWidth="48%"
+            className="mb-0"
           />
         </Col>
 
