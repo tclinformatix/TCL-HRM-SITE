@@ -152,9 +152,13 @@ export const loanApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    getEmployeeStatistics: async (employeeId, loanId) => {
+        const queryParams = new URLSearchParams({ employee_id: employeeId });
+        if (loanId) {
+            queryParams.append('loan_id', loanId);
+        }
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

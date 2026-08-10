@@ -31,7 +31,7 @@ const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 const SUB_TABS = [
   {
     eventKey: 'current',
-    label: 'Current Breakdown',
+    label: 'Repayment Breakdown',
     icon: 'solar:widget-broken'
   },
   {
@@ -85,14 +85,14 @@ const LoanDetailsPage = () => {
     if (!employeeId) return;
     setStatsLoading(true);
     try {
-      const data = await loanApi.getEmployeeStatistics(employeeId);
+      const data = await loanApi.getEmployeeStatistics(employeeId, requestId);
       setEmployeeStats(data);
     } catch (err) {
       console.error('Failed to load employee statistics:', err);
     } finally {
       setStatsLoading(false);
     }
-  }, []);
+  }, [requestId]);
 
   useEffect(() => {
     if (details) {
