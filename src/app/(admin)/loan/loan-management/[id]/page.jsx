@@ -24,8 +24,8 @@ import StatusBadge from '@/components/ui/StatusBadge';
 
 // Modals
 import EditLoanModal from '../modals/EditLoanModal';
-import { useLoanRecoveriesTableConfig } from '../hooks/useLoanRecoveriesTableConfig';
 import { useLoanRepaymentBreakdownTableConfig } from '../hooks/useLoanRepaymentBreakdownTableConfig';
+import { useLoanPastLoansTableConfig } from '../hooks/useLoanPastLoansTableConfig';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
@@ -74,13 +74,14 @@ const LoanDetailsPage = () => {
 
 
 
-  const handleViewLoan = useCallback((recovery) => {
-    if (recovery && recovery.loan_id) {
-      router.push(`/loan/loan-management/${recovery.loan_id}?company_id=${companyId}`);
+  const handleViewLoan = useCallback((loan) => {
+    const targetId = loan?.loan_id || loan?.id;
+    if (targetId) {
+      router.push(`/loan/loan-management/${targetId}?company_id=${companyId}`);
     }
   }, [router, companyId]);
 
-  const { columns, actions } = useLoanRecoveriesTableConfig({ onView: handleViewLoan });
+  const { columns: pastLoansColumns, actions: pastLoansActions } = useLoanPastLoansTableConfig({ onView: handleViewLoan });
   const { columns: breakdownColumns } = useLoanRepaymentBreakdownTableConfig();
 
   const loadStats = useCallback(async (employeeId) => {
@@ -214,18 +215,8 @@ const LoanDetailsPage = () => {
     },
   };
 
-  const normalizeRepayment = (rep, loanId) => ({
-    ...rep,
-    recovery_date: rep.recovery_date || rep.repayment_date,
-    amount_recovered: rep.amount_recovered || rep.amount_paid || rep.amount,
-    loan_id: loanId,
-  });
-
   const periodBreakdown = currentLoan?.period_breakdown || [];
-
-  const pastRecoveries = (employeeStats?.history || [])
-    .flatMap((ln) => (ln.repayments || []).map((rep) => normalizeRepayment(rep, ln.id)))
-    .sort((a, b) => new Date(b.recovery_date) - new Date(a.recovery_date));
+  const otherLoans = employeeStats?.other_loans || [];
 
   const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
   const lifetimeRecovered = parseFloat(employeeStats?.summary?.total_recovered) || 0;
@@ -504,16 +495,16 @@ const LoanDetailsPage = () => {
                 <div className="border rounded overflow-hidden p-3 mt-3">
                   <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
                     <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                    <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
+                    <h5 className="mb-0 fw-bold fs-14">Past Loans</h5>
                   </div>
                   <TableView
-                    data={pastRecoveries}
-                    columns={columns}
-                    actions={actions}
+                    data={otherLoans}
+                    columns={pastLoansColumns}
+                    actions={pastLoansActions}
                     can={can}
                     onRowClick={handleViewLoan}
                     loading={statsLoading}
-                    emptyText="No historical recovery records found."
+                    emptyText="No historical loans found."
                     showSerial={true}
                     striped={false}
                     bordered={true}
