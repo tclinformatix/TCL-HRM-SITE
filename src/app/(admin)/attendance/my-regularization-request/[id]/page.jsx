@@ -121,7 +121,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 subTitle={details ? `Employee ID: ${emp.employee_id || '—'} | Date: ${formatDate(reg.date || att.date, '—')}` : ''}
             />
 
-            <Row className="g-3">
+            <Row className="g-2">
                 {/* Left Side: Employee & Original Attendance Info */}
                 <Col xs={12}>
                     <DetailsCard title="Employee & Current Attendance">
