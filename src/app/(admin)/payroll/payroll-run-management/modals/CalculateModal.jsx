@@ -5,6 +5,7 @@ import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting }) => {
     const [config, setConfig] = useState({
@@ -56,12 +57,27 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             setLoadingLoanEmployees(true);
             payrollRunApi.fetchEmployeesDueLoan(companyId)
                 .then(data => {
-                    const list = Object.entries(data || {}).map(([key, info]) => ({
-                        id: String(info.emloyee_id || info.employee_id || ''),
-                        name: info.employee_full_name || '',
-                        subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''
-                            }`,
-                    }));
+                    const list = Object.entries(data || {}).map(([key, info]) => {
+                        const pills = [];
+                        if (info.loan_amount !== undefined && info.loan_amount !== null) {
+                            pills.push({
+                                text: `Total: ${formatCurrency(info.loan_amount)}`,
+                                variant: 'muted'
+                            });
+                        }
+                        if (info.loan_remaining_amount !== undefined && info.loan_remaining_amount !== null) {
+                            pills.push({
+                                text: `Remaining: ${formatCurrency(info.loan_remaining_amount)}`,
+                                variant: 'info'
+                            });
+                        }
+                        return {
+                            id: String(info.emloyee_id || info.employee_id || ''),
+                            name: info.employee_full_name || '',
+                            subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''}`,
+                            pills
+                        };
+                    });
                     setLoanEmployees(list);
                 })
                 .catch(err => {
@@ -126,100 +142,92 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         >
             <Row className="g-3">
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="include_overtime"
-                            checked={config.include_overtime}
-                            onChange={(e) => handleChange('include_overtime', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="include_overtime" className="mb-0 fw-medium">Include Overtime</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="include_overtime"
+                        label="Include Overtime"
+                        className="fw-medium"
+                        checked={config.include_overtime}
+                        onChange={(e) => handleChange('include_overtime', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="include_bonuses"
-                            checked={config.include_bonuses}
-                            onChange={(e) => handleChange('include_bonuses', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="include_bonuses" className="mb-0 fw-medium">Include Bonuses</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="include_bonuses"
+                        label="Include Bonuses"
+                        className="fw-medium"
+                        checked={config.include_bonuses}
+                        onChange={(e) => handleChange('include_bonuses', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="include_loans"
-                            checked={config.include_loans}
-                            onChange={(e) => handleChange('include_loans', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="include_loans" className="mb-0 fw-medium">Include Loans</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="include_loans"
+                        label="Include Loans"
+                        className="fw-medium"
+                        checked={config.include_loans}
+                        onChange={(e) => handleChange('include_loans', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="include_advances"
-                            checked={config.include_advances}
-                            onChange={(e) => handleChange('include_advances', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="include_advances" className="mb-0 fw-medium">Include Advances</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="include_advances"
+                        label="Include Advances"
+                        className="fw-medium"
+                        checked={config.include_advances}
+                        onChange={(e) => handleChange('include_advances', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="allowance_taxable"
-                            checked={config.allowance_taxable}
-                            onChange={(e) => handleChange('allowance_taxable', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="allowance_taxable" className="mb-0 fw-medium">Allowance Taxable</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="allowance_taxable"
+                        label="Allowance Taxable"
+                        className="fw-medium"
+                        checked={config.allowance_taxable}
+                        onChange={(e) => handleChange('allowance_taxable', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="overtime_taxable"
-                            checked={config.overtime_taxable}
-                            onChange={(e) => handleChange('overtime_taxable', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="overtime_taxable" className="mb-0 fw-medium">Overtime Taxable</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="overtime_taxable"
+                        label="Overtime Taxable"
+                        className="fw-medium"
+                        checked={config.overtime_taxable}
+                        onChange={(e) => handleChange('overtime_taxable', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="bonus_taxable"
-                            checked={config.bonus_taxable}
-                            onChange={(e) => handleChange('bonus_taxable', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="bonus_taxable" className="mb-0 fw-medium">Bonus Taxable</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="bonus_taxable"
+                        label="Bonus Taxable"
+                        className="fw-medium"
+                        checked={config.bonus_taxable}
+                        onChange={(e) => handleChange('bonus_taxable', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 <Col md={6}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="override_rebate_requirement"
-                            checked={config.override_rebate_requirement}
-                            onChange={(e) => handleChange('override_rebate_requirement', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="override_rebate_requirement" className="mb-0 fw-medium">Override Rebate</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="override_rebate_requirement"
+                        label="Override Rebate"
+                        className="fw-medium"
+                        checked={config.override_rebate_requirement}
+                        onChange={(e) => handleChange('override_rebate_requirement', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 {config.override_rebate_requirement && (
                     <Col md={12} className="mt-2">
@@ -272,16 +280,15 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                     </Col>
                 )}
                 <Col md={12}>
-                    <Form.Group className="d-flex align-items-center gap-2">
-                        <Form.Check
-                            type="checkbox"
-                            id="skip_loan_for_employee"
-                            checked={config.skip_loan_for_employee}
-                            onChange={(e) => handleChange('skip_loan_for_employee', e.target.checked)}
-                            disabled={submitting}
-                        />
-                        <Form.Label htmlFor="skip_loan_for_employee" className="mb-0 fw-medium">Skip Loan for Employee</Form.Label>
-                    </Form.Group>
+                    <Form.Check
+                        type="checkbox"
+                        id="skip_loan_for_employee"
+                        label="Skip Loan for Employee"
+                        className="fw-medium"
+                        checked={config.skip_loan_for_employee}
+                        onChange={(e) => handleChange('skip_loan_for_employee', e.target.checked)}
+                        disabled={submitting}
+                    />
                 </Col>
                 {config.skip_loan_for_employee && (
                     <Col md={12} className="mt-2">
