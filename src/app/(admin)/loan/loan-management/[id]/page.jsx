@@ -25,6 +25,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 // Modals
 import EditLoanModal from '../modals/EditLoanModal';
 import { useLoanRecoveriesTableConfig } from '../hooks/useLoanRecoveriesTableConfig';
+import { useLoanRepaymentBreakdownTableConfig } from '../hooks/useLoanRepaymentBreakdownTableConfig';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
@@ -80,6 +81,7 @@ const LoanDetailsPage = () => {
   }, [router, companyId]);
 
   const { columns, actions } = useLoanRecoveriesTableConfig({ onView: handleViewLoan });
+  const { columns: breakdownColumns } = useLoanRepaymentBreakdownTableConfig();
 
   const loadStats = useCallback(async (employeeId) => {
     if (!employeeId) return;
@@ -219,7 +221,7 @@ const LoanDetailsPage = () => {
     loan_id: loanId,
   });
 
-  const currentRepayments = (currentLoan?.repayments || []).map(rep => normalizeRepayment(rep, currentLoan?.id));
+  const periodBreakdown = currentLoan?.period_breakdown || [];
 
   const pastRecoveries = (employeeStats?.history || [])
     .flatMap((ln) => (ln.repayments || []).map((rep) => normalizeRepayment(rep, ln.id)))
@@ -480,46 +482,23 @@ const LoanDetailsPage = () => {
                     </Col>
                   </Row>
                   
-                  {/* Chart and recoveries table */}
-                  <Row className="g-3">
-                    <Col lg={4} md={12}>
-                      <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                        {taken > 0 ? (
-                          <ReactApexChart
-                            options={chartOptions}
-                            series={chartSeries}
-                            type="donut"
-                            width="100%"
-                            height={280}
-                          />
-                        ) : (
-                          <div className="text-center py-4">
-                            <span className="text-muted fs-13">No loan breakdown available</span>
-                          </div>
-                        )}
-                      </div>
-                    </Col>
-                    <Col lg={8} md={12}>
-                      <div className="border rounded overflow-hidden p-3 h-100">
-                        <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                          <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
-                          <h5 className="mb-0 fw-bold fs-14">Current Loan Recoveries</h5>
-                        </div>
-                        <TableView
-                          data={currentRepayments}
-                          columns={columns}
-                          actions={actions}
-                          can={can}
-                          onRowClick={handleViewLoan}
-                          loading={statsLoading}
-                          emptyText="No recovery records found for this loan."
-                          showSerial={true}
-                          striped={false}
-                          bordered={true}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
+                  {/* Repayment breakdown table */}
+                  <div className="border rounded overflow-hidden p-3 mt-3">
+                    <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                      <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
+                      <h5 className="mb-0 fw-bold fs-14">Repayment Breakdown</h5>
+                    </div>
+                    <TableView
+                      data={periodBreakdown}
+                      columns={breakdownColumns}
+                      can={can}
+                      loading={statsLoading}
+                      emptyText="No repayment breakdown found for this loan."
+                      showSerial={true}
+                      striped={false}
+                      bordered={true}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div>
