@@ -456,6 +456,7 @@ const CreatePayrollRunModal = ({
         <AppModal
             show={show}
             onHide={onHide}
+            title="Create Payroll Run"
             size="xl"
             dialogClassName="modal-full-width"
             onSubmit={handleSubmit}
@@ -589,7 +590,7 @@ const CreatePayrollRunModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={12}>
+                <Col md={6}>
                     <Form.Group>
                         <Form.Label className="fw-semibold">Notes</Form.Label>
                         <Form.Control
