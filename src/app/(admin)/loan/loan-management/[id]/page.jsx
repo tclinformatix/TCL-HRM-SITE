@@ -37,7 +37,7 @@ const SUB_TABS = [
   },
   {
     eventKey: 'past',
-    label: 'Past Breakdown',
+    label: 'Past Loans',
     icon: 'solar:history-broken'
   }
 ];
@@ -501,69 +501,23 @@ const LoanDetailsPage = () => {
                   </div>
                 </div>
               ) : (
-                <div>
-                  {/* KPI Summary Cards for Past Breakdown */}
-                  <Row className="g-3 mb-4">
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Taken</span>
-                        <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Recovered</span>
-                        <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(lifetimeRecovered)}</h4>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Outstanding Balance</span>
-                        <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(lifetimeOutstanding)}</h4>
-                      </div>
-                    </Col>
-                  </Row>
-                  
-                  {/* Chart and recoveries table */}
-                  <Row className="g-3">
-                    <Col lg={4} md={12}>
-                      <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                        {lifetimeTaken > 0 ? (
-                          <ReactApexChart
-                            options={pastChartOptions}
-                            series={pastChartSeries}
-                            type="donut"
-                            width="100%"
-                            height={280}
-                          />
-                        ) : (
-                          <div className="text-center py-4">
-                            <span className="text-muted fs-13">No lifetime loan data available</span>
-                          </div>
-                        )}
-                      </div>
-                    </Col>
-                    <Col lg={8} md={12}>
-                      <div className="border rounded overflow-hidden p-3 h-100">
-                        <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                          <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                          <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
-                        </div>
-                        <TableView
-                          data={pastRecoveries}
-                          columns={columns}
-                          actions={actions}
-                          can={can}
-                          onRowClick={handleViewLoan}
-                          loading={statsLoading}
-                          emptyText="No historical recovery records found."
-                          showSerial={true}
-                          striped={false}
-                          bordered={true}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
+                <div className="border rounded overflow-hidden p-3 mt-3">
+                  <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                    <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
+                    <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
+                  </div>
+                  <TableView
+                    data={pastRecoveries}
+                    columns={columns}
+                    actions={actions}
+                    can={can}
+                    onRowClick={handleViewLoan}
+                    loading={statsLoading}
+                    emptyText="No historical recovery records found."
+                    showSerial={true}
+                    striped={false}
+                    bordered={true}
+                  />
                 </div>
               )}
             </CardBody>
