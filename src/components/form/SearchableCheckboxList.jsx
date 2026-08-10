@@ -934,14 +934,10 @@ const SearchableCheckboxList = ({
         .searchable-checkbox-dropdown-wrapper .list-item-interactive {
           background-color: transparent !important;
           border: none !important;
-          border-bottom: 1px solid #f1f5f9 !important;
           border-left: 3px solid transparent !important;
           box-shadow: none !important;
-          padding: 10px 12px !important;
-          border-radius: 0 !important;
-        }
-        .searchable-checkbox-dropdown-wrapper .list-item-interactive:last-child {
-          border-bottom: none !important;
+          padding: 8px 12px !important;
+          border-radius: 6px !important;
         }
         .searchable-checkbox-dropdown-wrapper .list-item-interactive:hover {
           background-color: rgba(96, 75, 235, 0.08) !important;
@@ -957,12 +953,7 @@ const SearchableCheckboxList = ({
         html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive {
           background-color: transparent !important;
           border: none !important;
-          border-bottom: 1px solid #2e343b !important;
           color: #dee2e6 !important;
-          border-radius: 0 !important;
-        }
-        html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive:last-child {
-          border-bottom: none !important;
         }
         html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive:hover {
           background-color: rgba(96, 75, 235, 0.15) !important;

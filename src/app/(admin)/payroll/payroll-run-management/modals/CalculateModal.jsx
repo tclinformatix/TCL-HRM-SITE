@@ -5,7 +5,6 @@ import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
-import { formatCurrency } from '@/utils/numberFormatter';
 
 export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting }) => {
     const [config, setConfig] = useState({
@@ -57,27 +56,12 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             setLoadingLoanEmployees(true);
             payrollRunApi.fetchEmployeesDueLoan(companyId)
                 .then(data => {
-                    const list = Object.entries(data || {}).map(([key, info]) => {
-                        const pills = [];
-                        if (info.loan_amount !== undefined && info.loan_amount !== null) {
-                            pills.push({
-                                text: `Total: ${formatCurrency(info.loan_amount)}`,
-                                variant: 'muted'
-                            });
-                        }
-                        if (info.loan_remaining_amount !== undefined && info.loan_remaining_amount !== null) {
-                            pills.push({
-                                text: `Remaining: ${formatCurrency(info.loan_remaining_amount)}`,
-                                variant: 'info'
-                            });
-                        }
-                        return {
-                            id: String(info.emloyee_id || info.employee_id || ''),
-                            name: info.employee_full_name || '',
-                            subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''}`,
-                            pills
-                        };
-                    });
+                    const list = Object.entries(data || {}).map(([key, info]) => ({
+                        id: String(info.emloyee_id || info.employee_id || ''),
+                        name: info.employee_full_name || '',
+                        subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''
+                            }`,
+                    }));
                     setLoanEmployees(list);
                 })
                 .catch(err => {
