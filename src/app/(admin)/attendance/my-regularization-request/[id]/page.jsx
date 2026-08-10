@@ -72,17 +72,6 @@ const MyRegularizationRequestDetailsPage = () => {
         }
     };
 
-    const handleDelete = async () => {
-        if (!requestId) return;
-        try {
-            await myRegularizationRequestApi.delete(requestId);
-            showToast('Regularization request deleted successfully', 'success');
-            handleBack();
-        } catch (err) {
-            showToast(err.message || 'Failed to delete request', 'danger');
-        }
-    };
-
     const fallbackUrl = `/attendance/my-regularization-request?company_id=${companyId}`;
 
     if (pageLoading || permissionsLoading) {
@@ -110,7 +99,6 @@ const MyRegularizationRequestDetailsPage = () => {
                 modelName="My Regularization Request"
                 setIsEditing={editModal.show}
                 fallbackUrl={fallbackUrl}
-                onDelete={handleDelete}
                 onDeleteSuccess={handleBack}
                 onWorkflowSuccess={loadRequestDetails}
                 historyFetchData={() => myRegularizationRequestApi.getHistory(requestId)}

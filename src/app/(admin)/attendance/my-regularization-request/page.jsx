@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -21,6 +22,7 @@ import { myRegularizationRequestApi } from './utils/myRegularizationRequestApi';
 import { useMyRegularizationRequestTableConfig } from './hooks/useMyRegularizationRequestTableConfig';
 
 const MyRegularizationRequestPage = () => {
+    const router = useRouter();
     const FEATURE_NAME = 'attendance-regularization-request';
     const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -119,15 +121,19 @@ const MyRegularizationRequestPage = () => {
     const handleCreate = async (payload) => {
         setSubmittingCreate(true);
         try {
-            await myRegularizationRequestApi.create(payload);
+            const res = await myRegularizationRequestApi.create(payload);
             showToast('Regularization request submitted successfully', 'success');
             createModal.hide();
-            fetchList({
-                companyId: company,
-                page: pageNo,
-                pageSize: pageSize,
-                filters: activeFilters,
-            });
+            if (res && res.id) {
+                router.push(`/attendance/my-regularization-request/${res.id}`);
+            } else {
+                fetchList({
+                    companyId: company,
+                    page: pageNo,
+                    pageSize: pageSize,
+                    filters: activeFilters,
+                });
+            }
         } catch (err) {
             showToast(err.message || 'Failed to submit regularization request', 'danger');
         } finally {
