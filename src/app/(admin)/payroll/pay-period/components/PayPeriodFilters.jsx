@@ -71,7 +71,6 @@ const PayPeriodFilters = ({
             <AppButton
               variant={isSelectionMode ? 'success' : 'outline-secondary'}
               onClick={onToggleSelectionMode}
-              style={{ height: 38 }}
               className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon="solar:checklist-broken" className="fs-16" />
               <span>{isSelectionMode ? 'Exit Selection Mode' : 'Selection Mode'}</span>
@@ -82,7 +81,6 @@ const PayPeriodFilters = ({
             <AppButton
               variant="warning"
               onClick={onBulkStatusUpdateClick}
-              style={{ height: 38 }}
               className="d-inline-flex align-items-center gap-1 animate__animated animate__pulse">
               <IconifyIcon icon="solar:shield-warning-broken" className="fs-16" />
               <span>Bulk Status Update ({selectedCount})</span>
@@ -93,7 +91,6 @@ const PayPeriodFilters = ({
             <AppButton
               variant="outline-primary"
               onClick={onGenerateClick}
-              style={{ height: 38 }}
               className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon="solar:calendar-add-broken" className="fs-16" />
               <span>Generate Periods</span>
