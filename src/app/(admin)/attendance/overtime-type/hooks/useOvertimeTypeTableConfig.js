@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const CALCULATION_TYPES = {
@@ -62,11 +63,7 @@ export const useOvertimeTypeTableConfig = ({
         key: 'is_active',
         label: 'Status',
         width: 120,
-        render: (value) => (
-          <Badge bg={value ? 'soft-success' : 'soft-danger'} className={value ? 'text-success' : 'text-danger'}>
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
+        render: (value) => <StatusBadge value={value} />,
       },
       {
         key: 'description',
