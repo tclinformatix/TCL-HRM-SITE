@@ -9,13 +9,13 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
 const OvertimeTypeFilters = ({
   companies = [],
   company = '',
-  onCompanyChange = () => {},
-  onResetFilters = () => {},
+  onCompanyChange = () => { },
+  onResetFilters = () => { },
   isResetDisabled = false,
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
   activeFilterCount = 0,
   appliedFilters = [],
 }) => {

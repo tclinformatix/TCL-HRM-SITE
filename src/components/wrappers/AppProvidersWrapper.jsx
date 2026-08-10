@@ -33,7 +33,8 @@ const AppProvidersWrapper = ({ children }) => {
           lowerUrl.includes('/notification/') ||
           lowerUrl.includes('/get-task-status') ||
           lowerUrl.includes('/fetch-') ||
-          lowerUrl.includes('/get-')
+          lowerUrl.includes('/get-') ||
+          lowerUrl.includes('/payroll-records/update/')
         );
       };
 

@@ -256,7 +256,7 @@ export const payrollRunApi = {
             throw new Error(error.error || error.detail || error.message || 'Failed to download template');
         }
         const blob = await response.blob();
-        
+
         // Try to get filename from response headers, fallback to generated name
         const contentDisposition = response.headers.get('content-disposition');
         let filename = `payroll_template_${payrollRunId}.xlsx`;
@@ -279,6 +279,15 @@ export const payrollRunApi = {
                 Authorization: `Bearer ${token}`,
             },
             body: formData,
+        });
+        return handleApiError(response);
+    },
+
+    deleteRecord: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/${id}/delete/`;
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: getHeaders(),
         });
         return handleApiError(response);
     },

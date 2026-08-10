@@ -214,7 +214,7 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
               fields={fields}
               onFilterChange={handleFilterChange}
               onResetFilters={handleResetFilters}
-              isResetDisabled={!company && activeFilterCount === 0}
+              isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}

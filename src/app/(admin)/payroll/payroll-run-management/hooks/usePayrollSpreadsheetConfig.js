@@ -14,7 +14,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -674,6 +674,33 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 2
         });
 
+        // Action Column (Delete Row) (rowSpan: 2, conditional)
+        if (!isReadOnly) {
+            columns.push({
+                key: 'action',
+                header: 'Action',
+                category: 'summary',
+                isStatic: true,
+                minWidth: 80,
+                alignClass: 'excel-center-cell static-cell',
+                rowSpan: 2,
+                renderCell: (r) => (
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center mx-auto"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (handleDeleteRecord) handleDeleteRecord(r);
+                        }}
+                        title="Delete Record"
+                        style={{ transition: 'all 0.2s' }}
+                    >
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
+                    </button>
+                )
+            });
+        }
+
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord]);
 };

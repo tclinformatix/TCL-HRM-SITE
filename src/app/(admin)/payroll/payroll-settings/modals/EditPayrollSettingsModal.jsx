@@ -3,10 +3,11 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Tabs, Tab } from 'react-bootstrap';
+import { Row, Col, Form, Tabs, Tab, OverlayTrigger, Tooltip } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EditPayrollSettingsModal = ({
     show,
@@ -30,6 +31,7 @@ const EditPayrollSettingsModal = ({
         overtime_multiplier: '1.50',
         tax_calculation_enabled: true,
         auto_calculate_tax: true,
+        round_tax: true,
         auto_calculate_statutory_deductions: true,
         fiscal_start: '2026-07-01',
         fiscal_end: '2027-06-30',
@@ -60,6 +62,7 @@ const EditPayrollSettingsModal = ({
                 overtime_multiplier: record.overtime_multiplier || '1.50',
                 tax_calculation_enabled: !!record.tax_calculation_enabled,
                 auto_calculate_tax: record.auto_calculate_tax ?? true,
+                round_tax: record.round_tax ?? true,
                 auto_calculate_statutory_deductions: !!record.auto_calculate_statutory_deductions,
                 fiscal_start: record.fiscal_start || '2026-07-01',
                 fiscal_end: record.fiscal_end || '2027-06-30',
@@ -270,7 +273,7 @@ const EditPayrollSettingsModal = ({
 
                 <Tab eventKey="tax" title="Tax & Deductions">
                     <Row className="g-3 mt-1">
-                        <Col md={formData.tax_calculation_enabled ? 4 : 12}>
+                        <Col md={formData.tax_calculation_enabled ? (formData.auto_calculate_tax ? 3 : 4) : 12}>
                             <Form.Check
                                 type="switch"
                                 id="edit-tax-enabled"
@@ -282,7 +285,7 @@ const EditPayrollSettingsModal = ({
 
                         {formData.tax_calculation_enabled && (
                             <>
-                                <Col md={4}>
+                                <Col md={formData.auto_calculate_tax ? 3 : 4}>
                                     <Form.Check
                                         type="switch"
                                         id="edit-auto-tax"
@@ -291,7 +294,41 @@ const EditPayrollSettingsModal = ({
                                         onChange={(e) => handleInputChange('auto_calculate_tax', e.target.checked)}
                                     />
                                 </Col>
-                                <Col md={4}>
+                                {formData.auto_calculate_tax && (
+                                    <Col md={3}>
+                                        <Form.Check
+                                            type="switch"
+                                            id="edit-round-tax"
+                                            label={
+                                                <span className="d-inline-flex align-items-center gap-1">
+                                                    Round Tax
+                                                    <OverlayTrigger
+                                                        placement="top"
+                                                        overlay={
+                                                            <Tooltip id="edit-round-tax-tooltip">
+                                                                <div className="text-start">
+                                                                    <strong>Tax Rounding Tiers:</strong>
+                                                                    <ul className="mb-0 ps-3 mt-1" style={{ fontSize: '11px' }}>
+                                                                        <li><strong>Tax under 100:</strong> Rounded to the nearest 50 (e.g. 24 becomes 0; 25 becomes 50; 75 becomes 100)</li>
+                                                                        <li><strong>Tax between 100 and 999:</strong> Rounded to the nearest 100 (e.g. 149 becomes 100; 150 becomes 200; 250 becomes 300)</li>
+                                                                        <li><strong>Tax of 1,000 or more:</strong> Rounded to the nearest 500 (e.g. 1,249 becomes 1,000; 1,250 becomes 1,500; 1,750 becomes 2,000)</li>
+                                                                    </ul>
+                                                                </div>
+                                                            </Tooltip>
+                                                        }
+                                                    >
+                                                        <span style={{ cursor: 'pointer' }}>
+                                                            <IconifyIcon icon="solar:info-circle-broken" className="text-muted fs-14" />
+                                                        </span>
+                                                    </OverlayTrigger>
+                                                </span>
+                                            }
+                                            checked={formData.round_tax}
+                                            onChange={(e) => handleInputChange('round_tax', e.target.checked)}
+                                        />
+                                    </Col>
+                                )}
+                                <Col md={formData.auto_calculate_tax ? 3 : 4}>
                                     <Form.Check
                                         type="switch"
                                         id="edit-auto-deductions"

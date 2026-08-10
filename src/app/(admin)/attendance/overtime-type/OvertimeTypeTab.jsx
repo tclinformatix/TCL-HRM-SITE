@@ -164,7 +164,7 @@ export const OvertimeTypeTab = ({ isTab = true }) => {
               company={company}
               onCompanyChange={handleCompanyChange}
               onResetFilters={handleClearFilters}
-              isResetDisabled={!company && activeFilterCount === 0}
+              isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
