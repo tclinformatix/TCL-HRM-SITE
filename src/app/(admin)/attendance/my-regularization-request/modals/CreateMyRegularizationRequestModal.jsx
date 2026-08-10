@@ -16,6 +16,14 @@ const CreateMyRegularizationRequestModal = ({
     preselectedCompany = '',
     submitting = false,
 }) => {
+    const todayStr = React.useMemo(() => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }, []);
+
     const [formData, setFormData] = useState({
         company: '',
         date: '',
@@ -203,6 +211,7 @@ const CreateMyRegularizationRequestModal = ({
                             type="date"
                             value={formData.date}
                             onChange={(e) => handleChange('date', e.target.value)}
+                            max={todayStr}
                             required
                         />
                     </Form.Group>
