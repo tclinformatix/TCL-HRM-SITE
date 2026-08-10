@@ -269,7 +269,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
               fields={fields}
               onFilterChange={handleFilterChange}
               onResetFilters={handleClearFilters}
-              isResetDisabled={!company && activeFilterCount === 0}
+              isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
               onCreateClick={handleOpenCreate}
               onBulkUpdateClick={handleOpenBulk}

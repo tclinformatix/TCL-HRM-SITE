@@ -3,6 +3,7 @@ import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatCurrency } from '@/utils/numberFormatter'
 import formatDate from '@/utils/formatDate'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const STATUS_CONFIGS = {
   PENDING: { label: 'Pending Approval', bg: 'soft-warning', text: 'warning' },
@@ -89,14 +90,7 @@ export const useOvertimeRecordTableConfig = ({
         key: 'status',
         label: 'Status',
         width: 130,
-        render: (value) => {
-          const config = STATUS_CONFIGS[value] || { label: value, bg: 'soft-secondary', text: 'secondary' }
-          return (
-            <Badge bg={config.bg} className={`text-${config.text} fs-12 fw-medium`}>
-              {config.label}
-            </Badge>
-          )
-        },
+        render: (value) => <StatusBadge value={value} />,
       },
     ],
     []
