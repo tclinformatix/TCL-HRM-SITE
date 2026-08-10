@@ -43,6 +43,11 @@ const PayrollRunRecordsPage = () => {
 
     const breakdownModal = useModal();
     const discardModal = useModal();
+    const deleteConfirmModal = useModal();
+
+    // Deletion Modal States
+    const [recordToDelete, setRecordToDelete] = useState(null);
+    const [deletingRecord, setDeletingRecord] = useState(false);
 
     // Outstanding Items and Line Items Modals State
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
@@ -112,6 +117,39 @@ const PayrollRunRecordsPage = () => {
             return `${hours} hour${hours > 1 ? 's' : ''}`;
         } else {
             return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const handleDeleteRecordClick = (record) => {
+        setRecordToDelete(record);
+        deleteConfirmModal.show();
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!recordToDelete) return;
+        setDeletingRecord(true);
+        try {
+            await payrollRunApi.deleteRecord(recordToDelete.id);
+            showToast('Payroll record deleted successfully.', 'success');
+            
+            // Remove deleted record from local baseline records state
+            setRecords(prev => prev.filter(r => r.id !== recordToDelete.id));
+            
+            // Remove deleted record from local spreadsheet view state
+            setExcelData(prev => prev.filter(r => r.id !== recordToDelete.id));
+            
+            // Update edit history stack
+            setHistory(prev => prev.map(h => ({
+                data: h.data.filter(r => r.id !== recordToDelete.id),
+                edited: new Set(Array.from(h.edited).filter(id => id !== recordToDelete.id))
+            })));
+            
+            deleteConfirmModal.hide();
+            setRecordToDelete(null);
+        } catch (err) {
+            showToast(err.message || 'Failed to delete payroll record.', 'danger');
+        } finally {
+            setDeletingRecord(false);
         }
     };
 
@@ -710,7 +748,9 @@ const PayrollRunRecordsPage = () => {
         employeeDisbursementStatus,
         selectedEmployeesForDisbursement,
         handleDisbursementCheckbox,
-        isDisbursing
+        isDisbursing,
+        isReadOnly,
+        handleDeleteRecord: handleDeleteRecordClick
     });
 
     // Build two-row category header groups
@@ -1381,6 +1421,7 @@ const PayrollRunRecordsPage = () => {
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [pendingChanges]);
+
 
 
     const handleDownloadTemplate = async () => {
@@ -2635,6 +2676,32 @@ const PayrollRunRecordsPage = () => {
                         <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
                         <p className="text-muted fs-13 mb-0 px-2">
                             You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
+
+                {/* Delete Confirmation Modal */}
+                <AppModal
+                    show={deleteConfirmModal.open}
+                    onHide={deleteConfirmModal.hide}
+                    title="Delete Payroll Record"
+                    showFooter={true}
+                    submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
+                    submitVariant="danger"
+                    onSubmit={handleConfirmDelete}
+                    cancelLabel="Cancel"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                    disabled={deletingRecord}
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
                         </p>
                     </div>
                 </AppModal>
