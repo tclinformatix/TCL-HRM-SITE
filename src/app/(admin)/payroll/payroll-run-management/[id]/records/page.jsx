@@ -1264,72 +1264,76 @@ const PayrollRunRecordsPage = () => {
 
 
 
+    const isRowInvalid = useCallback((r) => {
+        return getRowValidationError(r) !== null ||
+               isInputInvalid(r, 'days_present') ||
+               isInputInvalid(r, 'days_absent') ||
+               isInputInvalid(r, 'days_late') ||
+               isInputInvalid(r, 'days_half_day') ||
+               isInputInvalid(r, 'days_on_leave') ||
+               isInputInvalid(r, 'weekly_holidays') ||
+               isInputInvalid(r, 'special_holidays');
+    }, [getRowValidationError]);
+
     const hasValidationErrors = useMemo(() => {
         if (!excelData || excelData.length === 0) return false;
-        return excelData.some(r => getRowValidationError(r) !== null) ||
-               excelData.some(r => 
-                   isInputInvalid(r, 'days_present') ||
-                   isInputInvalid(r, 'days_absent') ||
-                   isInputInvalid(r, 'days_late') ||
-                   isInputInvalid(r, 'days_half_day') ||
-                   isInputInvalid(r, 'days_on_leave') ||
-                   isInputInvalid(r, 'weekly_holidays') ||
-                   isInputInvalid(r, 'special_holidays')
-               );
-    }, [excelData]);
+        return excelData.some(r => isRowInvalid(r));
+    }, [excelData, isRowInvalid]);
 
     const handleSaveChanges = async (isManual = false) => {
-        if (hasValidationErrors) {
-            if (isManual) {
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
+        
+        const validChangedRows = changedRows.filter(r => !isRowInvalid(r));
+        const invalidChangedRows = changedRows.filter(r => isRowInvalid(r));
+
+        if (validChangedRows.length === 0) {
+            if (isManual && invalidChangedRows.length > 0) {
                 // Find the first row with error
-                const firstErrorRow = excelData.find(r => 
-                    getRowValidationError(r) !== null || 
-                    isInputInvalid(r, 'days_present') ||
-                    isInputInvalid(r, 'days_absent') ||
-                    isInputInvalid(r, 'days_late') ||
-                    isInputInvalid(r, 'days_half_day') ||
-                    isInputInvalid(r, 'days_on_leave') ||
-                    isInputInvalid(r, 'weekly_holidays') ||
-                    isInputInvalid(r, 'special_holidays')
-                );
-                
-                if (firstErrorRow) {
+                const firstErrorRow = invalidChangedRows[0];
+                const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+                if (rowElement) {
                     // Scroll to the row
-                    const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
-                    if (rowElement) {
-                        rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        rowElement.classList.add('row-flash-highlight');
-                        setTimeout(() => {
-                            rowElement.classList.remove('row-flash-highlight');
-                        }, 2000);
-                        
-                        // Focus on the first error input inside the row
-                        setTimeout(() => {
-                            const errorInput = rowElement.querySelector('.excel-input-error') || 
-                                               rowElement.querySelector('.excel-input');
-                            if (errorInput) {
-                                errorInput.focus();
-                                if (typeof errorInput.select === 'function') {
-                                    errorInput.select();
-                                }
+                    rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    rowElement.classList.add('row-flash-highlight');
+                    setTimeout(() => {
+                        rowElement.classList.remove('row-flash-highlight');
+                    }, 2000);
+                    
+                    // Focus on the first error input inside the row
+                    setTimeout(() => {
+                        const errorInput = rowElement.querySelector('.excel-input-error') || 
+                                           rowElement.querySelector('.excel-input');
+                        if (errorInput) {
+                            errorInput.focus();
+                            if (typeof errorInput.select === 'function') {
+                                errorInput.select();
                             }
-                        }, 300);
-                    }
+                        }
+                    }, 300);
                 }
             }
-            // Dismiss active syncing toast if user causes validation errors
+            // Dismiss active syncing toast if only invalid changes exist
             toast.dismiss('payroll-sync');
             return false;
         }
 
-        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
-        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
-        if (changedRows.length === 0) return true;
+        if (isManual && invalidChangedRows.length > 0) {
+            const firstErrorRow = invalidChangedRows[0];
+            const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+            if (rowElement) {
+                rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                rowElement.classList.add('row-flash-highlight');
+                setTimeout(() => {
+                    rowElement.classList.remove('row-flash-highlight');
+                }, 2000);
+            }
+        }
         
         setSaving(true);
         showToast('Syncing changes...', 'info', { id: 'payroll-sync', duration: 10000 });
         try {
-            const response = await payrollRunApi.updateRecords(changedRows);
+            const response = await payrollRunApi.updateRecords(validChangedRows);
             
             // Extract the updated records from the response if present
             let updatedRecordsFromBackend = null;
@@ -1347,7 +1351,12 @@ const PayrollRunRecordsPage = () => {
 
             // Dismiss the warning/syncing toast first to prevent color/icon persistence
             toast.dismiss('payroll-sync');
-            showToast('Changes saved successfully.', 'success');
+            
+            if (invalidChangedRows.length > 0) {
+                showToast('Valid changes saved. Please fix remaining validation errors.', 'warning');
+            } else {
+                showToast('Changes saved successfully.', 'success');
+            }
 
             // Sync original records state so pendingChanges resets correctly
             setRecords(prevRecords => {
@@ -1358,7 +1367,7 @@ const PayrollRunRecordsPage = () => {
                             return matchingUpdated;
                         }
                     }
-                    const localUpdated = changedRows.find(u => u.id === oldRec.id);
+                    const localUpdated = validChangedRows.find(u => u.id === oldRec.id);
                     if (localUpdated) {
                         return JSON.parse(JSON.stringify(localUpdated));
                     }
@@ -1379,7 +1388,11 @@ const PayrollRunRecordsPage = () => {
                 });
             }
 
-            setEditedRecords(new Set());
+            setEditedRecords(prev => {
+                const next = new Set(prev);
+                validChangedRows.forEach(r => next.delete(r.id));
+                return next;
+            });
             return true;
         } catch (err) {
             showToast(err.message || 'Failed to save changes.', 'danger', { id: 'payroll-sync' });
@@ -1394,8 +1407,13 @@ const PayrollRunRecordsPage = () => {
         if (isReadOnly) return;
         if (pendingChanges.length === 0) return;
         if (editingCell !== null) return; // Do not auto-save while actively editing a cell
-        if (hasValidationErrors) {
-            // Dismiss any active syncing toast if validation errors are detected
+
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
+        const hasValidChanges = changedRows.some(r => !isRowInvalid(r));
+
+        if (!hasValidChanges) {
+            // Dismiss any active syncing toast if no valid changes are pending
             toast.dismiss('payroll-sync');
             return;
         }
@@ -1407,7 +1425,7 @@ const PayrollRunRecordsPage = () => {
         }, 2000);
 
         return () => clearTimeout(timer);
-    }, [pendingChanges, hasValidationErrors, isReadOnly, editingCell]);
+    }, [pendingChanges, isReadOnly, editingCell, excelData, isRowInvalid]);
 
     // Prevent leaving page if changes are unsaved
     useEffect(() => {
