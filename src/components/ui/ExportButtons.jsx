@@ -22,7 +22,7 @@ import {
  * Excel downloads a formula-wired workbook.
  */
 const ExportButtons = ({
-  slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export', reportApi,
+  slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export', reportApi, style, className,
 }) => {
   const [busy, setBusy] = useState('')
   const api = reportApi || defaultReportApi
@@ -95,6 +95,8 @@ const ExportButtons = ({
       loading={Boolean(busy)}
       disabled={disabled}
       items={items}
+      style={style}
+      className={className}
     />
   )
 }

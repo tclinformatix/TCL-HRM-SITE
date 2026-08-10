@@ -1,6 +1,7 @@
 import React from 'react'
 import AppButton from './AppButton'
 import ModelHistoryButton from './ModelHistoryButton'
+import ResetButton from './buttons/ResetButton'
 
 /**
  * A global action buttons component for table filters and general views.
@@ -11,7 +12,7 @@ import ModelHistoryButton from './ModelHistoryButton'
  */
 const FilterActionButtons = React.forwardRef(({
   // Container props
-  className = 'd-flex justify-content-end gap-2 pb-1 flex-wrap',
+  className = '',
   style,
   children,
 
@@ -47,20 +48,17 @@ const FilterActionButtons = React.forwardRef(({
   ...props
 }, ref) => {
   return (
-    <div ref={ref} className={className} style={style} {...props}>
+    <div ref={ref} className={`d-flex justify-content-end gap-2 pb-1 flex-wrap ${className}`} style={style} {...props}>
       {showReset && (
-        <AppButton
+        <ResetButton
           variant={resetVariant}
-          size="sm"
           onClick={onReset}
           disabled={resetDisabled}
           loading={resetLoading}
-          icon={resetIcon}
-          style={{ height: 38, ...resetProps.style }}
+          label={resetLabel}
+          style={resetProps.style}
           {...resetProps}
-        >
-          {resetLabel}
-        </AppButton>
+        />
       )}
 
       {showHistory && (
@@ -70,7 +68,7 @@ const FilterActionButtons = React.forwardRef(({
           disabled={historyDisabled}
           variant={historyVariant}
           icon={historyIcon}
-          style={{ height: 38, ...historyProps.style }}
+          style={historyProps.style}
           {...historyProps}
         >
           {historyLabel}
@@ -87,7 +85,7 @@ const FilterActionButtons = React.forwardRef(({
           disabled={createDisabled}
           loading={createLoading}
           icon={createIcon}
-          style={{ height: 38, ...createProps.style }}
+          style={createProps.style}
           {...createProps}
         >
           {createLabel}

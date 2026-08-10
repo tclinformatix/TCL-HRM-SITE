@@ -12,6 +12,12 @@
     i {
         vertical-align: middle;
     }
+
+    // Ensure icons inside pagination links inherit colors and are visible
+    svg, iconify-icon, .iconify {
+        color: inherit !important;
+        fill: currentColor;
+    }
 }
 
 // Pagination rounded (Custom)
@@ -56,9 +62,9 @@
 
         &.disabled {
             .page-link {
-                background-color: var(--bs-tertiary-bg, #f8f9fa);
-                border-color: var(--bs-border-color);
-                color: var(--bs-secondary-color, #a1a5b7);
+                background-color: var(--bs-tertiary-bg, #f8f9fa) !important;
+                border-color: var(--bs-border-color) !important;
+                color: var(--bs-secondary-color, #a1a5b7) !important;
                 opacity: 0.6;
                 cursor: not-allowed;
             }
@@ -77,21 +83,30 @@
     .pagination-rounded {
         .page-item {
             .page-link {
-                background-color: #1e2227;
-                border-color: #2e343b;
-                color: #dee2e6;
+                background-color: var(--bs-card-bg, #1e2227) !important;
+                border-color: var(--bs-border-color, #2e343b) !important;
+                color: var(--bs-body-color, #dee2e6) !important;
 
                 &:hover:not(.disabled) {
-                    background-color: #2a3038;
-                    color: #fff;
+                    background-color: var(--bs-light, #2a3038) !important;
+                    color: #fff !important;
+                }
+            }
+
+            &.active {
+                .page-link {
+                    background-color: #604ae3 !important;
+                    border-color: #604ae3 !important;
+                    color: #fff !important;
+                    box-shadow: 0 4px 10px rgba(96, 74, 227, 0.25) !important;
                 }
             }
 
             &.disabled {
                 .page-link {
-                    background-color: #121417;
-                    border-color: #22252a;
-                    color: #5d6670;
+                    background-color: var(--bs-body-bg, #121417) !important;
+                    border-color: var(--bs-border-color, #22252a) !important;
+                    color: var(--bs-secondary-color, #5d6670) !important;
                 }
             }
         }

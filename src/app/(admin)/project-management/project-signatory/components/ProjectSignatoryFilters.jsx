@@ -69,7 +69,7 @@ const ProjectSignatoryFilters = ({
                     <FilterActionButtons
                         showReset={true}
                         onReset={onResetFilters}
-                        resetDisabled={!company}
+                        resetDisabled={activeFilterCount === 0}
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Layer"

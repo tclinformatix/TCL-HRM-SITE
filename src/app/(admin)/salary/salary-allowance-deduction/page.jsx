@@ -4,6 +4,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Nav, Tab, ProgressBar, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
+import ResetButton from '@/components/ui/buttons/ResetButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
@@ -733,8 +734,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                         <Form.Group>
                                             <Form.Label>&nbsp;</Form.Label>
                                             <div>
-                                                <AppButton
-                                                    variant="outline-secondary"
+                                                <ResetButton
                                                     className="w-100"
                                                     onClick={() => {
                                                         setCompanyFilter('');
@@ -743,10 +743,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                                         resetSelections();
                                                     }}
                                                     disabled={!companyFilter && !searchTerm && !selectedStructure}
-                                                >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Reset
-                                                </AppButton>
+                                                />
                                             </div>
                                         </Form.Group>
                                     </Col>

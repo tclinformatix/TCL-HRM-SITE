@@ -2,11 +2,11 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingDisbursementFilters = ({
   companyOptions = [],
@@ -127,34 +127,20 @@ const MessFoodingDisbursementFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1">
+        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1 flex-wrap gap-2">
           <div>
             {headerStatus && getStatusBadge(headerStatus)}
           </div>
-          <div className="d-flex gap-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={onResetFilter}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={!canResetFilter}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </AppButton>
-            {canCreate !== undefined && (
-              <AppButton 
-                variant="primary" 
-                size="sm" 
-                onClick={onCreateRecord} 
-                style={{ height: 38 }}
-                className="d-inline-flex align-items-center gap-1"
-                disabled={!company || isLocked}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Disbursement
-              </AppButton>
-            )}
-          </div>
+          <FilterActionButtons
+            className="d-flex gap-2 p-0 m-0"
+            showCreate={canCreate !== undefined}
+            onCreate={onCreateRecord}
+            createLabel="Create Disbursement"
+            createDisabled={!company || isLocked}
+            showReset={true}
+            onReset={onResetFilter}
+            resetDisabled={!canResetFilter}
+          />
         </Col>
       </Row>
     </FilterContainer>

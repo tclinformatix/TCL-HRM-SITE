@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { fmt, MATCH_COLORS, STATUS_COLORS } from '../utils/helper'
 
 export const useVendorBillTableConfig = ({
@@ -56,9 +56,11 @@ export const useVendorBillTableConfig = ({
         align: 'center',
         width: 130,
         render: (value, row) => (
-          <Badge bg={MATCH_COLORS[value] || 'secondary'}>
-            {row.match_status_display || value || '—'}
-          </Badge>
+          <StatusBadge
+            value={value}
+            status_display={row.match_status_display}
+            variant={MATCH_COLORS[value]}
+          />
         ),
       },
       {
@@ -67,9 +69,11 @@ export const useVendorBillTableConfig = ({
         align: 'center',
         width: 130,
         render: (value, row) => (
-          <Badge bg={STATUS_COLORS[value] || 'secondary'}>
-            {row.status_display || value || '—'}
-          </Badge>
+          <StatusBadge
+            value={value}
+            status_display={row.status_display}
+            variant={STATUS_COLORS[value]}
+          />
         ),
       },
     ],

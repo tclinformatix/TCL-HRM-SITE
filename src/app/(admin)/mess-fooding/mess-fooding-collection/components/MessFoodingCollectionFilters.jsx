@@ -6,6 +6,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingCollectionFilters = ({
   companyOptions = [],
@@ -143,21 +144,16 @@ const MessFoodingCollectionFilters = ({
       </Row>
 
       <Row className="mt-2">
-        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1">
+        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1 flex-wrap gap-2">
           <div>
             {headerStatus && getStatusBadge(headerStatus)}
           </div>
-          <div className="d-flex flex-wrap gap-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={onResetFilter}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={!canResetFilter}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </AppButton>
+          <FilterActionButtons
+            className="d-flex gap-2 p-0 m-0"
+            showReset={true}
+            onReset={onResetFilter}
+            resetDisabled={!canResetFilter}
+          >
             {headerStatus === 'Draft' && canSubmitHeader && (
               <AppButton 
                 variant="info" 
@@ -218,7 +214,7 @@ const MessFoodingCollectionFilters = ({
                 )}
               </AppButton>
             )}
-          </div>
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

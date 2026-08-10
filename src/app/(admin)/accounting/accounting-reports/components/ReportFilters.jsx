@@ -1,4 +1,3 @@
-
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
@@ -7,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 /**
  * Filter card for the GL / Financial Reporting screen.
@@ -93,23 +93,24 @@ const ReportFilters = ({
         ))}
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canExport && (
-            <AppButton
-              variant="success"
-              size="sm"
-              onClick={onExport}
-              disabled={!company || !account || exporting}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon={exporting ? 'solar:refresh-broken' : 'solar:download-broken'} className={exporting ? 'spin' : ''} />
-              {exporting ? 'Preparing…' : 'Export PDF'}
-            </AppButton>
-          )}
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showReset={false}
+      >
+        {canExport && (
+          <AppButton
+            variant="success"
+            size="sm"
+            onClick={onExport}
+            disabled={!company || !account || exporting}
+            className="d-inline-flex align-items-center gap-1"
+            style={{ height: 38 }}
+          >
+            <IconifyIcon icon={exporting ? 'solar:refresh-broken' : 'solar:download-broken'} className={exporting ? 'spin' : ''} />
+            {exporting ? 'Preparing…' : 'Export PDF'}
+          </AppButton>
+        )}
+      </FilterActionButtons>
     </FilterContainer>
   )
 }

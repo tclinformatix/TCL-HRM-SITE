@@ -5,6 +5,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import { hrLeaveRequestsApi } from '../utils/hrLeaveRequestsApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -254,57 +255,38 @@ const HrLeaveRequestsFilters = ({
       </Row>
 
       {/* Action Buttons Row */}
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
-          {loading && <Spinner animation="border" size="sm" variant="primary" className="me-2" />}
-
-          {canCreate && onCreateRequest && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateRequest}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1 px-3 shadow-sm"
-            >
-              <IconifyIcon icon="solar:plus-broken" className="fs-16" /> Create Request
-            </AppButton>
-          )}
-
-          {selectedCompany && onBulkDownload && (
-            <AppButton
-              variant="outline-primary"
-              size="sm"
-              onClick={onBulkDownload}
-              disabled={downloadingBulkPDF}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1 px-3"
-            >
-              {downloadingBulkPDF ? (
-                <>
-                  <Spinner animation="border" size="sm" />
-                  Downloading...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:download-minimalistic-bold" className="fs-16" />
-                  Bulk Download
-                </>
-              )}
-            </AppButton>
-          )}
-
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={canCreate && !!onCreateRequest}
+        onCreate={onCreateRequest}
+        createLabel="Create Request"
+        showReset={true}
+        onReset={onResetFilter}
+        resetDisabled={!canResetFilter}
+      >
+        {selectedCompany && onBulkDownload && (
           <AppButton
-            variant="outline-secondary"
+            variant="outline-primary"
             size="sm"
-            onClick={onResetFilter}
-            disabled={!canResetFilter}
+            onClick={onBulkDownload}
+            disabled={downloadingBulkPDF}
             style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1 px-3 border-dashed"
+            className="d-inline-flex align-items-center gap-1 px-3"
           >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+            {downloadingBulkPDF ? (
+              <>
+                <Spinner animation="border" size="sm" />
+                Downloading...
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:download-minimalistic-bold" className="fs-16" />
+                Bulk Download
+              </>
+            )}
           </AppButton>
-        </Col>
-      </Row>
+        )}
+      </FilterActionButtons>
     </FilterContainer>
   )
 }

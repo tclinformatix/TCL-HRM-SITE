@@ -23,7 +23,7 @@ const CalendarFilters = ({
   onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
-    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
+    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
   return (
@@ -66,7 +66,7 @@ const CalendarFilters = ({
             createDisabled={!company}
             showReset={true}
             onReset={onClearFilters}
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
           />

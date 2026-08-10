@@ -1,14 +1,12 @@
 'use client'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
-
 import { useMemo } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const StockLedgerFilters = ({
   filters = {},
@@ -20,37 +18,43 @@ const StockLedgerFilters = ({
   warehouseOptions = [],
   itemOptions = [],
   statusOptions = [],
-  movementTypeOptions = [],
   grnOptions = [],
+  movementTypeOptions = [],
 }) => {
-  const activeFilterCount = useMemo(() => {
-    return Object.entries(filters).filter(
-      ([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined && k !== 'is_reversal'
-    ).length + (filters.is_reversal === 'true' ? 1 : 0)
-  }, [filters])
-
-  const reversalOptions = [{ value: 'true', label: 'Reversals Only' }]
-
-  const filterFieldMeta = [
-    { key: 'item', label: 'Item', options: itemOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'movement_type', label: 'Movement Type', options: movementTypeOptions },
-    { key: 'stock_status', label: 'Stock Status', options: statusOptions },
-    { key: 'grn', label: 'GRN', options: grnOptions },
-    { key: 'date_from', label: 'Date From', options: [] },
-    { key: 'date_to', label: 'Date To', options: [] },
-    { key: 'is_reversal', label: 'Reversals Only', options: reversalOptions },
-  ]
+  const filterMeta = useMemo(
+    () => [
+      { key: 'item', label: 'Item', options: itemOptions },
+      { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
+      { key: 'stock_status', label: 'Stock Status', options: statusOptions },
+      { key: 'grn', label: 'GRN', options: grnOptions },
+      { key: 'movement_type', label: 'Movement Type', options: movementTypeOptions },
+    ],
+    [itemOptions, warehouseOptions, statusOptions, grnOptions, movementTypeOptions],
+  )
 
   const appliedFilters = useMemo(() => {
-    return filterFieldMeta
+    const applied = filterMeta
       .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
       .map(({ key, label, options }) => ({
         key,
         label,
         value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
       }))
-  }, [filters, itemOptions, warehouseOptions, movementTypeOptions, statusOptions, grnOptions])
+
+    if (filters.date_from) {
+      applied.push({ key: 'date_from', label: 'Date From', value: filters.date_from })
+    }
+    if (filters.date_to) {
+      applied.push({ key: 'date_to', label: 'Date To', value: filters.date_to })
+    }
+    if (filters.is_reversal === 'true') {
+      applied.push({ key: 'is_reversal', label: 'Reversals Only', value: 'Yes' })
+    }
+
+    return applied
+  }, [filters, filterMeta])
+
+  const activeFilterCount = appliedFilters.length
 
   const handleRemoveFilter = (key) => onFilterChange(key, '')
 
@@ -180,20 +184,12 @@ const StockLedgerFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showReset={true}
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+      />
     </FilterContainer>
   )
 }

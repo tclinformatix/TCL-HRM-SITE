@@ -91,7 +91,7 @@ const PhysicalCountFilters = ({
           <FilterActionButtons
             showReset
             onReset={onClearFilters}
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
             showCreate={canCreate}

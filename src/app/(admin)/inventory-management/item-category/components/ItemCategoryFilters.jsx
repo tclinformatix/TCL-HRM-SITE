@@ -32,7 +32,7 @@ const ItemCategoryFilters = ({
   canExport = false,
 }) => {
   const activeFilterCount = useMemo(() => {
-    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
+    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
   const filterFieldMeta = [
@@ -116,8 +116,7 @@ const ItemCategoryFilters = ({
           <FilterActionButtons
             showReset
             onReset={onClearFilters}
-            resetVariant="secondary"
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
             showCreate={canCreate}

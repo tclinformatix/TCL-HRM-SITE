@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
+import ResetButton from '@/components/ui/buttons/ResetButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -771,18 +772,13 @@ const SalaryIncrementApprovalsPage = () => {
                                         </Form.Select>
                                     </Col>
                                     <Col md={2}>
-                                        <AppButton
-                                            size="sm"
-                                            variant="outline-secondary"
+                                        <ResetButton
                                             className="w-100"
                                             onClick={() => {
                                                 setSearchTerm('');
                                                 setSelectedStatus('');
                                             }}
-                                        >
-                                            <IconifyIcon icon="solar:refresh-linear" className="me-1" />
-                                            Reset
-                                        </AppButton>
+                                        />
                                     </Col>
                                 </Row>
                             </Col>
