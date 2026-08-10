@@ -42,6 +42,67 @@ const SUB_TABS = [
   }
 ];
 
+const getRepaymentBreakdown = (breakdown) => {
+  if (!breakdown) return [];
+  const list = [];
+
+  // 1. Past periods
+  if (Array.isArray(breakdown.past_periods_breakdown)) {
+    breakdown.past_periods_breakdown.forEach(p => {
+      if (p.name || p.pay_period_name) {
+        list.push({
+          pay_period_name: p.name || p.pay_period_name,
+          due: p.due_amount !== undefined ? p.due_amount : p.due,
+          collected: p.already_paid !== undefined ? p.already_paid : p.collected,
+          status: 'past',
+          is_estimated: p.is_estimated || false
+        });
+      }
+    });
+  }
+
+  // 2. Current period
+  const cp = breakdown.current_period;
+  if (cp && (cp.name || cp.pay_period_name)) {
+    list.push({
+      pay_period_name: cp.name || cp.pay_period_name,
+      due: cp.due_amount !== undefined ? cp.due_amount : cp.due,
+      collected: cp.already_paid !== undefined ? cp.already_paid : cp.collected,
+      status: 'current',
+      is_estimated: cp.is_estimated || false
+    });
+  }
+
+  // 3. Future periods
+  const future = breakdown.remaining_in_future_periods;
+  if (future && Array.isArray(future.periods)) {
+    future.periods.forEach(p => {
+      if (p.name || p.pay_period_name) {
+        list.push({
+          pay_period_name: p.name || p.pay_period_name,
+          due: p.due_amount !== undefined ? p.due_amount : p.due,
+          collected: p.already_paid !== undefined ? p.already_paid : p.collected,
+          status: 'future',
+          is_estimated: p.is_estimated || false
+        });
+      }
+    });
+  }
+
+  // 4. Unscheduled amount
+  if (future && parseFloat(future.unscheduled) > 0) {
+    list.push({
+      pay_period_name: 'Unscheduled Future Periods',
+      due: parseFloat(future.unscheduled),
+      collected: 0,
+      status: 'future',
+      is_estimated: true
+    });
+  }
+
+  return list;
+};
+
 const LoanDetailsPage = () => {
   const params = useParams();
   const router = useRouter();
@@ -215,8 +276,8 @@ const LoanDetailsPage = () => {
     },
   };
 
-  const periodBreakdown = currentLoan?.period_breakdown || [];
-  const otherLoans = employeeStats?.other_loans || [];
+  const periodBreakdown = currentLoan?.period_breakdown || getRepaymentBreakdown(currentLoan?.breakdown);
+  const otherLoans = employeeStats?.history || employeeStats?.other_loans || [];
 
   const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
   const lifetimeRecovered = parseFloat(employeeStats?.summary?.total_recovered) || 0;

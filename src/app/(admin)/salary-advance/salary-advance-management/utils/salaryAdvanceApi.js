@@ -143,9 +143,13 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    getEmployeeStatistics: async (employeeId, advanceId) => {
+        const queryParams = new URLSearchParams({ employee_id: employeeId });
+        if (advanceId) {
+            queryParams.append('advance_id', advanceId);
+        }
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
