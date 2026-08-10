@@ -24,22 +24,84 @@ import StatusBadge from '@/components/ui/StatusBadge';
 
 // Modals
 import EditLoanModal from '../modals/EditLoanModal';
-import { useLoanRecoveriesTableConfig } from '../hooks/useLoanRecoveriesTableConfig';
+import { useLoanRepaymentBreakdownTableConfig } from '../hooks/useLoanRepaymentBreakdownTableConfig';
+import { useLoanPastLoansTableConfig } from '../hooks/useLoanPastLoansTableConfig';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const SUB_TABS = [
   {
     eventKey: 'current',
-    label: 'Current Breakdown',
+    label: 'Repayment Breakdown',
     icon: 'solar:widget-broken'
   },
   {
     eventKey: 'past',
-    label: 'Past Breakdown',
+    label: 'Past Loans',
     icon: 'solar:history-broken'
   }
 ];
+
+const getRepaymentBreakdown = (breakdown) => {
+  if (!breakdown) return [];
+  const list = [];
+
+  // 1. Past periods
+  if (Array.isArray(breakdown.past_periods_breakdown)) {
+    breakdown.past_periods_breakdown.forEach(p => {
+      if (p.name || p.pay_period_name) {
+        list.push({
+          pay_period_name: p.name || p.pay_period_name,
+          due: p.due_amount !== undefined ? p.due_amount : p.due,
+          collected: p.already_paid !== undefined ? p.already_paid : p.collected,
+          status: 'past',
+          is_estimated: p.is_estimated || false
+        });
+      }
+    });
+  }
+
+  // 2. Current period
+  const cp = breakdown.current_period;
+  if (cp && (cp.name || cp.pay_period_name)) {
+    list.push({
+      pay_period_name: cp.name || cp.pay_period_name,
+      due: cp.due_amount !== undefined ? cp.due_amount : cp.due,
+      collected: cp.already_paid !== undefined ? cp.already_paid : cp.collected,
+      status: 'current',
+      is_estimated: cp.is_estimated || false
+    });
+  }
+
+  // 3. Future periods
+  const future = breakdown.remaining_in_future_periods;
+  if (future && Array.isArray(future.periods)) {
+    future.periods.forEach(p => {
+      if (p.name || p.pay_period_name) {
+        list.push({
+          pay_period_name: p.name || p.pay_period_name,
+          due: p.due_amount !== undefined ? p.due_amount : p.due,
+          collected: p.already_paid !== undefined ? p.already_paid : p.collected,
+          status: 'future',
+          is_estimated: p.is_estimated || false
+        });
+      }
+    });
+  }
+
+  // 4. Unscheduled amount
+  if (future && parseFloat(future.unscheduled) > 0) {
+    list.push({
+      pay_period_name: 'Unscheduled Future Periods',
+      due: parseFloat(future.unscheduled),
+      collected: 0,
+      status: 'future',
+      is_estimated: true
+    });
+  }
+
+  return list;
+};
 
 const LoanDetailsPage = () => {
   const params = useParams();
@@ -73,26 +135,28 @@ const LoanDetailsPage = () => {
 
 
 
-  const handleViewLoan = useCallback((recovery) => {
-    if (recovery && recovery.loan_id) {
-      router.push(`/loan/loan-management/${recovery.loan_id}?company_id=${companyId}`);
+  const handleViewLoan = useCallback((loan) => {
+    const targetId = loan?.loan_id || loan?.id;
+    if (targetId) {
+      router.push(`/loan/loan-management/${targetId}?company_id=${companyId}`);
     }
   }, [router, companyId]);
 
-  const { columns, actions } = useLoanRecoveriesTableConfig({ onView: handleViewLoan });
+  const { columns: pastLoansColumns, actions: pastLoansActions } = useLoanPastLoansTableConfig({ onView: handleViewLoan });
+  const { columns: breakdownColumns } = useLoanRepaymentBreakdownTableConfig();
 
   const loadStats = useCallback(async (employeeId) => {
     if (!employeeId) return;
     setStatsLoading(true);
     try {
-      const data = await loanApi.getEmployeeStatistics(employeeId);
+      const data = await loanApi.getEmployeeStatistics(employeeId, requestId);
       setEmployeeStats(data);
     } catch (err) {
       console.error('Failed to load employee statistics:', err);
     } finally {
       setStatsLoading(false);
     }
-  }, []);
+  }, [requestId]);
 
   useEffect(() => {
     if (details) {
@@ -212,18 +276,8 @@ const LoanDetailsPage = () => {
     },
   };
 
-  const normalizeRepayment = (rep, loanId) => ({
-    ...rep,
-    recovery_date: rep.recovery_date || rep.repayment_date,
-    amount_recovered: rep.amount_recovered || rep.amount_paid || rep.amount,
-    loan_id: loanId,
-  });
-
-  const currentRepayments = (currentLoan?.repayments || []).map(rep => normalizeRepayment(rep, currentLoan?.id));
-
-  const pastRecoveries = (employeeStats?.history || [])
-    .flatMap((ln) => (ln.repayments || []).map((rep) => normalizeRepayment(rep, ln.id)))
-    .sort((a, b) => new Date(b.recovery_date) - new Date(a.recovery_date));
+  const periodBreakdown = currentLoan?.period_breakdown || getRepaymentBreakdown(currentLoan?.breakdown);
+  const otherLoans = employeeStats?.history || employeeStats?.other_loans || [];
 
   const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
   const lifetimeRecovered = parseFloat(employeeStats?.summary?.total_recovered) || 0;
@@ -480,111 +534,42 @@ const LoanDetailsPage = () => {
                     </Col>
                   </Row>
                   
-                  {/* Chart and recoveries table */}
-                  <Row className="g-3">
-                    <Col lg={4} md={12}>
-                      <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                        {taken > 0 ? (
-                          <ReactApexChart
-                            options={chartOptions}
-                            series={chartSeries}
-                            type="donut"
-                            width="100%"
-                            height={280}
-                          />
-                        ) : (
-                          <div className="text-center py-4">
-                            <span className="text-muted fs-13">No loan breakdown available</span>
-                          </div>
-                        )}
-                      </div>
-                    </Col>
-                    <Col lg={8} md={12}>
-                      <div className="border rounded overflow-hidden p-3 h-100">
-                        <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                          <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
-                          <h5 className="mb-0 fw-bold fs-14">Current Loan Recoveries</h5>
-                        </div>
-                        <TableView
-                          data={currentRepayments}
-                          columns={columns}
-                          actions={actions}
-                          can={can}
-                          onRowClick={handleViewLoan}
-                          loading={statsLoading}
-                          emptyText="No recovery records found for this loan."
-                          showSerial={true}
-                          striped={false}
-                          bordered={true}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
+                  {/* Repayment breakdown table */}
+                  <div className="border rounded overflow-hidden p-3 mt-3">
+                    <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                      <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
+                      <h5 className="mb-0 fw-bold fs-14">Repayment Breakdown</h5>
+                    </div>
+                    <TableView
+                      data={periodBreakdown}
+                      columns={breakdownColumns}
+                      can={can}
+                      loading={statsLoading}
+                      emptyText="No repayment breakdown found for this loan."
+                      showSerial={true}
+                      striped={false}
+                      bordered={true}
+                    />
+                  </div>
                 </div>
               ) : (
-                <div>
-                  {/* KPI Summary Cards for Past Breakdown */}
-                  <Row className="g-3 mb-4">
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Taken</span>
-                        <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Recovered</span>
-                        <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(lifetimeRecovered)}</h4>
-                      </div>
-                    </Col>
-                    <Col md={4}>
-                      <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                        <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Outstanding Balance</span>
-                        <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(lifetimeOutstanding)}</h4>
-                      </div>
-                    </Col>
-                  </Row>
-                  
-                  {/* Chart and recoveries table */}
-                  <Row className="g-3">
-                    <Col lg={4} md={12}>
-                      <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                        {lifetimeTaken > 0 ? (
-                          <ReactApexChart
-                            options={pastChartOptions}
-                            series={pastChartSeries}
-                            type="donut"
-                            width="100%"
-                            height={280}
-                          />
-                        ) : (
-                          <div className="text-center py-4">
-                            <span className="text-muted fs-13">No lifetime loan data available</span>
-                          </div>
-                        )}
-                      </div>
-                    </Col>
-                    <Col lg={8} md={12}>
-                      <div className="border rounded overflow-hidden p-3 h-100">
-                        <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                          <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                          <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
-                        </div>
-                        <TableView
-                          data={pastRecoveries}
-                          columns={columns}
-                          actions={actions}
-                          can={can}
-                          onRowClick={handleViewLoan}
-                          loading={statsLoading}
-                          emptyText="No historical recovery records found."
-                          showSerial={true}
-                          striped={false}
-                          bordered={true}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
+                <div className="border rounded overflow-hidden p-3 mt-3">
+                  <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                    <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
+                    <h5 className="mb-0 fw-bold fs-14">Past Loans</h5>
+                  </div>
+                  <TableView
+                    data={otherLoans}
+                    columns={pastLoansColumns}
+                    actions={pastLoansActions}
+                    can={can}
+                    onRowClick={handleViewLoan}
+                    loading={statsLoading}
+                    emptyText="No historical loans found."
+                    showSerial={true}
+                    striped={false}
+                    bordered={true}
+                  />
                 </div>
               )}
             </CardBody>

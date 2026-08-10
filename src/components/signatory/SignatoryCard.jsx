@@ -45,6 +45,7 @@ const SignatoryCard = ({
   taskType: propTaskType,
   asModal = false,
   onModalClose,
+  onChildModalToggle,
 }) => {
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
@@ -80,6 +81,11 @@ const SignatoryCard = ({
   const [comment, setComment] = useState('')
   const [modalError, setModalError] = useState('')
   const [actionLoading, setActionLoading] = useState(false)
+
+  useEffect(() => {
+    const isChildOpen = historyModalOpen || !!activeModal;
+    onChildModalToggle?.(isChildOpen);
+  }, [historyModalOpen, activeModal, onChildModalToggle]);
 
   const closeModal = () => {
     setActiveModal(null)
