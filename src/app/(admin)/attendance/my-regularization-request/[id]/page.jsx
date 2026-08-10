@@ -7,7 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import SignatoryCard from '@/components/signatory/SignatoryCard';
+import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
@@ -175,6 +175,21 @@ const MyRegularizationRequestDetailsPage = () => {
                             value={att.check_out_location}
                             xl={6} lg={6} md={12} sm={12}
                         />
+
+                        <Col xs={12}>
+                            <hr className="my-2" />
+                            <div className="d-flex justify-content-end">
+                                <SignatoryApprovalButton
+                                    signatory_details={details?.signatory_details || {}}
+                                    signatory_history={details?.signatory_history || {}}
+                                    objectId={details?.id}
+                                    modelName="myregularizationrequest"
+                                    status={reg.status || details?.status}
+                                    onActionSuccess={loadRequestDetails}
+                                    isHrm={true}
+                                />
+                            </div>
+                        </Col>
                     </DetailsCard>
                 </Col>
 
@@ -277,19 +292,6 @@ const MyRegularizationRequestDetailsPage = () => {
                     </Col>
                 )}
             </Row>
-
-            {/* Signatory Progress Flow */}
-            <div className="mt-4">
-                <SignatoryCard
-                    signatory_details={details?.signatory_details || {}}
-                    signatory_history={details?.signatory_history || {}}
-                    objectId={details?.id}
-                    modelName="myregularizationrequest"
-                    status={reg.status || details?.status}
-                    onActionSuccess={loadRequestDetails}
-                    isHrm={true}
-                />
-            </div>
 
             <EditMyRegularizationRequestModal
                 show={editModal.open}
