@@ -515,20 +515,18 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.net_salary)
         });
 
-        // Dynamic Outstanding This Month (Writable, rowSpan: 1)
+        // Dynamic Outstanding This Month (Read-only static cells, rowSpan: 1)
         if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
             dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
                 columns.push({
                     key: `outstanding_current_${k}`,
                     header: k,
                     category: 'outstanding_this_month',
-                    isStatic: false,
-                    field: 'outstanding_deductions_for_current_month',
-                    subkey: k,
-                    inputType: 'number',
-                    inputClass: 'excel-input-num',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
                     minWidth: 110,
-                    rowSpan: 1
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(r.outstanding_deductions_for_current_month?.[k])
                 });
             });
         }
