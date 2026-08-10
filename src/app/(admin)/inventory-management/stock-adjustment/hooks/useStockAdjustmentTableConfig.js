@@ -94,7 +94,7 @@ export const useStockAdjustmentTableConfig = ({
       width: 100,
       render: (value) => (
         <div className="text-center" style={{ minWidth: '80px' }}>
-          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
+          <Badge className={`badge-soft-${value ? 'danger' : 'secondary'} fw-semibold`}>
             {value ? 'Yes' : 'No'}
           </Badge>
         </div>

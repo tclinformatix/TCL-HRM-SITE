@@ -1332,6 +1332,12 @@ export const MENU_ITEMS = [
         url: '/procurement-management/vendor-bill',
         parentKey: 'procurement-management',
       },
+      {
+        key: 'procurement-reports',
+        label: 'Procurement Reports',
+        url: '/procurement-management/procurement-reports',
+        parentKey: 'procurement-management',
+      },
     ],
   },
   {
