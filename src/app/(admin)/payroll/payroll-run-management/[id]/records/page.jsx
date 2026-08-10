@@ -559,27 +559,8 @@ const PayrollRunRecordsPage = () => {
         return changes;
     }, [records, excelData]);
 
-    useEffect(() => {
-        const handleBeforeUnload = (e) => {
-            if (pendingChanges.length > 0) {
-                const message = 'You have unsaved changes. Are you sure you want to leave?';
-                e.preventDefault();
-                e.returnValue = message;
-                return message;
-            }
-        };
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [pendingChanges]);
-
     const handleBackClick = () => {
-        if (pendingChanges.length > 0) {
-            discardModal.show();
-        } else {
-            router.push(fallbackUrl);
-        }
+        router.push(fallbackUrl);
         return Promise.resolve();
     };
 
@@ -1427,18 +1408,7 @@ const PayrollRunRecordsPage = () => {
         return () => clearTimeout(timer);
     }, [pendingChanges, isReadOnly, editingCell, excelData, isRowInvalid]);
 
-    // Prevent leaving page if changes are unsaved
-    useEffect(() => {
-        const handleBeforeUnload = (e) => {
-            if (pendingChanges.length > 0) {
-                e.preventDefault();
-                e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
-                return e.returnValue;
-            }
-        };
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [pendingChanges]);
+
 
 
 
