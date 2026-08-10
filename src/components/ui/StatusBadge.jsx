@@ -23,9 +23,9 @@ const STATUS_VARIANTS = {
   queued: 'secondary',
   not_planned: 'secondary',
   new: 'secondary',
-  open: 'secondary',
+  open: 'success',
   dismissed: 'secondary',
-  reopened: 'secondary',
+  reopened: 'success',
   inactive: 'secondary',
   unposted: 'secondary',
   imported: 'secondary',
@@ -132,7 +132,7 @@ const STATUS_VARIANTS = {
   exception: 'danger',
 
   // Terminal / archived
-  closed: 'dark',
+  closed: 'danger',
   stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
