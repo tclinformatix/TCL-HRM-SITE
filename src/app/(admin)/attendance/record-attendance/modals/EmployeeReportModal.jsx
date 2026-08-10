@@ -113,8 +113,28 @@ const EmployeeReportModal = ({
       }
       size="xl"
       showFooter={false}
+      bodyClassName="report-modal-body"
     >
       <style>{`
+        .report-modal-body {
+          max-height: 75vh;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          padding: 20px 24px 20px 24px !important;
+        }
+        .report-modal-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .report-modal-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .report-modal-body::-webkit-scrollbar-thumb {
+          background: var(--bs-border-color, #cbd5e1);
+          border-radius: 4px;
+        }
+        .report-modal-body::-webkit-scrollbar-thumb:hover {
+          background: var(--bs-text-muted, #94a3b8);
+        }
         .border-md-start {
           border-left: 1px solid var(--tz-border-color, #e9ecef);
         }
