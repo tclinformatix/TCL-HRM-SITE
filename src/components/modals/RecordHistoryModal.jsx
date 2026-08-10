@@ -119,11 +119,30 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       cancelLabel="Close"
       cancelIcon="solar:close-circle-bold"
       onSubmit={handleSubmitRefresh}
-      bodyClassName="bg-light-subtle"
+      bodyClassName="history-modal-body bg-light-subtle"
     >
       <style
         dangerouslySetInnerHTML={{
           __html: `
+        .history-modal-body {
+            max-height: 65vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            padding: 16px 20px 16px 16px !important;
+        }
+        .history-modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+        .history-modal-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-modal-body::-webkit-scrollbar-thumb {
+            background: var(--bs-border-color, #cbd5e1);
+            border-radius: 4px;
+        }
+        .history-modal-body::-webkit-scrollbar-thumb:hover {
+            background: var(--bs-text-muted, #94a3b8);
+        }
         .history-card {
             background-color: var(--bs-card-bg) !important;
             border: 1px solid var(--bs-border-color) !important;
