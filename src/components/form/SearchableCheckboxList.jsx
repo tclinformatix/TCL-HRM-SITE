@@ -34,7 +34,7 @@ const SearchableCheckboxList = ({
   onLoadMore = null,
   loadMoreLoading = false,
   dropdown = true,
-  className = 'mb-3',
+  className = '',
 }) => {
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
@@ -361,11 +361,21 @@ const SearchableCheckboxList = ({
   return (
     <Form.Group className={className} ref={containerRef} style={{ position: 'relative' }}>
       {label && (
-        <div className="d-flex align-items-center justify-content-between mb-2">
-          <Form.Label className="fw-semibold mb-0 fs-13 text-dark">
+        <div className="position-relative mb-2" style={{ height: '19.5px', lineHeight: '19.5px' }}>
+          <span className="form-label fw-semibold mb-0 fs-13 text-dark" style={{ marginBottom: 0, display: 'inline-block', lineHeight: '19.5px' }}>
             {label} {required && <span className="text-danger">*</span>}
-          </Form.Label>
-          <Badge bg="primary-subtle" className="text-primary border border-primary-subtle px-2 py-0.5 fs-11">
+          </span>
+          <Badge 
+            bg="primary-subtle" 
+            className="text-primary border border-primary-subtle px-2 py-0.5 fs-11"
+            style={{ 
+              position: 'absolute', 
+              right: 0, 
+              top: '50%', 
+              transform: 'translateY(-50%)',
+              lineHeight: 'normal'
+            }}
+          >
             {labelText || `Selected: ${selectedIds.length}`}
           </Badge>
         </div>
