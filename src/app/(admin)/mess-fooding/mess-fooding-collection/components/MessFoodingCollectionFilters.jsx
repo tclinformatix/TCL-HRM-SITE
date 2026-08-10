@@ -54,7 +54,7 @@ const MessFoodingCollectionFilters = ({
     if (!status) return null
     let variant = 'warning'
     let icon = 'solar:info-circle-broken'
-    
+
     if (status === 'Draft') {
       variant = 'warning'
       icon = 'solar:pen-new-square-broken'
@@ -155,12 +155,11 @@ const MessFoodingCollectionFilters = ({
             resetDisabled={!canResetFilter}
           >
             {headerStatus === 'Draft' && canSubmitHeader && (
-              <AppButton 
-                variant="info" 
-                size="sm" 
-                style={{ height: 38 }}
+              <AppButton
+                variant="info"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1 text-nowrap text-white"
-                onClick={onSubmitHeader} 
+                onClick={onSubmitHeader}
                 disabled={isStatusSubmitting}
               >
                 {isStatusSubmitting ? (
@@ -171,12 +170,11 @@ const MessFoodingCollectionFilters = ({
               </AppButton>
             )}
             {headerStatus === 'Submitted' && canFinalizeHeader && (
-              <AppButton 
-                variant="success" 
-                size="sm" 
-                style={{ height: 38 }}
+              <AppButton
+                variant="success"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={onFinalizeHeader} 
+                onClick={onFinalizeHeader}
                 disabled={isStatusSubmitting}
               >
                 {isStatusSubmitting ? (
@@ -190,7 +188,6 @@ const MessFoodingCollectionFilters = ({
               <AppButton
                 variant="danger"
                 size="sm"
-                style={{ height: 38 }}
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
                 onClick={onExport}
                 disabled={!payPeriod}
@@ -202,7 +199,6 @@ const MessFoodingCollectionFilters = ({
               <AppButton
                 variant="primary"
                 size="sm"
-                style={{ height: 38 }}
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
                 onClick={onBulkUpload}
                 disabled={!isFiltersSelected || isBulkSubmitting}
