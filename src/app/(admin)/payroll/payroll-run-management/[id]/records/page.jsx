@@ -1353,6 +1353,7 @@ const PayrollRunRecordsPage = () => {
     useEffect(() => {
         if (isReadOnly) return;
         if (pendingChanges.length === 0) return;
+        if (editingCell !== null) return; // Do not auto-save while actively editing a cell
         if (hasValidationErrors) {
             // Dismiss any active syncing toast if validation errors are detected
             toast.dismiss('payroll-sync');
@@ -1366,7 +1367,7 @@ const PayrollRunRecordsPage = () => {
         }, 2000);
 
         return () => clearTimeout(timer);
-    }, [pendingChanges, hasValidationErrors, isReadOnly]);
+    }, [pendingChanges, hasValidationErrors, isReadOnly, editingCell]);
 
     // Prevent leaving page if changes are unsaved
     useEffect(() => {
