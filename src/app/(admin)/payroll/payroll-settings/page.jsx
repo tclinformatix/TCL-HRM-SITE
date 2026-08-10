@@ -341,6 +341,12 @@ export default function PayrollSettingsPage() {
                                         show: settings.tax_calculation_enabled
                                     },
                                     {
+                                        icon: 'ri:checkbox-circle-line',
+                                        label: 'Round Tax',
+                                        value: formatBoolean(settings.round_tax),
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
+                                    },
+                                    {
                                         icon: 'ri:file-list-3-line',
                                         label: 'Deductions',
                                         value: formatBoolean(settings.auto_calculate_statutory_deductions),
