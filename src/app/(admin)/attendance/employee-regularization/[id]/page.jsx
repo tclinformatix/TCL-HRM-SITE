@@ -105,60 +105,60 @@ const EmployeeRegularizationDetailsPage = () => {
                 subTitle={details ? `Employee ID: ${emp.employee_id || '—'} | Date: ${formatDate(reg.date || att.date, '—')}` : ''}
             />
 
-            <Row className="g-3">
+            <Row className="g-2">
                 {/* Left Side: Employee & Current Attendance */}
-                <Col lg={6} md={12}>
+                <Col xs={12}>
                     <DetailsCard title="Employee & Current Attendance">
                         <DetailsField
                             label="Employee Name"
                             value={emp.employee_full_name}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Employee ID"
                             value={emp.employee_id}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                             fontMonospace
                         />
                         <DetailsField
                             label="Designation"
                             value={emp.employee_designation}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Department"
                             value={emp.employee_department}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Attendance Date"
                             value={formatDate(att.date, '—')}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Current Status"
                             value={att.status ? <StatusBadge value={att.status} /> : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Current Check-in"
                             value={att.check_in_time ? formatTime(att.check_in_time) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Current Check-out"
                             value={att.check_out_time ? formatTime(att.check_out_time) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Check-in Location"
                             value={att.check_in_location}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Check-out Location"
                             value={att.check_out_location}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
 
                         <Col xs={12}>
@@ -179,28 +179,28 @@ const EmployeeRegularizationDetailsPage = () => {
                 </Col>
 
                 {/* Right Side: Requested Regularization Changes */}
-                <Col lg={6} md={12}>
+                <Col xs={12}>
                     <DetailsCard title="Requested Changes">
                         <DetailsField
                             label="Requested Date"
                             value={formatDate(reg.date, '—')}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Approval Status"
                             value={reg.status ? <StatusBadge value={reg.status} /> : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Requested Status"
                             value={reg.requested_status ? <StatusBadge value={reg.requested_status} /> : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         {reg.requested_status === 'on_leave' && (
                             <DetailsField
                                 label="Requested Leave Type"
                                 value={reg.requested_leave_type?.leave_type || '—'}
-                                xl={6} lg={6} md={12} sm={12}
+                                xl={3} lg={4} sm={6} xs={12}
                             />
                         )}
                         {reg.requested_status !== 'on_leave' && (
@@ -208,24 +208,24 @@ const EmployeeRegularizationDetailsPage = () => {
                                 <DetailsField
                                     label="Requested Check-in"
                                     value={reg.requested_check_in_time ? formatTime(reg.requested_check_in_time) : '—'}
-                                    xl={6} lg={6} md={12} sm={12}
+                                    xl={3} lg={4} sm={6} xs={12}
                                 />
                                 <DetailsField
                                     label="Requested Check-out"
                                     value={reg.requested_check_out_time ? formatTime(reg.requested_check_out_time) : '—'}
-                                    xl={6} lg={6} md={12} sm={12}
+                                    xl={3} lg={4} sm={6} xs={12}
                                 />
                             </>
                         )}
                         <DetailsField
                             label="Created At"
                             value={reg.created_at ? formatDate(reg.created_at, '—', true) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Updated At"
                             value={reg.updated_at ? formatDate(reg.updated_at, '—', true) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={4} sm={6} xs={12}
                         />
                         <DetailsField
                             label="Reason"
