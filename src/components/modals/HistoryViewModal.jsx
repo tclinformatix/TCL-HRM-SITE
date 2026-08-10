@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
@@ -554,10 +554,30 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       cancelLabel="Close"
       cancelIcon="solar:close-circle-bold"
       onSubmit={handleSubmitRefresh}
+      bodyClassName="history-modal-body"
     >
       <style
         dangerouslySetInnerHTML={{
           __html: `
+        .history-modal-body {
+            max-height: 65vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            padding: 16px 20px 16px 16px !important;
+        }
+        .history-modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+        .history-modal-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .history-modal-body::-webkit-scrollbar-thumb {
+            background: var(--bs-border-color, #cbd5e1);
+            border-radius: 4px;
+        }
+        .history-modal-body::-webkit-scrollbar-thumb:hover {
+            background: var(--bs-text-muted, #94a3b8);
+        }
         .history-card {
             background-color: var(--bs-card-bg) !important;
             border: 1px solid var(--bs-border-color) !important;
@@ -578,56 +598,6 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       `
         }}
       />
-
-      {/* Metric Summary Header Banner */}
-      {filteredHistoryData && !loading && (
-        <div className="card shadow-sm rounded-3 p-3 mb-3 history-card">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div className="d-flex align-items-center gap-3">
-              <div>
-                <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
-                <span className="text-body fs-15">
-                  {modelName || filteredHistoryData.model_name || 'Records'}
-                </span>
-              </div>
-
-              <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
-                  {filteredHistoryData.total_changes ?? '—'}
-                </span>
-              </div>
-
-              <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase">Instances Affected</small>
-                <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-normal py-1 px-2.5">
-                  {filteredHistoryData.total_instances_affected ?? '—'}
-                </span>
-              </div>
-            </div>
-
-            {/* Tree Expansion Controls */}
-            {/* <div className="d-flex align-items-center gap-2">
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
-                onClick={handleExpandAll}>
-                <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
-                Expand All
-              </Button>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
-                onClick={handleCollapseAll}>
-                <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
-                Collapse All
-              </Button>
-            </div> */}
-          </div>
-        </div>
-      )}
 
       {/* Filters Section */}
       <HistoryFilterCard
