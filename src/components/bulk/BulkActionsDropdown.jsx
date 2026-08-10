@@ -85,7 +85,7 @@ const BulkActionsDropdown = ({
       id="bulk-actions-dropdown"
       label={label}
       icon="solar:layers-minimalistic-broken"
-      variant="info"
+      variant="soft-info"
       // The toggle stays enabled even when nothing inside is actionable. Disabling it
       // was worse: a greyed button that will not open cannot tell you why, so
       // "select a company first" became "the bulk button is broken". Opening onto
