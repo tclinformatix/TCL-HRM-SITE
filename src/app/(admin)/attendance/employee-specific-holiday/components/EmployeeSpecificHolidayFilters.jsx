@@ -95,14 +95,12 @@ const EmployeeSpecificHolidayFilters = ({
                   variant="primary"
                   onClick={onCreateClick}
                   icon="solar:add-circle-broken"
-                  style={{ height: 38 }}
                 >
                   Add Holiday
                 </AppButton>
                 <AppButton
                   variant="soft-primary"
                   onClick={onBulkUpdateClick}
-                  style={{ height: 38 }}
                 >
                   <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                   Bulk Update

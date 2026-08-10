@@ -48,7 +48,7 @@ const FilterActionButtons = React.forwardRef(({
   ...props
 }, ref) => {
   return (
-    <div ref={ref} className={`d-flex justify-content-end gap-2 pb-1 flex-wrap ${className}`} style={style} {...props}>
+    <div ref={ref} className={`d-flex justify-content-end align-items-center gap-2 flex-wrap ${className}`} style={style} {...props}>
       {showReset && (
         <ResetButton
           variant={resetVariant}
