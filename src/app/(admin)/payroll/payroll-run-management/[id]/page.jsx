@@ -342,6 +342,10 @@ const PayrollRunDetailsPage = () => {
     const netPay = isCalculating ? 0 : (parseFloat(details?.total_net_pay) || 0);
     const deductions = isCalculating ? 0 : (parseFloat(details?.total_deductions) || 0);
     const grossPay = isCalculating ? 0 : (parseFloat(details?.total_gross_pay) || 0);
+    const totalPaidAmount = isCalculating ? 0 : (parseFloat(details?.total_paid?.total_paid_amount) || 0);
+    const totalPaidCount = isCalculating ? 0 : (details?.total_paid?.total_paid_count || 0);
+    const totalUnpaidAmount = isCalculating ? 0 : (parseFloat(details?.total_unpaid?.total_unpaid_amount) || 0);
+    const totalUnpaidCount = isCalculating ? 0 : (details?.total_unpaid?.total_unpaid_count || 0);
     const hasChartData = !isCalculating && (grossPay > 0 || netPay > 0 || deductions > 0);
 
     const chartSeries = hasChartData ? [netPay, deductions] : [1];
@@ -440,7 +444,7 @@ const PayrollRunDetailsPage = () => {
                         border-bottom: 1px solid var(--bs-border-color) !important;
                         cursor: default;
                     }
-                    .financial-item.deductions {
+                    .financial-item.unpaid {
                         border-bottom: none !important;
                     }
                     .financial-item:hover {
@@ -459,12 +463,24 @@ const PayrollRunDetailsPage = () => {
                     .financial-item.deductions:hover {
                         border-left-color: var(--bs-danger) !important;
                     }
+                    .financial-item.paid:hover {
+                        border-left-color: var(--bs-success) !important;
+                    }
+                    .financial-item.unpaid:hover {
+                        border-left-color: var(--bs-warning) !important;
+                    }
                     /* Value colors contrast in dark mode */
                     html[data-bs-theme='dark'] .financial-item.net .text-primary {
                         color: #60a5fa !important;
                     }
                     html[data-bs-theme='dark'] .financial-item.deductions .text-danger {
                         color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .financial-item.paid .text-success {
+                        color: #34d399 !important;
+                    }
+                    html[data-bs-theme='dark'] .financial-item.unpaid .text-warning {
+                        color: #fbbf24 !important;
                     }
                 `
                 }} />
@@ -721,10 +737,36 @@ const PayrollRunDetailsPage = () => {
                                                 <div className="bg-danger-subtle text-danger rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                                                     <IconifyIcon icon="solar:minus-circle-broken" className="fs-16" />
                                                 </div>
-                                                <span className="text-muted fs-13">Total Deductions</span>
+                                                <span className="text-muted fs-13">Total Deduction</span>
                                             </div>
                                             <span className="fw-bold font-monospace text-danger fs-14">
                                                 {formatCurrency(details?.total_deductions)}
+                                            </span>
+                                        </div>
+
+                                        {/* Total Paid */}
+                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item paid">
+                                            <div className="d-flex align-items-center">
+                                                <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
+                                                </div>
+                                                <span className="text-muted fs-13">Total Paid ({totalPaidCount})</span>
+                                            </div>
+                                            <span className="fw-bold font-monospace text-success fs-14">
+                                                {formatCurrency(totalPaidAmount)}
+                                            </span>
+                                        </div>
+
+                                        {/* Total Unpaid */}
+                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item unpaid">
+                                            <div className="d-flex align-items-center">
+                                                <div className="bg-warning-subtle text-warning rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                    <IconifyIcon icon="solar:clock-circle-broken" className="fs-16" />
+                                                </div>
+                                                <span className="text-muted fs-13">Total Unpaid ({totalUnpaidCount})</span>
+                                            </div>
+                                            <span className="fw-bold font-monospace text-warning fs-14">
+                                                {formatCurrency(totalUnpaidAmount)}
                                             </span>
                                         </div>
                                     </div>
