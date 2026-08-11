@@ -96,9 +96,10 @@ export const payrollRunApi = {
     },
 
     fetchExcluded: async ({ company_id, location_ids, pay_period_id, page = 1, page_size = 10, employee_search = '' }) => {
+        if (!pay_period_id) return { results: [], count: 0 };
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        queryParams.append('pay_period_id', pay_period_id);
         if (page) queryParams.append('page', page);
         if (page_size) queryParams.append('page_size', page_size);
         if (employee_search) queryParams.append('employee_search', employee_search);
