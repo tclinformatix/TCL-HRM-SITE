@@ -158,11 +158,11 @@ export const useManualAttendanceTableConfig = ({
                 rel="noreferrer"
                 className="text-primary fw-medium fs-12 text-decoration-none text-underline-hover"
               >
-                {record.applied_for_leave ? 'Leave Details ↗' : 'On Leave'}
+                {record.applied_for_leave ? (record.leave_type_name || 'Leave Details ↗') : (record.leave_type_name || 'On Leave')}
               </a>
             )
           }
-          return <span className="text-dark fs-12 fw-medium">On Leave</span>
+          return <span className="text-dark fs-12 fw-medium">{record.leave_type_name || 'On Leave'}</span>
         },
       },
       {
