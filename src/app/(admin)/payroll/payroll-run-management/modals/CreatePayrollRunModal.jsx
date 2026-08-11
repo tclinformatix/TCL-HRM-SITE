@@ -46,6 +46,7 @@ const CreatePayrollRunModal = ({
     const [loadMoreLoading, setLoadMoreLoading] = useState(false);
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
     const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
+    const [excludedTotalCount, setExcludedTotalCount] = useState(0);
 
     // Drag-over hover states
     const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
@@ -161,6 +162,7 @@ const CreatePayrollRunModal = ({
             setExcludedSearch('');
             setExcludedPage(1);
             setEmployeeSearchTerm('');
+            setExcludedTotalCount(0);
         }
     }, [show]);
 
@@ -172,6 +174,7 @@ const CreatePayrollRunModal = ({
         setEmployeeSearchTerm('');
         setExcludedSearch('');
         setVerificationResult(null);
+        setExcludedTotalCount(0);
     }, [selectedLocations, selectedPayPeriod]);
 
     // Fetch Excluded Employees
@@ -210,6 +213,7 @@ const CreatePayrollRunModal = ({
             } else {
                 setExcludedEmployees(mappedResults);
             }
+            setExcludedTotalCount(res?.count || 0);
             setHasMore(!!res?.next);
             setExcludedPage(pageNum);
         } catch (err) {
@@ -306,6 +310,16 @@ const CreatePayrollRunModal = ({
         }
         return result;
     }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees]);
+
+    const visibleExcludedCount = useMemo(() => {
+        const defaultIncluded = verificationResult?.included_employees || [];
+        const defaultIncludedSet = new Set(defaultIncluded.map(emp => String(emp.employee_id)));
+        const manuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(
+            emp => !defaultIncludedSet.has(String(emp.employee_id))
+        ).length;
+        
+        return Math.max(0, excludedTotalCount + manuallyExcludedEmployeeIds.length - manuallyIncludedFromExcludedCount);
+    }, [excludedTotalCount, manuallyExcludedEmployeeIds, manuallyIncludedEmployees, verificationResult?.included_employees]);
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
@@ -732,7 +746,7 @@ const CreatePayrollRunModal = ({
                             <div className="d-flex flex-column h-100">
                                 <div className="d-flex justify-content-between align-items-center mb-2">
                                     <h6 className="fw-bold mb-0 text-dark">
-                                        Excluded Employees ({visibleExcludedEmployees.length})
+                                        Excluded Employees ({visibleExcludedCount})
                                     </h6>
                                     <div className="position-relative" style={{ width: '180px' }}>
                                         <Form.Control
