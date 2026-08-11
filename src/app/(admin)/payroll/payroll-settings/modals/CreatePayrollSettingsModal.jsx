@@ -92,7 +92,19 @@ const CreatePayrollSettingsModal = ({
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
         if (!formData.company) return;
-        onSubmit(formData);
+        
+        const submissionData = { ...formData };
+        if (!submissionData.tax_calculation_enabled || !submissionData.auto_calculate_tax) {
+            delete submissionData.round_tax;
+            delete submissionData.fiscal_start;
+            delete submissionData.fiscal_end;
+            delete submissionData.exemption_type;
+            delete submissionData.exemption_amount;
+            delete submissionData.company_tax_percentage;
+            delete submissionData.rebate_percentage;
+        }
+        
+        onSubmit(submissionData);
     };
 
     const frequencyOptions = choices.frequency_choices || {};
@@ -342,7 +354,7 @@ const CreatePayrollSettingsModal = ({
                             </>
                         )}
 
-                        {formData.tax_calculation_enabled && (
+                        {formData.tax_calculation_enabled && formData.auto_calculate_tax && (
                             <>
                                 <Col md={6}>
                                     <Form.Group>

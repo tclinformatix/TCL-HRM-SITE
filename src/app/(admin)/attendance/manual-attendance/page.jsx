@@ -195,8 +195,9 @@ const ManualAttendancePage = () => {
           overtime_hours: emp.attendance_record?.overtime_hours || 0,
           manually_attendance_notes: emp.attendance_record?.manually_attendance_notes || '',
           existing_record: hasExisting,
-          leave_id: emp.attendance_record?.leave_id || null,
-          original_leave_id: emp.attendance_record?.leave_id || null,
+          leave_id: emp.attendance_record?.leave?.id || null,
+          original_leave_id: emp.attendance_record?.leave?.id || null,
+          leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
           applied_for_leave: emp.attendance_record?.leave_details?.applied_for_leave || false,
           leave_link: emp.attendance_record?.leave_details?.link || '',
         }
@@ -266,8 +267,9 @@ const ManualAttendancePage = () => {
           overtime_hours: emp.attendance_record?.overtime_hours || 0,
           manually_attendance_notes: emp.attendance_record?.manually_attendance_notes || '',
           existing_record: hasExisting,
-          leave_id: emp.attendance_record?.leave_id || null,
-          original_leave_id: emp.attendance_record?.leave_id || null,
+          leave_id: emp.attendance_record?.leave?.id || null,
+          original_leave_id: emp.attendance_record?.leave?.id || null,
+          leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
           applied_for_leave: emp.attendance_record?.leave_details?.applied_for_leave || false,
           leave_link: emp.attendance_record?.leave_details?.link || '',
         }
