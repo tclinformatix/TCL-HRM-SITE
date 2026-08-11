@@ -150,19 +150,25 @@ export const useManualAttendanceTableConfig = ({
             )
           }
           if (record.status !== 'on_leave') return <span className="text-muted">—</span>
+          
+          const badgeText = record.leave_type_name || 'On Leave'
+          
           if (record.leave_link) {
             return (
               <a
                 href={record.leave_link}
                 target="_blank"
                 rel="noreferrer"
-                className="text-primary fw-medium fs-12 text-decoration-none text-underline-hover"
+                className="text-decoration-none text-underline-hover d-inline-flex"
               >
-                {record.applied_for_leave ? (record.leave_type_name || 'Leave Details ↗') : (record.leave_type_name || 'On Leave')}
+                <StatusBadge 
+                  value="on_leave" 
+                  status_display={record.applied_for_leave ? `${badgeText} ↗` : badgeText} 
+                />
               </a>
             )
           }
-          return <span className="text-dark fs-12 fw-medium">{record.leave_type_name || 'On Leave'}</span>
+          return <StatusBadge value="on_leave" status_display={badgeText} />
         },
       },
       {
