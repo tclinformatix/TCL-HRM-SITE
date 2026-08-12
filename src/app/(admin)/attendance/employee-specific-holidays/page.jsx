@@ -615,11 +615,11 @@ const EmployeeSpecificHolidayPage = () => {
     }, [utils.departments, bulkLocationFilter]);
 
     const filteredDesignations = useMemo(() => {
-        if (!bulkDepartmentFilter) return utils.designations;
+        if (!bulkCompanyFilter) return utils.designations;
         return utils.designations.filter(desig =>
-            desig.department?.toString() === bulkDepartmentFilter
+            desig.company?.toString() === bulkCompanyFilter
         );
-    }, [utils.designations, bulkDepartmentFilter]);
+    }, [utils.designations, bulkCompanyFilter]);
 
     const filteredLocations = useMemo(() => {
         if (!bulkCompanyFilter) return utils.locations;

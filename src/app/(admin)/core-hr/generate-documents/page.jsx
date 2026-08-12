@@ -1259,10 +1259,10 @@ const DocumentTemplatesPage = () => {
                                 employee_designation: e.target.value,
                               }))
                             }
-                            disabled={!newEmployeeData.employee_department || generationLoading}>
+                            disabled={!newEmployeeData.employee_company || generationLoading}>
                             <option value="">Select Designation...</option>
                             {designations
-                              .filter((desig) => desig.department?.toString() === newEmployeeData.employee_department)
+                              .filter((desig) => desig.company?.toString() === newEmployeeData.employee_company)
                               .map((desig) => (
                                 <option key={desig.id} value={desig.id}>
                                   {desig.title}

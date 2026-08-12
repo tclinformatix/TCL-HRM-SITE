@@ -2632,24 +2632,15 @@ const EmployeeListPage = () => {
     }
   }, [companyFilter])
 
-  // Reset department and designation filters when location changes
+  // Reset department filter when location changes
   useEffect(() => {
     if (locationFilter === '') {
       setDepartmentFilter('')
-      setDesignationFilter('')
     } else {
       // Reset department-dependent filters when location changes
       setDepartmentFilter('')
-      setDesignationFilter('')
     }
   }, [locationFilter])
-
-  // Reset designation filter when department changes
-  useEffect(() => {
-    if (departmentFilter === '') {
-      setDesignationFilter('')
-    }
-  }, [departmentFilter])
 
   // ✅ PERMISSIONS: Handle delete employee with permission check
   const handleDeleteClick = (employee) => {
@@ -2886,7 +2877,7 @@ const EmployeeListPage = () => {
                       placeholder="All Designations"
                       labelKey="label"
                       valueKey="value"
-                      disabled={!locationFilter || dropdownLoading}
+                      disabled={!companyFilter || dropdownLoading}
                       hidePlaceholderOption
                       showIcon={false}
                       renderInPortal

@@ -1111,12 +1111,16 @@ const SalaryIncrementApprovalsPage = () => {
                                                 disabled={!recommendedDepartment}
                                             >
                                                 <option value="">-- Select Designation --</option>
-                                                {designations.filter(designation => designation.department === parseInt(recommendedDepartment))
-                                                    .map(designation => (
-                                                        <option key={designation.id} value={designation.id}>
-                                                            {designation.title}
-                                                        </option>
-                                                    ))}
+                                                {(() => {
+                                                    const selectedDept = departments.find(dept => dept.id === parseInt(recommendedDepartment));
+                                                    const companyId = selectedDept?.company;
+                                                    return designations.filter(designation => !companyId || designation.company === companyId)
+                                                        .map(designation => (
+                                                            <option key={designation.id} value={designation.id}>
+                                                                {designation.title}
+                                                            </option>
+                                                        ));
+                                                })()}
                                             </Form.Select>
                                         </Form.Group>
                                     </Col>
