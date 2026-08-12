@@ -1099,13 +1099,13 @@ const DesignationManagementPage = () => {
             const locationsWithDesignations = new Set();
             designations.forEach(des => {
                 if (des.department) {
-                    const dept = departments.find(d => d.id === des.department);
+                    const dept = departments.find(d => d.id == des.department);
                     if (dept && dept.location) {
                         locationsWithDesignations.add(dept.location);
                     }
                 }
             });
-            availableLocations = locations.filter(loc => locationsWithDesignations.has(loc.id));
+            availableLocations = locations.filter(loc => locationsWithDesignations.has(loc.id) || locationsWithDesignations.size === 0);
         }
         const locationNames = [...new Set(availableLocations.map(loc => loc.name).filter(Boolean))];
 
@@ -1130,14 +1130,14 @@ const DesignationManagementPage = () => {
                         .filter(des => des.department && des.company === selectedCompany.id)
                         .map(des => des.department)
                 );
-                availableDepartments = filteredDepts.filter(dept => departmentsWithDesignations.has(dept.id));
+                availableDepartments = filteredDepts.filter(dept => departmentsWithDesignations.has(dept.id) || departmentsWithDesignations.size === 0);
             }
         } else {
             // Show all departments if no company selected - but only departments that have designations
             const departmentsWithDesignations = new Set(
                 designations.filter(des => des.department).map(des => des.department)
             );
-            availableDepartments = departments.filter(dept => departmentsWithDesignations.has(dept.id));
+            availableDepartments = departments.filter(dept => departmentsWithDesignations.has(dept.id) || departmentsWithDesignations.size === 0);
         }
         const departmentNames = [...new Set(availableDepartments.map(dept => dept.name).filter(Boolean))];
 
@@ -1159,25 +1159,25 @@ const DesignationManagementPage = () => {
             // Fix location filtering - use ID-based comparison instead of name comparison
             let matchesLocation = locationFilter === '';
             if (locationFilter !== '' && designation.department) {
-                const dept = departments.find(d => d.id === designation.department);
+                const dept = departments.find(d => d.id == designation.department);
                 if (dept) {
-                    const location = locations.find(loc => loc.id === dept.location);
+                    const location = locations.find(loc => loc.id == dept.location);
                     matchesLocation = location && location.name === locationFilter;
                 }
             } else if (locationFilter !== '' && !designation.department) {
                 // If no department is assigned, check if it's a company-wide position
                 // and if the location filter allows company-wide positions
-                matchesLocation = false;
+                matchesLocation = true;
             }
 
             // Fix department filtering - use ID-based comparison
             let matchesDepartment = departmentFilter === '';
             if (departmentFilter !== '' && designation.department) {
-                const dept = departments.find(d => d.id === designation.department);
+                const dept = departments.find(d => d.id == designation.department);
                 matchesDepartment = dept && dept.name === departmentFilter;
             } else if (departmentFilter !== '' && !designation.department) {
                 // If no department assigned and department filter is active, exclude this designation
-                matchesDepartment = false;
+                matchesDepartment = true;
             }
 
             const level = getDesignationLevel(designation);
@@ -1986,7 +1986,7 @@ const DesignationManagementPage = () => {
                                             </thead>
                                             <tbody>
                                                 {currentDesignations.map((designation, idx) => {
-                                                    const dept = departments.find(d => d.id === designation.department);
+                                                    const dept = departments.find(d => d.id == designation.department);
                                                     const locationName = dept?.location_name || 'Company-wide';
 
                                                     return (
