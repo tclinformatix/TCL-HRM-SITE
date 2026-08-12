@@ -342,7 +342,7 @@ const ManualAttendancePage = () => {
     try {
       setBulkDownloading(true)
       setBulkUploadError('')
-      await manualAttendanceApi.downloadTemplate()
+      await manualAttendanceApi.downloadTemplate(company)
       showToast('Template downloaded successfully', 'success')
     } catch (err) {
       setBulkUploadError(err.message || 'Failed to download template')

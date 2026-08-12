@@ -113,9 +113,9 @@ export const manualAttendanceApi = {
     return handleApiError(response)
   },
 
-  downloadTemplate: async () => {
+  downloadTemplate: async (companyId) => {
     const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/download-template/`, {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/download-template/?company_id=${companyId}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -127,8 +127,9 @@ export const manualAttendanceApi = {
     const token = secureTokenManager.getToken('access_token')
     const form = new FormData()
     form.append('file', file)
+    form.append('company_id', companyId)
 
-    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-upload/?company_id=${companyId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-upload/`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
