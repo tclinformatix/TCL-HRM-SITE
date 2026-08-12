@@ -2064,7 +2064,7 @@ const AttendanceRecordPage = () => {
                         text-decoration: underline !important;
                         text-underline-offset: 4px;
                     }
-                    .table th {
+                    .main-attendance-table-col .table th {
                         text-align: center !important;
                     }
                     
@@ -2223,7 +2223,7 @@ const AttendanceRecordPage = () => {
         />
 
         <Row>
-          <Col xl={12}>
+          <Col xl={12} className="main-attendance-table-col">
             <SmartTableSection
               title="Attendance Records"
               data={recordsList}

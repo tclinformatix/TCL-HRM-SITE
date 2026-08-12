@@ -41,7 +41,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
       {
         key: 'status',
         label: 'Status',
-        align: 'center',
+        align: 'start',
         render: (val, record) => (
           <div className="d-flex align-items-center justify-content-start gap-2 w-100" style={{ minHeight: '24px' }}>
             <StatusBadge value={record.status} />
