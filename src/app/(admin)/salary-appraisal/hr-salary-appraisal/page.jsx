@@ -2129,12 +2129,16 @@ const HRSalaryAppraisalPage = () => {
                                             disabled={!appraisalForm.final_department_id}
                                         >
                                             <option value="">-- No Change --</option>
-                                            {designations.filter((desig) => desig.department === parseInt(appraisalForm.final_department_id))
-                                                .map((designation) => (
-                                                    <option key={designation.id} value={designation.id}>
-                                                        {designation.title}
-                                                    </option>
-                                                ))}
+                                            {(() => {
+                                                    const selectedDept = departments.find(dept => dept.id === parseInt(appraisalForm.final_department_id));
+                                                    const companyId = selectedDept?.company;
+                                                    return designations.filter(designation => !companyId || designation.company === companyId)
+                                                        .map(designation => (
+                                                            <option key={designation.id} value={designation.id}>
+                                                                {designation.title}
+                                                            </option>
+                                                        ));
+                                                })()}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>
@@ -2421,12 +2425,16 @@ const HRSalaryAppraisalPage = () => {
                                             disabled={!appraisalForm.final_department_id}
                                         >
                                             <option value="">-- No Change --</option>
-                                            {designations.filter((desig) => desig.department === parseInt(appraisalForm.final_department_id))
-                                                .map((designation) => (
-                                                    <option key={designation.id} value={designation.id}>
-                                                        {designation.title}
-                                                    </option>
-                                                ))}
+                                            {(() => {
+                                                    const selectedDept = departments.find(dept => dept.id === parseInt(appraisalForm.final_department_id));
+                                                    const companyId = selectedDept?.company;
+                                                    return designations.filter(designation => !companyId || designation.company === companyId)
+                                                        .map(designation => (
+                                                            <option key={designation.id} value={designation.id}>
+                                                                {designation.title}
+                                                            </option>
+                                                        ));
+                                                })()}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>

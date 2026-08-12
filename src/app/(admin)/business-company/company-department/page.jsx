@@ -572,6 +572,11 @@ const CompanyDepartmentManagementPage = () => {
 
     // Manager-related API functions
     const checkManagerDesignation = async (departmentId) => {
+        if (!departmentId) {
+            setManagerDesignation(null);
+            setCurrentManager(null);
+            return;
+        }
         try {
             const response = await fetch(`${API_BASE_URL}/api/business_company/company-designation/by-department/${departmentId}/`, {
                 method: 'GET',
@@ -632,8 +637,7 @@ const CompanyDepartmentManagementPage = () => {
             },
             body: JSON.stringify({
                 ...managerData,
-                company: selectedDepartment.company,
-                department: departmentId
+                company: selectedDepartment.company
             }),
         });
 
