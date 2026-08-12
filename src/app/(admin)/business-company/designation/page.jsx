@@ -1073,7 +1073,6 @@ const DesignationManagementPage = () => {
             company: '',
             // Remove department from here
         });
-        setSelectedLocationForForm('');
         setBulkErrors({});
         setBulkInputMethod('individual');
 
