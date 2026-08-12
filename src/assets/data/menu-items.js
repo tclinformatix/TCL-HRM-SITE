@@ -211,7 +211,7 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-salary-advance',
+        key: 'employee-salary-advance-request',
         label: "Employee Salary Advance",
         url: "/employees/employee-salary-advance-request",
         parentKey: "employees",
