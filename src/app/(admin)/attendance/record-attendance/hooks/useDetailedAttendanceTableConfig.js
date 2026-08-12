@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Button } from 'react-bootstrap'
+import { Button, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 
@@ -46,22 +46,32 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
           <div className="d-flex align-items-center justify-content-start gap-2 w-100" style={{ minHeight: '24px' }}>
             <StatusBadge value={record.status} />
             {(record.is_holiday || record.is_weekend) ? (
-              <div
-                className="d-flex align-items-center gap-1 flex-shrink-0"
-              >
+              <div className="d-flex align-items-center gap-1 flex-shrink-0">
                 {record.is_holiday && (
-                  <IconifyIcon
-                    icon="solar:calendar-broken"
-                    className="text-warning fs-14"
-                    title="Holiday"
-                  />
+                  <OverlayTrigger
+                    placement="top"
+                    overlay={<Tooltip id={`holiday-tooltip-${record.date || record.id}`}>Holiday</Tooltip>}
+                  >
+                    <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
+                      <IconifyIcon
+                        icon="solar:calendar-broken"
+                        className="text-warning fs-14"
+                      />
+                    </span>
+                  </OverlayTrigger>
                 )}
                 {record.is_weekend && (
-                  <IconifyIcon
-                    icon="solar:moon-broken"
-                    className="text-secondary fs-14"
-                    title="Weekend"
-                  />
+                  <OverlayTrigger
+                    placement="top"
+                    overlay={<Tooltip id={`weekend-tooltip-${record.date || record.id}`}>Weekend</Tooltip>}
+                  >
+                    <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
+                      <IconifyIcon
+                        icon="solar:moon-broken"
+                        className="text-secondary fs-14"
+                      />
+                    </span>
+                  </OverlayTrigger>
                 )}
               </div>
             ) : null}
