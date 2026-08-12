@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Col, Form, Row, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
@@ -50,15 +50,59 @@ const CreateLayerModal = ({
     syncUrl: false,
   })
 
+  const allEmployeesRef = useRef(new Map())
+
+  // Cache loaded employees to prevent losing metadata for selected items when search filter changes
+  useEffect(() => {
+    const rawList = options.employee || []
+    if (Array.isArray(rawList)) {
+      rawList.forEach((emp) => {
+        const id = String(emp.value || emp.employee_id || emp.id || '')
+        if (id) {
+          allEmployeesRef.current.set(id, {
+            id,
+            name: emp.label || emp.employee_full_name || emp.name || id,
+            subtitle: emp.employee_designation?.title || emp.designation || '',
+          })
+        }
+      })
+    }
+  }, [options.employee])
+
   const formattedEmployees = useMemo(() => {
     const rawList = options.employee || []
-    if (!Array.isArray(rawList)) return []
-    return rawList.map((emp) => ({
-      id: String(emp.value || emp.employee_id || emp.id || ''),
-      name: emp.label || emp.employee_full_name || emp.name || String(emp.value || emp.employee_id || emp.id || ''),
-      subtitle: emp.employee_designation?.title || emp.designation || '',
-    }))
-  }, [options.employee])
+    const list = []
+
+    if (Array.isArray(rawList)) {
+      rawList.forEach((emp) => {
+        list.push({
+          id: String(emp.value || emp.employee_id || emp.id || ''),
+          name: emp.label || emp.employee_full_name || emp.name || String(emp.value || emp.employee_id || emp.id || ''),
+          subtitle: emp.employee_designation?.title || emp.designation || '',
+        })
+      })
+    }
+
+    // Add selected items to list if they aren't in the current list
+    const listIds = new Set(list.map((item) => item.id))
+    employee_ids.forEach((empId) => {
+      const stringId = String(empId)
+      if (stringId && !listIds.has(stringId)) {
+        const cached = allEmployeesRef.current.get(stringId)
+        if (cached) {
+          list.push(cached)
+        } else {
+          list.push({
+            id: stringId,
+            name: stringId,
+            subtitle: '',
+          })
+        }
+      }
+    })
+
+    return list
+  }, [options.employee, employee_ids])
 
   const toggleEmployee = (empId) => {
     const updated = toggleEmployeeId(empId, employee_ids)
