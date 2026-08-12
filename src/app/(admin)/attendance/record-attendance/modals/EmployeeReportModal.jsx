@@ -1,12 +1,14 @@
 'use client'
 
 import React from 'react'
-import { Spinner, Card, CardHeader, CardBody, Badge, Table, Button, Dropdown } from 'react-bootstrap'
+import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
+import TableView from '@/components/table/TableView'
 import DetailedAttendanceTable from '../components/DetailedAttendanceTable'
 import SafeChart from '../components/SafeChart'
+import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig'
 import { getEmployeeAttendanceChart, getStatusColor, capitalizeStatus } from '../utils/chartConfigs'
 
 const EmployeeReportModal = ({
@@ -19,6 +21,8 @@ const EmployeeReportModal = ({
   uiPermissions,
   submitting = false,
 }) => {
+  const { columns: punchTimesColumns } = usePunchTimesTableConfig()
+
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
     const typeLabel = reportData.report_type === 'daily'
@@ -301,28 +305,14 @@ const EmployeeReportModal = ({
                       reportData.punch_details.all_punch_times.length > 0 && (
                         <div className="mt-4">
                           <h6 className="fw-semibold mb-2">All Punch Times</h6>
-                          <div className="table-responsive">
-                            <Table size="sm" striped bordered hover className="align-middle fs-13">
-                              <thead className="table-light">
-                                <tr>
-                                  <th>#</th>
-                                  <th>Time</th>
-                                  <th>Location</th>
-                                  <th>Terminal</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {reportData.punch_details.all_punch_times.map((punch, idx) => (
-                                  <tr key={idx}>
-                                    <td>{idx + 1}</td>
-                                    <td>{punch.time}</td>
-                                    <td>{punch.location}</td>
-                                    <td>{punch.terminal}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </Table>
-                          </div>
+                          <TableView
+                            data={reportData.punch_details.all_punch_times}
+                            columns={punchTimesColumns}
+                            showSerial={true}
+                            striped={true}
+                            bordered={true}
+                            emptyText="No punch times recorded."
+                          />
                         </div>
                       )}
                   </CardBody>
