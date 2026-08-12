@@ -3,7 +3,7 @@ name: Deploy Client to Production
 on:
   push:
     branches:
-      - production
+      - production__
 
 jobs:
   deploy:
