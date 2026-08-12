@@ -218,6 +218,7 @@ const CreateAdvanceRequestModal = ({
                                 name="advance_date"
                                 value={formData.advance_date}
                                 onChange={handleFormChange}
+                                max={today}
                                 required
                                 isInvalid={!!formErrors.advance_date || !!advanceDateError}
                             />
