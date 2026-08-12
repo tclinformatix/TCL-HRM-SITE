@@ -2,7 +2,7 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
@@ -223,14 +223,58 @@ const CreateManualAttendanceModal = ({
     setSelectedDepartment(deptId)
   }
 
-  const formattedEmployees = useMemo(() => {
-    return employeeList.map((emp) => ({
-      id: String(emp.employee_id),
-      name: emp.full_name,
-      badgeText: emp.employee_id,
-      subtitle: [emp.designation, emp.department].filter(Boolean).join(' • '),
-    }))
+  const allEmployeesRef = useRef(new Map())
+
+  // Cache loaded employees to prevent losing metadata for selected items when search filter changes
+  useEffect(() => {
+    if (Array.isArray(employeeList)) {
+      employeeList.forEach((emp) => {
+        const id = String(emp.employee_id)
+        if (id) {
+          allEmployeesRef.current.set(id, {
+            id,
+            name: emp.full_name,
+            badgeText: emp.employee_id,
+            subtitle: [emp.designation, emp.department].filter(Boolean).join(' • '),
+          })
+        }
+      })
+    }
   }, [employeeList])
+
+  const formattedEmployees = useMemo(() => {
+    const list = []
+    if (Array.isArray(employeeList)) {
+      employeeList.forEach((emp) => {
+        list.push({
+          id: String(emp.employee_id),
+          name: emp.full_name,
+          badgeText: emp.employee_id,
+          subtitle: [emp.designation, emp.department].filter(Boolean).join(' • '),
+        })
+      })
+    }
+
+    // Add selected items to list if they aren't in the current list
+    const listIds = new Set(list.map((item) => item.id))
+    selectedEmployeeIds.forEach((empId) => {
+      const stringId = String(empId)
+      if (stringId && !listIds.has(stringId)) {
+        const cached = allEmployeesRef.current.get(stringId)
+        if (cached) {
+          list.push(cached)
+        } else {
+          list.push({
+            id: stringId,
+            name: stringId,
+            subtitle: '',
+          })
+        }
+      }
+    })
+
+    return list
+  }, [employeeList, selectedEmployeeIds])
 
   const toggleEmployee = (empId) => {
     setSelectedEmployeeIds((prev) =>

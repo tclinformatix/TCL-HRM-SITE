@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Col, Form, Row, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -52,6 +52,42 @@ const EditLayerModal = ({
     syncUrl: false,
   })
 
+  const allEmployeesRef = useRef(new Map())
+
+  // Cache loaded employees to prevent losing metadata for selected items when search filter changes
+  useEffect(() => {
+    const rawList = options.employee || []
+    if (Array.isArray(rawList)) {
+      rawList.forEach((emp) => {
+        const id = String(emp.value || emp.employee_id || emp.id || '')
+        if (id) {
+          allEmployeesRef.current.set(id, {
+            id,
+            name: emp.label || emp.employee_full_name || emp.name || id,
+            subtitle: emp.employee_designation?.title || emp.designation || '',
+          })
+        }
+      })
+    }
+  }, [options.employee])
+
+  // Populate cache with initial layer signatories
+  useEffect(() => {
+    const signatories = layer?.signatories || formData?.signatories || []
+    if (Array.isArray(signatories)) {
+      signatories.forEach((sig) => {
+        const id = String(sig.employee_id || sig.id || '')
+        if (id) {
+          allEmployeesRef.current.set(id, {
+            id,
+            name: sig.employee_full_name || sig.name || id,
+            subtitle: sig.employee_designation?.title || sig.designation || '',
+          })
+        }
+      })
+    }
+  }, [layer?.signatories, formData?.signatories])
+
   const formattedEmployees = useMemo(() => {
     const rawList = options.employee || []
     const optionsMap = new Map()
@@ -69,22 +105,25 @@ const EditLayerModal = ({
       })
     }
 
-    const signatories = layer?.signatories || formData?.signatories || []
-    if (Array.isArray(signatories)) {
-      signatories.forEach((sig) => {
-        const id = String(sig.employee_id || sig.id || '')
-        if (id && !optionsMap.has(id)) {
-          optionsMap.set(id, {
-            id,
-            name: sig.employee_full_name || sig.name || id,
-            subtitle: sig.employee_designation?.title || sig.designation || '',
+    // Add selected items to optionsMap so they are not lost from the list
+    employee_ids.forEach((empId) => {
+      const stringId = String(empId)
+      if (stringId && !optionsMap.has(stringId)) {
+        const cached = allEmployeesRef.current.get(stringId)
+        if (cached) {
+          optionsMap.set(stringId, cached)
+        } else {
+          optionsMap.set(stringId, {
+            id: stringId,
+            name: stringId,
+            subtitle: '',
           })
         }
-      })
-    }
+      }
+    })
 
     return Array.from(optionsMap.values())
-  }, [options.employee, layer?.signatories, formData?.signatories])
+  }, [options.employee, employee_ids])
 
   const toggleEmployee = (empId) => {
     const updated = toggleEmployeeId(empId, employee_ids)

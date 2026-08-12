@@ -22,13 +22,14 @@ import { useManualAttendanceTableConfig } from './hooks/useManualAttendanceTable
 import ManualAttendanceFilters from './components/ManualAttendanceFilters'
 import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
+import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
 const ManualAttendancePage = () => {
   const FEATURE_NAME = 'manual-attendance'
   const searchParams = useSearchParams()
 
   // 1. RBAC Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view', 'create', 'update', 'audit-view', 'audit-view-model'])
+  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'bulk-upload'])
 
   // 2. Cascading Dropdown Schema
   const dropdownFields = useMemo(
@@ -290,6 +291,10 @@ const ManualAttendancePage = () => {
 
   // Local state for modals & inline edit
   const createModal = useModal()
+  const bulkUploadModal = useModal()
+  const [bulkUploading, setBulkUploading] = useState(false)
+  const [bulkDownloading, setBulkDownloading] = useState(false)
+  const [bulkUploadError, setBulkUploadError] = useState('')
   const [preselectedEmployee, setPreselectedEmployee] = useState(null)
   const [modalSubmitting, setModalSubmitting] = useState(false)
   const [bulkResult, setBulkResult] = useState(null)
@@ -327,6 +332,47 @@ const ManualAttendancePage = () => {
   }, [company, editingId, editingData.status])
 
 
+
+  const handleOpenBulkUpload = () => {
+    setBulkUploadError('')
+    bulkUploadModal.show()
+  }
+
+  const handleDownloadTemplate = async () => {
+    try {
+      setBulkDownloading(true)
+      setBulkUploadError('')
+      await manualAttendanceApi.downloadTemplate(company)
+      showToast('Template downloaded successfully', 'success')
+    } catch (err) {
+      setBulkUploadError(err.message || 'Failed to download template')
+      showToast(err.message || 'Failed to download template', 'danger')
+    } finally {
+      setBulkDownloading(false)
+    }
+  }
+
+  const handleBulkUpload = async (file) => {
+    try {
+      setBulkUploading(true)
+      setBulkUploadError('')
+      const res = await manualAttendanceApi.bulkUpload(company, file)
+
+      if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
+        window.__pendingInterceptorToasts.forEach((t) => t.cancel())
+        window.__pendingInterceptorToasts = []
+      }
+
+      showToast(res?.message || 'Bulk upload completed successfully', 'success')
+      bulkUploadModal.hide()
+      fetchList()
+    } catch (err) {
+      setBulkUploadError(err.message || 'Failed to upload file')
+      showToast(err.message || 'Failed to upload file', 'danger')
+    } finally {
+      setBulkUploading(false)
+    }
+  }
 
   // Handle General Filter-Level Create Action
   const handleGeneralCreate = () => {
@@ -577,6 +623,8 @@ const ManualAttendancePage = () => {
               appliedFilters={appliedFilters}
               canCreate={can.create}
               onCreateClick={handleGeneralCreate}
+              canBulkUpload={can.bulkUpload}
+              onBulkUploadClick={handleOpenBulkUpload}
               selectedEmployeeLabel={selectedEmployeeLabel}
               onShowHistory={recordActions.modelHistoryModal.show}
               canShowHistory={can.auditViewModel}
@@ -644,6 +692,17 @@ const ManualAttendancePage = () => {
           show={!!bulkResult}
           onHide={() => setBulkResult(null)}
           result={bulkResult}
+        />
+
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          onDownloadTemplate={handleDownloadTemplate}
+          onUpload={handleBulkUpload}
+          submitting={bulkUploading}
+          downloading={bulkDownloading}
+          error={bulkUploadError}
+          title="Bulk Upload Attendance"
         />
 
         <ModuleActionModals recordActions={recordActions} />
