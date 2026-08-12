@@ -403,7 +403,7 @@ const EmployeeReportModal = ({
                     <h6 className="mb-0 fw-semibold">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
                   </CardHeader>
                   <CardBody>
-                    <div style={{ height: '320px', position: 'relative' }}>
+                    <div className="mx-auto" style={{ height: '320px', maxWidth: '600px', position: 'relative' }}>
                       <SafeChart chartConfig={getEmployeeAttendanceChart(reportData)} type="bar" height={320} />
                     </div>
                   </CardBody>
