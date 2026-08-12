@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -115,11 +117,11 @@ const EditProfileModal = ({
             </Col>
             <Col md={3}>
               <Form.Label>Planned Start</Form.Label>
-              <Form.Control type="date" value={plannedStart} onChange={(e) => setPlannedStart(e.target.value)} />
+              <UniversalDatePicker type="date" value={plannedStart} onChange={(e) => setPlannedStart(e.target.value)} />
             </Col>
             <Col md={3}>
               <Form.Label>Planned End</Form.Label>
-              <Form.Control type="date" value={plannedEnd} onChange={(e) => setPlannedEnd(e.target.value)} />
+              <UniversalDatePicker type="date" value={plannedEnd} onChange={(e) => setPlannedEnd(e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

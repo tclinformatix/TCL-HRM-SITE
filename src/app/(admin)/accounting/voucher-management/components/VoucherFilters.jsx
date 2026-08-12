@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useMemo } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -10,17 +12,17 @@ import CompanyFilter from '@/components/ui/CompanyFilter'
 const VoucherFilters = ({
   company = '',
   companyOptions = [],
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   filters = {},
-  onFilterChange = () => {},
+  onFilterChange = () => { },
   journalOptions = [],
   statusOptions = [],
-  onResetFilter = () => {},
+  onResetFilter = () => { },
   canResetFilter = false,
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'search' && v).length
@@ -68,30 +70,6 @@ const VoucherFilters = ({
             disabled={!company}
           />
         </Col>
-        <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date From</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.start_date || ''}
-              onChange={(e) => onFilterChange('start_date', e.target.value)}
-              disabled={!company}
-              style={{ height: 42 }}
-            />
-          </div>
-        </Col>
-        <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-1">Date To</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.end_date || ''}
-              onChange={(e) => onFilterChange('end_date', e.target.value)}
-              disabled={!company}
-              style={{ height: 42 }}
-            />
-          </div>
-        </Col>
         <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 d-flex flex-column"
@@ -104,6 +82,31 @@ const VoucherFilters = ({
             disabled={!company}
           />
         </Col>
+        <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
+            <Form.Label className="mb-1">Date From</Form.Label>
+            <UniversalDatePicker
+              type="date"
+              value={filters.start_date || ''}
+              onChange={(e) => onFilterChange('start_date', e.target.value)}
+              disabled={!company}
+              style={{ height: 42 }}
+            />
+          </div>
+        </Col>
+        <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
+          <div className="w-100 d-flex flex-column h-100 justify-content-end">
+            <Form.Label className="mb-1">Date To</Form.Label>
+            <UniversalDatePicker
+              type="date"
+              value={filters.end_date || ''}
+              onChange={(e) => onFilterChange('end_date', e.target.value)}
+              disabled={!company}
+              style={{ height: 42 }}
+            />
+          </div>
+        </Col>
+
       </Row>
 
       {/* Action Buttons Row */}

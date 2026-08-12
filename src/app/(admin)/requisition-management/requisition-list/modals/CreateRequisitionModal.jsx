@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
@@ -379,7 +381,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
             <Col md={6}>
               <Form.Group>
                 <Form.Label className="fw-medium small">Required By Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={form.required_by_date}
                   onChange={(e) => set('required_by_date', e.target.value)}
@@ -392,7 +394,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
             <Col md={6}>
               <Form.Group>
                 <Form.Label className="fw-medium small">Expected Delivery Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={form.expected_delivery_date}
                   onChange={(e) => set('expected_delivery_date', e.target.value)}

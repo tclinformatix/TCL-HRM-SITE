@@ -623,18 +623,15 @@ const AddEmployee = ({
   }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
-    if (selectedDepartment && designations.length > 0) {
+    if (selectedCompany && designations.length > 0) {
       const filtered = designations.filter(designation =>
-        designation.department && designation.department.toString() === selectedDepartment.toString()
+        designation.company && designation.company.toString() === selectedCompany.toString()
       );
       setFilteredDesignations(filtered);
     } else {
       setFilteredDesignations([]);
     }
-    if (selectedDepartment && !uiPermissions.isReadOnly) {
-      setValue('employee_designation', '');
-    }
-  }, [selectedDepartment, designations, setValue, uiPermissions.isReadOnly]);
+  }, [selectedCompany, designations]);
 
   useEffect(() => {
     const validation = validateTabCompletion(watchedFields);
@@ -994,7 +991,7 @@ const AddEmployee = ({
           <Alert variant="info" className="py-2">
             <small>
               <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Selection Flow:</strong> Company → Location → Department → Designation | Employee ID will be auto-generated
+              <strong>Selection Flow:</strong> Company → Location → Department | Company → Designation | Employee ID will be auto-generated
             </small>
           </Alert>
         </div>
@@ -1151,9 +1148,7 @@ const AddEmployee = ({
             <Form.Text className="text-muted">Please select a company first</Form.Text>
           )}
           {selectedCompany && filteredDesignations.length === 0 && (
-            <Form.Text className="text-muted">
-              {selectedDepartment ? 'No designations available for selected department' : 'Select a department to see designations'}
-            </Form.Text>
+            <Form.Text className="text-warning">No designations available for this company</Form.Text>
           )}
         </div>
       </Col>

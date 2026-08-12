@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Card, CardBody, Row, Col, Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -143,7 +145,7 @@ const PurchaseOrderOverviewCard = ({
             <Col sm={6}>
               <Form.Group>
                 <Form.Label className="fw-semibold small">Expected Delivery Date <span className="text-danger">*</span></Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={editExpectedDeliveryDate}
                   onChange={(e) => setEditExpectedDeliveryDate(e.target.value)}

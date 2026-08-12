@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
@@ -67,7 +69,7 @@ const PaymentFilters = ({
         </Col>
         <Col md={3}>
           <Form.Label>From date</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             style={{ height: 42 }}
             value={filters.date_from || ''}
@@ -77,7 +79,7 @@ const PaymentFilters = ({
         </Col>
         <Col md={3}>
           <Form.Label>To date</Form.Label>
-          <Form.Control
+          <UniversalDatePicker
             type="date"
             style={{ height: 42 }}
             value={filters.date_to || ''}

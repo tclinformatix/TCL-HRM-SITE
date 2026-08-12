@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -260,15 +262,15 @@ export default function RiskModal({
             </Col>
             <Col md={4}>
               <Form.Label>Identified Date</Form.Label>
-              <Form.Control type="date" value={form.identified_date || ''} onChange={(e) => set('identified_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.identified_date || ''} onChange={(e) => set('identified_date', e.target.value)} />
             </Col>
             <Col md={4}>
               <Form.Label>Review Date</Form.Label>
-              <Form.Control type="date" value={form.review_date || ''} onChange={(e) => set('review_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.review_date || ''} onChange={(e) => set('review_date', e.target.value)} />
             </Col>
             <Col md={4}>
               <Form.Label>Next Review Date</Form.Label>
-              <Form.Control type="date" value={form.next_review_date || ''} onChange={(e) => set('next_review_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.next_review_date || ''} onChange={(e) => set('next_review_date', e.target.value)} />
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown

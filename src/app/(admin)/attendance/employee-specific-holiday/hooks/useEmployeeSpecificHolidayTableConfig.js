@@ -39,13 +39,35 @@ export const useEmployeeSpecificHolidayTableConfig = ({
         ),
       },
       {
-        key: 'company',
-        label: 'Company',
+        key: 'location',
+        label: 'Location',
         width: 150,
         whiteSpace: 'normal',
         render: (value, record) => (
-          <span className="fs-13 text-dark">
-            {record.employee_details?.company_name || '—'}
+          <span className="text-muted fs-14">
+            {record.employee_details?.location || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'department',
+        label: 'Department',
+        width: 150,
+        whiteSpace: 'normal',
+        render: (value, record) => (
+          <span className="text-muted fs-14">
+            {record.employee_details?.department || '—'}
+          </span>
+        ),
+      },
+      {
+        key: 'designation',
+        label: 'Designation',
+        width: 150,
+        whiteSpace: 'normal',
+        render: (value, record) => (
+          <span className="text-muted fs-14">
+            {record.employee_details?.designation || '—'}
           </span>
         ),
       },

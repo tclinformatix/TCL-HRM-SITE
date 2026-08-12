@@ -470,7 +470,7 @@ const RfqDetailsPage = () => {
                       sm={6}
                     />
 
-                    <Col xs={12}>
+                    <Col md={6}>
                       <SearchableCheckboxList
                         items={supplierItems}
                         selectedIds={editSelectedSupplierIds}

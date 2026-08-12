@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Row, Col, Form, Alert } from 'react-bootstrap'
@@ -89,7 +91,7 @@ const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], onCr
           </Col>
           <Col md={6}>
             <Form.Label className="fs-13 fw-semibold">Cut-off date</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}

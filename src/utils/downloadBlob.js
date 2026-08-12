@@ -10,20 +10,25 @@
  * the default name.
  */
 
-const FILENAME_PATTERN = /filename[^;=\n]*=((['"])(.*?)\2|[^;\n]*)/i
-
-/** Pull the filename out of a Content-Disposition header. */
-export const parseFilename = (contentDisposition, fallback = 'download') => {
-  if (!contentDisposition) return fallback
-  const match = String(contentDisposition).match(FILENAME_PATTERN)
-  if (!match) return fallback
-  const raw = (match[3] || match[1] || '').trim().replace(/^["']|["']$/g, '')
-  if (!raw) return fallback
-  try {
-    return decodeURIComponent(raw)
-  } catch {
-    return raw
+/** Pull the filename out of a Content-Disposition header (UTF-8 safe). */
+export const getDownloadFilename = (response, fallbackName = 'download') => {
+  const contentDisposition = response?.headers?.get('content-disposition') || ''
+  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
+    }
   }
+
+  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim() || fallbackName
+}
+
+/** Pull the filename out of a Content-Disposition header (legacy wrapper). */
+export const parseFilename = (contentDisposition, fallback = 'download') => {
+  return getDownloadFilename({ headers: { get: () => contentDisposition } }, fallback)
 }
 
 /** Save a blob to disk under `filename`. */
@@ -60,9 +65,10 @@ export const downloadBlobResponse = async (response, fallbackName = 'download') 
   }
 
   const blob = await response.blob()
-  const filename = parseFilename(response.headers.get('content-disposition'), fallbackName)
+  const filename = getDownloadFilename(response, fallbackName)
   saveBlob(blob, filename)
   return filename
 }
 
 export default downloadBlobResponse
+

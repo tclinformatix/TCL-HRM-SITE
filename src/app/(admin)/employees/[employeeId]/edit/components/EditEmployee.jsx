@@ -731,13 +731,9 @@ const EditEmployee = ({
           setFilteredDepartments(filtered)
         }
 
-        // Filter and set designations based on company and department
+        // Filter and set designations based on company
         if (formData.employee_company && designations.length > 0) {
-          let filtered = designations.filter((designation) => designation.company && designation.company.toString() === formData.employee_company)
-
-          if (formData.employee_department) {
-            filtered = filtered.filter((designation) => designation.department && designation.department.toString() === formData.employee_department)
-          }
+          const filtered = designations.filter((designation) => designation.company && designation.company.toString() === formData.employee_company)
           setFilteredDesignations(filtered)
         }
 
@@ -805,6 +801,16 @@ const EditEmployee = ({
       setFilteredWorkShifts(workShifts)
     }
 
+    // Filter designations based on selected company
+    if (designations.length > 0) {
+      const filtered = designations.filter(
+        (designation) => designation.company && designation.company.toString() === selectedCompany.toString(),
+      )
+      setFilteredDesignations(filtered)
+    } else {
+      setFilteredDesignations([])
+    }
+
     // Reset dependent fields when company changes (not on initial load)
     if (companyChanged && originalEmployee.employee_company) {
       setValue('employee_appointment_location', '')
@@ -817,7 +823,7 @@ const EditEmployee = ({
       setFilteredDepartments([])
       setFilteredDesignations([])
     }
-  }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, originalEmployee, initialDataLoaded])
+  }, [selectedCompany, locations, allSalaryStructures, workShifts, designations, setValue, originalEmployee, initialDataLoaded])
 
   // Working location selection handler - filters departments
   useEffect(() => {
@@ -831,14 +837,12 @@ const EditEmployee = ({
 
     // Handle clearing working location
     if (!selectedWorkingLocation) {
-      // Clear filtered departments and designations
+      // Clear filtered departments
       setFilteredDepartments([])
-      setFilteredDesignations([])
 
       // Clear dependent fields
       if (originalEmployee.employee_working_location) {
         setValue('employee_department', '')
-        setValue('employee_designation', '')
       }
       return
     }
@@ -860,8 +864,6 @@ const EditEmployee = ({
     // Reset dependent fields if working location actually changed from original
     if (workingLocationChanged && originalEmployee.employee_working_location) {
       setValue('employee_department', '')
-      setValue('employee_designation', '')
-      setFilteredDesignations([])
     }
   }, [selectedWorkingLocation, departments, selectedCompany, setValue, originalEmployee, initialDataLoaded])
 
@@ -921,43 +923,7 @@ const EditEmployee = ({
     }
   }, [originalEmployee])
 
-  // Department selection handler - filters designations
-  useEffect(() => {
-    if (!originalEmployee || !initialDataLoaded) return
 
-    // Get the original department value to compare
-    const originalDepartment = originalEmployee.employee_department ? originalEmployee.employee_department.toString() : ''
-
-    // Check if department has actually changed from original
-    const departmentChanged = selectedDepartment !== originalDepartment
-
-    // Handle clearing department
-    if (!selectedDepartment) {
-      // Clear filtered designations
-      setFilteredDesignations([])
-
-      // Clear designation field
-      if (originalEmployee.employee_department) {
-        setValue('employee_designation', '')
-      }
-      return
-    }
-
-    // Filter designations based on department
-    if (designations.length > 0) {
-      const filtered = designations.filter(
-        (designation) => designation.department && designation.department.toString() === selectedDepartment.toString(),
-      )
-      setFilteredDesignations(filtered)
-    } else {
-      setFilteredDesignations([])
-    }
-
-    // Reset designation if department actually changed from original
-    if (departmentChanged && originalEmployee.employee_department) {
-      setValue('employee_designation', '')
-    }
-  }, [selectedDepartment, designations, setValue, originalEmployee, initialDataLoaded])
 
   useEffect(() => {
     if (workShifts.length > 0) {
@@ -1763,7 +1729,7 @@ const EditEmployee = ({
           <Alert variant="info" className="py-2">
             <small>
               <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Selection Flow:</strong> Company → Location → Department → Designation
+              <strong>Selection Flow:</strong> Company → Location → Department | Company → Designation
             </small>
           </Alert>
         </div>
@@ -1968,25 +1934,21 @@ const EditEmployee = ({
                 value={field.value}
                 onChange={field.onChange}
                 placeholder="Select Designation"
-                disabled={!selectedCompany || !selectedDepartment}
+                disabled={!selectedCompany}
                 labelKey="title"
                 valueKey="id"
                 searchKeys={['title']}
                 emptyMessage={
                   !selectedCompany
                     ? 'Please select a company first'
-                    : selectedDepartment
-                      ? 'No designations available for selected department'
-                      : 'Select a department to see designations'
+                    : 'No designations available for this company'
                 }
               />
             )}
           />
           {!selectedCompany && <Form.Text className="text-muted">Please select a company first</Form.Text>}
           {selectedCompany && filteredDesignations.length === 0 && (
-            <Form.Text className="text-muted">
-              {selectedDepartment ? 'No designations available for selected department' : 'Select a department to see designations'}
-            </Form.Text>
+            <Form.Text className="text-warning">No designations available for this company</Form.Text>
           )}
         </div>
       </Col>

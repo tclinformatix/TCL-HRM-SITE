@@ -1,9 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse from '@/utils/downloadBlob';
+import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
+
+
 
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -141,9 +143,13 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    getEmployeeStatistics: async (employeeId, advanceId) => {
+        const queryParams = new URLSearchParams({ employee_id: employeeId });
+        if (advanceId) {
+            queryParams.append('advance_id', advanceId);
+        }
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -304,7 +310,10 @@ export const salaryAdvanceApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export salary advance details to PDF.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 
     exportExcel: async (id) => {
@@ -317,6 +326,9 @@ export const salaryAdvanceApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export salary advance details to Excel.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 };

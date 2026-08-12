@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
@@ -107,6 +109,26 @@ const CreateEmployeeLoanModal = ({
             setShowValidationErrors(false);
         }
     }, [show, handleClearFilters]);
+
+    useEffect(() => {
+        const fetchSuggestiveRecovery = async () => {
+            if (formData.loan_type) {
+                try {
+                    const res = await employeeLoanApi.getSuggestiveRecovery(formData.loan_type);
+                    const targetDate = res?.suggestive_recovery_start_date || res?.repayment_start_date || res?.suggested_repayment_start_date || res?.date || res?.suggested_date;
+                    if (targetDate) {
+                        setFormData(prev => ({
+                            ...prev,
+                            repayment_start_date: targetDate.split('T')[0]
+                        }));
+                    }
+                } catch (err) {
+                    console.error('Failed to fetch suggestive recovery start date:', err);
+                }
+            }
+        };
+        fetchSuggestiveRecovery();
+    }, [formData.loan_type]);
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -267,7 +289,7 @@ const CreateEmployeeLoanModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>Loan Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 name="loan_date"
                                 value={formData.loan_date}
@@ -316,7 +338,7 @@ const CreateEmployeeLoanModal = ({
                     <Col md={6}>
                         <Form.Group className="mb-3">
                             <Form.Label>Repayment Start Date <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
                                 name="repayment_start_date"
                                 value={formData.repayment_start_date}

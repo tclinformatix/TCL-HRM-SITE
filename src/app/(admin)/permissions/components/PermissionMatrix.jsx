@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -55,17 +55,12 @@ const PermissionMatrix = ({
   const actions = matrix?.actions ?? []
   const features = matrix?.features ?? []
 
-  const presetActions = useMemo(
-    () => STANDARD_PRESET.filter((name) => actions.some((a) => a.name === name)),
-    [actions],
-  )
+  const presetActions = useMemo(() => STANDARD_PRESET.filter((name) => actions.some((a) => a.name === name)), [actions])
 
   const columnFullyGranted = useMemo(() => {
     const result = {}
     actions.forEach((column) => {
-      const applicable = features.filter(
-        (f) => f.cells?.[column.name] && f.cells[column.name].state !== 'unavailable',
-      )
+      const applicable = features.filter((f) => f.cells?.[column.name] && f.cells[column.name].state !== 'unavailable')
       result[column.name] =
         applicable.length > 0 &&
         applicable.every((f) => {
@@ -116,9 +111,7 @@ const PermissionMatrix = ({
             : 'Not granted'
 
     return (
-      <td
-        key={column.name}
-        className={`text-center align-middle matrix-cell ${changed ? 'matrix-cell-changed' : ''}`}>
+      <td key={column.name} className={`text-center align-middle matrix-cell ${changed ? 'matrix-cell-changed' : ''}`}>
         <button
           type="button"
           className="btn btn-link p-0 border-0 lh-1"
@@ -195,11 +188,7 @@ const PermissionMatrix = ({
                   <AppButton variant="soft-secondary" size="sm" onClick={reset}>
                     Discard
                   </AppButton>
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    icon="solar:diskette-broken"
-                    onClick={() => setConfirmOpen(true)}>
+                  <AppButton variant="primary" size="sm" icon="solar:diskette-broken" onClick={() => setConfirmOpen(true)}>
                     Apply ({changeCount})
                   </AppButton>
                 </>
@@ -240,11 +229,7 @@ const PermissionMatrix = ({
                               title={`${columnFullyGranted[column.name] ? 'Clear' : 'Grant'} "${column.label}" on all visible features`}
                               onClick={() => toggleColumn(column.name, !columnFullyGranted[column.name])}>
                               <IconifyIcon
-                                icon={
-                                  columnFullyGranted[column.name]
-                                    ? 'solar:check-square-bold'
-                                    : 'solar:stop-outline'
-                                }
+                                icon={columnFullyGranted[column.name] ? 'solar:check-square-bold' : 'solar:stop-outline'}
                                 className={`fs-14 ${columnFullyGranted[column.name] ? 'text-primary' : 'text-muted-30'}`}
                               />
                             </button>
@@ -255,39 +240,52 @@ const PermissionMatrix = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {features.map((feature) => (
-                    <tr key={feature.id}>
-                      <td className="matrix-feature-col">
-                        <div
-                          className="d-flex align-items-center gap-2"
-                          style={{ paddingLeft: `${feature.depth * 16}px` }}>
-                          {canEdit && (
-                            <button
-                              type="button"
-                              className="btn btn-link p-0 border-0 lh-1 text-muted-30"
-                              title="Toggle every action on this feature"
-                              onClick={() => toggleRow(feature.name, true)}>
-                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="fs-14" />
-                            </button>
-                          )}
-                          <div className="overflow-hidden">
-                            <div className="fw-semibold fs-13 text-dark text-truncate">
-                              {feature.label}
-                            </div>
-                            <div className="text-muted fs-11 font-monospace text-truncate">
-                              {feature.name}
-                              {feature.source && feature.source !== 'hrm' && (
-                                <Badge bg="info" className="bg-opacity-10 text-info ms-2 fs-10">
-                                  {feature.source}
-                                </Badge>
+                  {features.map((feature, index) => {
+                    // The backend returns rows already grouped by module and
+                    // sorted alphabetically, so a heading is simply the point
+                    // where the module changes.
+                    const previous = index > 0 ? features[index - 1] : null
+                    const startsModule = !previous || previous.module !== feature.module
+
+                    return (
+                      <Fragment key={feature.id}>
+                        {startsModule && (
+                          <tr className="matrix-module-row">
+                            <td colSpan={actions.length + 1} className="bg-light py-1">
+                              <span className="fw-bold fs-12 text-uppercase text-muted">{feature.module_label || feature.module}</span>
+                            </td>
+                          </tr>
+                        )}
+                        <tr>
+                          <td className="matrix-feature-col">
+                            <div className="d-flex align-items-center gap-2" style={{ paddingLeft: `${feature.depth * 16}px` }}>
+                              {canEdit && (
+                                <button
+                                  type="button"
+                                  className="btn btn-link p-0 border-0 lh-1 text-muted-30"
+                                  title="Toggle every action on this feature"
+                                  onClick={() => toggleRow(feature.name, true)}>
+                                  <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="fs-14" />
+                                </button>
                               )}
+                              <div className="overflow-hidden">
+                                <div className="fw-semibold fs-13 text-dark text-truncate">{feature.label}</div>
+                                <div className="text-muted fs-11 font-monospace text-truncate">
+                                  {feature.name}
+                                  {feature.source && feature.source !== 'hrm' && (
+                                    <Badge bg="info" className="bg-opacity-10 text-info ms-2 fs-10">
+                                      {feature.source}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      </td>
-                      {actions.map((column) => renderCell(feature, column))}
-                    </tr>
-                  ))}
+                          </td>
+                          {actions.map((column) => renderCell(feature, column))}
+                        </tr>
+                      </Fragment>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -306,36 +304,24 @@ const PermissionMatrix = ({
         <div className="mt-3">
           {diff.grants.length > 0 && (
             <div className="mb-2">
-              <div className="fw-semibold fs-12 text-success text-uppercase mb-1">
-                Access to grant ({diff.grants.length})
-              </div>
+              <div className="fw-semibold fs-12 text-success text-uppercase mb-1">Access to grant ({diff.grants.length})</div>
               <div className="d-flex flex-wrap gap-1">
                 {diff.grants.slice(0, 20).map((p) => (
-                  <Badge
-                    key={`g-${p.feature}-${p.action}`}
-                    bg="success"
-                    className="bg-opacity-10 text-success fw-normal fs-11">
+                  <Badge key={`g-${p.feature}-${p.action}`} bg="success" className="bg-opacity-10 text-success fw-normal fs-11">
                     {p.feature}:{p.action}
                   </Badge>
                 ))}
-                {diff.grants.length > 20 && (
-                  <span className="text-muted fs-11">+{diff.grants.length - 20} more</span>
-                )}
+                {diff.grants.length > 20 && <span className="text-muted fs-11">+{diff.grants.length - 20} more</span>}
               </div>
             </div>
           )}
 
           {diff.denies.length > 0 && (
             <div className="mb-2">
-              <div className="fw-semibold fs-12 text-danger text-uppercase mb-1">
-                Access to deny ({diff.denies.length})
-              </div>
+              <div className="fw-semibold fs-12 text-danger text-uppercase mb-1">Access to deny ({diff.denies.length})</div>
               <div className="d-flex flex-wrap gap-1">
                 {diff.denies.map((p) => (
-                  <Badge
-                    key={`d-${p.feature}-${p.action}`}
-                    bg="danger"
-                    className="bg-opacity-10 text-danger fw-normal fs-11">
+                  <Badge key={`d-${p.feature}-${p.action}`} bg="danger" className="bg-opacity-10 text-danger fw-normal fs-11">
                     {p.feature}:{p.action}
                   </Badge>
                 ))}
@@ -350,10 +336,7 @@ const PermissionMatrix = ({
               </div>
               <div className="d-flex flex-wrap gap-1">
                 {[...diff.revokes, ...diff.undenies].slice(0, 20).map((p) => (
-                  <Badge
-                    key={`r-${p.feature}-${p.action}`}
-                    bg="warning"
-                    className="bg-opacity-10 text-warning fw-normal fs-11">
+                  <Badge key={`r-${p.feature}-${p.action}`} bg="warning" className="bg-opacity-10 text-warning fw-normal fs-11">
                     {p.feature}:{p.action}
                   </Badge>
                 ))}

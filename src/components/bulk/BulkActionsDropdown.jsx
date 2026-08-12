@@ -28,6 +28,8 @@ const BulkActionsDropdown = ({
   /** Number of rows currently selected, for the bulk-submit label. */
   selectedCount = 0,
   label = 'Bulk',
+  style,
+  className,
 }) => {
   const canUpload = Boolean(
     can.bulkUploadExcel || can.bulkUploadCsv || can.bulkUploadJson,
@@ -83,12 +85,14 @@ const BulkActionsDropdown = ({
       id="bulk-actions-dropdown"
       label={label}
       icon="solar:layers-minimalistic-broken"
-      variant="info"
+      variant="soft-info"
       // The toggle stays enabled even when nothing inside is actionable. Disabling it
       // was worse: a greyed button that will not open cannot tell you why, so
       // "select a company first" became "the bulk button is broken". Opening onto
       // rows that state their own reason is the only version that explains itself.
       items={items}
+      style={style}
+      className={className}
     />
   )
 }

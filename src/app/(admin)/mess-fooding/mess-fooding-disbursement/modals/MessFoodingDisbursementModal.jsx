@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -232,7 +234,7 @@ const MessFoodingDisbursementModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label className="fs-13 fw-bold text-dark">Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   required
                   value={formData.date}

@@ -87,7 +87,7 @@ const CreateEmployeeSpecificHolidayModal = ({
                 const res = await employeeSpecificHolidayApi.getUtils({
                   company_id: companyId,
                   employee: 'true',
-                  search,
+                  employee_search: search,
                   employees_page: page,
                 })
                 return {

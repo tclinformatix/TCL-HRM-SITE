@@ -153,7 +153,6 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
               <AppButton
                 variant="primary"
                 size="sm"
-                style={{ height: 38 }}
                 className="d-inline-flex align-items-center justify-content-center"
                 onClick={() => {
                   setEditing(null)

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -117,7 +119,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>Period From</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.period_from || ''}
                 onChange={(e) => setForm((f) => ({
@@ -128,7 +130,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>  
             <Col md={3}>
               <Form.Label>Period To</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.period_to || ''}
                 onChange={(e) => setForm((f) => ({

@@ -223,6 +223,46 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
         .anim-slide-right {
           animation: slideRight 0.2s ease-out forwards;
         }
+        
+        /* Dark Mode Overrides */
+        [data-bs-theme="dark"] .summary-card {
+          border-color: rgba(71, 85, 105, 0.4) !important;
+          background: rgba(30, 41, 59, 0.45) !important;
+        }
+        [data-bs-theme="dark"] .analytics-sub-card {
+          background: rgba(30, 41, 59, 0.45) !important;
+          border: 1px solid rgba(71, 85, 105, 0.4) !important;
+        }
+        [data-bs-theme="dark"] .alert-item-row {
+          background: rgba(15, 23, 42, 0.6) !important;
+        }
+        [data-bs-theme="dark"] .progress-premium {
+          background-color: rgba(51, 65, 85, 0.5) !important;
+        }
+        [data-bs-theme="dark"] .category-row-wrapper:hover {
+          border-color: rgba(59, 130, 246, 0.25) !important;
+          background: rgba(59, 130, 246, 0.05) !important;
+        }
+        [data-bs-theme="dark"] .category-row-wrapper.bg-light {
+          background-color: rgba(51, 65, 85, 0.4) !important;
+        }
+        [data-bs-theme="dark"] .nav-pills-premium .nav-link {
+          color: #94a3b8;
+        }
+        [data-bs-theme="dark"] .nav-pills-premium .nav-link.active {
+          background-color: rgba(59, 130, 246, 0.15) !important;
+          color: #60a5fa !important;
+          border-color: rgba(59, 130, 246, 0.25) !important;
+        }
+        [data-bs-theme="dark"] .summary-card .text-dark,
+        [data-bs-theme="dark"] .analytics-sub-card .text-dark,
+        [data-bs-theme="dark"] .analytics-sub-card strong.text-dark {
+          color: #f8fafc !important;
+        }
+        [data-bs-theme="dark"] .summary-card .text-muted,
+        [data-bs-theme="dark"] .analytics-sub-card .text-muted {
+          color: #94a3b8 !important;
+        }
       `}</style>
 
       <Row className="mb-4">
@@ -302,7 +342,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
       <Row className="mb-4">
         {/* Category Summary Distribution */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
+          <Card className="shadow-sm border-0 h-100 analytics-sub-card" style={{ borderRadius: '14px' }}>
             <CardBody className="p-3">
               <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1.5">
                 <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary fs-18" /> Top Categories
@@ -362,7 +402,7 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Stock Alerts Center */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
+          <Card className="shadow-sm border-0 h-100 analytics-sub-card" style={{ borderRadius: '14px' }}>
             <CardBody className="p-3 d-flex flex-column">
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h6 className="fs-14 fw-bold text-dark m-0 d-flex align-items-center gap-1.5">

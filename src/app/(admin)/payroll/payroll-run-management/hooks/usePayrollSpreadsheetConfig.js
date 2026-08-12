@@ -14,7 +14,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -515,20 +515,18 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.net_salary)
         });
 
-        // Dynamic Outstanding This Month (Writable, rowSpan: 1)
+        // Dynamic Outstanding This Month (Read-only static cells, rowSpan: 1)
         if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
             dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
                 columns.push({
                     key: `outstanding_current_${k}`,
                     header: k,
                     category: 'outstanding_this_month',
-                    isStatic: false,
-                    field: 'outstanding_deductions_for_current_month',
-                    subkey: k,
-                    inputType: 'number',
-                    inputClass: 'excel-input-num',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
                     minWidth: 110,
-                    rowSpan: 1
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(r.outstanding_deductions_for_current_month?.[k])
                 });
             });
         }
@@ -674,6 +672,33 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 2
         });
 
+        // Action Column (Delete Row) (rowSpan: 2, conditional)
+        if (!isReadOnly) {
+            columns.push({
+                key: 'action',
+                header: 'Action',
+                category: 'summary',
+                isStatic: true,
+                minWidth: 80,
+                alignClass: 'excel-center-cell static-cell',
+                rowSpan: 2,
+                renderCell: (r) => (
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center mx-auto"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (handleDeleteRecord) handleDeleteRecord(r);
+                        }}
+                        title="Delete Record"
+                        style={{ transition: 'all 0.2s' }}
+                    >
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
+                    </button>
+                )
+            });
+        }
+
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord]);
 };

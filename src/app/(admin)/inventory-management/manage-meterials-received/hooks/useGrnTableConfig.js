@@ -129,7 +129,7 @@ export const useGrnTableConfig = ({
         align: 'center',
         width: 90,
         render: (value) => (
-          <Badge bg={value ? 'danger' : 'secondary'} className="fw-semibold">
+          <Badge className={`badge-soft-${value ? 'danger' : 'secondary'} fw-semibold`}>
             {value ? 'Yes' : 'No'}
           </Badge>
         ),

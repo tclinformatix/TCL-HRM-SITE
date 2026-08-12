@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
@@ -879,7 +881,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <Col xs={12} sm={6} md={2}>
                 <Form.Group className="w-100">
                   <Form.Label>Date From</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     className="form-control-sm rounded"
                     style={{ height: 42 }}
@@ -892,7 +894,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <Col xs={12} sm={6} md={2}>
                 <Form.Group className="w-100">
                   <Form.Label>Date To</Form.Label>
-                  <Form.Control
+                  <UniversalDatePicker
                     type="date"
                     className="form-control-sm rounded"
                     style={{ height: 42 }}

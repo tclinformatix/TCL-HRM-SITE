@@ -1,10 +1,9 @@
 import React from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingHeaderFilters = ({
   companyOptions = [],
@@ -63,32 +62,16 @@ const MessFoodingHeaderFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onResetFilter}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!canResetFilter}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateRecord}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={!company}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Header
-            </AppButton>
-          )}
-        </Col>
-      </Row>
+      <FilterActionButtons
+        className="mt-2"
+        showCreate={canCreate}
+        onCreate={onCreateRecord}
+        createLabel="Create Header"
+        createDisabled={!company}
+        showReset={true}
+        onReset={onResetFilter}
+        resetDisabled={!canResetFilter}
+      />
     </FilterContainer>
   )
 }

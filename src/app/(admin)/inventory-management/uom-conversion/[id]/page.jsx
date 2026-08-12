@@ -509,7 +509,7 @@ const UomConversionDetailsPage = () => {
         editContent={
           <Form onSubmit={handleSubmitEdit}>
             <Row className="g-3">
-              <DetailsFormField label="From UOM" xl={4} lg={6} sm={12}>
+              <DetailsFormField label="From UOM" xl={3} lg={6} sm={12}>
                 <Form.Control
                   type="text"
                   value={`${details?.from_uom_name || ''} ${details?.from_uom_symbol ? `(${details.from_uom_symbol})` : ''}`}
@@ -518,7 +518,7 @@ const UomConversionDetailsPage = () => {
                 />
               </DetailsFormField>
 
-              <DetailsFormField label="To UOM" xl={4} lg={6} sm={12}>
+              <DetailsFormField label="To UOM" xl={3} lg={6} sm={12}>
                 <Form.Control
                   type="text"
                   value={`${details?.to_uom_name || ''} ${details?.to_uom_symbol ? `(${details.to_uom_symbol})` : ''}`}
@@ -527,11 +527,11 @@ const UomConversionDetailsPage = () => {
                 />
               </DetailsFormField>
 
-              <DetailsFormField label="Company" xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Company" xl={3} lg={6} sm={12}>
                 <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
               </DetailsFormField>
 
-              <DetailsFormField label="Conversion Type" required xl={4} lg={6} sm={12}>
+              <DetailsFormField label="Conversion Type" required xl={3} lg={6} sm={12}>
                 <UniversalSearchableDropdown
                   options={conversionTypeOptions}
                   value={formData.conversion_type}

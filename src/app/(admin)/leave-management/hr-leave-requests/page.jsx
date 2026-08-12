@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -2008,7 +2010,7 @@ const HRLeaveRequestsPage = () => {
                       <Form.Label>
                         Start Date <span className="text-danger">*</span>
                       </Form.Label>
-                      <Form.Control
+                      <UniversalDatePicker
                         type="date"
                         value={formData.leave_start_date}
                         onChange={(e) => {
@@ -2029,7 +2031,7 @@ const HRLeaveRequestsPage = () => {
                       <Form.Label>
                         End Date <span className="text-danger">*</span>
                       </Form.Label>
-                      <Form.Control
+                      <UniversalDatePicker
                         type="date"
                         value={formData.leave_end_date}
                         onChange={(e) => {
@@ -2548,7 +2550,7 @@ const HRLeaveRequestsPage = () => {
                       <IconifyIcon icon="solar:calendar-mark-broken" className="me-2" />
                       Select Date <span className="text-danger ms-1">*</span>
                     </Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                       type="date"
                       value={selectedDate}
                       onChange={(e) => setSelectedDate(e.target.value)}
@@ -2564,7 +2566,7 @@ const HRLeaveRequestsPage = () => {
                           <IconifyIcon icon="solar:calendar-broken" className="me-2" />
                           Start Date <span className="text-danger ms-1">*</span>
                         </Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                           type="date"
                           value={startDate}
                           onChange={(e) => setStartDate(e.target.value)}
@@ -2578,7 +2580,7 @@ const HRLeaveRequestsPage = () => {
                           <IconifyIcon icon="solar:calendar-broken" className="me-2" />
                           End Date <span className="text-danger ms-1">*</span>
                         </Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                           type="date"
                           value={endDate}
                           onChange={(e) => setEndDate(e.target.value)}

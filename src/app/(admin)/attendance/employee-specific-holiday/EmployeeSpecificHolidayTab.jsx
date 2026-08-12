@@ -96,6 +96,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
       apiKey: 'employee',
       queryParamKey: 'employee_id',
       responseKey: 'employees',
+      searchParam: 'employee_search',
       label: 'Employee',
       valueKey: 'employee_id',
       labelKey: (emp) => {
@@ -268,7 +269,7 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
               fields={fields}
               onFilterChange={handleFilterChange}
               onResetFilters={handleClearFilters}
-              isResetDisabled={!company && activeFilterCount === 0}
+              isResetDisabled={activeFilterCount === 0}
               canCreate={can.create}
               onCreateClick={handleOpenCreate}
               onBulkUpdateClick={handleOpenBulk}

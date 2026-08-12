@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useAssetAssignmentTableConfig = ({
   company,
@@ -50,9 +50,7 @@ export const useAssetAssignmentTableConfig = ({
           if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') bg = 'success'
           else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') bg = 'secondary'
           return (
-            <Badge bg={bg} className="text-capitalize fw-semibold">
-              {value}
-            </Badge>
+            <StatusBadge value={value} variant={bg} />
           )
         },
       },

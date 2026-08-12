@@ -341,6 +341,12 @@ export default function PayrollSettingsPage() {
                                         show: settings.tax_calculation_enabled
                                     },
                                     {
+                                        icon: 'ri:checkbox-circle-line',
+                                        label: 'Round Tax',
+                                        value: formatBoolean(settings.round_tax),
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
+                                    },
+                                    {
                                         icon: 'ri:file-list-3-line',
                                         label: 'Deductions',
                                         value: formatBoolean(settings.auto_calculate_statutory_deductions),
@@ -350,37 +356,37 @@ export default function PayrollSettingsPage() {
                                         icon: 'ri:play-circle-line',
                                         label: 'Fiscal Start',
                                         value: settings.fiscal_start,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     },
                                     {
                                         icon: 'ri:stop-circle-line',
                                         label: 'Fiscal End',
                                         value: settings.fiscal_end,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     },
                                     {
                                         icon: 'ri:shield-line',
                                         label: 'Exemption',
                                         value: choices.exemption_choices[settings.exemption_type] || settings.exemption_type,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     },
                                     {
                                         icon: 'ri:money-dollar-box-line',
                                         label: 'Amount',
                                         value: `${formatCurrency(settings.exemption_amount)} ${settings.currency}`,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     },
                                     {
                                         icon: 'ri:percent-line',
                                         label: 'Tax Rate',
                                         value: `${settings.company_tax_percentage}%`,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     },
                                     {
                                         icon: 'ri:discount-percent-line',
                                         label: 'Rebate',
                                         value: `${settings.rebate_percentage}%`,
-                                        show: settings.tax_calculation_enabled
+                                        show: settings.tax_calculation_enabled && settings.auto_calculate_tax
                                     }
                                 ]}
                             />

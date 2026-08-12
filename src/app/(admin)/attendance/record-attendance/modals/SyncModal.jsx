@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { Form, Alert, Row, Col } from 'react-bootstrap'
@@ -101,7 +103,7 @@ const SyncModal = ({
             <Form.Label className="fw-semibold small text-muted">
               Start Date <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={syncStartDate}
               onChange={(e) => setSyncStartDate(e.target.value)}
@@ -116,7 +118,7 @@ const SyncModal = ({
             <Form.Label className="fw-semibold small text-muted">
               End Date <span className="text-danger">*</span>
             </Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={syncEndDate}
               onChange={(e) => setSyncEndDate(e.target.value)}

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
@@ -63,7 +65,7 @@ const UpdateBatchModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Manufacture Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={formData.manufacture_date}
                   onChange={(e) => handleChange('manufacture_date', e.target.value)}
@@ -75,7 +77,7 @@ const UpdateBatchModal = ({
             <Col md={6}>
               <Form.Group>
                 <Form.Label>Expiry Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={formData.expiry_date}
                   onChange={(e) => handleChange('expiry_date', e.target.value)}

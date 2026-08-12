@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -333,7 +335,7 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>Start Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.start_date || ''}
                 onChange={(e) => set('start_date', e.target.value)}
@@ -341,7 +343,7 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
             <Col md={3}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.due_date || ''}
                 onChange={(e) => set('due_date', e.target.value)}

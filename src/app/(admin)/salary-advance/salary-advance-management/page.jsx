@@ -176,7 +176,7 @@ const SalaryAdvanceManagementPage = () => {
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
         modelName: 'Salary Advance',
-        basePath: '/salary/salary-advance-management',
+        basePath: '/salary-advance/salary-advance-management',
         selectedCompany: company,
         deleteApiFn: salaryAdvanceApi.delete,
         historyApiFn: salaryAdvanceApi.getHistory,
@@ -286,7 +286,7 @@ const SalaryAdvanceManagementPage = () => {
             showToast('Salary advance created successfully.', 'success');
             createModal.hide();
             if (res && res.id) {
-                router.push(`/salary/salary-advance-management/${res.id}?company_id=${company}`);
+                router.push(`/salary-advance/salary-advance-management/${res.id}?company_id=${company}`);
             } else {
                 fetchSalaryAdvances();
                 if (showStats) {
@@ -308,7 +308,7 @@ const SalaryAdvanceManagementPage = () => {
 
     const handleViewRepaymentAdvance = useCallback((record) => {
         if (record && record.advance_id) {
-            router.push(`/salary/salary-advance-management/${record.advance_id}?company_id=${company}`);
+            router.push(`/salary-advance/salary-advance-management/${record.advance_id}?company_id=${company}`);
         }
     }, [router, company]);
 

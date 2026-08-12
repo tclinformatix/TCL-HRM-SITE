@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { Badge, Spinner } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 /**
  * Store-driven tree row. Expansion + children come from the lazy tree store
@@ -30,16 +31,26 @@ const AccountTreeNode = ({
     const indent = level * 30; // 30px per level
 
     const getAccountTypeBadge = (accountType) => {
-        const color = accountTypeColors[accountType] || 'secondary';
-        return <Badge bg={color}>{accountType || 'N/A'}</Badge>;
+        const variant = accountTypeColors[accountType] || 'secondary';
+        return (
+            <StatusBadge
+                value={accountType}
+                variant={variant}
+                status_display={accountType || 'N/A'}
+            />
+        );
     };
 
     const getBalanceTypeBadge = (balanceType) => {
-        const color = balanceType === 'DEBIT' ? 'info' : 'warning';
+        const variant = balanceType === 'DEBIT' ? 'info' : 'warning';
+        const label = balanceType === 'DEBIT' ? 'DR' : 'CR';
         return (
-            <Badge bg={color} className="ms-1">
-                {balanceType === 'DEBIT' ? 'DR' : 'CR'}
-            </Badge>
+            <StatusBadge
+                value={balanceType}
+                variant={variant}
+                status_display={label}
+                className="ms-1"
+            />
         );
     };
 
@@ -89,7 +100,12 @@ const AccountTreeNode = ({
                                     {account.name}
                                 </span>
                                 {!account.is_active && (
-                                    <Badge bg="danger" className="ms-2">Inactive</Badge>
+                                    <StatusBadge
+                                        value="inactive"
+                                        status_display="Inactive"
+                                        variant="danger"
+                                        className="ms-2"
+                                    />
                                 )}
                             </div>
                         </div>

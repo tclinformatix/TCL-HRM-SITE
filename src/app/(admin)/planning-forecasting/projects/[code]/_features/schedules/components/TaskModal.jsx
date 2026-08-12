@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
@@ -95,7 +97,7 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, task
             </Col>
             <Col md={3}>
               <Form.Label>Planned Start</Form.Label>
-              <Form.Control type="date" value={form.planned_start || ''} disabled={isSummary} onChange={(e) => set('planned_start', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.planned_start || ''} disabled={isSummary} onChange={(e) => set('planned_start', e.target.value)} />
             </Col>
             <Col md={3}>
               <Form.Label>Duration (days)</Form.Label>

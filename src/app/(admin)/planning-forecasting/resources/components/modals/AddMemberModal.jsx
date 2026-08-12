@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -117,7 +119,7 @@ export default function AddMemberModal({
             </Col>
             <Col md={4}>
               <Form.Label className="fs-12 text-muted mb-1">Active From</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.active_from}
                 onChange={(e) => setForm(prev => ({ ...prev, active_from: e.target.value }))}
@@ -125,7 +127,7 @@ export default function AddMemberModal({
             </Col>
             <Col md={4}>
               <Form.Label className="fs-12 text-muted mb-1">Active To</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.active_to}
                 onChange={(e) => setForm(prev => ({ ...prev, active_to: e.target.value }))}

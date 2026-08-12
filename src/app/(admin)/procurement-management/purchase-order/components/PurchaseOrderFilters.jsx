@@ -220,7 +220,7 @@ const PurchaseOrderFilters = ({
             createDisabled={!company}
             showReset={true}
             onReset={onClearFilters}
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
           />

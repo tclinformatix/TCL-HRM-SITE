@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import {
@@ -1918,7 +1920,7 @@ const EmployeeDetailsPage = () => {
                             <Col md={6}>
                                 <Form.Group>
                                     <Form.Label>Start Date</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={customRangeStartDate}
                                         onChange={(e) => setCustomRangeStartDate(e.target.value)}
@@ -1929,7 +1931,7 @@ const EmployeeDetailsPage = () => {
                             <Col md={6}>
                                 <Form.Group>
                                     <Form.Label>End Date</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={customRangeEndDate}
                                         onChange={(e) => setCustomRangeEndDate(e.target.value)}

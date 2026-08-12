@@ -21,8 +21,14 @@ const SignatoryApprovalButton = ({
   className = '',
 }) => {
   const [show, setShow] = useState(false)
+  const [childModalOpen, setChildModalOpen] = useState(false)
 
   if (!hasSignatoryData(signatory_details)) return null
+
+  const handleClose = () => {
+    setShow(false)
+    setChildModalOpen(false)
+  }
 
   return (
     <>
@@ -30,11 +36,19 @@ const SignatoryApprovalButton = ({
         Signatory Approvals
       </AppButton>
 
-      <Modal show={show} onHide={() => setShow(false)} size="lg" dialogClassName="modal-fixed-height" centered>
+      <Modal
+        show={show}
+        onHide={handleClose}
+        size="lg"
+        dialogClassName="modal-fixed-height"
+        centered
+        className={childModalOpen ? 'd-none' : ''}
+        backdropClassName={childModalOpen ? 'd-none' : ''}
+      >
         <Modal.Body>
           <SignatoryCard
             asModal
-            onModalClose={() => setShow(false)}
+            onModalClose={handleClose}
             signatory_details={signatory_details}
             signatory_history={signatory_history}
             objectId={objectId}
@@ -45,6 +59,7 @@ const SignatoryApprovalButton = ({
             onActionSuccess={onActionSuccess}
             isHrm={isHrm}
             taskType={taskType}
+            onChildModalToggle={setChildModalOpen}
           />
         </Modal.Body>
       </Modal>

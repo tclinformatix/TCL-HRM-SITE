@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import ModalFooter from '@/components/ui/ModalFooter'
@@ -176,7 +178,7 @@ const MeetingModal = ({
 
             <Col md={6}>
               <Form.Label>Scheduled at</Form.Label>
-              <Form.Control type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />
+              <UniversalDatePicker type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Location</Form.Label>

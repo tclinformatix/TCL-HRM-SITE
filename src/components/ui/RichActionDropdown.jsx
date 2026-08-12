@@ -28,6 +28,8 @@ const RichActionDropdown = memo(({
   /** Tooltip for the toggle, e.g. why it is disabled. */
   title,
   toggleAs,
+  style,
+  className,
 }) => {
   const visibleItems = items.filter((item) => item.visible !== false)
 
@@ -49,7 +51,8 @@ const RichActionDropdown = memo(({
         variant={variant}
         size={size}
         id={id}
-        className="arrow-none d-inline-flex align-items-center text-nowrap gap-1"
+        className={`arrow-none d-inline-flex align-items-center text-nowrap gap-1 ${className || ''}`}
+        style={style}
         disabled={disabled || loading}
       >
         {loading ? (

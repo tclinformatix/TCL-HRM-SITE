@@ -1,9 +1,11 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse from '@/utils/downloadBlob';
+import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
+
+
 
 const getHeaders = () => {
     const token = secureTokenManager.getToken('access_token');
@@ -150,9 +152,13 @@ export const loanApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    getEmployeeStatistics: async (employeeId, loanId) => {
+        const queryParams = new URLSearchParams({ employee_id: employeeId });
+        if (loanId) {
+            queryParams.append('loan_id', loanId);
+        }
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${queryParams.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -314,7 +320,10 @@ export const loanApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export loan details to PDF.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
     },
 
     exportExcel: async (id) => {
@@ -327,6 +336,20 @@ export const loanApi = {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export loan details to Excel.');
         }
-        return response.blob();
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response),
+        };
+    },
+
+    getSuggestiveRecovery: async (loanType, employeeId) => {
+        const queryParams = new URLSearchParams({
+            loan_type: loanType.toString(),
+            employee_id: employeeId.toString()
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/loan/suggestive-recovery/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
     },
 };
+

@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo } from 'react'
 import { Col, Form, Modal, Row, Button } from 'react-bootstrap'
@@ -282,7 +284,7 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Acceptance Criteria</Form.Label>

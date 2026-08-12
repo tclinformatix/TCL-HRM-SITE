@@ -1,9 +1,9 @@
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const AllocationFilters = ({
   activeFilterCount,
@@ -57,7 +57,7 @@ const AllocationFilters = ({
         <Col xs={12} sm={6} md={4} lg className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1 small fw-semibold">From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
@@ -68,7 +68,7 @@ const AllocationFilters = ({
         <Col xs={12} sm={6} md={4} lg className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label className="mb-1 small fw-semibold">To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
@@ -76,18 +76,14 @@ const AllocationFilters = ({
             />
           </div>
         </Col>
-        <Col xs={12} sm={6} md={4} lg="auto" className="d-flex align-items-end justify-content-end">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-        </Col>
       </Row>
+
+      <FilterActionButtons
+        className="mt-2"
+        showReset={true}
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+      />
     </FilterContainer>
   )
 }

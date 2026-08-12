@@ -120,7 +120,7 @@ const DebitNoteFilters = ({
           <FilterActionButtons
             showReset={true}
             onReset={handleResetFilters}
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
           />

@@ -615,11 +615,11 @@ const EmployeeSpecificHolidayPage = () => {
     }, [utils.departments, bulkLocationFilter]);
 
     const filteredDesignations = useMemo(() => {
-        if (!bulkDepartmentFilter) return utils.designations;
+        if (!bulkCompanyFilter) return utils.designations;
         return utils.designations.filter(desig =>
-            desig.department?.toString() === bulkDepartmentFilter
+            desig.company?.toString() === bulkCompanyFilter
         );
-    }, [utils.designations, bulkDepartmentFilter]);
+    }, [utils.designations, bulkCompanyFilter]);
 
     const filteredLocations = useMemo(() => {
         if (!bulkCompanyFilter) return utils.locations;
@@ -794,6 +794,9 @@ const EmployeeSpecificHolidayPage = () => {
                                     <tr>
                                         <th>Employee ID</th>
                                         <th>Employee Name</th>
+                                        <th>Location</th>
+                                        <th>Department</th>
+                                        <th>Designation</th>
                                         <th>Company</th>
                                         <th>Holiday Days</th>
                                         <th>Total Days</th>
@@ -803,7 +806,7 @@ const EmployeeSpecificHolidayPage = () => {
                                 <tbody>
                                     {paginatedHolidays.length === 0 ? (
                                         <tr>
-                                            <td colSpan="6" className="text-center py-4">
+                                            <td colSpan="9" className="text-center py-4">
                                                 <IconifyIcon icon="mdi:calendar-remove" className="fs-48 text-muted mb-2" />
                                                 <p className="text-muted mb-0">No employee specific holidays found</p>
                                             </td>
@@ -832,6 +835,21 @@ const EmployeeSpecificHolidayPage = () => {
                                                             </small>
                                                         </div>
                                                     </div>
+                                                </td>
+                                                <td>
+                                                    <span className="text-muted">
+                                                        {holiday.employee_details?.location || '—'}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span className="text-muted">
+                                                        {holiday.employee_details?.department || '—'}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span className="text-muted">
+                                                        {holiday.employee_details?.designation || '—'}
+                                                    </span>
                                                 </td>
                                                 <td>
                                                     <span className="text-muted">

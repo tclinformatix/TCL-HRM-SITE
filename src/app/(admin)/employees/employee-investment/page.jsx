@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -930,7 +932,7 @@ const EmployeeInvestmentPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Investment Date <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={formData.investment_date}
                                             onChange={(e) => setFormData(prev => ({ ...prev, investment_date: e.target.value }))}
@@ -946,7 +948,7 @@ const EmployeeInvestmentPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Maturity Date</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={formData.maturity_date}
                                     onChange={(e) => setFormData(prev => ({ ...prev, maturity_date: e.target.value }))}

@@ -2,8 +2,10 @@ import React from 'react';
 import { Col, Row, Form } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const PayrollRunFilters = ({
     companyOptions = [],
@@ -18,6 +20,8 @@ const PayrollRunFilters = ({
     canAuditViewModel = false,
     onCreateClick,
     onOpenHistory,
+    can = {},
+    onExportPayPeriodClick,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -71,30 +75,24 @@ const PayrollRunFilters = ({
                 ))}
 
                 <Col xs={12} xl={2} lg={2} md={4}>
-                    <Form.Group>
-                        <Form.Label>Start Date</Form.Label>
-                        <Form.Control
-                            type="date"
-                            value={startDateValue}
-                            onChange={(e) => onFilterChange('start_date', e.target.value)}
-                            max={endDateValue || today}
-                            disabled={!company}
-                        />
-                    </Form.Group>
+                    <UniversalDatePicker
+                        label="Start Date"
+                        value={startDateValue}
+                        onChange={(e) => onFilterChange('start_date', e.target.value)}
+                        max={endDateValue || today}
+                        disabled={!company}
+                    />
                 </Col>
 
                 <Col xs={12} xl={2} lg={2} md={4}>
-                    <Form.Group>
-                        <Form.Label>End Date</Form.Label>
-                        <Form.Control
-                            type="date"
-                            value={endDateValue}
-                            onChange={(e) => onFilterChange('end_date', e.target.value)}
-                            min={startDateValue}
-                            max={today}
-                            disabled={!company}
-                        />
-                    </Form.Group>
+                    <UniversalDatePicker
+                        label="End Date"
+                        value={endDateValue}
+                        onChange={(e) => onFilterChange('end_date', e.target.value)}
+                        min={startDateValue}
+                        max={today}
+                        disabled={!company}
+                    />
                 </Col>
             </Row>
 
@@ -112,7 +110,18 @@ const PayrollRunFilters = ({
                         
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        {(can?.export || can?.excel_export) && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportPayPeriodClick}
+                                disabled={!company}
+                                icon="solar:download-minimalistic-broken"
+                            >
+                                Export by Pay Period
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

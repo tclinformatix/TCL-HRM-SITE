@@ -1,12 +1,14 @@
 'use client'
 
-import React from 'react'
-import { Spinner, Card, CardHeader, CardBody, Badge, Table, Button, Dropdown } from 'react-bootstrap'
+import React, { useState } from 'react'
+import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown, Collapse } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
+import TableView from '@/components/table/TableView'
 import DetailedAttendanceTable from '../components/DetailedAttendanceTable'
 import SafeChart from '../components/SafeChart'
+import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig'
 import { getEmployeeAttendanceChart, getStatusColor, capitalizeStatus } from '../utils/chartConfigs'
 
 const EmployeeReportModal = ({
@@ -19,6 +21,9 @@ const EmployeeReportModal = ({
   uiPermissions,
   submitting = false,
 }) => {
+  const { columns: punchTimesColumns } = usePunchTimesTableConfig()
+  const [holidaysCollapsed, setHolidaysCollapsed] = useState(true)
+
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
     const typeLabel = reportData.report_type === 'daily'
@@ -113,8 +118,28 @@ const EmployeeReportModal = ({
       }
       size="xl"
       showFooter={false}
+      bodyClassName="report-modal-body"
     >
       <style>{`
+        .report-modal-body {
+          max-height: 75vh;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          padding: 20px 24px 20px 24px !important;
+        }
+        .report-modal-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .report-modal-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .report-modal-body::-webkit-scrollbar-thumb {
+          background: var(--bs-border-color, #cbd5e1);
+          border-radius: 4px;
+        }
+        .report-modal-body::-webkit-scrollbar-thumb:hover {
+          background: var(--bs-text-muted, #94a3b8);
+        }
         .border-md-start {
           border-left: 1px solid var(--tz-border-color, #e9ecef);
         }
@@ -281,28 +306,14 @@ const EmployeeReportModal = ({
                       reportData.punch_details.all_punch_times.length > 0 && (
                         <div className="mt-4">
                           <h6 className="fw-semibold mb-2">All Punch Times</h6>
-                          <div className="table-responsive">
-                            <Table size="sm" striped bordered hover className="align-middle fs-13">
-                              <thead className="table-light">
-                                <tr>
-                                  <th>#</th>
-                                  <th>Time</th>
-                                  <th>Location</th>
-                                  <th>Terminal</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {reportData.punch_details.all_punch_times.map((punch, idx) => (
-                                  <tr key={idx}>
-                                    <td>{idx + 1}</td>
-                                    <td>{punch.time}</td>
-                                    <td>{punch.location}</td>
-                                    <td>{punch.terminal}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </Table>
-                          </div>
+                          <TableView
+                            data={reportData.punch_details.all_punch_times}
+                            columns={punchTimesColumns}
+                            showSerial={true}
+                            striped={true}
+                            bordered={true}
+                            emptyText="No punch times recorded."
+                          />
                         </div>
                       )}
                   </CardBody>
@@ -392,7 +403,7 @@ const EmployeeReportModal = ({
                     <h6 className="mb-0 fw-semibold">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
                   </CardHeader>
                   <CardBody>
-                    <div style={{ height: '320px', position: 'relative' }}>
+                    <div className="mx-auto" style={{ height: '320px', maxWidth: '600px', position: 'relative' }}>
                       <SafeChart chartConfig={getEmployeeAttendanceChart(reportData)} type="bar" height={320} />
                     </div>
                   </CardBody>
@@ -452,28 +463,43 @@ const EmployeeReportModal = ({
             reportData.holiday_details.holiday_list &&
             reportData.holiday_details.holiday_list.length > 0 && (
               <Card className="mb-4 shadow-sm border border-light">
-                <CardHeader className="bg-white border-bottom border-light py-3">
-                  <h6 className="mb-0 fw-semibold">Holidays ({reportData.holiday_details.total_holidays})</h6>
+                <CardHeader
+                  className={`bg-white py-3 d-flex justify-content-between align-items-center cursor-pointer ${!holidaysCollapsed ? 'border-bottom border-light' : 'border-bottom-0'}`}
+                  onClick={() => setHolidaysCollapsed(!holidaysCollapsed)}
+                  style={{ cursor: 'pointer', userSelect: 'none' }}
+                >
+                  <h6 className="mb-0 fw-semibold text-dark d-flex align-items-center gap-1.5">
+                    <IconifyIcon icon="solar:umbrella-broken" className="text-warning fs-18" />
+                    Holidays ({reportData.holiday_details.total_holidays})
+                  </h6>
+                  <IconifyIcon
+                    icon={holidaysCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
+                    className="fs-18 text-secondary"
+                  />
                 </CardHeader>
-                <CardBody>
-                  <div className="row g-3">
-                    {reportData.holiday_details.holiday_list.map((holiday, idx) => (
-                      <div key={idx} className="col-md-6">
-                        <div className="d-flex align-items-center p-2 rounded bg-light border border-light-subtle">
-                          <div className="avatar-sm bg-warning bg-opacity-10 text-warning rounded-circle me-3 d-flex align-items-center justify-content-center p-2" style={{ width: '36px', height: '36px', minWidth: '36px' }}>
-                            <IconifyIcon icon="solar:umbrella-broken" className="fs-18" />
+                <Collapse in={!holidaysCollapsed}>
+                  <div>
+                    <CardBody>
+                      <div className="row g-3">
+                        {reportData.holiday_details.holiday_list.map((holiday, idx) => (
+                          <div key={idx} className="col-md-6">
+                            <div className="d-flex align-items-center p-2 rounded bg-light border border-light-subtle">
+                              <div className="avatar-sm bg-warning bg-opacity-10 text-warning rounded-circle me-3 d-flex align-items-center justify-content-center p-2" style={{ width: '36px', height: '36px', minWidth: '36px' }}>
+                                <IconifyIcon icon="solar:umbrella-broken" className="fs-18" />
+                              </div>
+                              <div className="text-start">
+                                <div className="fw-semibold fs-13 text-dark">{holiday.name}</div>
+                                <small className="text-muted">
+                                  {holiday.date} ({holiday.type})
+                                </small>
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-start">
-                            <div className="fw-semibold fs-13 text-dark">{holiday.name}</div>
-                            <small className="text-muted">
-                              {holiday.date} ({holiday.type})
-                            </small>
-                          </div>
-                        </div>
+                        ))}
                       </div>
-                    ))}
+                    </CardBody>
                   </div>
-                </CardBody>
+                </Collapse>
               </Card>
             )}
 

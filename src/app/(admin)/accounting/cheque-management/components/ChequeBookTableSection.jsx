@@ -15,6 +15,7 @@ import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AppButton from '@/components/ui/AppButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import { chequeApi } from '../utils/chequeApi'
 
 const BOOK_STATUSES = [
@@ -161,22 +162,19 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
             </Col>
           </Row>
           <Row className="mt-2">
-            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-              {uiPermissions.canCreate && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  style={{ height: 38 }}
-                  onClick={() => {
-                    setEditBook(null)
-                    setShowModal(true)
-                  }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:plus-broken" /> Add Cheque Book
-                </AppButton>
-              )}
-              <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={recordActions.modelHistoryModal.show} />
+            <Col xs={12}>
+              <FilterActionButtons
+                showCreate={uiPermissions.canCreate}
+                onCreate={() => {
+                  setEditBook(null)
+                  setShowModal(true)
+                }}
+                createLabel="Add Cheque Book"
+                createIcon="solar:plus-broken"
+                showHistory={uiPermissions.canAuditViewModel}
+                onHistory={recordActions.modelHistoryModal.show}
+                className="d-flex justify-content-end gap-2 pb-1"
+              />
             </Col>
           </Row>
         </FilterContainer>

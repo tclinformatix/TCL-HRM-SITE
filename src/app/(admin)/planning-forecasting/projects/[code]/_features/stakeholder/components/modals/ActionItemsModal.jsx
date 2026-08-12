@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import ModalFooter from '@/components/ui/ModalFooter'
@@ -133,7 +135,7 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.due_date}
                 onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}

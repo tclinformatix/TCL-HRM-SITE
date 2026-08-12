@@ -211,7 +211,7 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-salary-advance',
+        key: 'employee-salary-advance-request',
         label: "Employee Salary Advance",
         url: "/employees/employee-salary-advance-request",
         parentKey: "employees",
@@ -511,12 +511,12 @@ export const MENU_ITEMS = [
         url: '/salary/salary-deduction-type',
         parentKey: 'salary',
       },
-      {
-        key: 'salary-advance-management',
-        label: 'Salary Advance Management',
-        url: '/salary/salary-advance-management',
-        parentKey: 'salary',
-      },
+      // {
+      //   key: 'salary-advance-management',
+      //   label: 'Salary Advance Management',
+      //   url: '/salary/salary-advance-management',
+      //   parentKey: 'salary',
+      // },
       {
         key: 'bonus-types',
         label: 'Bonus Types',
@@ -574,37 +574,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  // {
-  //   key: 'salary-advance',
-  //   label: 'Salary Advance',
-  //   icon: 'ri:hand-coin-line',
-  //   children: [
-  //     // {
-  //     //   key: 'salary-advance-settings',
-  //     //   label: 'Settings',
-  //     //   url: '/salary-advance/salary-advance-settings',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     // {
-  //     //   key: 'salary-advance-signatory',
-  //     //   label: 'Signatory Layers',
-  //     //   url: '/salary-advance/salary-advance-signatory',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     // {
-  //     //   key: 'salary-advance-approval',
-  //     //   label: 'Approval',
-  //     //   url: '/salary-advance/salary-advance-approval',
-  //     //   parentKey: 'salary-advance',
-  //     // },
-  //     {
-  //       key: 'salary-advance-management',
-  //       label: 'Advance Management',
-  //       url: '/salary-advance/salary-advance-management',
-  //       parentKey: 'salary-advance',
-  //     },
-  //   ],
-  // },
+  {
+    key: 'salary-advance',
+    label: 'Salary Advance',
+    icon: 'ri:hand-coin-line',
+    children: [
+      // {
+      //   key: 'salary-advance-settings',
+      //   label: 'Settings',
+      //   url: '/salary-advance/salary-advance-settings',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-signatory',
+      //   label: 'Signatory Layers',
+      //   url: '/salary-advance/salary-advance-signatory',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-approval',
+      //   label: 'Approval',
+      //   url: '/salary-advance/salary-advance-approval',
+      //   parentKey: 'salary-advance',
+      // },
+      {
+        key: 'salary-advance-management',
+        label: 'Salary Advance Management',
+        url: '/salary-advance/salary-advance-management',
+        parentKey: 'salary-advance',
+      },
+    ],
+  },
   {
     key: 'investment',
     label: 'Investment',
@@ -1330,6 +1330,12 @@ export const MENU_ITEMS = [
         key: 'vendor-bill',
         label: 'Vendor Bills',
         url: '/procurement-management/vendor-bill',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'procurement-reports',
+        label: 'Procurement Reports',
+        url: '/procurement-management/procurement-reports',
         parentKey: 'procurement-management',
       },
     ],

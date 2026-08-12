@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo } from 'react'
 import Button from '@/components/ui/AppButton';
@@ -156,7 +158,7 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
             </Col>
             <Col md={4}>
               <Form.Label>Receipt Date</Form.Label>
-              <Form.Control type="date" value={form.receipt_date} onChange={set('receipt_date')} />
+              <UniversalDatePicker type="date" value={form.receipt_date} onChange={set('receipt_date')} />
             </Col>
 
             <Col md={6}>

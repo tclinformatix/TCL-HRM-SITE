@@ -17,7 +17,6 @@ import {
   InputGroup,
   Alert,
   Badge,
-  Dropdown,
   Table,
   Spinner,
   OverlayTrigger,
@@ -299,6 +298,7 @@ const AttendanceRecordPage = () => {
     },
     passAsObject: true,
     mapData: (res) => {
+      setIsAttendanceLocked(res?.is_locked || false)
       if (res?.summary) {
         const results = (res.paginated_data?.results || res.results || [])
 
@@ -528,38 +528,7 @@ const AttendanceRecordPage = () => {
 
 
 
-  // Check if attendance is locked for the selected month
-  const checkAttendanceLockStatus = useCallback(
-    async (companyId, date) => {
-      if (!companyId || !date) return
 
-      try {
-        const selectedDateObj = new Date(date).toISOString().split('T')[0]
-
-        const params = new URLSearchParams({
-          company_id: companyId,
-          start_date: selectedDateObj,
-          end_date: selectedDateObj,
-        })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/check-lock-attendance/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          setIsAttendanceLocked(data.is_locked || false)
-        }
-      } catch (error) {
-        console.error('Error checking lock status:', error)
-        setIsAttendanceLocked(false)
-      }
-    },
-    [API_BASE_URL, API_TOKEN],
-  )
 
 
 
@@ -635,12 +604,7 @@ const AttendanceRecordPage = () => {
     window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
   }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchText, currentPage, pageSize, pathname])
 
-  // Check lock status when company or date changes
-  useEffect(() => {
-    if (selectedCompany && selectedDate && uiPermissions.canSync) {
-      checkAttendanceLockStatus(selectedCompany, selectedDate)
-    }
-  }, [selectedCompany, selectedDate, uiPermissions.canSync, checkAttendanceLockStatus])
+
 
   const safeCompare = (value, compareWith) => {
     if (value === null || value === undefined) return false
@@ -1072,38 +1036,29 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const companyId = selectedCompany
 
         if (reportType === 'daily') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
           }
         } else if (reportType === 'weekly') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
           }
         } else if (reportType === 'monthly') {
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeMonthlyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, date, companyId })
+            await attendanceRecordApi.employeeMonthlyExcel({ employeeId, date, companyId })
           }
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${reportType}_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting ${reportType} ${format}:`, error)
         showAlert(`Failed to export ${reportType} ${format.toUpperCase()} report`, 'danger')
@@ -1139,27 +1094,7 @@ const AttendanceRecordPage = () => {
 
         if (response.ok) {
           const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          let filename = `${reportType}_report_${employeeId}_${date}.pdf`
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
-          }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} PDF report exported successfully`, 'success')
+                    showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} PDF report exported successfully`, 'success')
         } else {
           throw new Error('Export failed')
         }
@@ -1246,7 +1181,6 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const date = selectedDate
         const companyId = selectedCompany
         const locationId = selectedLocation
@@ -1254,21 +1188,12 @@ const AttendanceRecordPage = () => {
         const status = selectedStatus
 
         if (subtype === 'summarized') {
-          blob = await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
         } else {
-          blob = await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-        a.download = `monthly_${subtype}_report_${date}.${extension}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting monthly ${subtype} ${format}:`, error)
         showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
@@ -1327,28 +1252,18 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const companyId = selectedCompany
         const locationId = selectedLocation
         const departmentId = selectedDepartment
         const status = selectedStatus
 
         if (type === 'employee') {
-          blob = await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
         } else {
-          blob = await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-        a.download = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
+                showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting custom range ${format}:`, error)
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
@@ -1409,7 +1324,6 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        let blob
         const date = selectedDate
         const companyId = selectedCompany
         const locationId = selectedLocation
@@ -1418,35 +1332,12 @@ const AttendanceRecordPage = () => {
         const search = searchText.trim()
 
         if (reportType === 'daily') {
-          blob = await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
+          await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
         } else {
-          blob = await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+          await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
         }
 
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-
-        const extension = 'pdf'
-        let filename = `company_${reportType}_report_${date}`
-        if (locationId) {
-          const matchedLoc = locations.find((l) => l?.id?.toString() === locationId || l?.value?.toString() === locationId)
-          const locationName = matchedLoc?.label || matchedLoc?.name || 'location'
-          filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
-        }
-        if (departmentId) {
-          const matchedDept = departments.find((d) => d?.id?.toString() === departmentId || d?.value?.toString() === departmentId)
-          const deptName = matchedDept?.label || matchedDept?.name || 'dept'
-          filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
-        }
-        filename += `.${extension}`
-
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company PDF report exported successfully`, 'success')
+                showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company PDF report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting ${reportType} company PDF:`, error)
         showAlert(`Failed to export ${reportType} company PDF report`, 'danger')
@@ -2078,43 +1969,21 @@ const AttendanceRecordPage = () => {
   const headerActions = useMemo(() => {
     return (
       <div className="d-flex gap-2 align-items-center flex-wrap">
-        {/* Lock/Unlock Dropdown */}
+        {/* Lock/Unlock Button */}
         {uiPermissions.canLockUnlockAttendance && (
-          <Dropdown className="custom-export-dropdown">
-            <Dropdown.Toggle
-              as={Button}
-              variant="outline-danger"
-              size="sm"
-              className="arrow-none d-inline-flex align-items-center gap-1"
-              disabled={!selectedCompany || !selectedDate || loadingStates.sync}
-            >
-              <IconifyIcon icon="solar:lock-broken" className="fs-16" />
-              Lock / Unlock
-              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-            </Dropdown.Toggle>
-            <Dropdown.Menu>
-              <Dropdown.Item
-                className="text-danger d-flex align-items-center gap-1.5"
-                onClick={() => {
-                  setLockAction('lock')
-                  setShowLockModal(true)
-                }}
-              >
-                <IconifyIcon icon="solar:lock-broken" className="fs-16 me-1" />
-                Lock Attendance
-              </Dropdown.Item>
-              <Dropdown.Item
-                className="text-warning d-flex align-items-center gap-1.5"
-                onClick={() => {
-                  setLockAction('unlock')
-                  setShowLockModal(true)
-                }}
-              >
-                <IconifyIcon icon="solar:lock-unlocked-broken" className="fs-16 me-1" />
-                Unlock Attendance
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown>
+          <Button
+            variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            disabled={!selectedCompany || !selectedDate || loadingStates.sync}
+            onClick={() => {
+              setLockAction(isAttendanceLocked ? 'unlock' : 'lock')
+              setShowLockModal(true)
+            }}
+          >
+            <IconifyIcon icon={isAttendanceLocked ? 'solar:lock-unlocked-broken' : 'solar:lock-broken'} className="fs-16" />
+            {isAttendanceLocked ? 'Unlock' : 'Lock'}
+          </Button>
         )}
 
         {/* Sync BioTime Button */}
@@ -2195,7 +2064,7 @@ const AttendanceRecordPage = () => {
                         text-decoration: underline !important;
                         text-underline-offset: 4px;
                     }
-                    .table th {
+                    .main-attendance-table-col .table th {
                         text-align: center !important;
                     }
                     
@@ -2354,7 +2223,7 @@ const AttendanceRecordPage = () => {
         />
 
         <Row>
-          <Col xl={12}>
+          <Col xl={12} className="main-attendance-table-col">
             <SmartTableSection
               title="Attendance Records"
               data={recordsList}

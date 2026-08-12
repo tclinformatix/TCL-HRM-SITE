@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Alert, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
@@ -14,6 +16,14 @@ const CreateMyRegularizationRequestModal = ({
     preselectedCompany = '',
     submitting = false,
 }) => {
+    const todayStr = React.useMemo(() => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }, []);
+
     const [formData, setFormData] = useState({
         company: '',
         date: '',
@@ -197,10 +207,11 @@ const CreateMyRegularizationRequestModal = ({
                 <Col md={6}>
                     <Form.Group>
                         <Form.Label>Date <span className="text-danger">*</span></Form.Label>
-                        <Form.Control
+                        <UniversalDatePicker
                             type="date"
                             value={formData.date}
                             onChange={(e) => handleChange('date', e.target.value)}
+                            max={todayStr}
                             required
                         />
                     </Form.Group>

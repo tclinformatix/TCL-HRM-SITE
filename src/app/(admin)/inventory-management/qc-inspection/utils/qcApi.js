@@ -1,3 +1,4 @@
+import { getDownloadFilename } from '@/utils/downloadBlob'
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 import { secureTokenManager } from '@/utils/secureTokenManager'
@@ -34,21 +35,7 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
-/** The name the backend put on the export, so a download keeps it. */
-const getDownloadFilename = (response) => {
-  const contentDisposition = response.headers.get('content-disposition') || ''
-  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
-  if (encodedMatch?.[1]) {
-    try {
-      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
-    } catch {
-      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
-    }
-  }
 
-  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
-  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim()
-}
 
 export const qcApi = {
   /**

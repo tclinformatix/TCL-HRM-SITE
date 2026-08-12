@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useEffect, useState } from 'react'
 import { Modal, Row, Col, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -301,7 +303,7 @@ const CreateContractModal = ({
             {/* Row 6: Start Date & Completion Date */}
             <Col md={6}>
               <Form.Label>Start Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.start_date || ''}
                 onChange={(e) => set('start_date', e.target.value)}
@@ -309,7 +311,7 @@ const CreateContractModal = ({
             </Col>
             <Col md={6}>
               <Form.Label>Completion Date</Form.Label>
-              <Form.Control
+              <UniversalDatePicker
                 type="date"
                 value={form.completion_date || ''}
                 onChange={(e) => set('completion_date', e.target.value)}

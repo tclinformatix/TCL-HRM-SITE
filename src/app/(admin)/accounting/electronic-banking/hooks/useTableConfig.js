@@ -2,6 +2,15 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
 import { EFT_STATUS_COLORS } from '../utils/eftApi'
+import StatusBadge from '@/components/ui/StatusBadge'
+
+const EFT_STATUS_DISPLAY = {
+  GENERATED: 'Generated',
+  TRANSMITTED: 'Transmitted',
+  ACKED: 'Acknowledged',
+  SETTLED: 'Settled',
+  REJECTED: 'Rejected',
+}
 
 export const useTableConfig = ({
   canUpdate,
@@ -46,9 +55,11 @@ export const useTableConfig = ({
         label: 'Status',
         align: 'center',
         render: (v, r) => (
-          <Badge bg={EFT_STATUS_COLORS[r.status] || 'secondary'} className="text-capitalize fw-semibold">
-            {r.status_display || String(r.status || '').toLowerCase()}
-          </Badge>
+          <StatusBadge
+            value={r.status}
+            variant={EFT_STATUS_COLORS[r.status] || 'secondary'}
+            status_display={EFT_STATUS_DISPLAY[r.status] || r.status}
+          />
         ),
       },
     ],

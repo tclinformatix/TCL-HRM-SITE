@@ -2,11 +2,9 @@
 
 import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const ProjectFilters = ({
   filters = {},
@@ -16,7 +14,7 @@ const ProjectFilters = ({
   onCompanyChange = () => {},
 }) => {
   const activeFilterCount = useMemo(() => {
-    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
+    return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
   return (
@@ -36,17 +34,12 @@ const ProjectFilters = ({
 
       {/* Filter Actions */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset={true}
+            onReset={onClearFilters}
+            resetDisabled={activeFilterCount === 0}
+          />
         </Col>
       </Row>
     </FilterContainer>

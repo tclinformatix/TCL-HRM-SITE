@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -453,7 +455,7 @@ const LoanReportingPage = () => {
                                             <Col md={2}>
                                                 <Form.Group>
                                                     <Form.Label>Date From</Form.Label>
-                                                    <Form.Control
+                                                    <UniversalDatePicker
                                                         type="date"
                                                         name="date_from"
                                                         value={filters.date_from}
@@ -465,7 +467,7 @@ const LoanReportingPage = () => {
                                             <Col md={2}>
                                                 <Form.Group>
                                                     <Form.Label>Date To</Form.Label>
-                                                    <Form.Control
+                                                    <UniversalDatePicker
                                                         type="date"
                                                         name="date_to"
                                                         value={filters.date_to}

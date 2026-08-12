@@ -96,9 +96,10 @@ export const payrollRunApi = {
     },
 
     fetchExcluded: async ({ company_id, location_ids, pay_period_id, page = 1, page_size = 10, employee_search = '' }) => {
+        if (!pay_period_id) return { results: [], count: 0 };
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        queryParams.append('pay_period_id', pay_period_id);
         if (page) queryParams.append('page', page);
         if (page_size) queryParams.append('page_size', page_size);
         if (employee_search) queryParams.append('employee_search', employee_search);
@@ -256,7 +257,7 @@ export const payrollRunApi = {
             throw new Error(error.error || error.detail || error.message || 'Failed to download template');
         }
         const blob = await response.blob();
-        
+
         // Try to get filename from response headers, fallback to generated name
         const contentDisposition = response.headers.get('content-disposition');
         let filename = `payroll_template_${payrollRunId}.xlsx`;
@@ -281,6 +282,27 @@ export const payrollRunApi = {
             body: formData,
         });
         return handleApiError(response);
+    },
+
+    deleteRecord: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/${id}/delete/`;
+        const response = await fetch(url, {
+            method: 'DELETE',
+            headers: getHeaders(),
+        });
+        return handleApiError(response);
+    },
+
+    exportPayPeriodSummary: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' || key === 'company_id') ? 'company' : key;
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/export-pay-period-summary/?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
     },
 };
 

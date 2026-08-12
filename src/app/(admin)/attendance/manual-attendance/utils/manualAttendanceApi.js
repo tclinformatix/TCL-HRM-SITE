@@ -1,5 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { downloadBlobResponse } from '@/utils/downloadBlob'
 
 const API_BASE_URL = BaseURL
 
@@ -108,6 +109,32 @@ export const manualAttendanceApi = {
   getModelHistory: async () => {
     const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/model-history/`, {
       headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  downloadTemplate: async (companyId) => {
+    const token = secureTokenManager.getToken('access_token')
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/download-template/?company_id=${companyId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+    return downloadBlobResponse(response, 'manual-attendance-template.xlsx')
+  },
+
+  bulkUpload: async (companyId, file) => {
+    const token = secureTokenManager.getToken('access_token')
+    const form = new FormData()
+    form.append('file', file)
+    form.append('company_id', companyId)
+
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-upload/`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: form,
     })
     return handleApiError(response)
   },

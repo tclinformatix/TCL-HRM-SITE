@@ -33,7 +33,8 @@ const AppProvidersWrapper = ({ children }) => {
           lowerUrl.includes('/notification/') ||
           lowerUrl.includes('/get-task-status') ||
           lowerUrl.includes('/fetch-') ||
-          lowerUrl.includes('/get-')
+          lowerUrl.includes('/get-') ||
+          lowerUrl.includes('/payroll-records/update/')
         );
       };
 
@@ -55,6 +56,9 @@ const AppProvidersWrapper = ({ children }) => {
                 try {
                   const clonedResponse = response.clone();
                   const data = await clonedResponse.json();
+                  if (data?.error || data?.errors) {
+                    return response;
+                  }
                   successMsg = data?.message || data?.detail || data?.success_message || data?.msg;
                 } catch (e) {
                   // Ignore JSON parse errors

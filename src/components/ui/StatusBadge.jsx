@@ -23,9 +23,9 @@ const STATUS_VARIANTS = {
   queued: 'secondary',
   not_planned: 'secondary',
   new: 'secondary',
-  open: 'secondary',
+  open: 'success',
   dismissed: 'secondary',
-  reopened: 'secondary',
+  reopened: 'success',
   inactive: 'secondary',
   unposted: 'secondary',
   imported: 'secondary',
@@ -53,6 +53,9 @@ const STATUS_VARIANTS = {
 
   // Awaiting action
   
+  to_be_paid: 'warning',
+  current: 'info',
+  past: 'success',
   pending: 'warning',
   pending_approval: 'warning',
   processing: 'warning',
@@ -129,7 +132,7 @@ const STATUS_VARIANTS = {
   exception: 'danger',
 
   // Terminal / archived
-  closed: 'dark',
+  closed: 'danger',
   stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
@@ -151,6 +154,9 @@ const STATUS_VARIANTS = {
 }
 
 const CUSTOM_LABELS = {
+  to_be_paid: 'To Be Paid',
+  current: 'Current',
+  past: 'Paid',
   posted_to_ap: 'Posted to AP',
   capa_pending: 'CAPA Pending',
   not_planned: 'Not Planned',

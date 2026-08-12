@@ -1,30 +1,46 @@
 import { Badge } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
  * Unified status pill used across every accounting setup step.
- * Keeps colour/iconography consistent with the rest of the site.
+ * Matches the global ERP StatusBadge component style: soft bg, outline border, and status dot.
  */
 const STATUS_MAP = {
-    configured: { bg: 'success', icon: 'solar:check-circle-bold', label: 'Configured' },
-    incomplete: { bg: 'warning', icon: 'solar:danger-triangle-bold', label: 'Incomplete', text: 'dark' },
-    'not-started': { bg: 'secondary', icon: 'solar:minus-circle-broken', label: 'Not started' },
-    optional: { bg: 'info', icon: 'solar:info-circle-broken', label: 'Optional' },
-    pending: { bg: 'light', icon: 'solar:clock-circle-broken', label: 'Backend pending', text: 'dark' },
-    error: { bg: 'danger', icon: 'solar:close-circle-bold', label: 'Error' },
-    'permission-denied': { bg: 'danger', icon: 'solar:lock-keyhole-bold', label: 'No Permission' },
-    loading: { bg: 'light', icon: 'solar:refresh-broken', label: 'Checking…', text: 'dark' },
+    configured: { bg: 'success', label: 'Configured' },
+    incomplete: { bg: 'warning', label: 'Incomplete' },
+    'not-started': { bg: 'secondary', label: 'Not started' },
+    optional: { bg: 'info', label: 'Optional' },
+    pending: { bg: 'warning', label: 'Pending' },
+    error: { bg: 'danger', label: 'Error' },
+    'permission-denied': { bg: 'danger', label: 'No Permission' },
+    loading: { bg: 'secondary', label: 'Checking…' },
 };
 
-const StatusBadge = ({ status = 'loading', children, className = '' }) => {
+const StatusBadge = ({ status = 'loading', children, className = '', style }) => {
     const s = STATUS_MAP[status] || STATUS_MAP.loading;
+    const bg = s.bg;
+    const label = children || s.label;
+
     return (
         <Badge
-            bg={s.bg}
-            className={`d-inline-flex align-items-center gap-1 fw-medium ${s.text ? `text-${s.text}` : ''} ${className}`}
+            className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
+            style={{
+                fontSize: '11px',
+                letterSpacing: '0.2px',
+                textTransform: 'none',
+                padding: '4px 8px',
+                ...style
+            }}
         >
-            <IconifyIcon icon={s.icon} />
-            {children || s.label}
+            <span
+                className={`bg-${bg} rounded-circle me-1`}
+                style={{
+                    width: '5px',
+                    height: '5px',
+                    display: 'inline-block',
+                    opacity: 0.85,
+                }}
+            />
+            <span>{label}</span>
         </Badge>
     );
 };

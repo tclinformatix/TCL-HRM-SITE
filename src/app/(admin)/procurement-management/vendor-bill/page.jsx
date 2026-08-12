@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
@@ -230,6 +229,8 @@ const VendorBillPage = () => {
             canResetFilter={activeFilterCount > 0}
             canCreate={can.create}
             onCreateClick={createModal.show}
+            canAuditViewModel={can.auditViewModel}
+            onOpenHistory={modelHistoryModal.show}
           />
 
           <SmartTableSection
@@ -245,7 +246,6 @@ const VendorBillPage = () => {
             searchPlaceholder="Search by Bill No, Invoice No, Supplier, PO…"
             searchText={searchText}
             onSearchChange={setSearchText}
-            headerActions={<ModelHistoryButton show={can.auditViewModel} onClick={modelHistoryModal.show} />}
             onPageChange={(page) => patchUrl({ page: String(page) })}
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({

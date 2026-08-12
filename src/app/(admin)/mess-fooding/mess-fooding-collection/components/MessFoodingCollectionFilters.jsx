@@ -2,9 +2,11 @@ import React from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const MessFoodingCollectionFilters = ({
   companyOptions = [],
@@ -52,7 +54,7 @@ const MessFoodingCollectionFilters = ({
     if (!status) return null
     let variant = 'warning'
     let icon = 'solar:info-circle-broken'
-    
+
     if (status === 'Draft') {
       variant = 'warning'
       icon = 'solar:pen-new-square-broken'
@@ -123,55 +125,41 @@ const MessFoodingCollectionFilters = ({
         <Col md={4}>
           <Row className="g-2">
             <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">Start Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => onStartDateChange(e.target.value)}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="Start Date"
+                value={startDate}
+                onChange={(e) => onStartDateChange(e.target.value)}
+              />
             </Col>
             <Col xs={6}>
-              <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-1">End Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => onEndDateChange(e.target.value)}
-                  min={startDate}
-                  style={{ height: 42 }}
-                />
-              </Form.Group>
+              <UniversalDatePicker
+                label="End Date"
+                value={endDate}
+                onChange={(e) => onEndDateChange(e.target.value)}
+                min={startDate}
+              />
             </Col>
           </Row>
         </Col>
       </Row>
 
       <Row className="mt-2">
-        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1">
+        <Col xs={12} className="d-flex align-items-center justify-content-between pb-1 flex-wrap gap-2">
           <div>
             {headerStatus && getStatusBadge(headerStatus)}
           </div>
-          <div className="d-flex flex-wrap gap-2">
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              onClick={onResetFilter}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={!canResetFilter}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </AppButton>
+          <FilterActionButtons
+            className="d-flex gap-2 p-0 m-0"
+            showReset={true}
+            onReset={onResetFilter}
+            resetDisabled={!canResetFilter}
+          >
             {headerStatus === 'Draft' && canSubmitHeader && (
-              <AppButton 
-                variant="info" 
-                size="sm" 
-                style={{ height: 38 }}
+              <AppButton
+                variant="info"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1 text-nowrap text-white"
-                onClick={onSubmitHeader} 
+                onClick={onSubmitHeader}
                 disabled={isStatusSubmitting}
               >
                 {isStatusSubmitting ? (
@@ -182,12 +170,11 @@ const MessFoodingCollectionFilters = ({
               </AppButton>
             )}
             {headerStatus === 'Submitted' && canFinalizeHeader && (
-              <AppButton 
-                variant="success" 
-                size="sm" 
-                style={{ height: 38 }}
+              <AppButton
+                variant="success"
+                size="sm"
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
-                onClick={onFinalizeHeader} 
+                onClick={onFinalizeHeader}
                 disabled={isStatusSubmitting}
               >
                 {isStatusSubmitting ? (
@@ -201,7 +188,6 @@ const MessFoodingCollectionFilters = ({
               <AppButton
                 variant="danger"
                 size="sm"
-                style={{ height: 38 }}
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
                 onClick={onExport}
                 disabled={!payPeriod}
@@ -213,7 +199,6 @@ const MessFoodingCollectionFilters = ({
               <AppButton
                 variant="primary"
                 size="sm"
-                style={{ height: 38 }}
                 className="d-inline-flex align-items-center gap-1 text-nowrap"
                 onClick={onBulkUpload}
                 disabled={!isFiltersSelected || isBulkSubmitting}
@@ -225,7 +210,7 @@ const MessFoodingCollectionFilters = ({
                 )}
               </AppButton>
             )}
-          </div>
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

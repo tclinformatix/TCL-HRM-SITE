@@ -1,4 +1,6 @@
 'use client';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 // Checking workflow
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1456,7 +1458,7 @@ const HRSalaryAppraisalPage = () => {
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={effectiveFrom}
                                     onChange={(e) => setEffectiveFrom(e.target.value)}
@@ -1466,7 +1468,7 @@ const HRSalaryAppraisalPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Effective To (Optional)</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={effectiveTo}
                                     onChange={(e) => setEffectiveTo(e.target.value)}
@@ -1549,7 +1551,7 @@ const HRSalaryAppraisalPage = () => {
                         <Form>
                             <Form.Group className="mb-3">
                                 <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={effectiveFrom}
                                     onChange={(e) => setEffectiveFrom(e.target.value)}
@@ -1559,7 +1561,7 @@ const HRSalaryAppraisalPage = () => {
 
                             <Form.Group className="mb-3">
                                 <Form.Label>Effective To (Optional)</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     value={effectiveTo}
                                     onChange={(e) => setEffectiveTo(e.target.value)}
@@ -2052,7 +2054,7 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={appraisalForm.effective_from}
                                             onChange={(e) => handleAppraisalFormChange('effective_from', e.target.value)}
@@ -2062,7 +2064,7 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Effective To (Optional)</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={appraisalForm.effective_to}
                                             onChange={(e) => handleAppraisalFormChange('effective_to', e.target.value)}
@@ -2127,12 +2129,16 @@ const HRSalaryAppraisalPage = () => {
                                             disabled={!appraisalForm.final_department_id}
                                         >
                                             <option value="">-- No Change --</option>
-                                            {designations.filter((desig) => desig.department === parseInt(appraisalForm.final_department_id))
-                                                .map((designation) => (
-                                                    <option key={designation.id} value={designation.id}>
-                                                        {designation.title}
-                                                    </option>
-                                                ))}
+                                            {(() => {
+                                                    const selectedDept = departments.find(dept => dept.id === parseInt(appraisalForm.final_department_id));
+                                                    const companyId = selectedDept?.company;
+                                                    return designations.filter(designation => !companyId || designation.company === companyId)
+                                                        .map(designation => (
+                                                            <option key={designation.id} value={designation.id}>
+                                                                {designation.title}
+                                                            </option>
+                                                        ));
+                                                })()}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>
@@ -2347,7 +2353,7 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Effective From <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={appraisalForm.effective_from}
                                             onChange={(e) => handleAppraisalFormChange('effective_from', e.target.value)}
@@ -2357,7 +2363,7 @@ const HRSalaryAppraisalPage = () => {
                                 <Col md={6}>
                                     <Form.Group className="mb-3">
                                         <Form.Label>Effective To (Optional)</Form.Label>
-                                        <Form.Control
+                                        <UniversalDatePicker
                                             type="date"
                                             value={appraisalForm.effective_to}
                                             onChange={(e) => handleAppraisalFormChange('effective_to', e.target.value)}
@@ -2419,12 +2425,16 @@ const HRSalaryAppraisalPage = () => {
                                             disabled={!appraisalForm.final_department_id}
                                         >
                                             <option value="">-- No Change --</option>
-                                            {designations.filter((desig) => desig.department === parseInt(appraisalForm.final_department_id))
-                                                .map((designation) => (
-                                                    <option key={designation.id} value={designation.id}>
-                                                        {designation.title}
-                                                    </option>
-                                                ))}
+                                            {(() => {
+                                                    const selectedDept = departments.find(dept => dept.id === parseInt(appraisalForm.final_department_id));
+                                                    const companyId = selectedDept?.company;
+                                                    return designations.filter(designation => !companyId || designation.company === companyId)
+                                                        .map(designation => (
+                                                            <option key={designation.id} value={designation.id}>
+                                                                {designation.title}
+                                                            </option>
+                                                        ));
+                                                })()}
                                         </Form.Select>
                                     </Form.Group>
                                 </Col>
@@ -2598,7 +2608,7 @@ const HRSalaryAppraisalPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>Start Date</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={reportFilters.start_date}
                                         onChange={(e) => setReportFilters(prev => ({ ...prev, start_date: e.target.value }))}
@@ -2608,7 +2618,7 @@ const HRSalaryAppraisalPage = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3">
                                     <Form.Label>End Date</Form.Label>
-                                    <Form.Control
+                                    <UniversalDatePicker
                                         type="date"
                                         value={reportFilters.end_date}
                                         onChange={(e) => setReportFilters(prev => ({ ...prev, end_date: e.target.value }))}

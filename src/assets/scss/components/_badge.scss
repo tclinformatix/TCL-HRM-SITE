@@ -24,3 +24,63 @@
         box-shadow: none;
     }
 }
+
+// High-Contrast Light Mode Soft Badges & Status Dots
+html:not([data-bs-theme='dark']) {
+    .badge-soft-primary {
+        color: #3f30b4 !important;
+        background-color: rgba(96, 74, 227, 0.12) !important;
+        border-color: rgba(96, 74, 227, 0.35) !important;
+        .bg-primary {
+            background-color: #3f30b4 !important;
+        }
+    }
+    .badge-soft-secondary {
+        color: #374151 !important;
+        background-color: rgba(108, 117, 125, 0.12) !important;
+        border-color: rgba(108, 117, 125, 0.35) !important;
+        .bg-secondary {
+            background-color: #374151 !important;
+        }
+    }
+    .badge-soft-success {
+        color: #166534 !important;
+        background-color: rgba(22, 163, 74, 0.12) !important;
+        border-color: rgba(22, 163, 74, 0.35) !important;
+        .bg-success {
+            background-color: #166534 !important;
+        }
+    }
+    .badge-soft-danger {
+        color: #991b1b !important;
+        background-color: rgba(220, 38, 38, 0.12) !important;
+        border-color: rgba(220, 38, 38, 0.35) !important;
+        .bg-danger {
+            background-color: #991b1b !important;
+        }
+    }
+    .badge-soft-warning {
+        color: #92400e !important;
+        background-color: rgba(217, 119, 6, 0.12) !important;
+        border-color: rgba(217, 119, 6, 0.35) !important;
+        .bg-warning {
+            background-color: #92400e !important;
+        }
+    }
+    .badge-soft-info {
+        color: #075985 !important;
+        background-color: rgba(14, 116, 144, 0.12) !important;
+        border-color: rgba(14, 116, 144, 0.35) !important;
+        .bg-info {
+            background-color: #075985 !important;
+        }
+    }
+    .badge-soft-dark {
+        color: #1f2937 !important;
+        background-color: rgba(31, 41, 55, 0.12) !important;
+        border-color: rgba(31, 41, 55, 0.35) !important;
+        .bg-dark {
+            background-color: #1f2937 !important;
+        }
+    }
+}

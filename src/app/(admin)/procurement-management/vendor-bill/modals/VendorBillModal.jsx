@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useState, useEffect, useMemo } from 'react'
 import Button from '@/components/ui/AppButton';
@@ -205,11 +207,11 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
             </Col>
             <Col md={4}>
               <Form.Label>Invoice Date <span className="text-danger">*</span></Form.Label>
-              <Form.Control type="date" value={header.supplier_invoice_date} onChange={set('supplier_invoice_date')} />
+              <UniversalDatePicker type="date" value={header.supplier_invoice_date} onChange={set('supplier_invoice_date')} />
             </Col>
             <Col md={4}>
               <Form.Label>Invoice Received Date</Form.Label>
-              <Form.Control type="date" value={header.supplier_invoice_received_date} onChange={set('supplier_invoice_received_date')} />
+              <UniversalDatePicker type="date" value={header.supplier_invoice_received_date} onChange={set('supplier_invoice_received_date')} />
             </Col>
 
             <Col md={4}>

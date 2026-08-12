@@ -9,6 +9,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
+import { toast } from 'react-hot-toast';
 import AppButton from '@/components/ui/AppButton';
 import { formatCurrency } from '@/utils/numberFormatter';
 import BackButton from '@/components/ui/BackButton';
@@ -21,7 +22,6 @@ import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
 import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
-import PendingChangesPanel from '../../components/PendingChangesPanel';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
@@ -43,7 +43,11 @@ const PayrollRunRecordsPage = () => {
 
     const breakdownModal = useModal();
     const discardModal = useModal();
-    const reviewChangesModal = useModal();
+    const deleteConfirmModal = useModal();
+
+    // Deletion Modal States
+    const [recordToDelete, setRecordToDelete] = useState(null);
+    const [deletingRecord, setDeletingRecord] = useState(false);
 
     // Outstanding Items and Line Items Modals State
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
@@ -113,6 +117,39 @@ const PayrollRunRecordsPage = () => {
             return `${hours} hour${hours > 1 ? 's' : ''}`;
         } else {
             return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const handleDeleteRecordClick = (record) => {
+        setRecordToDelete(record);
+        deleteConfirmModal.show();
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!recordToDelete) return;
+        setDeletingRecord(true);
+        try {
+            await payrollRunApi.deleteRecord(recordToDelete.id);
+            showToast('Payroll record deleted successfully.', 'success');
+            
+            // Remove deleted record from local baseline records state
+            setRecords(prev => prev.filter(r => r.id !== recordToDelete.id));
+            
+            // Remove deleted record from local spreadsheet view state
+            setExcelData(prev => prev.filter(r => r.id !== recordToDelete.id));
+            
+            // Update edit history stack
+            setHistory(prev => prev.map(h => ({
+                data: h.data.filter(r => r.id !== recordToDelete.id),
+                edited: new Set(Array.from(h.edited).filter(id => id !== recordToDelete.id))
+            })));
+            
+            deleteConfirmModal.hide();
+            setRecordToDelete(null);
+        } catch (err) {
+            showToast(err.message || 'Failed to delete payroll record.', 'danger');
+        } finally {
+            setDeletingRecord(false);
         }
     };
 
@@ -522,27 +559,8 @@ const PayrollRunRecordsPage = () => {
         return changes;
     }, [records, excelData]);
 
-    useEffect(() => {
-        const handleBeforeUnload = (e) => {
-            if (pendingChanges.length > 0) {
-                const message = 'You have unsaved changes. Are you sure you want to leave?';
-                e.preventDefault();
-                e.returnValue = message;
-                return message;
-            }
-        };
-        window.addEventListener('beforeunload', handleBeforeUnload);
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [pendingChanges]);
-
     const handleBackClick = () => {
-        if (pendingChanges.length > 0) {
-            discardModal.show();
-        } else {
-            router.push(fallbackUrl);
-        }
+        router.push(fallbackUrl);
         return Promise.resolve();
     };
 
@@ -711,7 +729,9 @@ const PayrollRunRecordsPage = () => {
         employeeDisbursementStatus,
         selectedEmployeesForDisbursement,
         handleDisbursementCheckbox,
-        isDisbursing
+        isDisbursing,
+        isReadOnly,
+        handleDeleteRecord: handleDeleteRecordClick
     });
 
     // Build two-row category header groups
@@ -804,43 +824,7 @@ const PayrollRunRecordsPage = () => {
             }
         }
 
-        const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
-        if (dayFields.includes(field)) {
-            const parsedValue = value === '' ? 0 : parseFloat(value);
-            const record = excelData.find(r => r.id === recordId);
-            if (record) {
-                const totalDays = parseFloat(record.total_days_in_the_month) || 0;
-                
-                const tempRecord = { ...record };
-                if (subkey) {
-                    tempRecord[field] = {
-                        ...(tempRecord[field] || {}),
-                        [subkey]: value === '' ? '' : parsedValue
-                    };
-                } else {
-                    tempRecord[field] = value === '' ? '' : parsedValue;
-                }
 
-                const workingDays = (parseFloat(tempRecord.days_present) || 0) + 
-                                    (parseFloat(tempRecord.days_half_day) || 0) + 
-                                    (parseFloat(tempRecord.days_late) || 0);
-                const absentDays = parseFloat(tempRecord.days_absent) || 0;
-                const totalLeave = Object.values(tempRecord.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const totalHolidays = (parseFloat(tempRecord.weekly_holidays) || 0) + 
-                                      (parseFloat(tempRecord.special_holidays) || 0);
-                const newSum = workingDays + absentDays + totalLeave + totalHolidays;
-
-                if (!isNaN(parsedValue)) {
-                    if (parsedValue < 0) {
-                        showToast('Value cannot be negative', 'danger', { id: `val-err-${recordId}` });
-                    } else if (parsedValue > totalDays) {
-                        showToast(`Value cannot exceed total days in the month (${totalDays})`, 'danger', { id: `val-err-${recordId}` });
-                    } else if (newSum > totalDays) {
-                        showToast(`Total sum of days (${newSum}) exceeds total days in the month (${totalDays})`, 'warning', { id: `val-err-${recordId}` });
-                    }
-                }
-            }
-        }
 
         const nextEdited = new Set(editedRecords);
         nextEdited.add(recordId);
@@ -930,27 +914,6 @@ const PayrollRunRecordsPage = () => {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [handleUndo, handleRedo]);
-
-    const handleRevertCell = (recordId, field, subkey = null) => {
-        const originalRecord = records.find(r => r.id === recordId);
-        if (!originalRecord) return;
-        
-        const originalVal = subkey ? originalRecord[field]?.[subkey] : originalRecord[field];
-        handleCellChange(recordId, field, originalVal === undefined || originalVal === null ? '' : originalVal, subkey);
-    };
-
-    const handleRevertAll = () => {
-        if (isReadOnly) return;
-        
-        const copiedData = JSON.parse(JSON.stringify(records || []));
-        setExcelData(copiedData);
-        setEditedRecords(new Set());
-        setHistory([{ data: copiedData, edited: new Set() }]);
-        setHistoryIndex(0);
-        activeCellRef.current = null;
-        
-        showToast('All unsaved modifications have been reverted.', 'success');
-    };
 
     const handleFillDown = (recordId, field, subkey = null) => {
         if (isReadOnly) return;
@@ -1282,36 +1245,36 @@ const PayrollRunRecordsPage = () => {
 
 
 
-    const handleSaveChanges = async () => {
-        // Check for validation errors
-        const hasValidationErrors = excelData.some(r => getRowValidationError(r) !== null);
-        const hasCellErrors = excelData.some(r => 
-            isInputInvalid(r, 'days_present') ||
-            isInputInvalid(r, 'days_absent') ||
-            isInputInvalid(r, 'days_late') ||
-            isInputInvalid(r, 'days_half_day') ||
-            isInputInvalid(r, 'days_on_leave') ||
-            isInputInvalid(r, 'weekly_holidays') ||
-            isInputInvalid(r, 'special_holidays')
-        );
+    const isRowInvalid = useCallback((r) => {
+        return getRowValidationError(r) !== null ||
+               isInputInvalid(r, 'days_present') ||
+               isInputInvalid(r, 'days_absent') ||
+               isInputInvalid(r, 'days_late') ||
+               isInputInvalid(r, 'days_half_day') ||
+               isInputInvalid(r, 'days_on_leave') ||
+               isInputInvalid(r, 'weekly_holidays') ||
+               isInputInvalid(r, 'special_holidays');
+    }, [getRowValidationError]);
 
-        if (hasValidationErrors || hasCellErrors) {
-            // Find the first row with error
-            const firstErrorRow = excelData.find(r => 
-                getRowValidationError(r) !== null || 
-                isInputInvalid(r, 'days_present') ||
-                isInputInvalid(r, 'days_absent') ||
-                isInputInvalid(r, 'days_late') ||
-                isInputInvalid(r, 'days_half_day') ||
-                isInputInvalid(r, 'days_on_leave') ||
-                isInputInvalid(r, 'weekly_holidays') ||
-                isInputInvalid(r, 'special_holidays')
-            );
-            
-            if (firstErrorRow) {
-                // Scroll to the row
+    const hasValidationErrors = useMemo(() => {
+        if (!excelData || excelData.length === 0) return false;
+        return excelData.some(r => isRowInvalid(r));
+    }, [excelData, isRowInvalid]);
+
+    const handleSaveChanges = async (isManual = false) => {
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
+        
+        const validChangedRows = changedRows.filter(r => !isRowInvalid(r));
+        const invalidChangedRows = changedRows.filter(r => isRowInvalid(r));
+
+        if (validChangedRows.length === 0) {
+            if (isManual && invalidChangedRows.length > 0) {
+                // Find the first row with error
+                const firstErrorRow = invalidChangedRows[0];
                 const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
                 if (rowElement) {
+                    // Scroll to the row
                     rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     rowElement.classList.add('row-flash-highlight');
                     setTimeout(() => {
@@ -1331,31 +1294,123 @@ const PayrollRunRecordsPage = () => {
                     }, 300);
                 }
             }
-
-            if (hasValidationErrors) {
-                showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
-            } else {
-                showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
-            }
-            return;
+            // Dismiss active syncing toast if only invalid changes exist
+            toast.dismiss('payroll-sync');
+            return false;
         }
 
-        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
-        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
-        if (changedRows.length === 0) return;
+        if (isManual && invalidChangedRows.length > 0) {
+            const firstErrorRow = invalidChangedRows[0];
+            const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+            if (rowElement) {
+                rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                rowElement.classList.add('row-flash-highlight');
+                setTimeout(() => {
+                    rowElement.classList.remove('row-flash-highlight');
+                }, 2000);
+            }
+        }
         
         setSaving(true);
+        showToast('Syncing changes...', 'info', { id: 'payroll-sync', duration: 10000 });
         try {
-            await payrollRunApi.updateRecords(changedRows);
-            showToast('Changes saved successfully.', 'success');
-            setEditedRecords(new Set());
-            await loadData();
+            const response = await payrollRunApi.updateRecords(validChangedRows);
+            
+            // Extract the updated records from the response if present
+            let updatedRecordsFromBackend = null;
+            if (response) {
+                if (Array.isArray(response)) {
+                    updatedRecordsFromBackend = response;
+                } else if (Array.isArray(response.results)) {
+                    updatedRecordsFromBackend = response.results;
+                } else if (Array.isArray(response.records)) {
+                    updatedRecordsFromBackend = response.records;
+                } else if (response.record && !Array.isArray(response.record)) {
+                    updatedRecordsFromBackend = [response.record];
+                }
+            }
+
+            // Dismiss the warning/syncing toast first to prevent color/icon persistence
+            toast.dismiss('payroll-sync');
+            
+            if (invalidChangedRows.length > 0) {
+                showToast('Valid changes saved. Please fix remaining validation errors.', 'warning');
+            } else {
+                showToast('Changes saved successfully.', 'success');
+            }
+
+            // Sync original records state so pendingChanges resets correctly
+            setRecords(prevRecords => {
+                return prevRecords.map(oldRec => {
+                    if (updatedRecordsFromBackend) {
+                        const matchingUpdated = updatedRecordsFromBackend.find(u => u.id === oldRec.id);
+                        if (matchingUpdated) {
+                            return matchingUpdated;
+                        }
+                    }
+                    const localUpdated = validChangedRows.find(u => u.id === oldRec.id);
+                    if (localUpdated) {
+                        return JSON.parse(JSON.stringify(localUpdated));
+                    }
+                    return oldRec;
+                });
+            });
+
+            // Sync local spreadsheet values with any server-side calculated changes
+            if (updatedRecordsFromBackend) {
+                setExcelData(prevExcel => {
+                    return prevExcel.map(excelRec => {
+                        const matchingUpdated = updatedRecordsFromBackend.find(u => u.id === excelRec.id);
+                        if (matchingUpdated) {
+                            return JSON.parse(JSON.stringify(matchingUpdated));
+                        }
+                        return excelRec;
+                    });
+                });
+            }
+
+            setEditedRecords(prev => {
+                const next = new Set(prev);
+                validChangedRows.forEach(r => next.delete(r.id));
+                return next;
+            });
+            return true;
         } catch (err) {
-            showToast(err.message || 'Failed to save changes.', 'danger');
+            showToast(err.message || 'Failed to save changes.', 'danger', { id: 'payroll-sync' });
+            return false;
         } finally {
             setSaving(false);
         }
     };
+
+    // Debounced Auto-Save
+    useEffect(() => {
+        if (isReadOnly) return;
+        if (pendingChanges.length === 0) return;
+        if (editingCell !== null) return; // Do not auto-save while actively editing a cell
+
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
+        const hasValidChanges = changedRows.some(r => !isRowInvalid(r));
+
+        if (!hasValidChanges) {
+            // Dismiss any active syncing toast if no valid changes are pending
+            toast.dismiss('payroll-sync');
+            return;
+        }
+
+        showToast('Unsaved edits pending sync...', 'warning', { id: 'payroll-sync', duration: 5000 });
+
+        const timer = setTimeout(() => {
+            handleSaveChanges(false);
+        }, 2000);
+
+        return () => clearTimeout(timer);
+    }, [pendingChanges, isReadOnly, editingCell, excelData, isRowInvalid]);
+
+
+
+
 
     const handleDownloadTemplate = async () => {
         setDownloadingTemplate(true);
@@ -1501,6 +1556,12 @@ const PayrollRunRecordsPage = () => {
 
                 {/* Scoped Excel Style Grid styling */}
                 <style>{`
+                    @keyframes spin {
+                        to { transform: rotate(360deg); }
+                    }
+                    .animate-spin {
+                        animation: spin 2s linear infinite;
+                    }
                     @keyframes rowFlash {
                         0% { background-color: rgba(220, 53, 69, 0.2) !important; }
                         50% { background-color: rgba(220, 53, 69, 0.35) !important; }
@@ -2270,30 +2331,6 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {pendingChanges.length > 0 && !isReadOnly && (
-                            <>
-                                <AppButton
-                                    variant="soft-warning"
-                                    size="sm"
-                                    onClick={reviewChangesModal.show}
-                                    icon="solar:eye-broken"
-                                    disabled={isCalculating}
-                                    className="responsive-action-btn"
-                                >
-                                    Review Changes ({pendingChanges.length})
-                                </AppButton>
-                                <AppButton
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={handleSaveChanges}
-                                    icon="solar:diskette-broken"
-                                    loading={saving}
-                                    className="responsive-action-btn"
-                                >
-                                    Save Changes
-                                </AppButton>
-                            </>
-                        )}
                         {runDetails?.can_edit && can.bulkUpload ? (
                             <AppButton
                                 variant="primary"
@@ -2356,16 +2393,6 @@ const PayrollRunRecordsPage = () => {
                         )}
                     </div>
                 </div>
-
-                <PendingChangesPanel 
-                    show={reviewChangesModal.open}
-                    onHide={reviewChangesModal.hide}
-                    pendingChanges={pendingChanges}
-                    onRevert={handleRevertCell}
-                    onRevertAll={handleRevertAll}
-                    onSubmit={handleSaveChanges}
-                    saving={saving}
-                />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
                     <CardBody className="p-0">
@@ -2600,6 +2627,8 @@ const PayrollRunRecordsPage = () => {
                     formatCurrency={formatCurrency}
                     onViewBreakdown={breakdownModal.show}
                     isCalculating={isCalculating}
+                    isSyncing={saving}
+                    hasChanges={pendingChanges.length > 0}
                 />
 
                 {/* Breakdown dialog portal */}
@@ -2635,6 +2664,32 @@ const PayrollRunRecordsPage = () => {
                         <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
                         <p className="text-muted fs-13 mb-0 px-2">
                             You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
+
+                {/* Delete Confirmation Modal */}
+                <AppModal
+                    show={deleteConfirmModal.open}
+                    onHide={deleteConfirmModal.hide}
+                    title="Delete Payroll Record"
+                    showFooter={true}
+                    submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
+                    submitVariant="danger"
+                    onSubmit={handleConfirmDelete}
+                    cancelLabel="Cancel"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                    disabled={deletingRecord}
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
                         </p>
                     </div>
                 </AppModal>

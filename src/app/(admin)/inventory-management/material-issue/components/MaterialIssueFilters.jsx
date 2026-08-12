@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import { useMemo, useState, useCallback } from 'react'
 import { Col, Row, Form, Dropdown } from 'react-bootstrap'
@@ -251,7 +253,7 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label>Date From</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}
@@ -266,7 +268,7 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
             <Form.Label>Date To</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               className="form-control-md"
               style={{ height: 42 }}
@@ -288,8 +290,7 @@ const MaterialIssueFilters = ({
           <FilterActionButtons
             showReset
             onReset={onClearFilters}
-            resetVariant="secondary"
-            resetDisabled={!company}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
             showCreate={false}

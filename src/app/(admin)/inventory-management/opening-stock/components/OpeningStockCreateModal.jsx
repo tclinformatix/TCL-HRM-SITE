@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
@@ -192,7 +194,7 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
             <Col xs={12}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Opening Date</Form.Label>
-                <Form.Control
+                <UniversalDatePicker
                   type="date"
                   value={openingDate}
                   onChange={(e) => setOpeningDate(e.target.value)}

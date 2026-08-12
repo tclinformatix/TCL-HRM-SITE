@@ -1,4 +1,6 @@
 'use client'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+
 
 import React, { useState } from 'react'
 import { Modal, Form } from 'react-bootstrap'
@@ -21,7 +23,7 @@ export default function SyncActualsModal({ show, onHide, onConfirm, loading }) {
         <Modal.Body className="py-3">
           <Form.Group>
             <Form.Label className="fs-12 text-muted mb-1">As Of Date</Form.Label>
-            <Form.Control
+            <UniversalDatePicker
               type="date"
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}

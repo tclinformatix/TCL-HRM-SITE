@@ -1,3 +1,5 @@
+
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect, useMemo } from 'react';
 import { toOpt } from '../utils/helper';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -291,7 +293,7 @@ const JournalEntryModal = ({
                                 <Form.Label>
                                     Date <span className="text-danger">*</span>
                                 </Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
                                     name="date"
                                     value={formData.date}
