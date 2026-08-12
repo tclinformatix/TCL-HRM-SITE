@@ -10,6 +10,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
 
 const ManualAttendanceFilters = ({
   companyOptions = [],
@@ -26,6 +27,8 @@ const ManualAttendanceFilters = ({
   selectedEmployeeLabel = '',
   onShowHistory = () => { },
   canShowHistory = false,
+  canBulkUpload = false,
+  onBulkUploadClick = () => { },
 }) => {
 
   const handleRemoveFilter = (key) => {
@@ -114,11 +117,36 @@ const ManualAttendanceFilters = ({
             onReset={onResetFilters}
             showHistory={canShowHistory && !!company}
             onHistory={onShowHistory}
-            showCreate={canCreate && !!company}
-            onCreate={onCreateClick}
-            createLabel="Bulk Update"
-            createIcon="solar:refresh-square-broken"
-          />
+          >
+            <RichActionDropdown
+              label="Bulk Actions"
+              icon="solar:layers-broken"
+              variant="primary"
+              id="manual-attendance-bulk-actions"
+              items={[
+                {
+                  label: 'Bulk Update',
+                  subtitle: 'Modify existing attendance records',
+                  icon: 'solar:refresh-square-broken',
+                  iconVariant: 'primary',
+                  onClick: onCreateClick,
+                  visible: canCreate,
+                  disabled: !company,
+                  disabledReason: 'Please select a company first',
+                },
+                {
+                  label: 'Bulk Upload',
+                  subtitle: 'Download Excel template and upload',
+                  icon: 'solar:cloud-upload-broken',
+                  iconVariant: 'info',
+                  onClick: onBulkUploadClick,
+                  visible: canBulkUpload,
+                  disabled: !company,
+                  disabledReason: 'Please select a company first',
+                }
+              ]}
+            />
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>
