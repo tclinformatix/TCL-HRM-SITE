@@ -211,7 +211,7 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-salary-advance-request',
+        key: 'employee-salary-advance',
         label: "Employee Salary Advance",
         url: "/employees/employee-salary-advance-request",
         parentKey: "employees",
@@ -511,12 +511,6 @@ export const MENU_ITEMS = [
         url: '/salary/salary-deduction-type',
         parentKey: 'salary',
       },
-      // {
-      //   key: 'salary-advance-management',
-      //   label: 'Salary Advance Management',
-      //   url: '/salary/salary-advance-management',
-      //   parentKey: 'salary',
-      // },
       {
         key: 'bonus-types',
         label: 'Bonus Types',
@@ -574,37 +568,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
-    key: 'salary-advance',
-    label: 'Salary Advance',
-    icon: 'ri:hand-coin-line',
-    children: [
-      // {
-      //   key: 'salary-advance-settings',
-      //   label: 'Settings',
-      //   url: '/salary-advance/salary-advance-settings',
-      //   parentKey: 'salary-advance',
-      // },
-      // {
-      //   key: 'salary-advance-signatory',
-      //   label: 'Signatory Layers',
-      //   url: '/salary-advance/salary-advance-signatory',
-      //   parentKey: 'salary-advance',
-      // },
-      // {
-      //   key: 'salary-advance-approval',
-      //   label: 'Approval',
-      //   url: '/salary-advance/salary-advance-approval',
-      //   parentKey: 'salary-advance',
-      // },
-      {
-        key: 'salary-advance-management',
-        label: 'Salary Advance Management',
-        url: '/salary-advance/salary-advance-management',
-        parentKey: 'salary-advance',
-      },
-    ],
-  },
+  // {
+  //   key: 'salary-advance',
+  //   label: 'Salary Advance',
+  //   icon: 'ri:hand-coin-line',
+  //   children: [
+  //     // {
+  //     //   key: 'salary-advance-settings',
+  //     //   label: 'Settings',
+  //     //   url: '/salary-advance/salary-advance-settings',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-signatory',
+  //     //   label: 'Signatory Layers',
+  //     //   url: '/salary-advance/salary-advance-signatory',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-approval',
+  //     //   label: 'Approval',
+  //     //   url: '/salary-advance/salary-advance-approval',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     {
+  //       key: 'salary-advance-management',
+  //       label: 'Advance Management',
+  //       url: '/salary-advance/salary-advance-management',
+  //       parentKey: 'salary-advance',
+  //     },
+  //   ],
+  // },
   {
     key: 'investment',
     label: 'Investment',
@@ -629,17 +623,10 @@ export const MENU_ITEMS = [
     label: 'Loan',
     icon: 'ri:shake-hands-line',
     children: [
-
       {
-        key: 'loan-analytics',
-        label: 'Loan Analytics',
-        url: '/loan/loan-analytics',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-calculator',
-        label: 'Loan Calculator',
-        url: '/loan/loan-calculator',
+        key: 'loan-management',
+        label: 'Loan Management',
+        url: '/loan/loan-management',
         parentKey: 'loan',
       },
       {
@@ -649,22 +636,53 @@ export const MENU_ITEMS = [
         parentKey: 'loan',
       },
       {
-        key: 'loan-reports',
-        label: 'Loan Reports',
-        url: '/loan/loan-reports',
-        parentKey: 'loan',
-      },
-      {
         key: 'loan-types',
         label: 'Loan Types',
         url: '/loan/loan-types',
         parentKey: 'loan',
       },
       {
-        key: 'loan-management',
-        label: 'Loan Management',
-        url: '/loan/loan-management',
+        key: 'loan-calculator',
+        label: 'Loan Calculator',
+        url: '/loan/loan-calculator',
         parentKey: 'loan',
+      },
+      {
+        key: 'loan-reports',
+        label: 'Loan Reports',
+        url: '/loan/loan-reports',
+        parentKey: 'loan',
+      },
+      {
+        key: 'loan-settings',
+        label: 'Loan Settings',
+        url: '/loan/loan-settings',
+        parentKey: 'loan',
+      },
+    ],
+  },
+  {
+    key: 'salary-advance',
+    label: 'Salary Advance',
+    icon: 'ri:hand-coin-line',
+    children: [
+      {
+        key: 'salary-advance-management',
+        label: 'Advance Management',
+        url: '/salary/salary-advance-management',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'salary-advance-reports',
+        label: 'Advance Reports',
+        url: '/salary/salary-advance-reports',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'salary-advance-settings',
+        label: 'Advance Settings',
+        url: '/salary/salary-advance-settings',
+        parentKey: 'salary-advance',
       },
     ],
   },

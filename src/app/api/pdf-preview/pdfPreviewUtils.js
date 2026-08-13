@@ -1,4 +1,7 @@
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
+// BaseURL is the default export, ERP_BASE_URL a named one. Importing BaseURL
+// as a named export yields undefined, which silently sends every HRM path to
+// the ERP host — the failure is a 404 from the wrong service, not an error here.
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 
 /**
  * Two kinds of preview request are supported:
@@ -6,7 +9,11 @@ import { ERP_BASE_URL } from '@/components/utils/BaseURL'
  *  1. `{ source, id }`  — a named document export (purchase order, requisition, voucher).
  *  2. `{ path, query }` — a filter-driven report. `path` must start with one of
  *     ALLOWED_PATH_PREFIXES, so the proxy can only ever be pointed at a known
- *     ERP report endpoint and never at an arbitrary host or internal route.
+ *     report endpoint and never at an arbitrary host or internal route.
+ *
+ * `report_engine` now lives in both services, so a path also decides *which*
+ * service to proxy to — see PATH_PREFIX_HOSTS. A prefix with no host entry
+ * falls back to ERP, which is where every prefix lived before HRM had reports.
  */
 
 const SOURCE_PATHS = {
@@ -20,18 +27,52 @@ const SOURCE_PATHS = {
   'qc-inspection': (id) => `/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${id}`,
 }
 
+/** HRM-hosted report prefixes, mapped to the HRM base URL. */
+const HRM_PATH_PREFIXES = [
+  '/api/service_payroll/loan/reports/',
+  '/api/service_payroll/salary-advances/reports/',
+  // Single-record application documents, rendered by report_engine's
+  // document renderer rather than by a section report.
+  '/api/service_payroll/application-templates/',
+]
+
 export const ALLOWED_PATH_PREFIXES = [
   '/api/inventory-management/reports/',
   '/api/requisition-management/reports/',
   '/api/project-management/reports/',
   '/api/procurement/reports/',
+  ...HRM_PATH_PREFIXES,
 ]
+
+/**
+ * HRM application documents carry the record id in the *middle* of the path, so
+ * a prefix cannot express them: `/api/service_payroll/loan/` as a prefix would
+ * open the proxy to every loan endpoint. These patterns name the four exact
+ * routes instead.
+ */
+const HRM_PATH_PATTERNS = [
+  /^\/api\/service_payroll\/loan\/\d+\/application\/pdf\/$/,
+  /^\/api\/service_payroll\/loan\/employee\/\d+\/application\/pdf\/$/,
+  /^\/api\/service_payroll\/salary-advances\/\d+\/application\/pdf\/$/,
+  /^\/api\/service_payroll\/salary-advances\/employee\/\d+\/application\/pdf\/$/,
+]
+
+const PATH_PREFIX_HOSTS = Object.fromEntries(
+  HRM_PATH_PREFIXES.map((prefix) => [prefix, BaseURL]),
+)
+
+const hostForPath = (path) => {
+  if (HRM_PATH_PATTERNS.some((pattern) => pattern.test(path))) return BaseURL
+  const prefix = ALLOWED_PATH_PREFIXES.find((candidate) => path.startsWith(candidate))
+  return PATH_PREFIX_HOSTS[prefix] || ERP_BASE_URL
+}
 
 export const isAllowedPath = (path) => {
   if (typeof path !== 'string' || !path.startsWith('/')) return false
-  // Reject traversal, protocol-relative and absolute URLs before prefix matching.
+  // Reject traversal, protocol-relative and absolute URLs before matching.
   if (path.startsWith('//') || path.includes('..') || path.includes('\\')) return false
   return ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))
+    || HRM_PATH_PATTERNS.some((pattern) => pattern.test(path))
 }
 
 export const getExportUrl = (source, id) => {
@@ -43,7 +84,7 @@ export const getExportUrl = (source, id) => {
 export const getPathExportUrl = (path, query) => {
   if (!isAllowedPath(path)) return null
   const search = String(query || '').replace(/^\?/, '')
-  return `${ERP_BASE_URL}${path}${search ? `?${search}` : ''}`
+  return `${hostForPath(path)}${path}${search ? `?${search}` : ''}`
 }
 
 /** Single entry point used by both preview routes. */
