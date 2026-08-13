@@ -87,7 +87,7 @@ const STATUS_VARIANTS = {
   signed: 'success',
   done: 'success',
   completed: 'success',
-  finalized: 'success',
+  finalized: 'info',
   pass: 'success',
   implemented: 'success',
   achieved: 'success',
@@ -108,7 +108,7 @@ const STATUS_VARIANTS = {
 
   // Info / Light Progress
   fixed: 'info',
-  calculated: 'info',
+  calculated: 'primary',
   resolved: 'info',
   presented: 'info',
   deposited: 'info',
@@ -222,7 +222,17 @@ const prettify = (v) => {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-export const getStatusVariant = (value) => STATUS_VARIANTS[String(value ?? '').toLowerCase()] || 'secondary'
+export const getStatusVariant = (value) => {
+  let normalizedValue = value
+  if (typeof value === 'boolean') {
+    normalizedValue = value ? 'active' : 'inactive'
+  } else if (typeof value === 'string') {
+    const lower = value.toLowerCase()
+    if (lower === 'true') normalizedValue = 'active'
+    else if (lower === 'false') normalizedValue = 'inactive'
+  }
+  return STATUS_VARIANTS[String(normalizedValue ?? '').toLowerCase()] || 'secondary'
+}
 
 const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold', style }) => {
   if (value === undefined || value === null || value === '') {

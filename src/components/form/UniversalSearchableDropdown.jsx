@@ -3,6 +3,7 @@ import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { createPortal } from 'react-dom'
 import useOpt from '@/hooks/useOpt'
+import { getStatusVariant } from '@/components/ui/StatusBadge'
 
 const UniversalSearchableDropdown = ({
   className = '',
@@ -81,32 +82,62 @@ const UniversalSearchableDropdown = ({
   const isSelectingRef = useRef(false)
   const lastSelectedRef = useRef(null)
 
-  const mappedOptions = useOpt(options, valueKey, labelKey)
-  const internalLocalOptions = useOpt(localOptions, valueKey, labelKey)
+  const rawMappedOptions = useOpt(options, valueKey, labelKey)
+  const rawInternalLocalOptions = useOpt(localOptions, valueKey, labelKey)
+
+  const isStatusDropdown = useMemo(() => {
+    const isStatusName = name && String(name).toLowerCase().includes('status');
+    const isStatusLabel = label && typeof label === 'string' && label.toLowerCase().includes('status');
+    const isStatusPlaceholder = placeholder && typeof placeholder === 'string' && placeholder.toLowerCase().includes('status');
+    return Boolean(isStatusName || isStatusLabel || isStatusPlaceholder);
+  }, [name, label, placeholder]);
+
+  const mappedOptions = useMemo(() => {
+    if (!isStatusDropdown) return rawMappedOptions;
+    return rawMappedOptions.map((opt) => ({
+      ...opt,
+      variant: opt.variant || (opt.value ? getStatusVariant(opt.value) : undefined)
+    }));
+  }, [rawMappedOptions, isStatusDropdown]);
+
+  const internalLocalOptions = useMemo(() => {
+    if (!isStatusDropdown) return rawInternalLocalOptions;
+    return rawInternalLocalOptions.map((opt) => ({
+      ...opt,
+      variant: opt.variant || (opt.value ? getStatusVariant(opt.value) : undefined)
+    }));
+  }, [rawInternalLocalOptions, isStatusDropdown]);
 
   const mappedInitialOption = useMemo(() => {
+    let opt = null;
     if (initialOption) {
       if (initialOption && typeof initialOption === 'object' && 'value' in initialOption && 'label' in initialOption) {
-        return {
+        opt = {
+          ...initialOption,
           value: String(initialOption.value ?? ''),
           label: String(initialOption.label ?? ''),
         }
+      } else {
+        const getVal = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey || 'value']
+        const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey || 'label']
+        opt = {
+          ...initialOption,
+          value: String(getVal(initialOption) ?? ''),
+          label: String(getLabel(initialOption) ?? ''),
+        }
       }
-      const getVal = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey || 'value']
-      const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey || 'label']
-      return {
-        value: String(getVal(initialOption) ?? ''),
-        label: String(getLabel(initialOption) ?? ''),
-      }
-    }
-    if (value && initialLabel) {
-      return {
+    } else if (value && initialLabel) {
+      opt = {
         value: String(value),
         label: String(initialLabel),
       }
     }
-    return null
-  }, [initialOption, value, initialLabel, valueKey, labelKey])
+
+    if (opt && isStatusDropdown && opt.value) {
+      opt.variant = opt.variant || getStatusVariant(opt.value);
+    }
+    return opt;
+  }, [initialOption, value, initialLabel, valueKey, labelKey, isStatusDropdown])
 
   const loadData = useCallback(async (search, page, append = false) => {
     if (!fetchOptions) return
