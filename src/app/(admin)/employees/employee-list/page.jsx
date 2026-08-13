@@ -338,7 +338,7 @@ const EmployeeListPage = () => {
               {
                 label: 'Days',
                 data: [0, 0, 0],
-                backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                backgroundColor: ['#15803d', '#d97706', '#b91c1c'],
               },
             ],
           },
@@ -361,8 +361,8 @@ const EmployeeListPage = () => {
             {
               label: 'Days',
               data: [presentDays, lateDays, absentDays],
-              backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(255, 193, 7, 0.8)', 'rgba(220, 53, 69, 0.8)'],
-              borderColor: ['#28a745', '#ffc107', '#dc3545'],
+              backgroundColor: ['#15803d', '#d97706', '#b91c1c'],
+              borderColor: ['#166534', '#b45309', '#991b1b'],
               borderWidth: 2,
               borderRadius: 8,
               borderSkipped: false,
