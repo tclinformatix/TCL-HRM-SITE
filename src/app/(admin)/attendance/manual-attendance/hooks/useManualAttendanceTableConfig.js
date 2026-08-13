@@ -21,11 +21,11 @@ export const useManualAttendanceTableConfig = ({
   onCreate,
   can,
   editingId = null,
-  setEditingId = () => {},
+  setEditingId = () => { },
   editingData = {},
-  setEditingData = () => {},
+  setEditingData = () => { },
   leaveTypes = [],
-  onSaveInline = () => {},
+  onSaveInline = () => { },
   submittingInline = false,
   onHistory,
   statusOptions = [],
@@ -69,6 +69,7 @@ export const useManualAttendanceTableConfig = ({
       {
         key: 'status',
         label: 'Status',
+        align: 'left',
         render: (_, record) => {
           if (editingId === record.id) {
             return (
@@ -109,7 +110,7 @@ export const useManualAttendanceTableConfig = ({
             )
           }
           return (
-            <div className="d-flex flex-column align-items-center gap-1 w-100">
+            <div className="d-flex flex-column align-items-start gap-1 w-100">
               {record.applied_for_leave && record.leave_link && (
                 <a
                   href={record.leave_link}
@@ -150,9 +151,9 @@ export const useManualAttendanceTableConfig = ({
             )
           }
           if (record.status !== 'on_leave') return <span className="text-muted">—</span>
-          
+
           const badgeText = record.leave_type_name || 'On Leave'
-          
+
           if (record.leave_link) {
             return (
               <a
@@ -161,9 +162,9 @@ export const useManualAttendanceTableConfig = ({
                 rel="noreferrer"
                 className="text-decoration-none text-underline-hover d-inline-flex"
               >
-                <StatusBadge 
-                  value="on_leave" 
-                  status_display={record.applied_for_leave ? `${badgeText} ↗` : badgeText} 
+                <StatusBadge
+                  value="on_leave"
+                  status_display={record.applied_for_leave ? `${badgeText} ↗` : badgeText}
                 />
               </a>
             )
