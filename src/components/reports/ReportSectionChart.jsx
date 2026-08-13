@@ -3,7 +3,15 @@
 import { useMemo } from 'react'
 import InventoryChartCard from '@/app/(admin)/inventory-management/warehouse-management/components/dashboard/InventoryChartCard'
 import RankedBarChart from '@/app/(admin)/inventory-management/warehouse-management/components/dashboard/RankedBarChart'
-import { useChartTheme, CHART_FONT_FAMILY, fmtMoney } from '@/app/(admin)/inventory-management/warehouse-management/components/dashboard/dashboardHelpers'
+import { useChartTheme, CHART_FONT_FAMILY, moneyFormatter } from '@/components/dashboard/dashboardHelpers'
+
+// Chart values arrive as raw numbers (the rest of the preview payload is
+// pre-formatted server-side), so the decimals are decided here. Kept at 3 to
+// match what the four ERP hubs have always shown; HRM's payroll money is 2dp,
+// so its chart tooltips carry a trailing zero. Fixing that properly means the
+// chart descriptor in `report_engine/sections.py` carrying its own precision,
+// which is a contract change across both services.
+const fmtMoney = moneyFormatter(3)
 
 // Same categorical palette the PDF and Excel renderers use, so a report reads
 // as one thing across the screen, the PDF and the workbook.

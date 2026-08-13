@@ -21,17 +21,13 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 
 // Module Components
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
-import SalaryAdvanceStatistics from './components/SalaryAdvanceStatistics';
+import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
-import SalaryAdvanceReportSelectionModal from './modals/SalaryAdvanceReportSelectionModal';
-import CompanyWiseReportModal from './modals/CompanyWiseReportModal';
-import PayPeriodWiseReportModal from './modals/PayPeriodWiseReportModal';
-import EmployeeWiseReportModal from './modals/EmployeeWiseReportModal';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
@@ -218,64 +214,9 @@ const SalaryAdvanceManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-    const [exportingType, setExportingType] = useState(null);
 
     // Modal controllers
     const createModal = useModal();
-    const reportSelectionModal = useModal();
-    const companyWiseModal = useModal();
-    const payPeriodWiseModal = useModal();
-    const employeeWiseModal = useModal();
-
-    const handleSelectReportType = (type) => {
-        reportSelectionModal.hide();
-        if (type === 'company') {
-            companyWiseModal.show();
-        } else if (type === 'pay-period') {
-            payPeriodWiseModal.show();
-        } else if (type === 'employee') {
-            employeeWiseModal.show();
-        }
-    };
-
-    const handleExportCompanyReport = async (format, modalFilters) => {
-        setExportingType('company');
-        try {
-            await salaryAdvanceApi.exportCompanyReport(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-        } catch (err) {
-            console.error('Failed to export company salary advances report:', err);
-            showToast(err.message || 'Report generation failed', 'danger');
-        } finally {
-            setExportingType(null);
-        }
-    };
-
-    const handleExportPayPeriodReport = async (format, modalFilters) => {
-        setExportingType('pay-period');
-        try {
-            await salaryAdvanceApi.exportPayPeriodReport(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-        } catch (err) {
-            console.error('Failed to export pay period salary advances report:', err);
-            showToast(err.message || 'Report generation failed', 'danger');
-        } finally {
-            setExportingType(null);
-        }
-    };
-
-    const handleExportEmployeeReport = async (format, modalFilters) => {
-        setExportingType('employee');
-        try {
-            await salaryAdvanceApi.exportEmployeeReport(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-        } catch (err) {
-            console.error('Failed to export employee salary advances report:', err);
-            showToast(err.message || 'Report generation failed', 'danger');
-        } finally {
-            setExportingType(null);
-        }
-    };
 
     // 8. CRUD Form and Action Handlers
     const handleCreate = async (formData) => {
@@ -333,6 +274,11 @@ const SalaryAdvanceManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
+                        <BorrowingDashboardSection
+                            moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
+                            company={company}
+                        />
+
                         <SalaryAdvanceFilters
                             companyOptions={companies}
                             company={company}
@@ -347,7 +293,7 @@ const SalaryAdvanceManagementPage = () => {
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
-                            onExportClick={reportSelectionModal.show}
+                            onExportClick={() => router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -358,20 +304,12 @@ const SalaryAdvanceManagementPage = () => {
                                 aria-expanded={showStats}
                             >
                                 <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                                {showStats ? 'Hide Analytics' : 'Show Analytics'}
+                                {showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
                             </AppButton>
                         </div>
 
                         <Collapse in={showStats}>
                             <div className="mb-3">
-                                <div className="mt-3">
-                                    <SalaryAdvanceStatistics
-                                        statistics={statistics}
-                                        loading={statsLoading}
-                                        onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
-                                        activeStatus={activeFilters.status}
-                                    />
-                                </div>
                                 {statistics?.pay_period && (
                                     <div className="mt-3">
                                         <PayPeriodStatistics
@@ -417,70 +355,6 @@ const SalaryAdvanceManagementPage = () => {
                     formErrors={formErrors}
                 />
 
-                <SalaryAdvanceReportSelectionModal
-                    show={reportSelectionModal.open}
-                    onHide={reportSelectionModal.hide}
-                    selectedCompany={company}
-                    companies={companies}
-                    onSelectReportType={handleSelectReportType}
-                />
-
-                 <CompanyWiseReportModal
-                    show={companyWiseModal.open}
-                    onHide={() => {
-                        companyWiseModal.hide();
-                        reportSelectionModal.show();
-                    }}
-                    companies={companies}
-                    preselectedCompany={company}
-                    preselectedFilters={{
-                        status: activeFilters.status,
-                        start_date: activeFilters.start_date,
-                        end_date: activeFilters.end_date,
-                    }}
-                    onExport={handleExportCompanyReport}
-                    exportFormat={exportingType === 'company' ? 'pdf' : null}
-                    canExport={can.export}
-                    canExcelExport={can.excel_export}
-                />
-
-                <PayPeriodWiseReportModal
-                    show={payPeriodWiseModal.open}
-                    onHide={() => {
-                        payPeriodWiseModal.hide();
-                        reportSelectionModal.show();
-                    }}
-                    companies={companies}
-                    preselectedCompany={company}
-                    preselectedFilters={{
-                        status: activeFilters.status,
-                        pay_period_id: activeFilters.pay_period_id,
-                    }}
-                    onExport={handleExportPayPeriodReport}
-                    exportFormat={exportingType === 'pay-period' ? 'pdf' : null}
-                    canExport={can.export}
-                    canExcelExport={can.excel_export}
-                />
-
-                <EmployeeWiseReportModal
-                    show={employeeWiseModal.open}
-                    onHide={() => {
-                        employeeWiseModal.hide();
-                        reportSelectionModal.show();
-                    }}
-                    companies={companies}
-                    preselectedCompany={company}
-                    preselectedFilters={{
-                        status: activeFilters.status,
-                        employee_id: activeFilters.employee_id,
-                        start_date: activeFilters.start_date,
-                        end_date: activeFilters.end_date,
-                    }}
-                    onExport={handleExportEmployeeReport}
-                    exportFormat={exportingType === 'employee' ? 'pdf' : null}
-                    canExport={can.export}
-                    canExcelExport={can.excel_export}
-                />
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>

@@ -1,0 +1,258 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Card, CardBody } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+import ReportCatalogue from '@/components/reports/ReportCatalogue'
+import ReportFilterPanel from '@/components/reports/ReportFilterPanel'
+import ReportPreview from '@/components/reports/ReportPreview'
+import ReportExportBar from '@/components/reports/ReportExportBar'
+
+/**
+ * ReportHub — the whole catalogue → filters → preview → export flow for any
+ * module served by the section-spec report engine.
+ *
+ * The four ERP hub pages each carry their own copy of this; they predate the
+ * shared component and are left alone deliberately — changing four working
+ * pages to prove a refactor is risk with no user-visible payoff. New hubs use
+ * this, so the HRM pages are a dozen lines each.
+ *
+ * Everything the hub renders comes from the backend registry (`catalogue/list/`)
+ * and its filter sources (`catalogue/utils/`), so adding a report never touches
+ * this file.
+ */
+const defaultFilterValues = (report) => {
+  const values = {}
+  ;(report?.filters || []).forEach((filter) => {
+    if (filter.default !== undefined) values[filter.key] = filter.default
+  })
+  return values
+}
+
+const ReportHub = ({
+  reportApi,
+  featureName,
+  title,
+  subName,
+  catalogueBlurb = 'Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook.',
+  // ERP's catalogue names the company `company_name`; HRM's Company model calls
+  // it `name`. The hub takes the key rather than either service inventing a
+  // duplicate field to satisfy the other.
+  companyNameKey = 'company_name',
+  // Filter keys whose value changes the *options* of other filters, so the
+  // option sources are re-fetched when one of them moves.
+  dependentFilterKeys = [],
+}) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+  const { can, loading: permissionsLoading } = useModulePermissions(featureName, ['view', 'export'])
+
+  const [apiError, setApiError] = useState(null)
+  const [initLoading, setInitLoading] = useState(true)
+  const [companies, setCompanies] = useState([])
+  const [company, setCompany] = useState(searchParams.get('company') || '')
+  const [groups, setGroups] = useState([])
+  const [filterOptions, setFilterOptions] = useState({})
+
+  const [activeReport, setActiveReport] = useState(null)
+  const [filterValues, setFilterValues] = useState({})
+  const [preview, setPreview] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+  const [detailPage, setDetailPage] = useState(1)
+
+  // ── bootstrap: catalogue + companies ──────────────────────────────────────
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const [catalogue, companyList] = await Promise.all([
+          reportApi.getCatalogue(),
+          reportApi.getCompanies(),
+        ])
+        setGroups(catalogue?.groups || [])
+        setCompanies(companyList)
+
+        const urlCompany = searchParams.get('company')
+        let target = urlCompany
+        if (!target || !companyList.some((entry) => String(entry.id) === String(target))) {
+          target = companyList[0]?.id != null ? String(companyList[0].id) : ''
+        }
+        if (target) {
+          setCompany(target)
+          if (!urlCompany) patchUrl({ company: target })
+        }
+      } catch (err) {
+        if (err.status === 404 || err.status === 500) setApiError(err)
+        else showToast(err.message || 'Failed to load the report catalogue.', 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── filter option sources follow the selected company ─────────────────────
+  const dependentSignature = dependentFilterKeys.map((key) => filterValues[key] ?? '').join('|')
+
+  useEffect(() => {
+    if (!company) return
+    ;(async () => {
+      try {
+        const params = {}
+        dependentFilterKeys.forEach((key) => { params[key] = filterValues[key] })
+        setFilterOptions(await reportApi.getFilterOptions(company, params))
+      } catch (err) {
+        showToast(err.message || 'Failed to load report filter options.', 'danger')
+      }
+    })()
+  }, [company, dependentSignature]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const companyOptions = useOpt(companies, 'id', companyNameKey)
+
+  const handleCompanyChange = (id) => {
+    setCompany(id)
+    patchUrl({ company: id })
+    setDetailPage(1)
+  }
+
+  const openReport = (report) => {
+    setActiveReport(report)
+    setFilterValues(defaultFilterValues(report))
+    setPreview(null)
+    setPreviewError('')
+    setDetailPage(1)
+  }
+
+  const closeReport = () => {
+    setActiveReport(null)
+    setPreview(null)
+    setPreviewError('')
+  }
+
+  const handleFilterChange = (key, value) => {
+    setFilterValues((current) => ({ ...current, [key]: value }))
+    setDetailPage(1)
+  }
+
+  // A report whose required filter has not been chosen yet would 400 on every
+  // keystroke, so the preview waits rather than reporting an error the user
+  // already knows about.
+  const missingRequired = (activeReport?.filters || [])
+    .filter((filter) => filter.required)
+    .some((filter) => !filterValues[filter.key])
+
+  // ── preview load ──────────────────────────────────────────────────────────
+  const loadPreview = useCallback(async () => {
+    if (!activeReport || !company || missingRequired) return
+    setPreviewLoading(true)
+    setPreviewError('')
+    try {
+      setPreview(await reportApi.getPreview(
+        activeReport.slug, company, filterValues, detailPage, 25))
+    } catch (err) {
+      setPreview(null)
+      setPreviewError(err.message || 'Failed to load the report.')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }, [activeReport, company, filterValues, detailPage, missingRequired]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { loadPreview() }, [loadPreview])
+
+  const requiredPrompt = (activeReport?.filters || [])
+    .filter((filter) => filter.required && !filterValues[filter.key])
+    .map((filter) => filter.label)
+    .join(' and ')
+
+  return (
+    <PageAccessGuard featureName={featureName} requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName={subName}
+        title={title}
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+        <PageTitle title={title} />
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+        <Card>
+          <CardBody className="p-3">
+            {!activeReport ? (
+              <>
+                <div className="mb-3">
+                  <h4 className="fw-bold text-dark mb-1" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                    Report Catalogue
+                  </h4>
+                  <p className="text-muted mb-0 fs-13">{catalogueBlurb}</p>
+                </div>
+                <ReportCatalogue groups={groups} onSelect={openReport} />
+              </>
+            ) : (
+              <>
+                <DetailsPageHeader
+                  actions={[]}
+                  title={activeReport.title}
+                  subTitle={activeReport.description}
+                  onBack={closeReport}
+                  extraActions={(
+                    <ReportExportBar
+                      report={activeReport}
+                      companyId={company}
+                      filters={filterValues}
+                      disabled={!company || previewLoading || missingRequired}
+                      canExport={Boolean(can?.export)}
+                      reportApi={reportApi}
+                    />
+                  )}
+                />
+
+                <ReportFilterPanel
+                  report={activeReport}
+                  companyId={company}
+                  companyOptions={companyOptions}
+                  onCompanyChange={handleCompanyChange}
+                  options={filterOptions}
+                  values={filterValues}
+                  onChange={handleFilterChange}
+                  reportApi={reportApi}
+                />
+
+                {!company ? (
+                  <div className="text-center py-5 text-muted">Select a company to run this report.</div>
+                ) : missingRequired ? (
+                  <div className="text-center py-5 text-muted">
+                    Choose {requiredPrompt} to run this report.
+                  </div>
+                ) : previewError ? (
+                  <div className="alert alert-danger d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
+                    {previewError}
+                  </div>
+                ) : previewLoading && !preview ? (
+                  <div className="text-center py-5 text-muted">
+                    <div className="spinner-border spinner-border-sm me-2" /> Building the report…
+                  </div>
+                ) : (
+                  <div className={previewLoading ? 'opacity-50' : ''}>
+                    <ReportPreview preview={preview} onPageChange={setDetailPage} />
+                  </div>
+                )}
+              </>
+            )}
+          </CardBody>
+        </Card>
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  )
+}
+
+export default ReportHub

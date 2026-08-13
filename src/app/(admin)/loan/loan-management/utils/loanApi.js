@@ -152,9 +152,19 @@ export const loanApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    /**
+     * Repayment schedule + loan history for one employee, in the context of one
+     * loan.
+     *
+     * `loan_id` is required by the endpoint — omitting it returned 400 on every
+     * call, which the details page swallowed into a console warning, leaving
+     * the whole bottom section permanently blank.
+     */
+    getEmployeeStatistics: async (employeeId, loanId) => {
+        const params = new URLSearchParams({ employee_id: employeeId });
+        if (loanId) params.set('loan_id', loanId);
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${params.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);

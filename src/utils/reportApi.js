@@ -36,17 +36,22 @@ export const buildReportQuery = (companyId, filters = {}) => {
 
 /**
  * @param {string} basePath e.g. '/api/inventory-management/reports' or
- *                           '/api/requisition-management/reports'
+ *                           '/api/service_payroll/loan/reports'
+ * @param {object} [options]
+ * @param {string} [options.baseUrl] which service hosts the reports. Defaults to
+ *   ERP so every existing caller is unaffected; the HRM payroll hubs pass
+ *   `BaseURL`, because `report_engine` now lives in both services.
  */
-export const createReportApi = (basePath) => ({
+export const createReportApi = (basePath, { baseUrl = ERP_BASE_URL } = {}) => ({
   basePath,
+  baseUrl,
 
   /** Relative path handed to the PDF-preview proxy (whitelisted prefix). */
   reportPdfPath: (slug) => `${basePath}/${slug}/pdf/`,
 
   // ── hub metadata ─────────────────────────────────────────────────────────
   getCatalogue: async () => {
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/catalogue/list/`, {
+    const response = await fetch(`${baseUrl}${basePath}/catalogue/list/`, {
       headers: authHeaders(),
     })
     return handle(response)
@@ -59,7 +64,7 @@ export const createReportApi = (basePath) => ({
     Object.entries(params).forEach(([key, value]) => {
       if (value) query.append(key, value)
     })
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/catalogue/utils/?${query.toString()}`, {
+    const response = await fetch(`${baseUrl}${basePath}/catalogue/utils/?${query.toString()}`, {
       headers: authHeaders(),
     })
     return handle(response)
@@ -68,7 +73,7 @@ export const createReportApi = (basePath) => ({
   /** ``catalogue/utils/`` always includes the user's companies, company_id or not. */
   getCompanies: async () => {
     const data = await handle(
-      await fetch(`${ERP_BASE_URL}${basePath}/catalogue/utils/`, { headers: authHeaders() }),
+      await fetch(`${baseUrl}${basePath}/catalogue/utils/`, { headers: authHeaders() }),
     )
     return data?.companies || []
   },
@@ -81,7 +86,7 @@ export const createReportApi = (basePath) => ({
     })
     if (search) query.set('search', search)
     query.set('page', String(page || 1))
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/lookups/${path}/?${query.toString()}`, {
+    const response = await fetch(`${baseUrl}${basePath}/lookups/${path}/?${query.toString()}`, {
       headers: authHeaders(),
     })
     return handle(response)
@@ -92,7 +97,7 @@ export const createReportApi = (basePath) => ({
   getPreview: async (slug, companyId, filters, page, pageSize) => {
     const query = buildReportQuery(companyId, filters)
     const pageQuery = page ? `&page=${page}&page_size=${pageSize || 25}` : ''
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/${slug}/preview/?${query}${pageQuery}`, {
+    const response = await fetch(`${baseUrl}${basePath}/${slug}/preview/?${query}${pageQuery}`, {
       headers: authHeaders(),
     })
     return handle(response)
@@ -100,7 +105,7 @@ export const createReportApi = (basePath) => ({
 
   downloadExcel: async (slug, companyId, filters) => {
     const query = buildReportQuery(companyId, filters)
-    const response = await fetch(`${ERP_BASE_URL}${basePath}/${slug}/excel/?${query}`, {
+    const response = await fetch(`${baseUrl}${basePath}/${slug}/excel/?${query}`, {
       headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
     })
     if (!response.ok) {

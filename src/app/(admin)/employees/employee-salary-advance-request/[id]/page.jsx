@@ -17,6 +17,7 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
+import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 
 const EmployeeSalaryAdvanceRequestDetailPage = () => {
     const { id } = useParams();
@@ -117,6 +118,12 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                     canUpdate={record?.can_edit && can.update}
                     canDelete={record?.can_delete && can.delete}
                     canSubmit={record?.can_submit}
+                    extraActions={(
+                        <DownloadApplicationButton
+                            basePath="/api/service_payroll/salary-advances/employee"
+                            recordId={record?.id}
+                        />
+                    )}
                     onDeleteSuccess={() => {
                         router.push(`/employees/employee-salary-advance-request${companyQuery ? `?company=${companyQuery}` : ''}`);
                     }}

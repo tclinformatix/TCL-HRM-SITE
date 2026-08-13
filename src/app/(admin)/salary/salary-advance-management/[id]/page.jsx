@@ -18,6 +18,7 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
+import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
@@ -266,6 +267,10 @@ const SalaryAdvanceDetailsPage = () => {
 
   const extraActions = (
     <>
+      <DownloadApplicationButton
+        basePath="/api/service_payroll/salary-advances"
+        recordId={details?.id}
+      />
       {details?.can_mark_as_paid && can.update && (
         <AppButton
           variant="soft-primary"
