@@ -79,6 +79,7 @@ const SmartTableSection = ({
   defaultCollapsed = true,
   hideSubHeader = false,
   can = null, // ← NEW: pass can object for standard permission checking
+  isNavigation = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -229,6 +230,7 @@ const SmartTableSection = ({
           bordered={bordered}
           footerCells={footerCells}
           can={can}
+          isNavigation={isNavigation}
         />
       </div>
 

@@ -280,6 +280,7 @@ const TableView = ({
   underlineColumn = '', // ← NEW: specify column key to underline on row hover
   can = null, // ← NEW: pass can object for standard permission checking
   wrapperStyle = null,
+  isNavigation = true,
 }) => {
   const orderedActions = useMemo(() => {
     return [...actions].sort((a, b) => {
@@ -311,6 +312,11 @@ const TableView = ({
       e.target.closest('a') ||
       e.target.closest('input')
     ) {
+      return
+    }
+
+    if (!isNavigation) {
+      onRowClick?.(record, e)
       return
     }
 

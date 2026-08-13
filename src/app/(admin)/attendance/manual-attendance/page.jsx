@@ -644,6 +644,7 @@ const ManualAttendancePage = () => {
               onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
+              isNavigation={false}
               onRowClick={(record) => {
                 if (record.id === editingId || record.is_locked) return
                 const userCanEdit = record?.existing_record ? !!can?.update : !!can?.create
