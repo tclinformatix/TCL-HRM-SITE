@@ -13,7 +13,35 @@ const AttendanceStatistics = ({
   selectedStatus = '',
   onStatusChange,
 }) => {
-  // Extract info from summaryData supporting both flat and nested schemas
+  // Dynamic theme colors synced with global Bootstrap CSS variables
+  const [themeColors, setThemeColors] = React.useState({
+    present: '#2d8e57',
+    late: '#c35e1c',
+    absent: '#bd3535',
+    halfDay: '#1592a0',
+    onLeave: '#9035e3',
+  })
+
+  React.useEffect(() => {
+    const root = document.documentElement
+    const updateColors = () => {
+      const computed = window.getComputedStyle(root)
+      setThemeColors({
+        present: computed.getPropertyValue('--bs-success').trim() || '#2d8e57',
+        late: computed.getPropertyValue('--bs-warning').trim() || '#c35e1c',
+        absent: computed.getPropertyValue('--bs-danger').trim() || '#bd3535',
+        halfDay: computed.getPropertyValue('--bs-info').trim() || '#1592a0',
+        onLeave: computed.getPropertyValue('--bs-secondary').trim() || '#9035e3',
+      })
+    }
+
+    const observer = new MutationObserver(updateColors)
+    observer.observe(root, { attributes: true, attributeFilter: ['data-bs-theme'] })
+    updateColors()
+
+    return () => observer.disconnect()
+  }, [])
+
   const stats = summaryData?.summary || summaryData || {}
   
   const date = summaryData?.date || ''
@@ -35,11 +63,11 @@ const AttendanceStatistics = ({
   const presentRate = totalRecords > 0 ? ((activePresent / totalRecords) * 100).toFixed(0) : '0'
 
   const legendItems = []
-  if (presentCount > 0) legendItems.push({ label: 'Present', count: presentCount, color: '#10b981' })
-  if (lateCount > 0) legendItems.push({ label: 'Late', count: lateCount, color: '#f59e0b' })
-  if (absentCount > 0) legendItems.push({ label: 'Absent', count: absentCount, color: '#ef4444' })
-  if (halfDayCount > 0) legendItems.push({ label: 'Half Day', count: halfDayCount, color: '#06b6d4' })
-  if (onLeaveCount > 0) legendItems.push({ label: 'On Leave', count: onLeaveCount, color: '#8b5cf6' })
+  if (presentCount > 0) legendItems.push({ label: 'Present', count: presentCount, color: themeColors.present })
+  if (lateCount > 0) legendItems.push({ label: 'Late', count: lateCount, color: themeColors.late })
+  if (absentCount > 0) legendItems.push({ label: 'Absent', count: absentCount, color: themeColors.absent })
+  if (halfDayCount > 0) legendItems.push({ label: 'Half Day', count: halfDayCount, color: themeColors.halfDay })
+  if (onLeaveCount > 0) legendItems.push({ label: 'On Leave', count: onLeaveCount, color: themeColors.onLeave })
 
   // Maps card identifier to backend status key from statusChoices
   const getStatusKey = (cardType) => {
@@ -104,32 +132,32 @@ const AttendanceStatistics = ({
     if (presentCount > 0) {
       labels.push('Present')
       chartData.push(presentCount)
-      colors.push('rgba(16, 185, 129, 0.85)') // Emerald
-      borderColors.push('#10b981')
+      colors.push(themeColors.present)
+      borderColors.push(themeColors.present)
     }
     if (lateCount > 0) {
       labels.push('Late')
       chartData.push(lateCount)
-      colors.push('rgba(245, 158, 11, 0.85)') // Amber
-      borderColors.push('#f59e0b')
+      colors.push(themeColors.late)
+      borderColors.push(themeColors.late)
     }
     if (absentCount > 0) {
       labels.push('Absent')
       chartData.push(absentCount)
-      colors.push('rgba(239, 68, 68, 0.85)') // Red
-      borderColors.push('#ef4444')
+      colors.push(themeColors.absent)
+      borderColors.push(themeColors.absent)
     }
     if (halfDayCount > 0) {
       labels.push('Half Day')
       chartData.push(halfDayCount)
-      colors.push('rgba(6, 182, 212, 0.85)') // Cyan
-      borderColors.push('#06b6d4')
+      colors.push(themeColors.halfDay)
+      borderColors.push(themeColors.halfDay)
     }
     if (onLeaveCount > 0) {
       labels.push('On Leave')
       chartData.push(onLeaveCount)
-      colors.push('rgba(139, 92, 246, 0.85)') // Violet
-      borderColors.push('#8b5cf6')
+      colors.push(themeColors.onLeave)
+      borderColors.push(themeColors.onLeave)
     }
 
     // Fallback if all counts are 0
@@ -247,16 +275,16 @@ const AttendanceStatistics = ({
         {
           label: 'Present',
           data: presentData,
-          backgroundColor: 'rgba(16, 185, 129, 0.85)', // Emerald
-          borderColor: '#10b981',
+          backgroundColor: themeColors.present,
+          borderColor: themeColors.present,
           borderWidth: 1,
           borderRadius: { topLeft: 4, topRight: 4 },
         },
         {
           label: 'Absent',
           data: absentData,
-          backgroundColor: 'rgba(239, 68, 68, 0.85)', // Red
-          borderColor: '#ef4444',
+          backgroundColor: themeColors.absent,
+          borderColor: themeColors.absent,
           borderWidth: 1,
           borderRadius: { topLeft: 4, topRight: 4 },
         }
@@ -265,8 +293,8 @@ const AttendanceStatistics = ({
       datasets.push({
         label: 'Count',
         data: totalData,
-        backgroundColor: 'rgba(59, 130, 246, 0.85)', // Blue
-        borderColor: '#3b82f6',
+        backgroundColor: themeColors.halfDay || '#3b82f6',
+        borderColor: themeColors.halfDay || '#3b82f6',
         borderWidth: 1,
         borderRadius: { topLeft: 4, topRight: 4 },
       })
@@ -403,16 +431,16 @@ const AttendanceStatistics = ({
         {
           label: 'Present',
           data: presentData,
-          backgroundColor: 'rgba(16, 185, 129, 0.85)', // Emerald
-          borderColor: '#10b981',
+          backgroundColor: themeColors.present,
+          borderColor: themeColors.present,
           borderWidth: 1,
           borderRadius: { topLeft: 4, topRight: 4 },
         },
         {
           label: 'Absent',
           data: absentData,
-          backgroundColor: 'rgba(239, 68, 68, 0.85)', // Red
-          borderColor: '#ef4444',
+          backgroundColor: themeColors.absent,
+          borderColor: themeColors.absent,
           borderWidth: 1,
           borderRadius: { topLeft: 4, topRight: 4 },
         }
@@ -421,8 +449,8 @@ const AttendanceStatistics = ({
       datasets.push({
         label: 'Count',
         data: totalData,
-        backgroundColor: 'rgba(6, 182, 212, 0.85)', // Cyan
-        borderColor: '#06b6d4',
+        backgroundColor: themeColors.halfDay || '#06b6d4',
+        borderColor: themeColors.halfDay || '#06b6d4',
         borderWidth: 1,
         borderRadius: { topLeft: 4, topRight: 4 },
       })
@@ -556,128 +584,128 @@ const AttendanceStatistics = ({
 
           /* Present */
           .card-stat-present::before {
-              background: #10b981;
+              background: var(--bs-success);
           }
           .card-stat-present .avatar-sm {
-              background-color: rgba(16, 185, 129, 0.08) !important;
-              color: #10b981 !important;
+              background-color: var(--bs-success-bg-subtle) !important;
+              color: var(--bs-success) !important;
           }
           .card-stat-active-present {
-              border-color: rgba(16, 185, 129, 0.45) !important;
-              background-color: rgba(16, 185, 129, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(16, 185, 129, 0.1) !important;
+              border-color: var(--bs-success-border-subtle) !important;
+              background-color: var(--bs-success-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-success-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-present {
-              background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(16, 185, 129, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-success-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-success-rgb), 0.2) !important;
           }
 
           /* Late */
           .card-stat-late::before {
-              background: #f59e0b;
+              background: var(--bs-warning);
           }
           .card-stat-late .avatar-sm {
-              background-color: rgba(245, 158, 11, 0.08) !important;
-              color: #f59e0b !important;
+              background-color: var(--bs-warning-bg-subtle) !important;
+              color: var(--bs-warning) !important;
           }
           .card-stat-active-late {
-              border-color: rgba(245, 158, 11, 0.45) !important;
-              background-color: rgba(245, 158, 11, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(245, 158, 11, 0.1) !important;
+              border-color: var(--bs-warning-border-subtle) !important;
+              background-color: var(--bs-warning-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-warning-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-late {
-              background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(245, 158, 11, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-warning-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-warning-rgb), 0.2) !important;
           }
 
           /* Half Day */
           .card-stat-halfday::before {
-              background: #06b6d4;
+              background: var(--bs-info);
           }
           .card-stat-halfday .avatar-sm {
-              background-color: rgba(6, 182, 212, 0.08) !important;
-              color: #06b6d4 !important;
+              background-color: var(--bs-info-bg-subtle) !important;
+              color: var(--bs-info) !important;
           }
           .card-stat-active-halfday {
-              border-color: rgba(6, 182, 212, 0.45) !important;
-              background-color: rgba(6, 182, 212, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(6, 182, 212, 0.1) !important;
+              border-color: var(--bs-info-border-subtle) !important;
+              background-color: var(--bs-info-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-info-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-halfday {
-              background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(6, 182, 212, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-info-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-info-rgb), 0.2) !important;
           }
 
           /* On Leave */
           .card-stat-onleave::before {
-              background: #8b5cf6;
+              background: var(--bs-secondary);
           }
           .card-stat-onleave .avatar-sm {
-              background-color: rgba(139, 92, 246, 0.08) !important;
-              color: #8b5cf6 !important;
+              background-color: var(--bs-secondary-bg-subtle) !important;
+              color: var(--bs-secondary) !important;
           }
           .card-stat-active-onleave {
-              border-color: rgba(139, 92, 246, 0.45) !important;
-              background-color: rgba(139, 92, 246, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(139, 92, 246, 0.1) !important;
+              border-color: var(--bs-secondary-border-subtle) !important;
+              background-color: var(--bs-secondary-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-secondary-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-onleave {
-              background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(139, 92, 246, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-secondary-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-secondary-rgb), 0.2) !important;
           }
 
           /* Holiday */
           .card-stat-holiday::before {
-              background: #f97316;
+              background: var(--bs-orange);
           }
           .card-stat-holiday .avatar-sm {
-              background-color: rgba(249, 115, 22, 0.08) !important;
-              color: #f97316 !important;
+              background-color: rgba(var(--bs-orange-rgb), 0.1) !important;
+              color: var(--bs-orange) !important;
           }
           .card-stat-active-holiday {
-              border-color: rgba(249, 115, 22, 0.45) !important;
-              background-color: rgba(249, 115, 22, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(249, 115, 22, 0.1) !important;
+              border-color: rgba(var(--bs-orange-rgb), 0.3) !important;
+              background-color: rgba(var(--bs-orange-rgb), 0.05) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-orange-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-holiday {
-              background: linear-gradient(135deg, rgba(249, 115, 22, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(249, 115, 22, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-orange-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-orange-rgb), 0.2) !important;
           }
 
           /* Exchanged */
           .card-stat-exchanged::before {
-              background: #4a5358;
+              background: var(--bs-dark);
           }
           .card-stat-exchanged .avatar-sm {
-              background-color: rgba(74, 83, 88, 0.08) !important;
-              color: #4a5358 !important;
+              background-color: var(--bs-dark-bg-subtle) !important;
+              color: var(--bs-dark) !important;
           }
           .card-stat-active-exchanged {
-              border-color: rgba(74, 83, 88, 0.45) !important;
-              background-color: rgba(74, 83, 88, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(74, 83, 88, 0.1) !important;
+              border-color: var(--bs-dark-border-subtle) !important;
+              background-color: var(--bs-dark-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-dark-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-exchanged {
-              background: linear-gradient(135deg, rgba(74, 83, 88, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(74, 83, 88, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-dark-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-dark-rgb), 0.2) !important;
           }
 
           /* Absent */
           .card-stat-absent::before {
-              background: #ef4444;
+              background: var(--bs-danger);
           }
           .card-stat-absent .avatar-sm {
-              background-color: rgba(239, 68, 68, 0.08) !important;
-              color: #ef4444 !important;
+              background-color: var(--bs-danger-bg-subtle) !important;
+              color: var(--bs-danger) !important;
           }
           .card-stat-active-absent {
-              border-color: rgba(239, 68, 68, 0.45) !important;
-              background-color: rgba(239, 68, 68, 0.03) !important;
-              box-shadow: 0 8px 25px rgba(239, 68, 68, 0.1) !important;
+              border-color: var(--bs-danger-border-subtle) !important;
+              background-color: var(--bs-danger-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-danger-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-absent {
-              background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(239, 68, 68, 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-danger-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-danger-rgb), 0.2) !important;
           }
 
           .stat-card-clickable {
