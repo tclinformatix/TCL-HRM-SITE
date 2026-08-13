@@ -602,7 +602,7 @@ const SalaryAdvanceDetailsPage = () => {
           onHide={editModal.hide}
           onSubmit={handleUpdate}
           companies={companies}
-          preselectedCompany={details?.company}
+          preselectedCompany={companyId || details?.employee_details?.company_id || details?.company_id || details?.company}
           submitting={updating}
           formErrors={formErrors}
           record={details}

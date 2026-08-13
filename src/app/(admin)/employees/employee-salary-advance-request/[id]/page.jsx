@@ -215,7 +215,7 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                         onSubmit={handleEditSubmit}
                         record={record}
                         companies={companies}
-                        preselectedCompany={record.employee_details?.company_name || record.company}
+                        preselectedCompany={searchParams.get('company') || searchParams.get('company_id') || record?.employee_details?.company_id || record?.company_id || record?.company}
                         submitting={submitting}
                         formErrors={formErrors}
                     />
