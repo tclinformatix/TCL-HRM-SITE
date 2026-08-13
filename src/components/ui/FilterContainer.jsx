@@ -1,16 +1,26 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
+'use client'
+
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const FilterBadge = ({ filter, onRemoveFilter }) => (
-  <Badge bg="light" text="dark" className="d-inline-flex align-items-center gap-1 border fw-normal py-1 px-2">
+  <Badge
+    bg="light"
+    text="dark"
+    className="d-inline-flex align-items-center gap-1 border fw-normal py-1 px-2"
+    onClick={(e) => e.stopPropagation()}
+  >
     {filter.label}: {filter.value}
     <IconifyIcon
       icon="solar:close-circle-bold"
       className="fs-14 text-secondary"
       role="button"
       aria-label={`Clear ${filter.label} filter`}
-      onClick={() => onRemoveFilter?.(filter.key)}
+      onClick={(e) => {
+        e.stopPropagation()
+        onRemoveFilter?.(filter.key)
+      }}
     />
   </Badge>
 )
@@ -42,6 +52,12 @@ const FilterContainer = ({
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [transitioning, setTransitioning] = useState(false)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 992) {
+      setCollapsed(true)
+    }
+  }, [])
   const isCollapsed = collapsible && collapsed
   const showBadges = isCollapsed && appliedFilters.length > 0
 
@@ -113,7 +129,17 @@ const FilterContainer = ({
         <div style={{ height: '1.25rem', background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' }} />
       )}
       <Card className="mb-3 border">
-        <CardHeader className="py-2 border-bottom">
+        <CardHeader
+          className={`py-2 border-bottom ${collapsible ? 'cursor-pointer select-none' : ''}`}
+          onClick={
+            collapsible
+              ? () => {
+                  setTransitioning(true)
+                  setCollapsed((prev) => !prev)
+                }
+              : undefined
+          }
+        >
           <div ref={headerRowRef} className="d-flex align-items-center justify-content-between gap-2">
             <span ref={titleRef} className="fw-medium d-flex align-items-center gap-2 flex-shrink-0">
               <IconifyIcon icon="solar:filter-broken" className="fs-16" />
@@ -134,14 +160,9 @@ const FilterContainer = ({
             )}
 
             {collapsible && (
-              <button
+              <span
                 ref={actionsRef}
-                type="button"
-                onClick={() => {
-                  setTransitioning(true)
-                  setCollapsed((prev) => !prev)
-                }}
-                className="btn btn-sm btn-link p-0 text-muted shadow-none flex-shrink-0"
+                className="text-muted flex-shrink-0"
                 aria-label={isCollapsed ? 'Expand filters' : 'Collapse filters'}
                 aria-expanded={!isCollapsed}
               >
@@ -154,7 +175,7 @@ const FilterContainer = ({
                     transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
                   }}
                 />
-              </button>
+              </span>
             )}
           </div>
 
