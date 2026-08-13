@@ -11,13 +11,13 @@ import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
 const defaultStatusOptions = [
-  { value: 'present', label: 'Present' },
-  { value: 'absent', label: 'Absent' },
-  { value: 'late', label: 'Late' },
-  { value: 'half_day', label: 'Half Day' },
-  { value: 'on_leave', label: 'On Leave' },
-  { value: 'exchanged_leave', label: 'Exchanged Leave' },
-  { value: 'holiday', label: 'Holiday' },
+  { value: 'present', label: 'Present', variant: 'success' },
+  { value: 'absent', label: 'Absent', variant: 'danger' },
+  { value: 'late', label: 'Late', variant: 'warning' },
+  { value: 'half_day', label: 'Half Day', variant: 'info' },
+  { value: 'on_leave', label: 'On Leave', variant: 'secondary' },
+  { value: 'exchanged_leave', label: 'Exchanged Leave', variant: 'dark' },
+  { value: 'holiday', label: 'Holiday', variant: 'primary' },
 ]
 
 const CreateManualAttendanceModal = ({

@@ -420,7 +420,7 @@ export const getStatusColor = (status) => {
     late: 'warning',
     'half day': 'info',
     'on leave': 'secondary',
-    'exchanged leave': 'primary',
+    'exchanged leave': 'dark',
     holiday: 'primary',
     weekend: 'dark',
     no_record: 'light',

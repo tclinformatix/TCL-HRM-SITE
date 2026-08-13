@@ -22,12 +22,12 @@ const AttendanceRegularizationPage = () => {
 
     // ✅ ATTENDANCE STATUS OPTIONS - matching backend choices
     const ATTENDANCE_STATUS_OPTIONS = [
-        { value: 'present', label: 'Present' },
-        { value: 'absent', label: 'Absent' },
-        { value: 'late', label: 'Late' },
-        { value: 'half day', label: 'Half Day' },
-        { value: 'on leave', label: 'On Leave' },
-        { value: 'exchanged leave', label: 'Exchanged Leave' }
+        { value: 'present', label: 'Present', variant: 'success' },
+        { value: 'absent', label: 'Absent', variant: 'danger' },
+        { value: 'late', label: 'Late', variant: 'warning' },
+        { value: 'half day', label: 'Half Day', variant: 'info' },
+        { value: 'on leave', label: 'On Leave', variant: 'secondary' },
+        { value: 'exchanged leave', label: 'Exchanged Leave', variant: 'dark' }
     ];
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
@@ -964,7 +964,7 @@ const AttendanceRegularizationPage = () => {
             'late': 'warning',
             'half day': 'info',
             'on leave': 'secondary',
-            'exchanged leave': 'primary'
+            'exchanged leave': 'dark'
         };
         return colors[status] || 'light';
     };

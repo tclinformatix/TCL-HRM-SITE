@@ -20,6 +20,8 @@ const AttendanceStatistics = ({
     absent: '#bd3535',
     halfDay: '#1592a0',
     onLeave: '#9035e3',
+    holiday: '#604ae3',
+    exchangedLeave: '#323a46',
   })
 
   React.useEffect(() => {
@@ -32,6 +34,8 @@ const AttendanceStatistics = ({
         absent: computed.getPropertyValue('--bs-danger').trim() || '#bd3535',
         halfDay: computed.getPropertyValue('--bs-info').trim() || '#1592a0',
         onLeave: computed.getPropertyValue('--bs-secondary').trim() || '#9035e3',
+        holiday: computed.getPropertyValue('--bs-primary').trim() || '#604ae3',
+        exchangedLeave: computed.getPropertyValue('--bs-dark').trim() || '#323a46',
       })
     }
 
@@ -68,6 +72,8 @@ const AttendanceStatistics = ({
   if (absentCount > 0) legendItems.push({ label: 'Absent', count: absentCount, color: themeColors.absent })
   if (halfDayCount > 0) legendItems.push({ label: 'Half Day', count: halfDayCount, color: themeColors.halfDay })
   if (onLeaveCount > 0) legendItems.push({ label: 'On Leave', count: onLeaveCount, color: themeColors.onLeave })
+  if (holidayCount > 0) legendItems.push({ label: 'Holiday', count: holidayCount, color: themeColors.holiday })
+  if (exchangedLeaveCount > 0) legendItems.push({ label: 'Exchanged Leave', count: exchangedLeaveCount, color: themeColors.exchangedLeave })
 
   // Maps card identifier to backend status key from statusChoices
   const getStatusKey = (cardType) => {
@@ -158,6 +164,18 @@ const AttendanceStatistics = ({
       chartData.push(onLeaveCount)
       colors.push(themeColors.onLeave)
       borderColors.push(themeColors.onLeave)
+    }
+    if (holidayCount > 0) {
+      labels.push('Holiday')
+      chartData.push(holidayCount)
+      colors.push(themeColors.holiday)
+      borderColors.push(themeColors.holiday)
+    }
+    if (exchangedLeaveCount > 0) {
+      labels.push('Exchanged Leave')
+      chartData.push(exchangedLeaveCount)
+      colors.push(themeColors.exchangedLeave)
+      borderColors.push(themeColors.exchangedLeave)
     }
 
     // Fallback if all counts are 0
@@ -656,20 +674,20 @@ const AttendanceStatistics = ({
 
           /* Holiday */
           .card-stat-holiday::before {
-              background: var(--bs-orange);
+              background: var(--bs-primary);
           }
           .card-stat-holiday .avatar-sm {
-              background-color: rgba(var(--bs-orange-rgb), 0.1) !important;
-              color: var(--bs-orange) !important;
+              background-color: var(--bs-primary-bg-subtle) !important;
+              color: var(--bs-primary) !important;
           }
           .card-stat-active-holiday {
-              border-color: rgba(var(--bs-orange-rgb), 0.3) !important;
-              background-color: rgba(var(--bs-orange-rgb), 0.05) !important;
-              box-shadow: 0 8px 25px rgba(var(--bs-orange-rgb), 0.1) !important;
+              border-color: var(--bs-primary-border-subtle) !important;
+              background-color: var(--bs-primary-bg-subtle) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-primary-rgb), 0.1) !important;
           }
           html[data-bs-theme="dark"] .card-stat-active-holiday {
-              background: linear-gradient(135deg, rgba(var(--bs-orange-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
-              box-shadow: 0 8px 25px rgba(var(--bs-orange-rgb), 0.2) !important;
+              background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(var(--bs-primary-rgb), 0.2) !important;
           }
 
           /* Exchanged */
