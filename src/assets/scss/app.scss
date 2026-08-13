@@ -115,39 +115,39 @@ html[data-bs-theme='dark'] {
   --bs-secondary: #94a3b8 !important;
   --bs-secondary-rgb: 148, 163, 184 !important;
 
-  --bs-success: #4ade80 !important;
-  --bs-success-rgb: 74, 222, 128 !important;
+  --bs-success: #16a34a !important;
+  --bs-success-rgb: 22, 163, 74 !important;
 
-  --bs-danger: #f87171 !important;
-  --bs-danger-rgb: 248, 113, 113 !important;
+  --bs-danger: #dc2626 !important;
+  --bs-danger-rgb: 220, 38, 38 !important;
 
-  --bs-warning: #fbbf24 !important;
-  --bs-warning-rgb: 251, 191, 36 !important;
+  --bs-warning: #d97706 !important;
+  --bs-warning-rgb: 217, 119, 6 !important;
 
-  --bs-info: #2dd4bf !important;
-  --bs-info-rgb: 45, 212, 191 !important;
+  --bs-info: #0891b2 !important;
+  --bs-info-rgb: 8, 145, 178 !important;
 
   // Theme subtleties
   --bs-primary-bg-subtle: rgba(96, 165, 250, 0.12) !important;
   --bs-secondary-bg-subtle: rgba(148, 163, 184, 0.12) !important;
-  --bs-success-bg-subtle: rgba(74, 222, 128, 0.12) !important;
-  --bs-danger-bg-subtle: rgba(248, 113, 113, 0.12) !important;
-  --bs-warning-bg-subtle: rgba(251, 191, 36, 0.12) !important;
-  --bs-info-bg-subtle: rgba(45, 212, 191, 0.12) !important;
+  --bs-success-bg-subtle: rgba(22, 163, 74, 0.12) !important;
+  --bs-danger-bg-subtle: rgba(220, 38, 38, 0.12) !important;
+  --bs-warning-bg-subtle: rgba(217, 119, 6, 0.12) !important;
+  --bs-info-bg-subtle: rgba(8, 145, 178, 0.12) !important;
 
   --bs-primary-text-emphasis: #60a5fa !important;
   --bs-secondary-text-emphasis: #cbd5e1 !important;
-  --bs-success-text-emphasis: #4ade80 !important;
-  --bs-danger-text-emphasis: #f87171 !important;
-  --bs-warning-text-emphasis: #fbbf24 !important;
-  --bs-info-text-emphasis: #2dd4bf !important;
+  --bs-success-text-emphasis: #16a34a !important;
+  --bs-danger-text-emphasis: #dc2626 !important;
+  --bs-warning-text-emphasis: #d97706 !important;
+  --bs-info-text-emphasis: #0891b2 !important;
 
   --bs-primary-border-subtle: rgba(96, 165, 250, 0.25) !important;
   --bs-secondary-border-subtle: rgba(148, 163, 184, 0.25) !important;
-  --bs-success-border-subtle: rgba(74, 222, 128, 0.25) !important;
-  --bs-danger-border-subtle: rgba(248, 113, 113, 0.25) !important;
-  --bs-warning-border-subtle: rgba(251, 191, 36, 0.25) !important;
-  --bs-info-border-subtle: rgba(45, 212, 191, 0.25) !important;
+  --bs-success-border-subtle: rgba(22, 163, 74, 0.25) !important;
+  --bs-danger-border-subtle: rgba(220, 38, 38, 0.25) !important;
+  --bs-warning-border-subtle: rgba(217, 119, 6, 0.25) !important;
+  --bs-info-border-subtle: rgba(8, 145, 178, 0.25) !important;
 
   // Override hardcoded bg-white utility class to use theme card background
   .bg-white {
@@ -219,16 +219,16 @@ html[data-bs-theme='dark'] {
     color: #94a3b8 !important;
   }
   .text-success {
-    color: #4ade80 !important;
+    color: #16a34a !important;
   }
   .text-danger {
-    color: #f87171 !important;
+    color: #dc2626 !important;
   }
   .text-warning {
-    color: #fbbf24 !important;
+    color: #d97706 !important;
   }
   .text-info {
-    color: #2dd4bf !important;
+    color: #0891b2 !important;
   }
 
   // Clear, vibrant subtle background colors for dark mode
@@ -241,20 +241,20 @@ html[data-bs-theme='dark'] {
     color: #cbd5e1 !important;
   }
   .bg-success-subtle {
-    background-color: rgba(74, 222, 128, 0.12) !important;
-    color: #4ade80 !important;
+    background-color: rgba(22, 163, 74, 0.12) !important;
+    color: #16a34a !important;
   }
   .bg-danger-subtle {
-    background-color: rgba(248, 113, 113, 0.12) !important;
-    color: #f87171 !important;
+    background-color: rgba(220, 38, 38, 0.12) !important;
+    color: #dc2626 !important;
   }
   .bg-warning-subtle {
-    background-color: rgba(251, 191, 36, 0.12) !important;
-    color: #fbbf24 !important;
+    background-color: rgba(217, 119, 6, 0.12) !important;
+    color: #d97706 !important;
   }
   .bg-info-subtle {
-    background-color: rgba(45, 212, 191, 0.12) !important;
-    color: #2dd4bf !important;
+    background-color: rgba(8, 145, 178, 0.12) !important;
+    color: #0891b2 !important;
   }
 
   // Map theme badges to match subtles
@@ -269,24 +269,24 @@ html[data-bs-theme='dark'] {
     border-color: rgba(148, 163, 184, 0.25) !important;
   }
   .badge.bg-success-subtle {
-    background-color: rgba(74, 222, 128, 0.12) !important;
-    color: #4ade80 !important;
-    border-color: rgba(74, 222, 128, 0.25) !important;
+    background-color: rgba(22, 163, 74, 0.12) !important;
+    color: #16a34a !important;
+    border-color: rgba(22, 163, 74, 0.25) !important;
   }
   .badge.bg-danger-subtle {
-    background-color: rgba(248, 113, 113, 0.12) !important;
-    color: #f87171 !important;
-    border-color: rgba(248, 113, 113, 0.25) !important;
+    background-color: rgba(220, 38, 38, 0.12) !important;
+    color: #dc2626 !important;
+    border-color: rgba(220, 38, 38, 0.25) !important;
   }
   .badge.bg-warning-subtle {
-    background-color: rgba(251, 191, 36, 0.12) !important;
-    color: #fbbf24 !important;
-    border-color: rgba(251, 191, 36, 0.25) !important;
+    background-color: rgba(217, 119, 6, 0.12) !important;
+    color: #d97706 !important;
+    border-color: rgba(217, 119, 6, 0.25) !important;
   }
   .badge.bg-info-subtle {
-    background-color: rgba(45, 212, 191, 0.12) !important;
-    color: #2dd4bf !important;
-    border-color: rgba(45, 212, 191, 0.25) !important;
+    background-color: rgba(8, 145, 178, 0.12) !important;
+    color: #0891b2 !important;
+    border-color: rgba(8, 145, 178, 0.25) !important;
   }
 
   // Safety overrides for warning badges that need high contrast dark text
@@ -307,24 +307,24 @@ html[data-bs-theme='dark'] {
     border-color: rgba(148, 163, 184, 0.2) !important;
   }
   .alert-success {
-    background-color: rgba(74, 222, 128, 0.08) !important;
-    color: #4ade80 !important;
-    border-color: rgba(74, 222, 128, 0.2) !important;
+    background-color: rgba(22, 163, 74, 0.08) !important;
+    color: #16a34a !important;
+    border-color: rgba(22, 163, 74, 0.2) !important;
   }
   .alert-danger {
-    background-color: rgba(248, 113, 113, 0.08) !important;
-    color: #f87171 !important;
-    border-color: rgba(248, 113, 113, 0.2) !important;
+    background-color: rgba(220, 38, 38, 0.08) !important;
+    color: #dc2626 !important;
+    border-color: rgba(220, 38, 38, 0.2) !important;
   }
   .alert-warning {
-    background-color: rgba(251, 191, 36, 0.08) !important;
-    color: #fbbf24 !important;
-    border-color: rgba(251, 191, 36, 0.2) !important;
+    background-color: rgba(217, 119, 6, 0.08) !important;
+    color: #d97706 !important;
+    border-color: rgba(217, 119, 6, 0.2) !important;
   }
   .alert-info {
-    background-color: rgba(45, 212, 191, 0.08) !important;
-    color: #2dd4bf !important;
-    border-color: rgba(45, 212, 191, 0.2) !important;
+    background-color: rgba(8, 145, 178, 0.08) !important;
+    color: #0891b2 !important;
+    border-color: rgba(8, 145, 178, 0.2) !important;
   }
 
   // Outline buttons overrides for dark mode
@@ -345,34 +345,34 @@ html[data-bs-theme='dark'] {
     }
   }
   .btn-outline-success {
-    border-color: rgba(74, 222, 128, 0.4) !important;
-    color: #4ade80 !important;
+    border-color: rgba(22, 163, 74, 0.4) !important;
+    color: #16a34a !important;
     &:hover {
-      background-color: #22c55e !important;
+      background-color: #16a34a !important;
       color: #ffffff !important;
     }
   }
   .btn-outline-danger {
-    border-color: rgba(248, 113, 113, 0.4) !important;
-    color: #f87171 !important;
+    border-color: rgba(220, 38, 38, 0.4) !important;
+    color: #dc2626 !important;
     &:hover {
-      background-color: #ef4444 !important;
+      background-color: #dc2626 !important;
       color: #ffffff !important;
     }
   }
   .btn-outline-warning {
-    border-color: rgba(251, 191, 36, 0.4) !important;
-    color: #fbbf24 !important;
+    border-color: rgba(217, 119, 6, 0.4) !important;
+    color: #d97706 !important;
     &:hover {
-      background-color: #f59e0b !important;
+      background-color: #d97706 !important;
       color: #ffffff !important;
     }
   }
   .btn-outline-info {
-    border-color: rgba(45, 212, 191, 0.4) !important;
-    color: #2dd4bf !important;
+    border-color: rgba(8, 145, 178, 0.4) !important;
+    color: #0891b2 !important;
     &:hover {
-      background-color: #06b6d4 !important;
+      background-color: #0891b2 !important;
       color: #ffffff !important;
     }
   }

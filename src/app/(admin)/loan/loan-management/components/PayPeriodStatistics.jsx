@@ -5,36 +5,71 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import TableView from '@/components/table/TableView';
 import StatusBadge from '@/components/ui/StatusBadge';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { useLoanRepaymentTableConfig } from '../hooks/useLoanRepaymentTableConfig';
 
 const PayPeriodStatistics = ({ statistics, loading, onView }) => {
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
 
-    const { pay_period, is_processed, entries = [], total = 0, total_remaining = 0 } = statistics || {};
+    const { pay_period, is_processed, entries = [] } = statistics || {};
+
+    const locationOptions = useMemo(() => {
+        const locations = new Set();
+        entries.forEach((entry) => {
+            const loc = entry?.employee?.location;
+            if (loc) {
+                locations.add(loc);
+            }
+        });
+        return Array.from(locations).sort().map((loc) => ({
+            value: loc,
+            label: loc,
+        }));
+    }, [entries]);
 
     const filteredEntries = useMemo(() => {
-        if (!searchTerm.trim()) return entries;
-        const term = searchTerm.toLowerCase();
-        return entries.filter((entry) => {
-            const empName = entry?.employee?.employee_full_name?.toLowerCase() || '';
-            const empId = entry?.employee?.employee_id?.toLowerCase() || '';
-            const dept = entry?.employee?.department?.toLowerCase() || '';
-            const desig = entry?.employee?.designation?.toLowerCase() || '';
-            return empName.includes(term) || empId.includes(term) || dept.includes(term) || desig.includes(term);
-        });
-    }, [entries, searchTerm]);
+        let result = entries;
+
+        if (selectedLocation) {
+            result = result.filter((entry) => entry?.employee?.location === selectedLocation);
+        }
+
+        if (searchTerm.trim()) {
+            const term = searchTerm.toLowerCase();
+            result = result.filter((entry) => {
+                const empName = entry?.employee?.employee_full_name?.toLowerCase() || '';
+                const empId = entry?.employee?.employee_id?.toLowerCase() || '';
+                const dept = entry?.employee?.department?.toLowerCase() || '';
+                const desig = entry?.employee?.designation?.toLowerCase() || '';
+                return empName.includes(term) || empId.includes(term) || dept.includes(term) || desig.includes(term);
+            });
+        }
+
+        return result;
+    }, [entries, searchTerm, selectedLocation]);
+
+    const filteredTotal = useMemo(() => {
+        const amountKey = is_processed ? 'amount_recovered' : 'expected_amount';
+        return filteredEntries.reduce((sum, entry) => sum + Number(entry?.[amountKey] || 0), 0);
+    }, [filteredEntries, is_processed]);
+
+    const filteredTotalRemaining = useMemo(() => {
+        const remainingKey = is_processed ? 'balance_after' : 'remaining_after';
+        return filteredEntries.reduce((sum, entry) => sum + Number(entry?.[remainingKey] || 0), 0);
+    }, [filteredEntries, is_processed]);
 
     const footerCells = useMemo(() => {
         return [
             {
                 content: <span className="fw-semibold fs-12.5">Total</span>,
-                colSpan: 3,
+                colSpan: 4,
                 align: 'start'
             },
             {
                 content: (
                     <span className="fw-bold font-monospace fs-12.5">
-                        {formatCurrency(total)}
+                        {formatCurrency(filteredTotal)}
                     </span>
                 ),
                 align: 'end'
@@ -42,13 +77,13 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
             {
                 content: (
                     <span className="fw-bold font-monospace fs-12.5">
-                        {formatCurrency(total_remaining)}
+                        {formatCurrency(filteredTotalRemaining)}
                     </span>
                 ),
                 align: 'end'
             }
         ];
-    }, [total, total_remaining]);
+    }, [filteredTotal, filteredTotalRemaining]);
 
     const { columns: tableColumns } = useLoanRepaymentTableConfig({ is_processed, onView });
 
@@ -87,6 +122,20 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
                     </div>
                 </div>
                 <div className="d-flex align-items-center gap-2">
+                    {locationOptions.length > 0 && (
+                        <div style={{ width: '220px' }}>
+                            <UniversalSearchableDropdown
+                                placeholder="All Locations"
+                                options={locationOptions}
+                                value={selectedLocation}
+                                onChange={(e) => setSelectedLocation(e.target.value)}
+                                showIcon={false}
+                                valueKey="value"
+                                labelKey="label"
+                                compact={true}
+                            />
+                        </div>
+                    )}
                     <TableSearch
                         value={searchTerm}
                         onChange={setSearchTerm}

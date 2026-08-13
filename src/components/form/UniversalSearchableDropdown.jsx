@@ -645,8 +645,19 @@ const UniversalSearchableDropdown = ({
                   </div>
                 </div>
               )}
-              <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start'} style={{ fontWeight: 'inherit' }}>
-                {getDisplayText(opt, false)}
+              <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start d-flex align-items-center gap-2'} style={{ fontWeight: 'inherit' }}>
+                {opt.variant && (
+                  <span
+                    className={`bg-${opt.variant} rounded-circle`}
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      display: 'inline-block',
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+                <span>{getDisplayText(opt, false)}</span>
               </div>
               {isOptionSelected(opt) && textAlign !== 'center' && (
                 <IconifyIcon
@@ -799,7 +810,19 @@ const UniversalSearchableDropdown = ({
                 textOverflow: 'ellipsis',
                 color: 'inherit'
               }}>
-              {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block" style={{ verticalAlign: 'middle' }} />}
+              {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block me-1" style={{ verticalAlign: 'middle' }} />}
+              {selected.variant && (
+                <span
+                  className={`bg-${selected.variant} rounded-circle me-1.5`}
+                  style={{
+                    width: '8px',
+                    height: '8px',
+                    display: 'inline-block',
+                    verticalAlign: 'middle',
+                    flexShrink: 0,
+                  }}
+                />
+              )}
               <span style={{
                 verticalAlign: 'middle',
                 whiteSpace: 'nowrap',

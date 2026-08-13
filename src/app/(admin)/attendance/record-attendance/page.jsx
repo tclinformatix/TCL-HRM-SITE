@@ -48,6 +48,7 @@ import CustomRangeExportModal from './modals/CustomRangeExportModal'
 import NotesModal from './modals/NotesModal'
 import ReportSelectionModal from './modals/ReportSelectionModal'
 import useOpt from '@/hooks/useOpt'
+import { getStatusVariant } from '@/components/ui/StatusBadge'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
@@ -277,6 +278,7 @@ const AttendanceRecordPage = () => {
     return Object.entries(staticData?.status || {}).map(([key, value]) => ({
       value: key,
       label: value,
+      variant: getStatusVariant(key),
     }))
   }, [staticData])
 
@@ -1372,7 +1374,7 @@ const AttendanceRecordPage = () => {
       late: 'warning',
       'half day': 'info',
       'on leave': 'secondary',
-      'exchanged leave': 'primary',
+      'exchanged leave': 'dark',
       holiday: 'primary',
       weekend: 'dark',
       no_record: 'light',

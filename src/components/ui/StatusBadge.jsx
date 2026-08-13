@@ -148,7 +148,7 @@ const STATUS_VARIANTS = {
   half_day: 'info',
   'on leave': 'secondary',
   on_leave: 'secondary',
-  holiday: 'info',
+  holiday: 'primary',
   'exchanged leave': 'dark',
   exchanged_leave: 'dark',
 }

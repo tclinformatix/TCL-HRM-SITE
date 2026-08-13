@@ -34,7 +34,11 @@ const SalaryAdvanceFilters = ({
     const startDateValue = startDateField ? startDateField.value : '';
     const endDateValue = endDateField ? endDateField.value : '';
 
-    const dropdownFields = fields.filter((f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date');
+    const dropdownFields = fields.filter(
+        (f) => f.queryParamKey !== 'start_date' && 
+               f.queryParamKey !== 'end_date' && 
+               f.queryParamKey !== 'location_id'
+    );
 
     return (
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
