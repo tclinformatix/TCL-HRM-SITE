@@ -232,7 +232,7 @@ const HRDashboardPage = () => {
                         datasets: [{
                             label: 'Days',
                             data: [0, 0, 0],
-                            backgroundColor: ['#15803d', '#d97706', '#b91c1c']
+                            backgroundColor: ['#28a745', '#ffc107', '#dc3545']
                         }]
                     },
                     options: {
@@ -254,14 +254,14 @@ const HRDashboardPage = () => {
                         label: 'Days',
                         data: [presentDays, lateDays, absentDays],
                         backgroundColor: [
-                            '#15803d',
-                            '#d97706',
-                            '#b91c1c'
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(220, 53, 69, 0.8)'
                         ],
                         borderColor: [
-                            '#166534',
-                            '#b45309',
-                            '#991b1b'
+                            '#28a745',
+                            '#ffc107',
+                            '#dc3545'
                         ],
                         borderWidth: 2,
                         borderRadius: 8,

@@ -307,7 +307,7 @@ export const getEmployeeAttendanceChart = (data) => {
             {
               label: 'Days',
               data: [0, 0, 0],
-              backgroundColor: ['#15803d', '#d97706', '#b91c1c'],
+              backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
             },
           ],
         },
@@ -330,8 +330,8 @@ export const getEmployeeAttendanceChart = (data) => {
           {
             label: 'Days',
             data: [presentDays, lateDays, absentDays],
-            backgroundColor: ['#15803d', '#d97706', '#b91c1c'],
-            borderColor: ['#166534', '#b45309', '#991b1b'],
+            backgroundColor: ['rgba(16, 185, 129, 0.85)', 'rgba(245, 158, 11, 0.85)', 'rgba(239, 68, 68, 0.85)'],
+            borderColor: ['#10b981', '#f59e0b', '#ef4444'],
             borderWidth: 1.5,
             borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
             borderSkipped: 'bottom',

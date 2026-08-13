@@ -572,22 +572,22 @@ const EmployeeAttendanceReportPage = () => {
                     {
                         label: 'Present',
                         data: presentData,
-                        backgroundColor: '#15803d',
-                        borderColor: '#166534',
+                        backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                        borderColor: '#28a745',
                         borderWidth: 2
                     },
                     {
                         label: 'Late',
                         data: lateData,
-                        backgroundColor: '#d97706',
-                        borderColor: '#b45309',
+                        backgroundColor: 'rgba(255, 193, 7, 0.8)',
+                        borderColor: '#ffc107',
                         borderWidth: 2
                     },
                     {
                         label: 'Absent',
                         data: absentData,
-                        backgroundColor: '#b91c1c',
-                        borderColor: '#991b1b',
+                        backgroundColor: 'rgba(220, 53, 69, 0.8)',
+                        borderColor: '#dc3545',
                         borderWidth: 2
                     }
                 ]
@@ -604,10 +604,10 @@ const EmployeeAttendanceReportPage = () => {
             const workHours = records.map(record => parseFloat(record.workhours) || 0);
             const statusColors = records.map(record => {
                 switch (record.status) {
-                    case 'present': return '#15803d';
-                    case 'late': return '#d97706';
-                    case 'absent': return '#b91c1c';
-                    default: return '#4b5563';
+                    case 'present': return 'rgba(40, 167, 69, 0.8)';
+                    case 'late': return 'rgba(255, 193, 7, 0.8)';
+                    case 'absent': return 'rgba(220, 53, 69, 0.8)';
+                    default: return 'rgba(108, 117, 125, 0.8)';
                 }
             });
 
