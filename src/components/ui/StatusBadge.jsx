@@ -87,7 +87,7 @@ const STATUS_VARIANTS = {
   signed: 'success',
   done: 'success',
   completed: 'success',
-  finalized: 'success',
+  finalized: 'info',
   pass: 'success',
   implemented: 'success',
   achieved: 'success',
@@ -108,7 +108,7 @@ const STATUS_VARIANTS = {
 
   // Info / Light Progress
   fixed: 'info',
-  calculated: 'info',
+  calculated: 'primary',
   resolved: 'info',
   presented: 'info',
   deposited: 'info',
