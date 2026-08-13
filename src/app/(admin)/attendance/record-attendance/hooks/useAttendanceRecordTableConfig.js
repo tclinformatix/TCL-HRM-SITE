@@ -122,9 +122,9 @@ export const useAttendanceRecordTableConfig = ({
             key: 'status',
             label: 'Status',
             width: '120px',
-            align: 'center',
+            align: 'start',
             render: (value, record) => (
-                <div className="d-flex flex-column align-items-center gap-1 w-100">
+                <div className="d-flex flex-column align-items-start gap-1 w-100">
                     {record.leave_details?.applied_for_leave && record.leave_details?.link && (
                         <a
                             href={record.leave_details.link}
@@ -137,7 +137,7 @@ export const useAttendanceRecordTableConfig = ({
                             <span>Applied for Leave</span>
                         </a>
                     )}
-                    <div className="position-relative d-flex align-items-center justify-content-center w-100" style={{ minHeight: '24px' }}>
+                    <div className="position-relative d-flex align-items-center justify-content-start w-100" style={{ minHeight: '24px' }}>
                         <StatusBadge value={value} status_display={capitalizeStatus(value)} />
                         {record.is_locked && (
                             <IconifyIcon
