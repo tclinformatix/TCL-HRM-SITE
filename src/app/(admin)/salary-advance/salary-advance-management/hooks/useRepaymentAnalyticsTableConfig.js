@@ -37,6 +37,17 @@ export const useRepaymentAnalyticsTableConfig = ({ is_processed, onView } = {}) 
                 }
             },
             {
+                key: 'location',
+                label: 'Location',
+                render: (_, record) => {
+                    return (
+                        <span className="text-dark fs-12">
+                            {record.employee?.location || '—'}
+                        </span>
+                    );
+                }
+            },
+            {
                 key: is_processed ? 'amount_recovered' : 'expected_amount',
                 label: is_processed ? 'Amount Recovered' : 'Expected Deduction',
                 align: 'end',
