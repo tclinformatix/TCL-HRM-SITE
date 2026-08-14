@@ -18,6 +18,11 @@ import formatDate from '@/utils/formatDate'
  *
  * Rows link to their own details page, so the tab is a way into the rest of the
  * employee's borrowing rather than a dead end.
+ *
+ * The self-service portal (/loan/my-loans) reuses this against the same row
+ * shape, which is why the heading, the caption and the row click are
+ * overridable: an employee has no access to the management page these rows
+ * point at by default, and "excludes the loan shown above" is not true there.
  */
 
 const HistoryTile = ({ label, value, variant = 'dark', icon }) => (
@@ -32,10 +37,23 @@ const HistoryTile = ({ label, value, variant = 'dark', icon }) => (
   </div>
 )
 
-const EmployeeLoanHistoryTab = ({ loans = [], summary, companyId, loading = false }) => {
+const EmployeeLoanHistoryTab = ({
+  loans = [],
+  summary,
+  companyId,
+  loading = false,
+  title = 'Employee Loan History',
+  caption = 'Excludes the loan shown above',
+  emptyMessage = 'This is the employee’s only loan on record.',
+  onRowClick,
+}) => {
   const router = useRouter()
 
   const openLoan = (id) => {
+    if (onRowClick) {
+      onRowClick(id)
+      return
+    }
     const query = companyId ? `?company_id=${companyId}` : ''
     router.push(`/loan/loan-management/${id}${query}`)
   }
@@ -86,14 +104,14 @@ const EmployeeLoanHistoryTab = ({ loans = [], summary, companyId, loading = fals
       <div className="border rounded overflow-hidden">
         <div className="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
           <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-          <h5 className="mb-0 fw-bold fs-14">Employee Loan History</h5>
-          <span className="text-muted fs-12 ms-auto">Excludes the loan shown above</span>
+          <h5 className="mb-0 fw-bold fs-14">{title}</h5>
+          {caption && <span className="text-muted fs-12 ms-auto">{caption}</span>}
         </div>
 
         {loans.length === 0 ? (
           <div className="text-center py-5 text-muted fs-13">
             <IconifyIcon icon="solar:check-circle-broken" className="fs-32 text-success d-block mx-auto mb-2" />
-            This is the employee’s only loan on record.
+            {emptyMessage}
           </div>
         ) : (
           <div className="table-responsive">

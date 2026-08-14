@@ -79,13 +79,28 @@ export const employeeSalaryAdvanceRequestApi = {
         );
         return handleApiError(response);
     },
+    // `salary-advances/employee/...`, not `salary-advances/...`: the latter is
+    // the admin route, guarded by `salary-advance-management`, so an employee
+    // submitting their own advance got a 403 from their own request page.
     submit: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/submit/`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee/${id}/submit/`,
             {
                 method: 'POST',
                 headers: getHeaders(),
             }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * The whole picture for the signed-in employee in one call — see
+     * employeeLoanApi.getPortfolio. Drives /salary/my-advances.
+     */
+    getPortfolio: async () => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee/my-portfolio/`,
+            { headers: getHeaders() }
         );
         return handleApiError(response);
     },

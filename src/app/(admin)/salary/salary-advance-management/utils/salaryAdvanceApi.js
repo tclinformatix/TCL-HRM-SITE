@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -143,9 +143,20 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId) => {
+    /**
+     * `advanceId` is required by the endpoint — it scopes the recovery schedule
+     * to the advance being viewed. Omitting it 400s, which is what left the
+     * details page's whole bottom section empty. Matches loanApi's signature.
+     */
+    /**
+     * Recovery schedule + advance history for the employee who holds this
+     * advance. Takes the advance id alone — see loanApi.getEmployeeStatistics.
+     */
+    getEmployeeStatistics: async (advanceId, employeeId) => {
+        const params = new URLSearchParams({ advance_id: advanceId });
+        if (employeeId) params.set('employee_id', employeeId);
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?employee_id=${employeeId}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?${params.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -296,35 +307,6 @@ export const salaryAdvanceApi = {
         return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportPdf: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${id}/advance-detail/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export salary advance details to PDF.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
-    },
-
-    exportExcel: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${id}/advance-detail/excel/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export salary advance details to Excel.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
-    },
+    /** See loanApi.statementPdfPath — same mechanism, same reasoning. */
+    statementPdfPath: (id) => `/api/service_payroll/salary-advances/reports/${id}/advance-detail/`,
 };

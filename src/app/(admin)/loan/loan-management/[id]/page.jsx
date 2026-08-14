@@ -20,6 +20,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 
 // Modals
 import EditLoanModal from '../modals/EditLoanModal';
@@ -97,11 +98,11 @@ const LoanDetailsPage = () => {
 
 
 
-  const loadStats = useCallback(async (employeeId, loanId) => {
-    if (!employeeId || !loanId) return;
+  const loadStats = useCallback(async (loanId) => {
+    if (!loanId) return;
     setStatsLoading(true);
     try {
-      setEmployeeStats(await loanApi.getEmployeeStatistics(employeeId, loanId));
+      setEmployeeStats(await loanApi.getEmployeeStatistics(loanId));
     } catch (err) {
       // Surfaced rather than swallowed: this call drives the entire schedule and
       // history section, and a silent console warning is how it went unnoticed
@@ -112,12 +113,6 @@ const LoanDetailsPage = () => {
       setStatsLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (!details) return;
-    const empId = details.employee_details?.employee_id || details?.employee;
-    if (empId && details?.id) loadStats(empId, details.id);
-  }, [details, loadStats]);
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return;
@@ -142,10 +137,14 @@ const LoanDetailsPage = () => {
     }
   }, []);
 
+  // All three fire together. The statistics call used to wait on `details`
+  // purely to read the employee id off it, which stacked its latency on top of
+  // the detail fetch; the endpoint now derives the employee from the loan.
   useEffect(() => {
     loadRequest();
+    loadStats(requestId);
     loadCompanies();
-  }, [loadRequest, loadCompanies]);
+  }, [loadRequest, loadStats, requestId, loadCompanies]);
 
   const handleUpdate = async (formData) => {
     setUpdating(true);
@@ -167,6 +166,18 @@ const LoanDetailsPage = () => {
       setUpdating(false);
     }
   };
+
+  // Opens the Loan Statement in its own tab rather than downloading a blob, so
+  // the reader sees the document before deciding to save it — and the viewer's
+  // Download button keeps the filename the backend chose.
+  const handleDownloadStatement = useCallback(() => {
+    if (!details?.id) return;
+    try {
+      openPdfPreview({ path: loanApi.statementPdfPath(details.id) });
+    } catch (err) {
+      showToast(err.message || 'Could not open the loan statement.', 'danger');
+    }
+  }, [details?.id]);
 
   const urlParams = new URLSearchParams();
   if (companyId) urlParams.set('company_id', String(companyId));
@@ -217,7 +228,12 @@ const LoanDetailsPage = () => {
           historyModelName={`Loan #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
-          extraActions={(
+          exportLabel="Download Loan Statement"
+          onExportPdf={handleDownloadStatement}
+          // postActions, not extraActions: extraActions renders *before* the
+          // shared action strip, which put the application download to the left
+          // of Audit History. Here it lands last, as the rightmost button.
+          postActions={(
             <DownloadApplicationButton
               basePath="/api/service_payroll/loan"
               recordId={details?.id}

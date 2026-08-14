@@ -1,17 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
-import TableView from '@/components/table/TableView';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { showToast } from '@/utils/toast';
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
@@ -19,6 +16,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
+import { openPdfPreview } from '@/utils/openPdfPreview';
 import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
@@ -27,19 +25,18 @@ import formatDate from '@/utils/formatDate';
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import MarkAsPaidModal from '../modals/MarkAsPaidModal';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { useRecoveriesTableConfig } from '../hooks/useRecoveriesTableConfig';
-
-const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
+import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
+import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
 
 const SUB_TABS = [
   {
     eventKey: 'current',
-    label: 'Current Breakdown',
-    icon: 'solar:widget-broken'
+    label: 'Recovery Schedule',
+    icon: 'solar:calendar-broken'
   },
   {
     eventKey: 'past',
-    label: 'Past Breakdown',
+    label: 'Employee Advance History',
     icon: 'solar:history-broken'
   }
 ];
@@ -80,35 +77,21 @@ const SalaryAdvanceDetailsPage = () => {
 
 
 
-  const handleViewAdvance = useCallback((recovery) => {
-    if (recovery && recovery.advance_id) {
-      router.push(`/salary/salary-advance-management/${recovery.advance_id}?company_id=${companyId}`);
-    }
-  }, [router, companyId]);
-
-  const { columns, actions } = useRecoveriesTableConfig({ onView: handleViewAdvance });
-
-  const loadStats = useCallback(async (employeeId) => {
-    if (!employeeId) return;
+  const loadStats = useCallback(async (advanceId) => {
+    if (!advanceId) return;
     setStatsLoading(true);
     try {
-      const data = await salaryAdvanceApi.getEmployeeStatistics(employeeId);
-      setEmployeeStats(data);
+      setEmployeeStats(await salaryAdvanceApi.getEmployeeStatistics(advanceId));
     } catch (err) {
-      console.error('Failed to load employee statistics:', err);
+      // Surfaced rather than swallowed: this call drives the entire schedule and
+      // history section, and a silent console warning is how it went unnoticed
+      // that it had been 400-ing on every load for want of `advance_id`.
+      showToast(err.message || 'Failed to load the recovery schedule.', 'danger');
+      setEmployeeStats(null);
     } finally {
       setStatsLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (details) {
-      const empId = details.employee_details?.employee_id || details?.employee;
-      if (empId) {
-        loadStats(empId);
-      }
-    }
-  }, [details, loadStats]);
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return;
@@ -133,10 +116,12 @@ const SalaryAdvanceDetailsPage = () => {
     }
   }, []);
 
+  // All three fire together — see the same change on the loan details page.
   useEffect(() => {
     loadRequest();
+    loadStats(requestId);
     loadCompanies();
-  }, [loadRequest, loadCompanies]);
+  }, [loadRequest, loadStats, requestId, loadCompanies]);
 
   const handleUpdate = async (formData) => {
     setUpdating(true);
@@ -173,6 +158,17 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
+  // Opens the Advance Statement in its own tab rather than downloading a blob,
+  // so the reader sees the document before deciding to save it.
+  const handleDownloadStatement = useCallback(() => {
+    if (!details?.id) return;
+    try {
+      openPdfPreview({ path: salaryAdvanceApi.statementPdfPath(details.id) });
+    } catch (err) {
+      showToast(err.message || 'Could not open the advance statement.', 'danger');
+    }
+  }, [details?.id]);
+
   // companyId is defined at the top
   const urlParams = new URLSearchParams();
   if (companyId) urlParams.set('company_id', String(companyId));
@@ -194,83 +190,18 @@ const SalaryAdvanceDetailsPage = () => {
 
   const progress = details ? (((parseFloat(details.total_recovered) || 0) / (parseFloat(details.advance_amount) || 1)) * 100) : 0;
 
+  // The statistics endpoint is the authority for the schedule and the history;
+  // `details` is only a fallback for the advance's own figures while stats load.
   const currentAdvance = employeeStats?.current_advance || details;
-  const taken = parseFloat(currentAdvance?.advance_amount) || 0;
-  const paid = parseFloat(currentAdvance?.total_recovered) || 0;
-  const remaining = parseFloat(currentAdvance?.remaining_balance) || 0;
+  const periodBreakdown = employeeStats?.current_advance?.period_breakdown || [];
+  const otherAdvances = employeeStats?.other_advances || [];
+  const lifetimeSummary = employeeStats?.summary;
 
-  const chartSeries = [paid, remaining];
-  const chartOptions = {
-    chart: {
-      type: 'donut',
-      fontFamily: 'Outfit, Inter, sans-serif',
-    },
-    labels: ['Recovered', 'Remaining'],
-    colors: ['#10b981', '#f59e0b'],
-    legend: {
-      position: 'bottom',
-    },
-    dataLabels: {
-      enabled: false,
-    },
-    tooltip: {
-      y: {
-        formatter: (val) => formatCurrency(val),
-      },
-    },
-    plotOptions: {
-      pie: {
-        donut: {
-          labels: {
-            show: true,
-            total: {
-              show: true,
-              label: 'Total',
-              formatter: () => formatCurrency(taken),
-            },
-          },
-        },
-      },
-    },
-  };
-
-  const pastRecoveries = (employeeStats?.history || [])
-    .flatMap((adv) => (adv.recoveries || []).map((rec) => ({
-      ...rec,
-      advance_id: adv.id,
-    })))
-    .sort((a, b) => new Date(b.recovery_date) - new Date(a.recovery_date));
-
-  const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
-  const lifetimeRecovered = parseFloat(employeeStats?.summary?.total_recovered) || 0;
-  const lifetimeOutstanding = parseFloat(employeeStats?.summary?.total_outstanding) || 0;
-
-  const pastChartSeries = [lifetimeRecovered, lifetimeOutstanding];
-  const pastChartOptions = {
-    ...chartOptions,
-    labels: ['Total Recovered', 'Total Outstanding'],
-    plotOptions: {
-      pie: {
-        donut: {
-          labels: {
-            show: true,
-            total: {
-              show: true,
-              label: 'Total Taken',
-              formatter: () => formatCurrency(lifetimeTaken),
-            },
-          },
-        },
-      },
-    },
-  };
-
-  const extraActions = (
+  // postActions, not extraActions: extraActions renders *before* the shared
+  // action strip, which put these to the left of Audit History. Application
+  // download stays last, as the rightmost button.
+  const postActions = (
     <>
-      <DownloadApplicationButton
-        basePath="/api/service_payroll/salary-advances"
-        recordId={details?.id}
-      />
       {details?.can_mark_as_paid && can.update && (
         <AppButton
           variant="soft-primary"
@@ -281,6 +212,10 @@ const SalaryAdvanceDetailsPage = () => {
           Mark as Paid
         </AppButton>
       )}
+      <DownloadApplicationButton
+        basePath="/api/service_payroll/salary-advances"
+        recordId={details?.id}
+      />
     </>
   );
 
@@ -307,7 +242,9 @@ const SalaryAdvanceDetailsPage = () => {
           historyModelName={`Salary Advance #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
-          extraActions={extraActions}
+          exportLabel="Download Advance Statement"
+          onExportPdf={handleDownloadStatement}
+          postActions={postActions}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Advance Amount: ${formatCurrency(details.advance_amount)}` : ''}
         />
 
@@ -500,138 +437,18 @@ const SalaryAdvanceDetailsPage = () => {
               <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
               <CardBody className="p-3">
                 {activeTab === 'current' ? (
-                  <div>
-                    {/* KPI Summary Cards */}
-                    <Row className="g-3 mb-4">
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Advance Amount</span>
-                          <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(taken)}</h4>
-                        </div>
-                      </Col>
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Total Recovered</span>
-                          <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(paid)}</h4>
-                        </div>
-                      </Col>
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Remaining Balance</span>
-                          <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(remaining)}</h4>
-                        </div>
-                      </Col>
-                    </Row>
-
-                    {/* Chart and recoveries table */}
-                    <Row className="g-3">
-                      <Col lg={4} md={12}>
-                        <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                          {taken > 0 ? (
-                            <ReactApexChart
-                              options={chartOptions}
-                              series={chartSeries}
-                              type="donut"
-                              width="100%"
-                              height={280}
-                            />
-                          ) : (
-                            <div className="text-center py-4">
-                              <span className="text-muted fs-13">No advance breakdown available</span>
-                            </div>
-                          )}
-                        </div>
-                      </Col>
-                      <Col lg={8} md={12}>
-                        <div className="border rounded overflow-hidden p-3 h-100">
-                          <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                            <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
-                            <h5 className="mb-0 fw-bold fs-14">Current Advance Recoveries</h5>
-                          </div>
-                          <TableView
-                            data={(currentAdvance?.recoveries || []).map((rec) => ({
-                              ...rec,
-                              advance_id: currentAdvance?.id,
-                            }))}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            onRowClick={handleViewAdvance}
-                            loading={statsLoading}
-                            emptyText="No recovery records found for this advance."
-                            showSerial={true}
-                            striped={false}
-                            bordered={true}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-                  </div>
+                  <RecoveryScheduleTab
+                    advance={currentAdvance}
+                    breakdown={periodBreakdown}
+                    loading={statsLoading}
+                  />
                 ) : (
-                  <div>
-                    {/* KPI Summary Cards for Past Breakdown */}
-                    <Row className="g-3 mb-4">
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Taken</span>
-                          <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
-                        </div>
-                      </Col>
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Recovered</span>
-                          <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(lifetimeRecovered)}</h4>
-                        </div>
-                      </Col>
-                      <Col md={4}>
-                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
-                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Outstanding Balance</span>
-                          <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(lifetimeOutstanding)}</h4>
-                        </div>
-                      </Col>
-                    </Row>
-
-                    {/* Chart and recoveries table */}
-                    <Row className="g-3">
-                      <Col lg={4} md={12}>
-                        <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
-                          {lifetimeTaken > 0 ? (
-                            <ReactApexChart
-                              options={pastChartOptions}
-                              series={pastChartSeries}
-                              type="donut"
-                              width="100%"
-                              height={280}
-                            />
-                          ) : (
-                            <div className="text-center py-4">
-                              <span className="text-muted fs-13">No lifetime advance data available</span>
-                            </div>
-                          )}
-                        </div>
-                      </Col>
-                      <Col lg={8} md={12}>
-                        <div className="border rounded overflow-hidden p-3 h-100">
-                          <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
-                            <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                            <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
-                          </div>
-                          <TableView
-                            data={pastRecoveries}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            onRowClick={handleViewAdvance}
-                            loading={statsLoading}
-                            emptyText="No historical recovery records found."
-                            showSerial={true}
-                            striped={false}
-                            bordered={true}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-                  </div>
+                  <EmployeeAdvanceHistoryTab
+                    advances={otherAdvances}
+                    summary={lifetimeSummary}
+                    companyId={companyId}
+                    loading={statsLoading}
+                  />
                 )}
               </CardBody>
             </Card>

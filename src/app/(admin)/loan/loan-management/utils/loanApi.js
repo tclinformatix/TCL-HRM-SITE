@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -153,16 +153,16 @@ export const loanApi = {
     },
 
     /**
-     * Repayment schedule + loan history for one employee, in the context of one
-     * loan.
+     * Repayment schedule + loan history for the employee who holds this loan.
      *
-     * `loan_id` is required by the endpoint — omitting it returned 400 on every
-     * call, which the details page swallowed into a console warning, leaving
-     * the whole bottom section permanently blank.
+     * Takes the loan id alone: the endpoint derives the employee from it, which
+     * is what lets the details page fetch this alongside the loan rather than
+     * after it. `employeeId` stays available for callers that already hold one
+     * and want it enforced.
      */
-    getEmployeeStatistics: async (employeeId, loanId) => {
-        const params = new URLSearchParams({ employee_id: employeeId });
-        if (loanId) params.set('loan_id', loanId);
+    getEmployeeStatistics: async (loanId, employeeId) => {
+        const params = new URLSearchParams({ loan_id: loanId });
+        if (employeeId) params.set('employee_id', employeeId);
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${params.toString()}`,
             { headers: getHeaders() }
@@ -316,36 +316,17 @@ export const loanApi = {
         return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportPdf: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export loan details to PDF.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
-    },
-
-    exportExcel: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/excel/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export loan details to Excel.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
-    },
+    /**
+     * Path handed to the PDF-preview proxy for the Loan Statement. The details
+     * page opens it in a tab via `openPdfPreview` rather than fetching a blob,
+     * so the viewer's Download button saves the backend's filename.
+     *
+     * There is deliberately no `exportPdf`/`exportExcel` here any more: the blob
+     * download was the old flat statement, and its Excel twin has been removed
+     * server-side. `DetailsActionsRenderer` discovers export support by
+     * duck-typing this api object, so dropping them is what removes the Excel
+     * menu item.
+     */
+    statementPdfPath: (id) => `/api/service_payroll/loan/reports/${id}/loan-detail/`,
 };
 

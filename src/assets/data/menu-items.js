@@ -648,6 +648,12 @@ export const MENU_ITEMS = [
         parentKey: 'loan',
       },
       {
+        key: 'my-loans',
+        label: 'My Loans',
+        url: '/loan/my-loans',
+        parentKey: 'loan',
+      },
+      {
         key: 'loan-reports',
         label: 'Loan Reports',
         url: '/loan/loan-reports',
@@ -670,6 +676,12 @@ export const MENU_ITEMS = [
         key: 'salary-advance-management',
         label: 'Advance Management',
         url: '/salary/salary-advance-management',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'my-advances',
+        label: 'My Advances',
+        url: '/salary/my-advances',
         parentKey: 'salary-advance',
       },
       {
