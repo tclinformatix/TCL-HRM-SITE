@@ -26,6 +26,9 @@ import { openPdfPreview } from '@/utils/openPdfPreview';
 import EditLoanModal from '../modals/EditLoanModal';
 import RepaymentScheduleTab from '../components/RepaymentScheduleTab';
 import EmployeeLoanHistoryTab from '../components/EmployeeLoanHistoryTab';
+import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
+import DisburseModal from '@/components/accounting/DisburseModal';
+import AppButton from '@/components/ui/AppButton';
 
 /**
  * The at-a-glance figure tiles above the detail cards. Local to this page
@@ -94,7 +97,13 @@ const LoanDetailsPage = () => {
   const [statsLoading, setStatsLoading] = useState(false);
   const [activeTab, setActiveTab] = useTabState('tab', 'current');
 
+  // What actually left the bank, and the ledger voucher it produced.
+  const [disbursements, setDisbursements] = useState(null);
+  const [disbursementsLoading, setDisbursementsLoading] = useState(false);
+
   const editModal = useModal();
+  const disburseModal = useModal();
+  const [disbursing, setDisbursing] = useState(false);
 
 
 
@@ -137,14 +146,29 @@ const LoanDetailsPage = () => {
     }
   }, []);
 
-  // All three fire together. The statistics call used to wait on `details`
+  const loadDisbursements = useCallback(async () => {
+    if (!requestId) return;
+    setDisbursementsLoading(true);
+    try {
+      setDisbursements(await loanApi.getDisbursements(requestId));
+    } catch {
+      // A detail page should still render if the ledger is unreachable — the card simply
+      // does not appear, and the disbursement action reports the real error when used.
+      setDisbursements(null);
+    } finally {
+      setDisbursementsLoading(false);
+    }
+  }, [requestId]);
+
+  // All of them fire together. The statistics call used to wait on `details`
   // purely to read the employee id off it, which stacked its latency on top of
   // the detail fetch; the endpoint now derives the employee from the loan.
   useEffect(() => {
     loadRequest();
     loadStats(requestId);
     loadCompanies();
-  }, [loadRequest, loadStats, requestId, loadCompanies]);
+    loadDisbursements();
+  }, [loadRequest, loadStats, requestId, loadCompanies, loadDisbursements]);
 
   const handleUpdate = async (formData) => {
     setUpdating(true);
@@ -164,6 +188,29 @@ const LoanDetailsPage = () => {
       } catch (e) { }
     } finally {
       setUpdating(false);
+    }
+  };
+
+  // Pays the loan out and posts the ERP voucher. Until this runs the loan is not recovered
+  // by payroll at all — approval authorises paying, it does not pay.
+  const handleDisburse = async (payload) => {
+    setDisbursing(true);
+    try {
+      const res = await loanApi.disburse(requestId, payload);
+      showToast(
+        res?.voucher_no
+          ? `Loan disbursed. Voucher ${res.voucher_no} posted.`
+          : 'Loan disbursed successfully.',
+        'success',
+      );
+      disburseModal.hide();
+      await Promise.all([loadRequest(), loadDisbursements(), loadStats(requestId)]);
+    } catch (err) {
+      // ERP's message names the account to set or the employee needing a cost centre, and
+      // the loan is untouched, so it is worth showing in full.
+      showToast(err.message || 'Failed to disburse the loan.', 'danger');
+    } finally {
+      setDisbursing(false);
     }
   };
 
@@ -234,10 +281,24 @@ const LoanDetailsPage = () => {
           // shared action strip, which put the application download to the left
           // of Audit History. Here it lands last, as the rightmost button.
           postActions={(
-            <DownloadApplicationButton
-              basePath="/api/service_payroll/loan"
-              recordId={details?.id}
-            />
+            <>
+              {/* Only for a loan that is approved and not yet fully paid out. A loan is
+                  recovered from salary only once this has happened. */}
+              {can.update && ['APPROVED', 'DISBURSED'].includes(details?.status)
+                && parseFloat(disbursements?.outstanding_to_disburse ?? 0) > 0 && (
+                <AppButton
+                  variant="success"
+                  size="sm"
+                  icon="solar:card-send-broken"
+                  onClick={disburseModal.show}>
+                  Disburse
+                </AppButton>
+              )}
+              <DownloadApplicationButton
+                basePath="/api/service_payroll/loan"
+                recordId={details?.id}
+              />
+            </>
           )}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
         />
@@ -470,6 +531,19 @@ const LoanDetailsPage = () => {
 
         </Row>
 
+        {/* Where the money went, and the ledger entry it produced. Renders nothing until
+            the loan has actually been disbursed. */}
+        <Row className="g-3 mt-1">
+          <Col md={12}>
+            <DisbursementVouchersCard
+              data={disbursements}
+              companyId={companyId}
+              loading={disbursementsLoading}
+              title="Disbursement & Ledger Voucher"
+            />
+          </Col>
+        </Row>
+
         {/* Employee Loan Statistics Tabs */}
         <Col md={12} className="mt-3">
           <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
@@ -480,6 +554,7 @@ const LoanDetailsPage = () => {
                   loan={currentLoan}
                   breakdown={periodBreakdown}
                   loading={statsLoading}
+                  companyId={companyId}
                 />
               ) : (
                 <EmployeeLoanHistoryTab
@@ -494,6 +569,21 @@ const LoanDetailsPage = () => {
         </Col>
 
         {/* Modal wrappers */}
+        <DisburseModal
+          show={disburseModal.open}
+          onHide={disburseModal.hide}
+          onConfirm={handleDisburse}
+          submitting={disbursing}
+          title="Disburse Loan"
+          companyId={companyId}
+          fetchBankAccounts={loanApi.getErpBankAccounts}
+          subject={{
+            outstanding: disbursements?.outstanding_to_disburse ?? details?.loan_amount,
+            employeeName: details?.employee_details?.employee_full_name || details?.employee_name,
+            employeeId: details?.employee_details?.employee_id || details?.employee,
+          }}
+        />
+
         <EditLoanModal
           show={editModal.open}
           onHide={editModal.hide}

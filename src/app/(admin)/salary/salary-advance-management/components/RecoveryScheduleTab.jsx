@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import VoucherLink from '@/components/accounting/VoucherLink'
 import { formatCurrency } from '@/utils/numberFormatter'
 
 /**
@@ -38,7 +39,7 @@ const SummaryTile = ({ label, value, variant = 'dark', sub }) => (
   </div>
 )
 
-const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false }) => {
+const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false, companyId = null }) => {
   const taken = parseFloat(advance?.advance_amount) || 0
   const recovered = parseFloat(advance?.total_recovered) || 0
   const remaining = parseFloat(advance?.remaining_balance) || 0
@@ -126,6 +127,9 @@ const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false }) => {
                   <th className="text-end">Amount Due</th>
                   <th className="text-end">Amount Recovered</th>
                   <th style={{ width: '170px' }}>Status</th>
+                  {/* A recovery has no voucher of its own — it is a credit inside that
+                      month's payroll accrual, which is what this links to. */}
+                  <th style={{ width: '190px' }}>Recognised In</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,6 +164,18 @@ const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false }) => {
                           {meta.label}
                         </Badge>
                       </td>
+                      <td>
+                        {collected > 0 ? (
+                          <VoucherLink
+                            voucher={row.voucher}
+                            companyId={companyId}
+                            showStatus={false}
+                            emptyLabel="not posted yet"
+                          />
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
                     </tr>
                   )
                 })}
@@ -169,7 +185,7 @@ const RecoveryScheduleTab = ({ advance, breakdown = [], loading = false }) => {
                   <td colSpan={2}>Total</td>
                   <td className="text-end font-monospace">{formatCurrency(totals.due)}</td>
                   <td className="text-end font-monospace text-success">{formatCurrency(totals.collected)}</td>
-                  <td />
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             </Table>

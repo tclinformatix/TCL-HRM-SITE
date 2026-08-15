@@ -117,13 +117,46 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    markPaid: async (id) => {
+    /**
+     * Pay out an approved advance and post the ERP voucher.
+     *
+     * Replaces the old `markPaid`, which hit `/mark-paid/` — a bare status flip with no
+     * amount, date or account behind it. That endpoint no longer exists: an advance that is
+     * "paid" without a record of what left the bank is what this whole integration removes.
+     *
+     * Blocking. If ERP refuses, nothing is written and the advance stays APPROVED, so the
+     * error is worth showing to the user verbatim.
+     */
+    disburse: async (id, payload = {}) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/mark-paid/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/disburse/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    voidDisbursement: async (disbursementId, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${disbursementId}/void-disbursement/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    /** Disbursements against one advance, each with the ERP voucher it produced. */
+    getDisbursements: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/disbursements/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /** Bank accounts an advance may be paid from. Proxied from ERP, which owns the list. */
+    getErpBankAccounts: async (companyId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/erp-bank-accounts/?company_id=${companyId}`,
+            { headers: getHeaders() }
         );
         return handleApiError(response);
     },

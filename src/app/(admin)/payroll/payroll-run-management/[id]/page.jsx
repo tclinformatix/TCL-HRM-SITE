@@ -13,6 +13,7 @@ import { showToast } from '@/utils/toast';
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
 import AppButton from '@/components/ui/AppButton';
 import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
@@ -78,6 +79,8 @@ const PayrollRunDetailsPage = () => {
     const locationsModal = useModal();
     const [exportFormat, setExportFormat] = useState('pdf');
     const [editLoading, setEditLoading] = useState(false);
+    const [vouchers, setVouchers] = useState(null);
+    const [vouchersLoading, setVouchersLoading] = useState(false);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
@@ -136,9 +139,25 @@ const PayrollRunDetailsPage = () => {
         }
     }, [requestId]);
 
+    // Every ledger voucher this run produced — the accrual, plus one per payment batch.
+    const loadVouchers = useCallback(async () => {
+        if (!requestId) return;
+        setVouchersLoading(true);
+        try {
+            setVouchers(await payrollRunApi.getErpVouchers(requestId));
+        } catch {
+            // The run's own detail must still render when the ledger is unreachable; the
+            // card just does not appear, and disbursing reports the real error when used.
+            setVouchers(null);
+        } finally {
+            setVouchersLoading(false);
+        }
+    }, [requestId]);
+
     useEffect(() => {
         loadDetails();
-    }, [loadDetails]);
+        loadVouchers();
+    }, [loadDetails, loadVouchers]);
 
     useEffect(() => {
         let intervalId;
@@ -249,7 +268,9 @@ const PayrollRunDetailsPage = () => {
                 try {
                     await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
                     showToast('Payroll run disbursed successfully.', 'success');
-                    await loadDetails();
+                    // Reload both: disbursing posts a voucher, and the run is not marked
+                    // paid unless it did, so the two always change together.
+                    await Promise.all([loadDetails(), loadVouchers()]);
                 } catch (err) {
                     showToast(err.message || 'Failed to disburse payroll run.', 'danger');
                     // Reshow parent modal on failure so user does not lose selection
@@ -774,6 +795,18 @@ const PayrollRunDetailsPage = () => {
                             </DetailsCard>
                         </Col>
                     )}
+                </Row>
+
+                {/* What this run put in the general ledger. The accrual posts in the
+                    background on approval, so this is where a failure becomes visible. */}
+                <Row className="g-3 mt-1">
+                    <Col md={12}>
+                        <PayrollVouchersCard
+                            data={vouchers}
+                            companyId={companyId}
+                            loading={vouchersLoading}
+                        />
+                    </Col>
                 </Row>
 
                 <Row className="g-3 mt-1">

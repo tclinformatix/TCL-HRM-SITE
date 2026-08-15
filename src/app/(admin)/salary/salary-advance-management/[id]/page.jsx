@@ -23,10 +23,13 @@ import formatDate from '@/utils/formatDate';
 
 // Modals
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
-import MarkAsPaidModal from '../modals/MarkAsPaidModal';
+// Replaces the local MarkAsPaidModal: disbursing needs an amount, a date and a bank
+// account, and those are the same three questions a loan disbursement asks.
+import DisburseModal from '@/components/accounting/DisburseModal';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
+import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 
 const SUB_TABS = [
   {
@@ -72,6 +75,10 @@ const SalaryAdvanceDetailsPage = () => {
   const [statsLoading, setStatsLoading] = useState(false);
   const [activeTab, setActiveTab] = useTabState('tab', 'current');
 
+  // What actually left the bank, and the ledger voucher it produced.
+  const [disbursements, setDisbursements] = useState(null);
+  const [disbursementsLoading, setDisbursementsLoading] = useState(false);
+
   const editModal = useModal();
   const markAsPaidModal = useModal();
 
@@ -116,12 +123,13 @@ const SalaryAdvanceDetailsPage = () => {
     }
   }, []);
 
-  // All three fire together — see the same change on the loan details page.
+  // All of them fire together — see the same change on the loan details page.
   useEffect(() => {
     loadRequest();
     loadStats(requestId);
     loadCompanies();
-  }, [loadRequest, loadStats, requestId, loadCompanies]);
+    loadDisbursements();
+  }, [loadRequest, loadStats, requestId, loadCompanies, loadDisbursements]);
 
   const handleUpdate = async (formData) => {
     setUpdating(true);
@@ -144,19 +152,43 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
-  const handleConfirmMarkAsPaid = async (id) => {
+  // Disburses rather than flipping a status. The old mark-paid endpoint recorded nothing
+  // about the payment, so there was no date, amount or account to build an accounting entry
+  // from; this posts the ERP voucher and only then marks the advance disbursed.
+  const handleConfirmMarkAsPaid = async (id, payload = {}) => {
     setMarkPaidLoading(true);
     try {
-      await salaryAdvanceApi.markPaid(id);
-      showToast('Salary advance marked as paid successfully.', 'success');
+      const res = await salaryAdvanceApi.disburse(id, payload);
+      showToast(
+        res?.voucher_no
+          ? `Advance disbursed. Voucher ${res.voucher_no} posted.`
+          : 'Salary advance disbursed successfully.',
+        'success',
+      );
       markAsPaidModal.hide();
-      await loadRequest();
+      await Promise.all([loadRequest(), loadDisbursements()]);
     } catch (err) {
-      showToast(err.message || 'Failed to mark advance as paid.', 'danger');
+      // ERP's message names the account to set or the employee needing a cost centre, and
+      // the advance is untouched, so it is worth showing in full rather than summarising.
+      showToast(err.message || 'Failed to disburse the advance.', 'danger');
     } finally {
       setMarkPaidLoading(false);
     }
   };
+
+  const loadDisbursements = useCallback(async () => {
+    if (!requestId) return;
+    setDisbursementsLoading(true);
+    try {
+      setDisbursements(await salaryAdvanceApi.getDisbursements(requestId));
+    } catch {
+      // A detail page should still render if the ledger is unreachable — the card simply
+      // does not appear, and the disbursement action reports the real error when used.
+      setDisbursements(null);
+    } finally {
+      setDisbursementsLoading(false);
+    }
+  }, [requestId]);
 
   // Opens the Advance Statement in its own tab rather than downloading a blob,
   // so the reader sees the document before deciding to save it.
@@ -441,6 +473,7 @@ const SalaryAdvanceDetailsPage = () => {
                     advance={currentAdvance}
                     breakdown={periodBreakdown}
                     loading={statsLoading}
+                    companyId={companyId}
                   />
                 ) : (
                   <EmployeeAdvanceHistoryTab
@@ -452,6 +485,19 @@ const SalaryAdvanceDetailsPage = () => {
                 )}
               </CardBody>
             </Card>
+          </Col>
+        </Row>
+
+        {/* Where the money went, and the ledger entry it produced. Renders nothing until
+            the advance has actually been disbursed. */}
+        <Row className="g-3 mt-1">
+          <Col md={12}>
+            <DisbursementVouchersCard
+              data={disbursements}
+              companyId={companyId}
+              loading={disbursementsLoading}
+              title="Disbursement & Ledger Voucher"
+            />
           </Col>
         </Row>
 
@@ -467,12 +513,19 @@ const SalaryAdvanceDetailsPage = () => {
           record={details}
         />
 
-        <MarkAsPaidModal
+        <DisburseModal
           show={markAsPaidModal.open}
           onHide={markAsPaidModal.hide}
-          selectedAdvance={details}
-          onConfirm={handleConfirmMarkAsPaid}
+          onConfirm={(payload) => handleConfirmMarkAsPaid(requestId, payload)}
           submitting={markPaidLoading}
+          title="Disburse Salary Advance"
+          companyId={companyId}
+          fetchBankAccounts={salaryAdvanceApi.getErpBankAccounts}
+          subject={{
+            outstanding: disbursements?.outstanding_to_disburse ?? details?.advance_amount,
+            employeeName: details?.employee_details?.employee_full_name || details?.employee_name,
+            employeeId: details?.employee_details?.employee_id || details?.employee,
+          }}
         />
       </>
     </PageAccessGuard>

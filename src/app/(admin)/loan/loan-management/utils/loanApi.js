@@ -328,5 +328,44 @@ export const loanApi = {
      * menu item.
      */
     statementPdfPath: (id) => `/api/service_payroll/loan/reports/${id}/loan-detail/`,
+
+    /**
+     * Disbursements against one loan, each with the ERP voucher it produced.
+     *
+     * Also carries how much of the approved amount is still to be paid out, which is what
+     * the detail page needs to decide whether to offer a further disbursement.
+     */
+    getDisbursements: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/disbursements/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    disburse: async (id, payload) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/disburse/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    voidDisbursement: async (disbursementId, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${disbursementId}/void-disbursement/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    /** Bank accounts a loan may be paid from. Proxied from ERP, which owns the list. */
+    getErpBankAccounts: async (companyId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/erp-bank-accounts/?company_id=${companyId}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 

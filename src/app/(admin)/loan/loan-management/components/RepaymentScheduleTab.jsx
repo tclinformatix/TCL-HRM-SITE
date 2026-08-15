@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { Badge, Col, ProgressBar, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import VoucherLink from '@/components/accounting/VoucherLink'
 import { formatCurrency } from '@/utils/numberFormatter'
 
 /**
@@ -36,7 +37,7 @@ const SummaryTile = ({ label, value, variant = 'dark', sub }) => (
   </div>
 )
 
-const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false }) => {
+const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false, companyId = null }) => {
   const taken = parseFloat(loan?.loan_amount) || 0
   const paid = parseFloat(loan?.total_paid) || 0
   const remaining = parseFloat(loan?.remaining_balance) || 0
@@ -120,6 +121,9 @@ const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false }) => {
                   <th className="text-end">Amount Due</th>
                   <th className="text-end">Amount Collected</th>
                   <th style={{ width: '150px' }}>Status</th>
+                  {/* A repayment has no voucher of its own — it is a credit inside that
+                      month's payroll accrual, which is what this links to. */}
+                  <th style={{ width: '190px' }}>Recognised In</th>
                 </tr>
               </thead>
               <tbody>
@@ -154,6 +158,18 @@ const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false }) => {
                           {meta.label}
                         </Badge>
                       </td>
+                      <td>
+                        {collected > 0 ? (
+                          <VoucherLink
+                            voucher={row.voucher}
+                            companyId={companyId}
+                            showStatus={false}
+                            emptyLabel="not posted yet"
+                          />
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
                     </tr>
                   )
                 })}
@@ -163,7 +179,7 @@ const RepaymentScheduleTab = ({ loan, breakdown = [], loading = false }) => {
                   <td colSpan={2}>Total</td>
                   <td className="text-end font-monospace">{formatCurrency(totals.due)}</td>
                   <td className="text-end font-monospace text-success">{formatCurrency(totals.collected)}</td>
-                  <td />
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             </Table>
