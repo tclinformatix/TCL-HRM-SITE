@@ -69,6 +69,7 @@ const DetailsPageHeader = ({
   submitIcon = 'solar:check-circle-broken',
   resubmitIcon = 'solar:check-circle-broken',
   exportPdfInNewTab = false,
+  exportLabel,
   size = 'sm',
   className = '',
   actions,
@@ -205,6 +206,7 @@ const DetailsPageHeader = ({
                     submitIcon={submitIcon}
                     resubmitIcon={resubmitIcon}
                     exportPdfInNewTab={exportPdfInNewTab}
+                    exportLabel={exportLabel}
                     size={size}
                     className={className}
                     onExportPdf={onExportPdf}

@@ -1,9 +1,28 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { formatNumber } from '@/utils/numberFormatter'
+import { moneyFormatter } from '@/components/dashboard/dashboardHelpers'
 
-export const CHART_FONT_FAMILY = 'Outfit, Inter, sans-serif'
+/**
+ * Inventory's dashboard helpers.
+ *
+ * The theming, collapse state and generic number formatting were promoted to
+ * `@/components/dashboard/dashboardHelpers` when HRM needed the same kit; they
+ * are re-exported here so every existing inventory import keeps working. What
+ * remains below is genuinely inventory's: the stock-status vocabulary, its
+ * palette, 3-decimal money, and the deep-link builders into the stock lists.
+ */
+export {
+  CHART_FONT_FAMILY,
+  fmtAmount,
+  fmtCompact,
+  fmtInt,
+  fmtPercent,
+  fmtQty,
+  moneyFormatter,
+  usePersistedCollapse,
+  useChartTheme,
+  useThemeMode,
+} from '@/components/dashboard/dashboardHelpers'
 
 /**
  * Canonical stock-status colors, shared across every inventory chart/tile so the
@@ -22,52 +41,7 @@ export const STATUS_META = {
 }
 
 /** Money — 3 decimals to match the ledger's base-unit valuation. */
-export const fmtMoney = (value) =>
-  formatNumber(Number(value || 0), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-
-/** Compact number for axis labels / chart data labels (1.2k, 3.4M). */
-export const fmtCompact = (value) =>
-  new Intl.NumberFormat('en-US', { notation: 'compact', compactDisplay: 'short', maximumFractionDigits: 1 })
-    .format(Number(value || 0))
-
-/** Plain integer with grouping (counts). */
-export const fmtInt = (value) =>
-  new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value || 0))
-
-/** Quantity — up to 3 decimals, trimmed. */
-export const fmtQty = (value) =>
-  formatNumber(Number(value || 0), { minimumFractionDigits: 0, maximumFractionDigits: 3 })
-
-/**
- * Tracks the active Bootstrap theme (light/dark) by observing `data-bs-theme`
- * on <html>. Every chart re-themes when the user toggles the mode.
- */
-export const useThemeMode = () => {
-  const [theme, setTheme] = useState('light')
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const getTheme = () => document.documentElement.getAttribute('data-bs-theme') || 'light'
-    setTheme(getTheme())
-    const observer = new MutationObserver(() => setTheme(getTheme()))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] })
-    return () => observer.disconnect()
-  }, [])
-  return theme
-}
-
-/** Palette derived from the active theme — passed into chart configs and card shells. */
-export const useChartTheme = () => {
-  const theme = useThemeMode()
-  const isDark = theme === 'dark'
-  return {
-    isDark,
-    cardBg: isDark ? '#111827' : '#ffffff',
-    textColor: isDark ? '#f3f4f6' : '#111827',
-    labelColor: isDark ? '#9ca3af' : '#4b5563',
-    gridColor: isDark ? '#374151' : '#f3f4f6',
-    borderColor: isDark ? '#1f2937' : '#e5e7eb',
-  }
-}
+export const fmtMoney = moneyFormatter(3)
 
 const INVENTORY_BASE = '/inventory-management'
 
@@ -109,28 +83,4 @@ export const movementSourceLink = (m = {}) => {
   if (m.stock_adjustment) return { label: `Adjust ${m.stock_adjustment_no || ''}`.trim(), href: `${INVENTORY_BASE}/stock-adjustment/${m.stock_adjustment}`, variant: 'warning' }
   if (m.opening_stock) return { label: `Opening ${m.opening_stock_no || ''}`.trim(), href: `${INVENTORY_BASE}/opening-stock/${m.opening_stock}`, variant: 'secondary' }
   return null
-}
-
-/**
- * Collapse state that survives navigation/reload via localStorage. Keeps heavy
- * dashboards from permanently burying the primary list — once a user sets their
- * preference it sticks. `defaultOpen` seeds first-ever render only.
- */
-export const usePersistedCollapse = (storageKey, defaultOpen = true) => {
-  const [open, setOpen] = useState(defaultOpen)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    try {
-      const saved = window.localStorage.getItem(storageKey)
-      if (saved !== null) setOpen(saved === '1')
-    } catch { /* ignore storage errors */ }
-  }, [storageKey])
-  const toggle = useCallback(() => {
-    setOpen((prev) => {
-      const next = !prev
-      try { window.localStorage.setItem(storageKey, next ? '1' : '0') } catch { /* ignore */ }
-      return next
-    })
-  }, [storageKey])
-  return [open, toggle]
 }

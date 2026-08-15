@@ -877,12 +877,13 @@ const LoanRepaymentPage = () => {
                                                                 <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
                                                                     <IconifyIcon icon="solar:user-broken" className="text-primary fs-18" />
                                                                 </div>
-                                                                <div>
-                                                                    <span className="text-dark fw-medium fs-15">
-                                                                        {repayment.employee_id}
+                                                                <div className="min-w-0">
+                                                                    <span className="text-dark fw-medium fs-15 d-block text-truncate">
+                                                                        {repayment.employee_full_name || repayment.employee_id}
                                                                     </span>
-                                                                    <small className="text-muted d-block">
-                                                                        {repayment.loan_type_name}
+                                                                    <small className="text-muted d-block text-truncate">
+                                                                        {repayment.employee_id}
+                                                                        {repayment.loan_type_name ? ` · ${repayment.loan_type_name}` : ''}
                                                                     </small>
                                                                 </div>
                                                             </div>
@@ -1203,8 +1204,15 @@ const LoanRepaymentPage = () => {
                             <Row>
                                 <Col md={6}>
                                     <div className="mb-3">
-                                        <label className="form-label text-muted">Employee ID</label>
-                                        <div className="fw-medium">{selectedRepayment.employee_id}</div>
+                                        <label className="form-label text-muted">Employee</label>
+                                        <div className="fw-medium">
+                                            {selectedRepayment.employee_full_name || '—'}
+                                        </div>
+                                        <small className="text-muted">
+                                            {selectedRepayment.employee_id}
+                                            {selectedRepayment.employee_designation
+                                                ? ` · ${selectedRepayment.employee_designation}` : ''}
+                                        </small>
                                     </div>
                                 </Col>
                                 <Col md={6}>

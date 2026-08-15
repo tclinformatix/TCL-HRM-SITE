@@ -724,7 +724,10 @@ const LeaveBalancesPage = () => {
                     success: true,
                     msg: result.message || 'Bulk upload completed successfully',
                     created: result.created_count || 0,
-                    errors: result.errors || []
+                    errors: result.errors || [],
+                    // Days the leave rollout deliberately left alone because their
+                    // attendance is locked or was manually regularized.
+                    protectedSkipped: result.protected_attendance_skipped || []
                 });
 
                 // Refresh the leave balances
@@ -1887,6 +1890,27 @@ const LeaveBalancesPage = () => {
                                                     {bulkResults.errors.map((error, index) => (
                                                         <div key={index} className="small text-dark mb-1">
                                                             • {error}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </Alert>
+                                        )}
+
+                                        {bulkResults.protectedSkipped && bulkResults.protectedSkipped.length > 0 && (
+                                            <Alert variant="info" className="mt-3">
+                                                <h6 className="alert-heading">
+                                                    <IconifyIcon icon="solar:lock-keyhole-broken" className="me-2" />
+                                                    {bulkResults.protectedSkipped.length} Attendance Day{bulkResults.protectedSkipped.length > 1 ? 's' : ''} Left Unchanged
+                                                </h6>
+                                                <p className="small mb-2">
+                                                    The leave requests were created, but attendance for these days was
+                                                    not set to “on leave” because it is locked or was entered manually.
+                                                    Review them if the attendance should change.
+                                                </p>
+                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                    {bulkResults.protectedSkipped.map((item, index) => (
+                                                        <div key={index} className="small text-dark mb-1">
+                                                            • {item}
                                                         </div>
                                                     ))}
                                                 </div>

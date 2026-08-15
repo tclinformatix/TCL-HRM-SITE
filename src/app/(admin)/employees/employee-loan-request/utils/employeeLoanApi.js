@@ -58,6 +58,20 @@ export const employeeLoanApi = {
         return handleApiError(response);
     },
 
+    /**
+     * The whole picture for the signed-in borrower in one call: lifetime
+     * summary, active loans each with their repayment schedule, what is still
+     * awaiting approval, settled history, and the deduction due next period.
+     * Drives /loan/my-loans.
+     */
+    getPortfolio: async () => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/employee/my-portfolio/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
     create: async (data) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/employee/create/`,

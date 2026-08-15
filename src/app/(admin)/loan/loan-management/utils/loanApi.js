@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import downloadBlobResponse, { getDownloadFilename } from '@/utils/downloadBlob';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -152,13 +152,19 @@ export const loanApi = {
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId, loanId) => {
-        const queryParams = new URLSearchParams({ employee_id: employeeId });
-        if (loanId) {
-            queryParams.append('loan_id', loanId);
-        }
+    /**
+     * Repayment schedule + loan history for the employee who holds this loan.
+     *
+     * Takes the loan id alone: the endpoint derives the employee from it, which
+     * is what lets the details page fetch this alongside the loan rather than
+     * after it. `employeeId` stays available for callers that already hold one
+     * and want it enforced.
+     */
+    getEmployeeStatistics: async (loanId, employeeId) => {
+        const params = new URLSearchParams({ loan_id: loanId });
+        if (employeeId) params.set('employee_id', employeeId);
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${queryParams.toString()}`,
+            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?${params.toString()}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -310,45 +316,55 @@ export const loanApi = {
         return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportPdf: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export loan details to PDF.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
+    /**
+     * Path handed to the PDF-preview proxy for the Loan Statement. The details
+     * page opens it in a tab via `openPdfPreview` rather than fetching a blob,
+     * so the viewer's Download button saves the backend's filename.
+     *
+     * There is deliberately no `exportPdf`/`exportExcel` here any more: the blob
+     * download was the old flat statement, and its Excel twin has been removed
+     * server-side. `DetailsActionsRenderer` discovers export support by
+     * duck-typing this api object, so dropping them is what removes the Excel
+     * menu item.
+     */
+    statementPdfPath: (id) => `/api/service_payroll/loan/reports/${id}/loan-detail/`,
+
+    /**
+     * Disbursements against one loan, each with the ERP voucher it produced.
+     *
+     * Also carries how much of the approved amount is still to be paid out, which is what
+     * the detail page needs to decide whether to offer a further disbursement.
+     */
+    getDisbursements: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/disbursements/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
     },
 
-    exportExcel: async (id) => {
-        const url = `${API_BASE_URL}/api/service_payroll/loan/reports/${id}/loan-detail/excel/`;
-        const token = secureTokenManager.getToken('access_token');
-        const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (!response.ok) {
-            const error = await response.json().catch(() => ({}));
-            throw new Error(error.error || error.detail || 'Failed to export loan details to Excel.');
-        }
-        return {
-            blob: await response.blob(),
-            filename: getDownloadFilename(response),
-        };
+    disburse: async (id, payload) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/disburse/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
     },
 
-    getSuggestiveRecovery: async (loanType, employeeId) => {
-        const queryParams = new URLSearchParams({
-            loan_type: loanType.toString(),
-            employee_id: employeeId.toString()
-        });
-        const url = `${API_BASE_URL}/api/service_payroll/loan/suggestive-recovery/?${queryParams.toString()}`;
-        const response = await fetch(url, { headers: getHeaders() });
+    voidDisbursement: async (disbursementId, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${disbursementId}/void-disbursement/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    /** Bank accounts a loan may be paid from. Proxied from ERP, which owns the list. */
+    getErpBankAccounts: async (companyId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/erp-bank-accounts/?company_id=${companyId}`,
+            { headers: getHeaders() }
+        );
         return handleApiError(response);
     },
 };

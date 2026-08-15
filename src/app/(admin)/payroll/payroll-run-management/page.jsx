@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -17,9 +17,12 @@ import { showToast } from '@/utils/toast';
 
 // Module Components
 import PayrollRunFilters from './components/PayrollRunFilters';
+import CostCenterAssignmentAlert from './components/CostCenterAssignmentAlert';
 import CreatePayrollRunModal from './modals/CreatePayrollRunModal';
+import AssignCostCentersModal from './modals/AssignCostCentersModal';
 import ExportPayPeriodSummaryModal from './modals/ExportPayPeriodSummaryModal';
 import { payrollRunApi } from './utils/payrollRunApi';
+import { payrollCostCenterApi } from './utils/payrollCostCenterApi';
 import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
 
 const PayrollRunManagementPage = () => {
@@ -139,6 +142,38 @@ const PayrollRunManagementPage = () => {
         onDelete: recordActions.deleteConfirmModal.show,
     });
 
+    // 7. Payroll accounting readiness (ERP)
+    // Payroll journal lines cannot be written without a cost centre per employee, so an
+    // unassigned employee blocks the run from reaching the ledger. Check here rather than
+    // letting it surface at approval or payment time.
+    const assignCostCentersModal = useModal();
+    const [accountingStatus, setAccountingStatus] = useState({
+        loading: false, unassignedCount: 0, missingAccounts: [],
+    });
+
+    const refreshAccountingStatus = useCallback(async () => {
+        if (!company) {
+            setAccountingStatus({ loading: false, unassignedCount: 0, missingAccounts: [] });
+            return;
+        }
+        setAccountingStatus((prev) => ({ ...prev, loading: true }));
+        try {
+            const res = await payrollCostCenterApi.getUnassigned(company);
+            setAccountingStatus({
+                loading: false,
+                unassignedCount: res.count || 0,
+                missingAccounts: [],
+            });
+        } catch {
+            // A company with no payroll accounting config yet, or ERP unreachable. Neither
+            // is worth a toast on a page whose main job is listing runs — the posting path
+            // reports it with the detail needed to act on it.
+            setAccountingStatus({ loading: false, unassignedCount: 0, missingAccounts: [] });
+        }
+    }, [company]);
+
+    useEffect(() => { refreshAccountingStatus(); }, [refreshAccountingStatus]);
+
     const [submitting, setSubmitting] = useState(false);
     const handleCreate = async (data) => {
         setSubmitting(true);
@@ -186,6 +221,16 @@ const PayrollRunManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             can={can}
                             onExportPayPeriodClick={exportPayPeriodModal.show}
+                            onCostCentersClick={assignCostCentersModal.show}
+                            unassignedCostCentreCount={accountingStatus.unassignedCount}
+                        />
+
+                        <CostCenterAssignmentAlert
+                            loading={accountingStatus.loading}
+                            unassignedCount={accountingStatus.unassignedCount}
+                            missingAccounts={accountingStatus.missingAccounts}
+                            canAssign={can.create}
+                            onAssignClick={assignCostCentersModal.show}
                         />
 
                         <SmartTableSection
@@ -213,6 +258,13 @@ const PayrollRunManagementPage = () => {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                <AssignCostCentersModal
+                    show={assignCostCentersModal.open}
+                    onHide={assignCostCentersModal.hide}
+                    companyReferenceId={company}
+                    onAssigned={refreshAccountingStatus}
                 />
 
                 <ExportPayPeriodSummaryModal

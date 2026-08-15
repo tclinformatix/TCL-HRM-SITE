@@ -167,6 +167,18 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /**
+     * Every ledger voucher this run produced: the accrual, plus one per payment batch.
+     *
+     * Also reports a failed posting. The accrual runs in a background task, so without this
+     * a run could sit approved-but-unposted with nothing on screen to say so.
+     */
+    getErpVouchers: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/erp-vouchers/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     fetchPayrollEmployees: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/payroll-employees/?payroll_run_id=${id}`;
         const response = await fetch(url, { headers: getHeaders() });
