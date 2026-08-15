@@ -17,7 +17,13 @@ const CreateLoanModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
-    formErrors = {}
+    formErrors = {},
+    // Optional seed values, e.g. from the loan calculator's eligibility result:
+    // { employee, loan_type, loan_amount, total_installments, interest_rate }.
+    // Merged over the blank form when the modal opens; everything else — the
+    // ceilings, the suggestive recovery date, submission — behaves as if the
+    // fields had been typed.
+    initialValues = null,
 }) => {
     const [formData, setFormData] = useState({
         employee: '',
@@ -119,12 +125,30 @@ const CreateLoanModal = ({
                 total_installments: '',
                 interest_rate: 0,
                 remarks: '',
-                repayment_start_date: ''
+                repayment_start_date: '',
+                ...(initialValues || {}),
             });
             setSelectedLoanTypeInfo(null);
             setShowValidationErrors(false);
+            // The dependency dropdowns need telling too, or the employee/loan
+            // type selects render blank over a form that does hold values.
+            if (initialValues?.employee) handleFilterChange('employee_id', initialValues.employee);
+            if (initialValues?.loan_type) handleFilterChange('loan_type_id', initialValues.loan_type);
         }
+        // `initialValues` is intentionally not a dependency: it is a seed read
+        // once at open, and re-running on a new object identity would discard
+        // whatever the user has typed since.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [show, handleClearFilters]);
+
+    // Resolve the seeded loan type once its options have loaded, so the ceiling
+    // warnings and the reference-parameters card work on a prefilled form.
+    useEffect(() => {
+        if (!show || selectedLoanTypeInfo || !formData.loan_type) return;
+        const match = (loanTypeField?.options || [])
+            .find((o) => String(o.value) === String(formData.loan_type));
+        if (match) setSelectedLoanTypeInfo(match);
+    }, [show, selectedLoanTypeInfo, formData.loan_type, loanTypeField?.options]);
 
     useEffect(() => {
         const fetchSuggestiveRecovery = async () => {

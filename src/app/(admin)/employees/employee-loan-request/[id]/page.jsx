@@ -16,6 +16,7 @@ import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
+import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 
 // Modals
 import EditEmployeeLoanModal from '../modals/EditEmployeeLoanModal';
@@ -137,6 +138,12 @@ const EmployeeLoanDetailsPage = () => {
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
           canSubmit={details?.can_submit}
+          extraActions={(
+            <DownloadApplicationButton
+              basePath="/api/service_payroll/loan/employee"
+              recordId={details?.id}
+            />
+          )}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
         />
 

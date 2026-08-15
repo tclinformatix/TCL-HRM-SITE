@@ -22,6 +22,8 @@ const PayrollRunFilters = ({
     onOpenHistory,
     can = {},
     onExportPayPeriodClick,
+    onCostCentersClick,
+    unassignedCostCentreCount = 0,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -119,6 +121,24 @@ const PayrollRunFilters = ({
                                 icon="solar:download-minimalistic-broken"
                             >
                                 Export by Pay Period
+                            </AppButton>
+                        )}
+
+                        {/* Always reachable, not only when something is outstanding — this is
+                            also where an existing assignment gets changed after a transfer. */}
+                        {onCostCentersClick && (
+                            <AppButton
+                                variant={unassignedCostCentreCount > 0 ? 'warning' : 'outline-primary'}
+                                onClick={onCostCentersClick}
+                                disabled={!company}
+                                icon="bx:been-here"
+                            >
+                                Cost Centres
+                                {unassignedCostCentreCount > 0 && (
+                                    <span className="badge bg-light text-dark ms-1">
+                                        {unassignedCostCentreCount}
+                                    </span>
+                                )}
                             </AppButton>
                         )}
                     </FilterActionButtons>

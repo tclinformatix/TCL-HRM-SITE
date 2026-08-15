@@ -80,6 +80,11 @@ export default function DetailsActionsRenderer({
   // triggering an immediate file download. Opt-in per page; defaults to download.
   exportPdfInNewTab = false,
 
+  // Label on the export control. Pages whose export is one specific named
+  // document ("Download Loan Statement") say so; the default keeps every
+  // existing call site reading "Export".
+  exportLabel = 'Export',
+
   size = 'sm',
   className = '',
   onExportPdf,
@@ -528,6 +533,27 @@ export default function DetailsActionsRenderer({
         const canExportExcel = (actionsList.includes('export') || actionsList.includes('exportExcel') || actionsList.includes('export_excel')) && hasExportExcelApi && resolvedCanExcelExport
         if ((!canExportPdf && !canExportExcel) || isEditing) return null
 
+        // With only one export available there is nothing to choose, so a
+        // dropdown is a menu of one. Render the action directly instead — which
+        // is also what lets a page label it with the document's real name.
+        if (canExportPdf !== canExportExcel) {
+          const onlyPdf = canExportPdf
+          return (
+            <AppButton
+              key="action-export"
+              variant="soft-primary"
+              size={size}
+              className="d-inline-flex align-items-center text-nowrap gap-1"
+              loading={exportingPdf || exportingExcel}
+              disabled={exportingPdf || exportingExcel}
+              icon="solar:download-minimalistic-broken"
+              onClick={onlyPdf ? handleExportPdf : handleExportExcel}
+            >
+              <span>{exportLabel}</span>
+            </AppButton>
+          )
+        }
+
         return (
           <Dropdown
             key="action-export"
@@ -543,7 +569,7 @@ export default function DetailsActionsRenderer({
               icon="solar:download-minimalistic-broken"
               className="export-dropdown-toggle"
             >
-              <span>Export</span>
+              <span>{exportLabel}</span>
               <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14 ms-1" />
             </Dropdown.Toggle>
             <Dropdown.Menu className="py-1 shadow-sm">
