@@ -123,6 +123,20 @@ const SalaryAdvanceDetailsPage = () => {
     }
   }, []);
 
+  const loadDisbursements = useCallback(async () => {
+    if (!requestId) return;
+    setDisbursementsLoading(true);
+    try {
+      setDisbursements(await salaryAdvanceApi.getDisbursements(requestId));
+    } catch {
+      // A detail page should still render if the ledger is unreachable — the card simply
+      // does not appear, and the disbursement action reports the real error when used.
+      setDisbursements(null);
+    } finally {
+      setDisbursementsLoading(false);
+    }
+  }, [requestId]);
+
   // All of them fire together — see the same change on the loan details page.
   useEffect(() => {
     loadRequest();
@@ -175,20 +189,6 @@ const SalaryAdvanceDetailsPage = () => {
       setMarkPaidLoading(false);
     }
   };
-
-  const loadDisbursements = useCallback(async () => {
-    if (!requestId) return;
-    setDisbursementsLoading(true);
-    try {
-      setDisbursements(await salaryAdvanceApi.getDisbursements(requestId));
-    } catch {
-      // A detail page should still render if the ledger is unreachable — the card simply
-      // does not appear, and the disbursement action reports the real error when used.
-      setDisbursements(null);
-    } finally {
-      setDisbursementsLoading(false);
-    }
-  }, [requestId]);
 
   // Opens the Advance Statement in its own tab rather than downloading a blob,
   // so the reader sees the document before deciding to save it.
