@@ -6,7 +6,7 @@ import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import AppButton from '@/components/ui/AppButton'
 
 const STATUS_MAP = {
-  Pending: { bg: 'warning', text: 'dark', icon: 'solar:clock-circle-broken' },
+  Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },
   Approved: { bg: 'success', text: 'white', icon: 'solar:check-circle-broken' },
   Rejected: { bg: 'danger', text: 'white', icon: 'solar:close-circle-broken' },
   default: { bg: 'secondary', text: 'white', icon: 'solar:question-circle-broken' },

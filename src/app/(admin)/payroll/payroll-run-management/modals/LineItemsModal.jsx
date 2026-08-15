@@ -26,6 +26,14 @@ const formatLineItemType = (type) => {
     if (upper.includes('DEDUCTION')) {
         return { text: 'Deduction', className: 'badge-deduction' };
     }
+    if (upper.includes('LOAN')) {
+        const cleanText = type.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        return { text: cleanText, className: 'badge-deduction' };
+    }
+    if (upper.includes('ADVANCE')) {
+        const cleanText = type.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        return { text: cleanText, className: 'badge-deduction' };
+    }
     const cleanText = type.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     return { text: cleanText, className: 'badge-other' };
 };
@@ -269,7 +277,10 @@ export const LineItemsModal = ({
                         </thead>
                         <tbody>
                             {lineItems.map((item, index) => {
-                                const isDeduction = item.line_item_type.toUpperCase().includes('DEDUCTION') || item.line_item_type.toUpperCase().includes('TAX');
+                                const isDeduction = item.line_item_type.toUpperCase().includes('DEDUCTION') || 
+                                                    item.line_item_type.toUpperCase().includes('TAX') ||
+                                                    item.line_item_type.toUpperCase().includes('LOAN') ||
+                                                    item.line_item_type.toUpperCase().includes('ADVANCE');
                                 const formatted = formatLineItemType(item.line_item_type);
                                 return (
                                     <tr key={item.id || index}>
