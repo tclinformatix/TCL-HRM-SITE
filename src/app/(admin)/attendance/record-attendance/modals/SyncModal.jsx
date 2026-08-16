@@ -82,6 +82,7 @@ const SyncModal = ({
       submitDisabled={!syncStartDate || !syncEndDate || submitting}
       submitting={submitting}
       submitIcon={<IconifyIcon icon="solar:download-broken" className="me-1" />}
+      scrollable={false}
     >
       <div className="text-center mb-4">
         <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-2" />

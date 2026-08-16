@@ -102,6 +102,7 @@ const CustomRangeExportModal = ({
       showSubmit={false}
       cancelLabel="Close"
       extraRight={exportDropdown}
+      scrollable={false}
     >
       <div className="text-center mb-4">
         <IconifyIcon
