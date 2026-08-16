@@ -26,6 +26,14 @@ body {
      .logo-light {
           display: none;
      }
+
+     img {
+          transition: transform 0.2s ease-in-out;
+
+          &:hover {
+               transform: scale(1.03);
+          }
+     }
 }
 
 html[data-bs-theme="dark"] {
