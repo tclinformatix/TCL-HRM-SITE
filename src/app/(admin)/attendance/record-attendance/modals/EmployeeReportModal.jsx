@@ -117,8 +117,10 @@ const EmployeeReportModal = ({
         </span>
       }
       size="xl"
-      showFooter={false}
       bodyClassName="report-modal-body"
+      showSubmit={false}
+      cancelLabel="Close"
+      extraRight={exportDropdown}
     >
       <style>{`
         .report-modal-body {
@@ -520,13 +522,6 @@ const EmployeeReportModal = ({
           <p className="text-muted mb-0">Unable to load employee attendance data.</p>
         </div>
       )}
-      {/* Custom footer on the right side next to the Close button */}
-      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
-        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
-          Close
-        </Button>
-        {exportDropdown}
-      </div>
     </AppModal>
   )
 }

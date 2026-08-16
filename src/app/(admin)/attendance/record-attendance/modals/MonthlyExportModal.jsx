@@ -74,7 +74,9 @@ const MonthlyExportModal = ({
       show={show}
       onHide={onHide}
       title={`Export Monthly Report - ${monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'}`}
-      showFooter={false}
+      showSubmit={false}
+      cancelLabel="Close"
+      extraRight={exportDropdown}
     >
       <div className="text-center">
         <IconifyIcon
@@ -118,13 +120,6 @@ const MonthlyExportModal = ({
         </Alert>
       </div>
 
-      {/* Custom footer on the right side next to the Close button */}
-      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
-        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
-          Close
-        </Button>
-        {exportDropdown}
-      </div>
     </AppModal>
   )
 }

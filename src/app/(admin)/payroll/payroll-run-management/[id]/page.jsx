@@ -917,7 +917,8 @@ const PayrollRunDetailsPage = () => {
                         setLocationSearchQuery('');
                     }}
                     title="Locations Covered"
-                    showFooter={false}
+                    showSubmit={false}
+                    cancelLabel="Close"
                     size="md"
                 >
                     <div className="d-flex flex-column gap-3">

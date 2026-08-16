@@ -22,11 +22,14 @@ const AppModal = ({
   cancelIcon = null,
   showFooter = true,
   showSubmit = true,
+  showCancel = true,
   children,
   extraFooterContent,
+  extraRight = null,
   className = '',
   bodyClassName = '',
   dialogClassName = '',
+  scrollable = true,
 }) => {
   const modalBody = (
     <Modal.Body className={bodyClassName}>
@@ -47,6 +50,8 @@ const AppModal = ({
       submitIcon={submitIcon}
       cancelIcon={cancelIcon}
       showSubmit={showSubmit}
+      showCancel={showCancel}
+      extraRight={extraRight}
     >
       {extraFooterContent}
     </ModalFooter>
@@ -62,6 +67,7 @@ const AppModal = ({
       className={className}
       dialogClassName={dialogClassName}
       scrollbarPadding={false}
+      scrollable={scrollable}
     >
       <Modal.Header closeButton={!submitting}>
         <Modal.Title className="fs-16 fw-semibold text-primary">

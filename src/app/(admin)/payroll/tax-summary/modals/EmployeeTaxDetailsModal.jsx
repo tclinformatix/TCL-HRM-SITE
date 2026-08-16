@@ -1,5 +1,5 @@
 import React from 'react'
-import { Row, Col, Badge, Modal } from 'react-bootstrap'
+import { Row, Col, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -28,7 +28,32 @@ const EmployeeTaxDetailsModal = ({
         </div>
       }
       size="xl"
-      showFooter={false}
+      showSubmit={false}
+      cancelLabel="Close"
+      extraFooterContent={
+        employeeTaxDetails && (
+          <ExportDropdown
+            onExport={(format) => onExport(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, format)}
+            can={can}
+            exportFormat={exportFormat}
+          />
+        )
+      }
+      extraRight={
+        employeeTaxDetails && (
+          <AppButton
+            variant="outline-primary"
+            size="sm"
+            onClick={() => {
+              onHide()
+              onBackToEmployees(selectedPayrollRunId)
+            }}
+          >
+            <IconifyIcon icon="solar:double-alt-arrow-left-broken" className="me-1" />
+            Back to Employees
+          </AppButton>
+        )
+      }
     >
       {employeeTaxDetails && (
         <div>
@@ -160,31 +185,6 @@ const EmployeeTaxDetailsModal = ({
             </div>
           )}
 
-          <Modal.Footer className="d-flex justify-content-between border-0 px-0 pb-0 pt-3 mt-3">
-            <div className="d-flex gap-2">
-              <ExportDropdown
-                onExport={(format) => onExport(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, format)}
-                can={can}
-                exportFormat={exportFormat}
-              />
-            </div>
-            <div className="d-flex gap-2">
-              <AppButton
-                variant="outline-primary"
-                size="sm"
-                onClick={() => {
-                  onHide()
-                  onBackToEmployees(selectedPayrollRunId)
-                }}
-              >
-                <IconifyIcon icon="solar:double-alt-arrow-left-broken" className="me-1" />
-                Back to Employees
-              </AppButton>
-              <AppButton variant="secondary" size="sm" onClick={onHide}>
-                Close
-              </AppButton>
-            </div>
-          </Modal.Footer>
         </div>
       )}
     </AppModal>
