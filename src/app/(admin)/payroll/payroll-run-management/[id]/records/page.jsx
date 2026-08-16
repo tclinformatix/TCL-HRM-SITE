@@ -365,6 +365,34 @@ const PayrollRunRecordsPage = () => {
         return updated;
     };
 
+    const mergeOriginalDeductions = (recordsList, settings = companySettings) => {
+        if (!recordsList) return [];
+        return recordsList.map(r => {
+            const updated = JSON.parse(JSON.stringify(r));
+            const categories = [
+                { active: 'regular_deductions', original: 'original_regular_deductions' },
+                { active: 'loan_deductions', original: 'original_loan_deductions' },
+                { active: 'advance_deductions', original: 'original_advance_deductions' },
+                { active: 'attendance_deductions', original: 'original_attendance_deductions' },
+                { active: 'tax_deductions', original: 'original_tax_deductions' },
+                { active: 'outstanding_deductions_for_current_month', original: 'original_outstanding_deductions_for_current_month' }
+            ];
+            
+            categories.forEach(cat => {
+                if (updated[cat.original] && Object.keys(updated[cat.original]).length > 0) {
+                    updated[cat.active] = updated[cat.active] || {};
+                    Object.keys(updated[cat.original]).forEach(k => {
+                        if (updated[cat.active][k] === undefined) {
+                            updated[cat.active][k] = updated[cat.original][k];
+                        }
+                    });
+                }
+            });
+
+            return recalculateRecord(updated, settings);
+        });
+    };
+
     const loadData = useCallback(async () => {
         if (!requestId) return;
         setPageLoading(true);
@@ -373,7 +401,6 @@ const PayrollRunRecordsPage = () => {
                 payrollRunApi.fetchRecords(requestId),
                 payrollRunApi.getDetail(requestId)
             ]);
-            setRecords(recordsData || []);
             
             // Fetch company payroll settings
             const company = detailsData?.company || companyId;
@@ -384,16 +411,17 @@ const PayrollRunRecordsPage = () => {
                 setCompanySettings(settingsData);
             }
 
-            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
-            setExcelData(copiedData);
-            setHistory([{ data: copiedData, edited: new Set() }]);
+            const processedData = mergeOriginalDeductions(recordsData || [], settingsData);
+            setRecords(processedData);
+            setExcelData(processedData);
+            setHistory([{ data: processedData, edited: new Set() }]);
             setHistoryIndex(0);
             setRunDetails(detailsData);
 
             // Fetch disbursement status if approved
             if (detailsData?.status?.toUpperCase() === 'APPROVED') {
                 const statusMap = {};
-                copiedData.forEach(item => {
+                processedData.forEach(item => {
                     statusMap[item.employee_id_display || item.employee] = item.is_paid;
                 });
                 setEmployeeDisbursementStatus(statusMap);
@@ -1325,14 +1353,18 @@ const PayrollRunRecordsPage = () => {
             // Extract the updated records from the response if present
             let updatedRecordsFromBackend = null;
             if (response) {
+                let rawRecords = null;
                 if (Array.isArray(response)) {
-                    updatedRecordsFromBackend = response;
+                    rawRecords = response;
                 } else if (Array.isArray(response.results)) {
-                    updatedRecordsFromBackend = response.results;
+                    rawRecords = response.results;
                 } else if (Array.isArray(response.records)) {
-                    updatedRecordsFromBackend = response.records;
+                    rawRecords = response.records;
                 } else if (response.record && !Array.isArray(response.record)) {
-                    updatedRecordsFromBackend = [response.record];
+                    rawRecords = [response.record];
+                }
+                if (rawRecords) {
+                    updatedRecordsFromBackend = mergeOriginalDeductions(rawRecords);
                 }
             }
 
