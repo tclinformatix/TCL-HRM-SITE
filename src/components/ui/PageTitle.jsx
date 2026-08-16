@@ -7,23 +7,27 @@ const PageTitle = ({
 }) => {
   useEffect(() => {
     if (title) {
-      const updateTitle = () => {
-        document.title = `NEXORA | ${title}`;
+      const expectedTitle = `NEXORA | ${title}`;
+      if (typeof window !== 'undefined') {
+        window.__customTitle = expectedTitle;
+        document.title = expectedTitle;
+      }
+      return () => {
+        if (typeof window !== 'undefined') {
+          window.__customTitle = null;
+        }
       };
-      updateTitle();
-      
-      // Defer the update to execute in the next tick, ensuring it overrides Next.js metadata sync
-      const timer = setTimeout(updateTitle, 100);
-      return () => clearTimeout(timer);
     }
   }, [title]);
 
-  return <Row>
-    <Col xs={12}>
-      <div className="page-title-box">
-        <h4 className="mb-0 fw-semibold">{title}</h4>
-      </div>
-    </Col>
-  </Row>;
+  return (
+    <Row>
+      <Col xs={12}>
+        <div className="page-title-box">
+          <h4 className="mb-0 fw-semibold">{title}</h4>
+        </div>
+      </Col>
+    </Row>
+  );
 };
 export default PageTitle;

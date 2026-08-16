@@ -101,16 +101,7 @@ const BudgetItemsPage = () => {
     }, [data]);
 
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const title = data?.title ?? budgetHeaderId;
-        const updateTitle = () => {
-            document.title = `NEXORA | Budget Items - ${title}`;
-        };
-        updateTitle();
-        const timer = setTimeout(updateTitle, 100);
-        return () => clearTimeout(timer);
-    }, [data?.title, budgetHeaderId]);
+
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
@@ -217,6 +208,7 @@ const BudgetItemsPage = () => {
 
                 {data && !loading && (
                     <>
+                        <title>{`NEXORA | Budget Items - ${data?.title ?? budgetHeaderId}`}</title>
                         <DetailsPageHeader
                             record={{
                                 ...data,

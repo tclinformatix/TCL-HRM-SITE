@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
+import { MENU_ITEMS } from '@/assets/data/menu-items';
 
 const findMenuItemByUrl = (items, pathname) => {
   if (!items) return null;
@@ -23,10 +23,7 @@ const getTitleFromPathname = (pathname) => {
   const segments = pathname.split('/').filter(Boolean);
   if (segments.length === 0) return '';
   
-  // Get the last segment
   const lastSegment = segments[segments.length - 1];
-  
-  // If the last segment is an ID (numeric or UUID-like), get the second to last segment
   let displaySegment = lastSegment;
   if (/^\d+$/.test(lastSegment) || /^[a-f0-9-]{36}$/i.test(lastSegment)) {
     if (segments.length > 1) {
@@ -34,7 +31,6 @@ const getTitleFromPathname = (pathname) => {
     }
   }
   
-  // Format slug to readable text (e.g. "attendance-settings" -> "Attendance Settings")
   return displaySegment
     .split('-')
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
@@ -43,35 +39,61 @@ const getTitleFromPathname = (pathname) => {
 
 const DynamicTitleLoader = () => {
   const pathname = usePathname();
-  const { filteredMenuItems } = useMenuPermissionContext();
 
   useEffect(() => {
-    if (!pathname) return;
+    if (typeof window === 'undefined') return;
 
-    const updateTitle = () => {
-      // Try to find the exact menu item from the current pathname
-      const matchedItem = findMenuItemByUrl(filteredMenuItems, pathname);
+    const targetEl = document.head || document.querySelector('head');
+    if (!targetEl) return;
 
-      let titleStr = '';
-      if (matchedItem) {
-        titleStr = matchedItem.label;
-      } else {
-        titleStr = getTitleFromPathname(pathname);
+    const enforceTitle = () => {
+      let expected = 'NEXORA';
+      
+      if (window.__customTitle) {
+        expected = window.__customTitle;
+      } else if (pathname) {
+        const matchedItem = findMenuItemByUrl(MENU_ITEMS, pathname);
+        let titleStr = '';
+        if (matchedItem) {
+          titleStr = matchedItem.label;
+        } else {
+          titleStr = getTitleFromPathname(pathname);
+        }
+        expected = titleStr ? `NEXORA | ${titleStr}` : 'NEXORA';
       }
 
-      if (titleStr) {
-        document.title = `NEXORA | ${titleStr}`;
-      } else {
-        document.title = 'NEXORA';
+      const titleEls = document.querySelectorAll('head title');
+      let needsEnforce = false;
+      if (titleEls.length !== 1 || titleEls[0].textContent !== expected) {
+        needsEnforce = true;
+      }
+
+      if (needsEnforce) {
+        observer.disconnect();
+        if (titleEls.length > 0) {
+          titleEls[0].textContent = expected;
+          for (let i = 1; i < titleEls.length; i++) {
+            titleEls[i].remove();
+          }
+        } else {
+          const newTitle = document.createElement('title');
+          newTitle.textContent = expected;
+          document.head.appendChild(newTitle);
+        }
+        observer.observe(targetEl, { childList: true, characterData: true, subtree: true });
       }
     };
 
-    updateTitle();
-    
-    // Defer the update to execute in the next tick, ensuring it overrides Next.js metadata sync
-    const timer = setTimeout(updateTitle, 100);
-    return () => clearTimeout(timer);
-  }, [pathname, filteredMenuItems]);
+    const observer = new MutationObserver(enforceTitle);
+    observer.observe(targetEl, { childList: true, characterData: true, subtree: true });
+
+    // Initial check
+    enforceTitle();
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [pathname]);
 
   return null;
 };
