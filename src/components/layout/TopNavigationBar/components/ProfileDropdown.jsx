@@ -68,43 +68,18 @@ const ProfileDropdown = () => {
         </span>
       </DropdownToggle>
 
-      <DropdownMenu className="dropdown-menu-end shadow-lg border-0 rounded-3 py-0 overflow-hidden" style={{ minWidth: '250px' }}>
-        <div className="px-3 py-3 border-bottom border-light bg-light bg-opacity-50">
-          <div className="d-flex align-items-center gap-2">
-            {user?.profile_photo_url ? (
-              <Image
-                className="rounded-circle border border-2 border-primary-subtle"
-                width={40}
-                height={40}
-                src={user.profile_photo_url}
-                alt="avatar"
-                style={{ objectFit: 'cover' }}
-              />
-            ) : (
-              <div
-                className="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold border border-2 border-primary-subtle flex-shrink-0"
-                style={{ width: '40px', height: '40px', fontSize: '16px' }}
-              >
-                {getUserDisplayName().charAt(0).toUpperCase()}
-              </div>
+      <DropdownMenu className="dropdown-menu-end">
+        <DropdownHeader as={'h6'} className="dropdown-header">
+          <div className="d-flex flex-column">
+            <span className="fw-semibold">Welcome {getUserDisplayName()}!</span>
+            {user?.designation && (
+              <small className="text-muted">{user.designation}</small>
             )}
-            <div className="d-flex flex-column overflow-hidden ms-1">
-              <span className="text-dark fw-bold fs-13 text-truncate" style={{ lineHeight: '1.2' }}>
-                {getUserDisplayName()}
-              </span>
-              {user?.designation && (
-                <span className="text-muted fs-11 text-truncate mt-0.5" style={{ lineHeight: '1.1' }}>
-                  {user.designation}
-                </span>
-              )}
-              {user?.employee_id && (
-                <span className="text-secondary fs-10 text-truncate mt-0.5">
-                  ID: {user.employee_id}
-                </span>
-              )}
-            </div>
+            {user?.employee_id && (
+              <small className="text-muted">ID: {user.employee_id}</small>
+            )}
           </div>
-        </div>
+        </DropdownHeader>
 
         <DropdownItem as={Link} href="/profile" className="d-flex align-items-center py-2 px-3 text-secondary fs-13">
           <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18 text-muted" />
