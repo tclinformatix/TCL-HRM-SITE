@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { Card, CardBody, Spinner, Form, Dropdown } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -25,6 +25,22 @@ import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
+
+const CustomToggle = React.forwardRef(({ children, onClick }, ref) => (
+    <button
+        ref={ref}
+        type="button"
+        onClick={(e) => {
+            e.preventDefault();
+            onClick(e);
+        }}
+        className="btn btn-link p-0 text-muted border-0 bg-transparent d-inline-flex align-items-center justify-content-center"
+        style={{ width: '18px', height: '18px', marginLeft: '6px', cursor: 'pointer' }}
+    >
+        {children}
+    </button>
+));
+CustomToggle.displayName = 'CustomToggle';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -76,6 +92,9 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
+    const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
+    const [locationSearchQuery, setLocationSearchQuery] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -104,6 +123,38 @@ const PayrollRunRecordsPage = () => {
         recordsRef.current = records;
         companySettingsRef.current = companySettings;
     });
+
+    useEffect(() => {
+        const handleScroll = (e) => {
+            const dropdown = document.querySelector('.custom-excel-filter-dropdown');
+            if (dropdown && dropdown.contains(e.target)) {
+                return;
+            }
+            setLocationDropdownOpen(false);
+        };
+
+        const handleDocumentClick = (e) => {
+            const dropdown = document.querySelector('.custom-excel-filter-dropdown');
+            if (dropdown && !dropdown.contains(e.target)) {
+                setLocationDropdownOpen(false);
+            }
+        };
+
+        document.addEventListener('scroll', handleScroll, true);
+        window.addEventListener('mousedown', handleDocumentClick, true);
+
+        return () => {
+            document.removeEventListener('scroll', handleScroll, true);
+            window.removeEventListener('mousedown', handleDocumentClick, true);
+        };
+    }, []);
+
+    const handleLocationToggle = (isOpen) => {
+        setLocationDropdownOpen(isOpen);
+        if (!isOpen) {
+            setLocationSearchQuery('');
+        }
+    };
 
     // The mark-paid endpoint is POST-only. Initial status is loaded from individual record's is_paid flag.
 
@@ -658,17 +709,39 @@ const PayrollRunRecordsPage = () => {
         return isNaN(num) ? val : num.toFixed(2);
     };
 
+    const uniqueLocations = useMemo(() => {
+        if (!excelData) return [];
+        const locationsSet = new Set();
+        excelData.forEach(r => {
+            if (r.employee_working_location) {
+                locationsSet.add(r.employee_working_location);
+            }
+        });
+        return Array.from(locationsSet).sort();
+    }, [excelData]);
+
+    const filteredUniqueLocations = useMemo(() => {
+        if (!uniqueLocations) return [];
+        const query = locationSearchQuery.trim().toLowerCase();
+        if (!query) return uniqueLocations;
+        return uniqueLocations.filter(loc => loc.toLowerCase().includes(query));
+    }, [uniqueLocations, locationSearchQuery]);
+
     const filteredRecords = useMemo(() => {
+        let records = excelData;
+        if (selectedLocation) {
+            records = records.filter(r => r.employee_working_location === selectedLocation);
+        }
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return excelData;
-        return excelData.filter(r => 
+        if (!query) return records;
+        return records.filter(r => 
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
             (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
             (r.employee_designation && r.employee_designation.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery]);
+    }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -2287,6 +2360,112 @@ const PayrollRunRecordsPage = () => {
                         background-color: transparent !important;
                         cursor: not-allowed !important;
                     }
+
+                    /* Custom Excel Column Header Filter Dropdown */
+                    .custom-excel-filter-dropdown {
+                        position: static !important;
+                    }
+                    .custom-excel-filter-dropdown .dropdown-toggle::after {
+                        display: none !important;
+                    }
+                    .custom-excel-filter-dropdown .dropdown-menu {
+                        position: absolute !important;
+                        left: 0 !important;
+                        right: auto !important;
+                        top: 100% !important;
+                        transform: none !important;
+                        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+                        border-radius: 8px !important;
+                        padding: 4px !important;
+                        background-color: #ffffff !important;
+                        min-width: 260px !important;
+                        border-top: 3px solid #604beb !important;
+                        z-index: 1050 !important;
+                        margin-top: 4px !important;
+                    }
+                    .custom-excel-filter-dropdown .dropdown-item {
+                        border-radius: 6px !important;
+                        padding: 8px 12px !important;
+                        font-size: 13px !important;
+                        font-weight: 500 !important;
+                        color: #374151 !important;
+                        display: flex !important;
+                        align-items: center !important;
+                        gap: 8px !important;
+                        transition: all 0.15s ease-in-out !important;
+                        border: none !important;
+                        background: transparent !important;
+                        text-wrap: wrap !important;
+                        white-space: normal !important;
+                    }
+                    .custom-excel-filter-dropdown .dropdown-item:hover:not(:disabled) {
+                        background-color: rgba(96, 75, 235, 0.08) !important;
+                        color: #604beb !important;
+                        opacity: 1 !important;
+                    }
+                    .custom-excel-filter-dropdown .dropdown-item.active {
+                        background-color: rgba(96, 75, 235, 0.12) !important;
+                        color: #604beb !important;
+                        font-weight: 600 !important;
+                    }
+                    .custom-excel-filter-dropdown button:hover i,
+                    .custom-excel-filter-dropdown button:hover svg {
+                        color: #604beb !important;
+                        opacity: 1 !important;
+                    }
+                    /* Ensure parent th stacks above sibling sticky headers (z-index 100) but stays behind frozen columns (z-index 120) when the filter dropdown is open */
+                    .excel-table thead th:has(.dropdown-menu.show) {
+                        z-index: 115 !important;
+                    }
+                    html[data-bs-theme='dark'] .custom-excel-filter-dropdown .dropdown-menu {
+                        background-color: #1f2937 !important;
+                        border-color: rgba(255, 255, 255, 0.08) !important;
+                    }
+                    html[data-bs-theme='dark'] .custom-excel-filter-dropdown .dropdown-item {
+                        color: #e5e7eb !important;
+                    }
+                    html[data-bs-theme='dark'] .custom-excel-filter-dropdown .dropdown-item:hover:not(:disabled) {
+                        background-color: rgba(96, 75, 235, 0.15) !important;
+                        color: #b8aeff !important;
+                    }
+                    html[data-bs-theme='dark'] .custom-excel-filter-dropdown .dropdown-item.active {
+                        background-color: rgba(96, 75, 235, 0.25) !important;
+                        color: #b8aeff !important;
+                    }
+
+                    /* Search Box inside Custom Dropdown */
+                    .excel-filter-search-box {
+                        padding: 8px !important;
+                        border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-filter-search-box {
+                        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+                    }
+                    .excel-filter-search-box input {
+                        padding-left: 32px !important;
+                        height: 32px !important;
+                        font-size: 0.8125rem !important;
+                        background-color: #f8f9fa !important;
+                        color: #212529 !important;
+                        border: 1px solid #e2e8f0 !important;
+                        border-radius: 6px !important;
+                        transition: all 0.15s ease-in-out !important;
+                    }
+                    .excel-filter-search-box input:focus {
+                        border-color: #cbd5e1 !important;
+                        background-color: #fff !important;
+                        box-shadow: 0 0 0 1px #cbd5e1 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-filter-search-box input {
+                        background-color: #15191c !important;
+                        color: #dee2e6 !important;
+                        border-color: #2e343b !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-filter-search-box input:focus {
+                        border-color: #4b5563 !important;
+                        box-shadow: 0 0 0 1px #4b5563 !important;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -2436,7 +2615,61 @@ const PayrollRunRecordsPage = () => {
                                                     className={`hdr-${col.category} ${stickyClass}`}
                                                     style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                 >
-                                                    {col.header}
+                                                    <div className="d-flex align-items-center justify-content-between gap-1.5 w-100">
+                                                        <span>{col.header}</span>
+                                                        {col.key === 'employee_working_location' && (
+                                                            <Dropdown 
+                                                                className="d-inline-block custom-excel-filter-dropdown"
+                                                                show={locationDropdownOpen}
+                                                                onToggle={handleLocationToggle}
+                                                            >
+                                                                <Dropdown.Toggle as={CustomToggle}>
+                                                                    <IconifyIcon 
+                                                                        icon="solar:filter-bold-duotone" 
+                                                                        className={`fs-14 ${selectedLocation ? 'text-primary' : 'text-muted opacity-50'}`} 
+                                                                    />
+                                                                </Dropdown.Toggle>
+                                                                <Dropdown.Menu style={{ maxHeight: '250px', overflowY: 'auto' }} className="fs-12 shadow-lg">
+                                                                    <div className="excel-filter-search-box" onClick={(e) => e.stopPropagation()}>
+                                                                        <div className="position-relative d-flex align-items-center">
+                                                                            <input
+                                                                                type="text"
+                                                                                className="form-control"
+                                                                                placeholder="Search..."
+                                                                                value={locationSearchQuery}
+                                                                                onChange={(e) => setLocationSearchQuery(e.target.value)}
+                                                                                onKeyDown={(e) => e.stopPropagation()}
+                                                                            />
+                                                                            <IconifyIcon 
+                                                                                icon="solar:magnifer-linear" 
+                                                                                className="position-absolute text-muted"
+                                                                                style={{ left: '10px', fontSize: '15px', pointerEvents: 'none' }}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                    <Dropdown.Item onClick={() => setSelectedLocation('')} active={selectedLocation === ''}>
+                                                                        All Locations
+                                                                    </Dropdown.Item>
+                                                                    <Dropdown.Divider className="my-1" />
+                                                                    {filteredUniqueLocations.length > 0 ? (
+                                                                        filteredUniqueLocations.map((loc) => (
+                                                                            <Dropdown.Item 
+                                                                                key={loc} 
+                                                                                onClick={() => setSelectedLocation(loc)} 
+                                                                                active={selectedLocation === loc}
+                                                                            >
+                                                                                {loc}
+                                                                            </Dropdown.Item>
+                                                                        ))
+                                                                    ) : (
+                                                                        <div className="text-center text-muted py-2 fs-12">
+                                                                            No locations found
+                                                                        </div>
+                                                                    )}
+                                                                </Dropdown.Menu>
+                                                            </Dropdown>
+                                                        )}
+                                                    </div>
                                                 </th>
                                             );
                                         })}

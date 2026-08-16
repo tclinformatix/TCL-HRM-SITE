@@ -473,12 +473,16 @@ const CreatePayrollRunModal = ({
             title="Create Payroll Run"
             size="xl"
             dialogClassName="modal-full-width"
+            bodyClassName="create-run-modal-body"
             onSubmit={handleSubmit}
             submitLabel="Create Run"
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
         >
             <style>{`
+                .create-run-modal-body {
+                    min-height: 450px !important;
+                }
                 .sticky-action-header {
                     position: sticky !important;
                     right: 0 !important;
