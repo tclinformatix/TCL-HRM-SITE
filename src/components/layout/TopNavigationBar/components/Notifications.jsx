@@ -157,7 +157,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
           )}
 
           {/* Title */}
-          <h6 className={`notification-title text-wrap mb-0.5 ${!read ? 'fw-semibold text-dark' : 'fw-normal text-secondary'}`}>
+          <h6 className={`notification-title text-wrap mb-0.5 ${!read ? 'fw-semibold' : 'fw-normal text-muted'}`}>
             {notification.title}
             {notification.link && (
               <IconifyIcon icon="ri:external-link-line" className="ms-1 text-muted fs-11" />
@@ -424,6 +424,15 @@ const Notifications = () => {
           margin-bottom: 2px !important;
         }
 
+        :global(.notification-item.unread) :global(.notification-title) {
+          color: var(--bs-heading-color, #1e293b) !important;
+        }
+
+        :global(.notification-item.read) :global(.notification-title) {
+          color: var(--bs-secondary-color, #64748b) !important;
+          opacity: 0.75;
+        }
+
         /* Description styling */
         :global(.notification-description) {
           font-size: 12px;
@@ -497,7 +506,7 @@ const Notifications = () => {
           padding: 8px 0;
           font-size: 13px;
           font-weight: 600;
-          color: var(--bs-secondary-color, #64748b);
+          color: #64748b;
           position: relative;
           display: flex;
           align-items: center;
@@ -529,8 +538,8 @@ const Notifications = () => {
           font-weight: 600;
           padding: 1px 5.5px;
           border-radius: 10px;
-          background-color: var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
-          color: var(--bs-secondary-color, #64748b);
+          background-color: rgba(0, 0, 0, 0.06);
+          color: #64748b;
         }
 
         .tab-btn.active .tab-count {
@@ -541,6 +550,29 @@ const Notifications = () => {
         .tab-count-unread {
           background-color: var(--bs-danger, #bd3535) !important;
           color: white !important;
+        }
+
+        /* Dark theme overrides for contrast stability */
+        :global([data-bs-theme="dark"]) .tab-btn {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) .tab-btn:hover {
+          color: #fff;
+        }
+
+        :global([data-bs-theme="dark"]) .tab-btn.active {
+          color: #fff;
+        }
+
+        :global([data-bs-theme="dark"]) .tab-count {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+          color: #94a3b8 !important;
+        }
+
+        :global([data-bs-theme="dark"]) .tab-btn.active .tab-count {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+          color: #fff !important;
         }
 
         /* Mark all button */
