@@ -42,20 +42,9 @@ const getNotificationStyle = (type, title = '') => {
     announcement: { icon: 'ri:megaphone-line', color: 'primary' },
     reminder: { icon: 'ri:time-line', color: 'secondary' },
     alert: { icon: 'ri:alarm-warning-line', color: 'danger' },
-    system: { icon: 'ri:settings-3-line', color: 'dark' },
+    system: { icon: 'ri:settings-3-line', color: 'secondary' },
   };
   return styles[resolvedType] || styles.info;
-};
-
-// Map style colors to theme HSL/RGB values for modern squircle background and icon colors
-const categoryColors = {
-  info: { bg: 'rgba(6, 182, 212, 0.1)', text: '#06b6d4' },
-  success: { bg: 'rgba(10, 185, 129, 0.1)', text: '#10b981' },
-  warning: { bg: 'rgba(245, 158, 11, 0.1)', text: '#f59e0b' },
-  danger: { bg: 'rgba(239, 68, 68, 0.1)', text: '#ef4444' },
-  primary: { bg: 'rgba(96, 74, 227, 0.1)', text: '#604ae3' },
-  secondary: { bg: 'rgba(108, 117, 125, 0.1)', text: '#6c757d' },
-  dark: { bg: 'rgba(33, 37, 41, 0.1)', text: '#212529' },
 };
 
 // Individual notification item component
@@ -63,8 +52,6 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type, notification.title);
   const { showNotification } = useNotificationContext();
-  
-  const colors = categoryColors[style.color] || categoryColors.info;
 
   const handleDownloadLink = async (url) => {
     try {
@@ -143,8 +130,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       <div className="d-flex align-items-start">
         <div className="flex-shrink-0" style={{ marginRight: '12px' }}>
           <div 
-            className="avatar-squircle" 
-            style={{ backgroundColor: colors.bg, color: colors.text }}
+            className={`avatar-squircle bg-${style.color}-subtle text-${style.color}`}
           >
             <IconifyIcon icon={style.icon} className="fs-15" />
           </div>
@@ -573,6 +559,48 @@ const Notifications = () => {
         :global([data-bs-theme="dark"]) .tab-btn.active .tab-count {
           background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
           color: #fff !important;
+        }
+
+        /* Dark theme overrides for maximum legibility */
+        :global([data-bs-theme="dark"]) :global(.notification-item) {
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item.unread) {
+          background-color: rgba(96, 165, 250, 0.05) !important; /* Soft bright blue background for unread */
+          border-left: 3.5px solid #60a5fa !important;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item:hover) {
+          background-color: rgba(96, 165, 250, 0.08) !important;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.company-tag) {
+          color: #94a3b8 !important; /* Bright slate gray */
+          opacity: 0.95;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item.unread) :global(.notification-title) {
+          color: #f8fafc !important; /* Near white for unread titles */
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item.read) :global(.notification-title) {
+          color: #94a3b8 !important; /* Muted slate for read titles */
+          opacity: 0.85;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item.unread) :global(.notification-description) {
+          color: #cbd5e1 !important; /* Legible description text */
+        }
+
+        :global([data-bs-theme="dark"]) :global(.notification-item.read) :global(.notification-description) {
+          color: #64748b !important; /* Muted gray description for read items */
+          opacity: 0.9;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.time-ago-row),
+        :global([data-bs-theme="dark"]) :global(.time-ago-row) :global(.text-muted) {
+          color: #64748b !important;
         }
 
         /* Mark all button */
