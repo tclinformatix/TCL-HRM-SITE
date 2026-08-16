@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Modal, Form } from 'react-bootstrap'
+import { Modal, Form, Spinner } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import ModalFooter from './ModalFooter'
 
 const AppModal = ({
@@ -30,6 +31,8 @@ const AppModal = ({
   bodyClassName = '',
   dialogClassName = '',
   scrollable = true,
+  onRefresh = null,
+  refreshing = false,
 }) => {
   const modalBody = (
     <Modal.Body className={bodyClassName}>
@@ -70,8 +73,24 @@ const AppModal = ({
       scrollable={scrollable}
     >
       <Modal.Header closeButton={!submitting}>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
+        <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center">
           {title}
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing || submitting}
+              className="btn btn-link p-0 text-muted hover-primary border-0 bg-transparent ms-2 d-flex align-items-center justify-content-center"
+              style={{ width: '28px', height: '28px', borderRadius: '50%' }}
+              title="Refresh"
+            >
+              {refreshing ? (
+                <Spinner animation="border" size="sm" style={{ width: '14px', height: '14px' }} />
+              ) : (
+                <IconifyIcon icon="solar:restart-broken" className="fs-16" />
+              )}
+            </button>
+          )}
         </Modal.Title>
       </Modal.Header>
       {onSubmit ? (
@@ -90,3 +109,4 @@ const AppModal = ({
 }
 
 export default AppModal
+

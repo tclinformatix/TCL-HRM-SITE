@@ -15,6 +15,8 @@ const PayrollRunSummaryModal = ({
   onExport,
   onViewEmployees,
   exportFormat = null,
+  onRefresh = null,
+  loading = false,
 }) => {
   return (
     <AppModal
@@ -34,6 +36,8 @@ const PayrollRunSummaryModal = ({
         onHide()
         onViewEmployees(selectedPayrollRunId)
       }}
+      onRefresh={onRefresh}
+      refreshing={loading}
       extraFooterContent={
         payrollRunSummary && (
           <ExportDropdown

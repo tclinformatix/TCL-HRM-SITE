@@ -20,6 +20,7 @@ const EmployeeReportModal = ({
   onExportReport,
   uiPermissions,
   submitting = false,
+  onRefresh,
 }) => {
   const { columns: punchTimesColumns } = usePunchTimesTableConfig()
   const [holidaysCollapsed, setHolidaysCollapsed] = useState(true)
@@ -121,6 +122,8 @@ const EmployeeReportModal = ({
       showSubmit={false}
       cancelLabel="Close"
       extraRight={exportDropdown}
+      onRefresh={onRefresh}
+      refreshing={loading}
     >
       <style>{`
         .report-modal-body {
