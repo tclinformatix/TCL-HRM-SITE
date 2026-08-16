@@ -1058,11 +1058,13 @@ const AssetDetailsPage = () => {
   }, [loadAsset])
 
   useEffect(() => {
-    const title = asset?.name ? `Asset Details - ${asset.name} - NEXORA` : 'Asset Details - NEXORA'
-    document.title = title
-    return () => {
-      document.title = 'NEXORA'
-    }
+    const title = asset?.name ? `NEXORA | Asset Details - ${asset.name}` : 'NEXORA | Asset Details'
+    const updateTitle = () => {
+      document.title = title
+    };
+    updateTitle();
+    const timer = setTimeout(updateTitle, 100);
+    return () => clearTimeout(timer);
   }, [asset?.name])
 
   const fieldRequirements = useMemo(() => {

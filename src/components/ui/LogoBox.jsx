@@ -1,15 +1,20 @@
 // components/LogoBox.jsx
+import React, { useState } from 'react';
 import logoDark from '@/assets/images/logo-dark.png';
 import logoSm from '@/assets/images/logo-sm.png';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useBranding } from '@/context/BrandingContext';
+import BaseURL from '@/components/utils/BaseURL';
 
 const LogoBox = () => {
   const {
     loading,
     company,
   } = useBranding();
+
+  const [logoError, setLogoError] = useState(false);
+  const [logoSmError, setLogoSmError] = useState(false);
 
   const hasCompanyData = !!company?.id;
 
@@ -25,12 +30,22 @@ const LogoBox = () => {
     }
 
     // Use company logos from new API format
+    let src;
     switch (type) {
       case 'small':
-        return company.small_logo || company.logo || logoSm;
+        src = company.small_logo || company.logo || logoSm;
+        break;
       case 'large':
-        return company.big_logo || company.logo || logoDark;
+        src = company.big_logo || company.logo || logoDark;
+        break;
     }
+
+    if (typeof src === 'string' && !src.startsWith('http://') && !src.startsWith('https://') && !src.startsWith('data:')) {
+      const baseUrlClean = BaseURL.endsWith('/') ? BaseURL.slice(0, -1) : BaseURL;
+      const pathClean = src.startsWith('/') ? src : '/' + src;
+      return `${baseUrlClean}${pathClean}`;
+    }
+    return src;
   };
 
   const getCompanyName = () => {
@@ -44,14 +59,21 @@ const LogoBox = () => {
     
     return (
       <Link href="/dashboards/analytics" className={`logo-${theme}`}>
-        <Image
-          width={35}
-          height={35}
-          src={getLogoSrc('small')}
-          className="logo-sm"
-          alt="company logo small"
-        />
-        {company?.logo ? (
+        {!logoSmError ? (
+          <Image
+            width={35}
+            height={35}
+            src={getLogoSrc('small')}
+            className="logo-sm"
+            alt="company logo small"
+            onError={() => setLogoSmError(true)}
+          />
+        ) : (
+          <div className="logo-sm-fallback d-flex align-items-center justify-content-center bg-primary text-white rounded-circle fw-bold me-2" style={{ width: '35px', height: '35px', minWidth: '35px', fontSize: '14px' }}>
+            {getCompanyName().charAt(0).toUpperCase()}
+          </div>
+        )}
+        {company?.logo && !logoError ? (
           <Image
             width={220}
             height={60}
@@ -59,6 +81,7 @@ const LogoBox = () => {
             className="logo-lg"
             alt="company logo"
             style={{ objectFit: 'contain' }}
+            onError={() => setLogoError(true)}
           />
         ) : (
           <div className="logo-lg d-flex align-items-center">

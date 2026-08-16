@@ -104,8 +104,12 @@ const BudgetItemsPage = () => {
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const title = data?.title ?? budgetHeaderId;
-        document.title = `Budget Items - ${title} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
+        const updateTitle = () => {
+            document.title = `NEXORA | Budget Items - ${title}`;
+        };
+        updateTitle();
+        const timer = setTimeout(updateTitle, 100);
+        return () => clearTimeout(timer);
     }, [data?.title, budgetHeaderId]);
 
     // ── Fetch ─────────────────────────────────────────────────────────────────

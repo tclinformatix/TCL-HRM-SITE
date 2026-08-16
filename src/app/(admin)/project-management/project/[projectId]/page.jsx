@@ -71,8 +71,12 @@ const ProjectWorksPage = () => {
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const name = data?.project_name ?? projectId;
-        document.title = `Project Details - ${name} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
+        const updateTitle = () => {
+            document.title = `NEXORA | Project Details - ${name}`;
+        };
+        updateTitle();
+        const timer = setTimeout(updateTitle, 100);
+        return () => clearTimeout(timer);
     }, [data?.project_name, projectId]);
 
     // ── Fetch ─────────────────────────────────────────────────────────────────

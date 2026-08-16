@@ -18,7 +18,7 @@ const figtree = Figtree({
 
 export const metadata = {
   title: {
-    template: '%s | NEXORA',
+    template: 'NEXORA | %s',
     default: DEFAULT_PAGE_TITLE
   },
   description: 'A Fully Responsive HRM Dashboard.',
