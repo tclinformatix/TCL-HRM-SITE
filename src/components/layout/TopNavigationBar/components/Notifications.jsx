@@ -35,11 +35,24 @@ const getNotificationStyle = (type) => {
   return styles[type] || styles.info;
 };
 
+// Map style colors to theme HSL/RGB values for modern squircle background and icon colors
+const categoryColors = {
+  info: { bg: 'rgba(6, 182, 212, 0.1)', text: '#06b6d4' },
+  success: { bg: 'rgba(16, 185, 129, 0.1)', text: '#10b981' },
+  warning: { bg: 'rgba(245, 158, 11, 0.1)', text: '#f59e0b' },
+  danger: { bg: 'rgba(239, 68, 68, 0.1)', text: '#ef4444' },
+  primary: { bg: 'rgba(96, 74, 227, 0.1)', text: '#604ae3' },
+  secondary: { bg: 'rgba(108, 117, 125, 0.1)', text: '#6c757d' },
+  dark: { bg: 'rgba(33, 37, 41, 0.1)', text: '#212529' },
+};
+
 // Individual notification item component
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type);
   const { showNotification } = useNotificationContext();
+  
+  const colors = categoryColors[style.color] || categoryColors.info;
 
   const handleDownloadLink = async (url) => {
     try {
@@ -111,81 +124,54 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
 
   return (
     <DropdownItem
-      className={`py-3 border-bottom text-wrap notification-item ${!read ? 'unread' : 'read'}`}
+      className={`notification-item ${!read ? 'unread' : 'read'}`}
       onClick={handleClick}
       style={{ cursor: 'pointer' }}
     >
-      <div className="d-flex">
-        <div className="flex-shrink-0">
-          <div className="avatar-sm me-2">
-            <span className={`avatar-title bg-soft-${style.color} text-${style.color} fs-16 rounded-circle ${!read ? 'unread-icon' : ''}`}>
-              <IconifyIcon icon={style.icon} />
-            </span>
+      <div className="d-flex align-items-start">
+        <div className="flex-shrink-0 me-3">
+          <div 
+            className="avatar-squircle" 
+            style={{ backgroundColor: colors.bg, color: colors.text }}
+          >
+            <IconifyIcon icon={style.icon} className="fs-18" />
           </div>
         </div>
-        <div className="flex-grow-1">
-          <div className="d-flex justify-content-between align-items-start">
-            <div className="flex-grow-1">
-              {/* Status badge */}
-              <div className="d-flex align-items-center gap-2 mb-1">
-                {!read ? (
-                  <span className="badge bg-primary text-white px-2 py-1 rounded-pill" style={{ fontSize: '10px' }}>
-                    NEW
-                  </span>
-                ) : (
-                  <span className="badge bg-light text-muted px-2 py-1 rounded-pill" style={{ fontSize: '10px' }}>
-                    READ
-                  </span>
-                )}
-                {notification.company_name && (
-                  <span className="badge bg-light text-dark border" style={{ fontSize: '10px' }}>
-                    {notification.company_name}
-                  </span>
-                )}
-              </div>
-
-              {/* Title with enhanced styling */}
-              <p className={`mb-1 notification-title ${!read ? 'fw-bold text-dark' : 'fw-normal text-muted'}`}>
-                {notification.title}
-                {notification.link && (
-                  <IconifyIcon icon="ri:external-link-line" className="ms-1" style={{ fontSize: '12px' }} />
-                )}
-              </p>
-
-              {/* Description */}
-              <p className={`mb-1 small text-truncate notification-description ${!read ? 'text-body' : 'text-muted'}`}
-                style={{ maxWidth: '250px' }}>
-                {notification.description}
-              </p>
-
-              {/* Time and read status */}
-              <div className="d-flex justify-content-between align-items-center">
-                <small className={`${!read ? 'text-primary fw-medium' : 'text-muted'}`}>
-                  <IconifyIcon icon="ri:time-line" className="" />
-                  {time_ago} ago
-                </small>
-                {read && (
-                  <small className="text-success">
-                    <IconifyIcon icon="ri:check-double-line" className="" />
-                    Read
-                  </small>
-                )}
-              </div>
+        
+        <div className="flex-grow-1 min-w-0">
+          {/* Company Name (optional header) */}
+          {notification.company_name && (
+            <div className="company-tag mb-1">
+              {notification.company_name}
             </div>
+          )}
 
-            {/* Visual indicator */}
-            <div className="flex-shrink-0 ms-2 d-flex flex-column align-items-center">
-              {!read ? (
-                <div className="unread-indicator">
-                  <span className="badge bg-primary rounded-pill p-0"
-                    style={{ width: '10px', height: '10px' }}></span>
-                </div>
-              ) : (
-                <IconifyIcon icon="ri:check-line" className="text-success" style={{ fontSize: '14px' }} />
-              )}
-            </div>
+          {/* Title */}
+          <h6 className={`notification-title text-wrap ${!read ? 'fw-semibold text-dark' : 'fw-normal text-secondary'}`}>
+            {notification.title}
+            {notification.link && (
+              <IconifyIcon icon="ri:external-link-line" className="ms-1 text-muted fs-12" />
+            )}
+          </h6>
+
+          {/* Description */}
+          <p className={`notification-description text-wrap ${!read ? 'text-body' : 'text-muted'}`}>
+            {notification.description}
+          </p>
+
+          {/* Time ago */}
+          <div className="d-flex align-items-center gap-1 mt-1 text-muted fs-11">
+            <IconifyIcon icon="ri:time-line" className="fs-12 text-muted" />
+            <span>{time_ago} ago</span>
           </div>
         </div>
+
+        {/* Unread indicator dot */}
+        {!read && (
+          <div className="flex-shrink-0 ms-2 align-self-center">
+            <span className="unread-dot"></span>
+          </div>
+        )}
       </div>
     </DropdownItem>
   );
@@ -199,7 +185,8 @@ const Notifications = () => {
     allNotifications,
     loading, 
     markAsRead, 
-    fetchUnread 
+    fetchUnread,
+    fetchAll
   } = useAppNotifications();
   
   const [markingAsRead, setMarkingAsRead] = useState(false);
@@ -229,15 +216,12 @@ const Notifications = () => {
     setIsOpen(isOpen);
     if (isOpen) {
       fetchUnread();
+      fetchAll();
     }
-  }, [fetchUnread]);
+  }, [fetchUnread, fetchAll]);
 
-  // We show unread notifications in the dropdown, or all if none unread? 
-  // Let's show unread and recent ones up to 10
-  const notificationsToShow = unreadNotifications.length > 0 
-    ? unreadNotifications.slice(0, 10) 
-    : allNotifications.slice(0, 10);
-
+  // Show the 8 most recent notifications (both unread and read) for context
+  const notificationsToShow = allNotifications.slice(0, 8);
   const totalCount = allNotifications.length;
 
   return (
@@ -264,51 +248,45 @@ const Notifications = () => {
         aria-labelledby="page-header-notifications-dropdown"
       >
         {/* Header */}
-        <div className="p-3 border-top-0 border-start-0 border-end-0 border-dashed border bg-light">
-          <Row className="align-items-center">
-            <Col className='mb-2'>
-              <div className="d-flex align-items-center gap-2">
-                <h6 className="m-0 fs-16 fw-semibold">
-                  Notifications
-                  {loading && <Spinner size="sm" className="ms-2" />}
-                </h6>
-                {totalCount > 0 && (
-                  <div className="d-flex gap-1">
-                    {unreadCount > 0 && (
-                      <span className="badge bg-primary px-2 py-1" style={{ fontSize: '10px' }}>
-                        {unreadCount} NEW
-                      </span>
-                    )}
-                    <span className="badge bg-light text-muted px-2 py-1" style={{ fontSize: '10px' }}>
-                      {totalCount} TOTAL
-                    </span>
-                  </div>
-                )}
-              </div>
-            </Col>
-            <Col xs={'auto'}>
-              {unreadCount > 0 && (
-                <Link
-                  href="#"
-                  className="btn btn-outline-primary btn-sm"
-                  onClick={handleMarkAllAsRead}
-                  style={{ pointerEvents: markingAsRead ? 'none' : 'auto' }}
-                >
-                  {markingAsRead ? (
-                    <>
-                      <Spinner size="sm" className="" />
-                      Marking...
-                    </>
-                  ) : (
-                    <>
-                      <IconifyIcon icon="ri:check-double-line" className="" />
-                      Mark All Read
-                    </>
-                  )}
-                </Link>
+        <div className="px-3 py-2-5 d-flex align-items-center justify-content-between border-bottom bg-light">
+          <div className="d-flex align-items-center gap-2">
+            <h6 className="m-0 fs-14 fw-semibold text-dark">
+              Notifications
+              {loading && <Spinner size="sm" className="ms-2" />}
+            </h6>
+            {unreadCount > 0 && (
+              <span 
+                className="badge rounded-pill px-2 py-0.5 fw-semibold" 
+                style={{ 
+                  fontSize: '10px', 
+                  backgroundColor: 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12)', 
+                  color: 'var(--bs-primary, #604ae3)' 
+                }}
+              >
+                {unreadCount} new
+              </span>
+            )}
+          </div>
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAllAsRead}
+              disabled={markingAsRead}
+              className="btn btn-link text-primary p-0 fs-12 fw-medium text-decoration-none d-flex align-items-center gap-1 mark-all-btn"
+              style={{ border: 'none', background: 'none' }}
+            >
+              {markingAsRead ? (
+                <>
+                  <Spinner size="sm" className="me-1" />
+                  Marking...
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="ri:check-double-line" className="fs-14" />
+                  Mark all read
+                </>
               )}
-            </Col>
-          </Row>
+            </button>
+          )}
         </div>
 
         {/* Notifications List */}
@@ -316,12 +294,12 @@ const Notifications = () => {
           {loading && notificationsToShow.length === 0 ? (
             <div className="text-center py-4">
               <Spinner />
-              <p className="mt-2 text-muted">Loading notifications...</p>
+              <p className="mt-2 text-muted fs-13">Loading notifications...</p>
             </div>
           ) : notificationsToShow.length === 0 ? (
             <div className="text-center py-4">
-              <IconifyIcon icon="ri:notification-off-line" className="fs-48 text-muted mb-2" />
-              <p className="text-muted">No notifications yet</p>
+              <IconifyIcon icon="ri:notification-off-line" className="fs-36 text-muted mb-2" />
+              <p className="text-muted fs-13">No notifications yet</p>
             </div>
           ) : (
             notificationsToShow.map((notification) => (
@@ -335,116 +313,138 @@ const Notifications = () => {
 
         {/* Footer */}
         {totalCount > 0 && (
-          <div className="text-center py-3 border-top">
-            <Link href="/notifications" className="btn btn-primary btn-sm">
-              View All Notifications
-              <IconifyIcon icon="bx:right-arrow-alt" className="ms-1" />
+          <div className="dropdown-footer border-top">
+            <Link href="/notifications" className="dropdown-footer-link">
+              View all notifications
+              <IconifyIcon icon="ri:arrow-right-line" className="fs-14" />
             </Link>
           </div>
         )}
       </DropdownMenu>
 
       <style jsx>{`
-        /* Unread notification styling */
-        .notification-item.unread {
-          background: linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.08) 0%, rgba(var(--bs-primary-rgb), 0.03) 100%);
-          border-left: 4px solid var(--bs-primary);
-          position: relative;
+        /* Dropdown custom styling */
+        :global(.dropdown-lg) {
+          width: 380px !important;
+          max-width: 90vw;
+          border: 1px solid var(--bs-border-color-translucent) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+          border-radius: 12px !important;
+          overflow: hidden;
         }
 
-        .notification-item.unread::before {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 2px;
-          background: linear-gradient(90deg, var(--bs-primary), transparent);
+        /* Unread notification styling */
+        :global(.notification-item.unread) {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.035) !important;
         }
         
         /* Read notification styling */
-        .notification-item.read {
-          background-color: rgba(var(--bs-secondary-rgb), 0.02);
-          border-left: 4px solid transparent;
+        :global(.notification-item.read) {
+          background-color: transparent !important;
         }
         
         /* Hover effects */
-        .notification-item:hover {
-          background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
-          transform: translateX(2px);
-          transition: all 0.2s ease;
+        :global(.notification-item:hover) {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06) !important;
         }
 
-        .notification-item.read:hover {
-          background-color: rgba(var(--bs-secondary-rgb), 0.08) !important;
+        /* Prevent standard bootstrap hover background color override */
+        :global(.notification-item.dropdown-item:active),
+        :global(.notification-item.dropdown-item:focus) {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08) !important;
+          color: inherit !important;
         }
         
-        /* Icon styling for unread */
-        .unread-icon {
-          box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb), 0.2);
-          transform: scale(1.05);
+        /* Squircle icons */
+        .avatar-squircle {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.2s ease-in-out;
+        }
+
+        :global(.notification-item:hover) .avatar-squircle {
+          transform: scale(1.06);
+        }
+
+        /* Company Tag styling */
+        .company-tag {
+          font-size: 9.5px;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          text-transform: uppercase;
+          color: var(--bs-secondary-color, #64748b);
+          opacity: 0.7;
         }
 
         /* Title styling */
         .notification-title {
-          line-height: 1.3;
-          margin-bottom: 4px !important;
-        }
-
-        .notification-item.unread .notification-title {
-          color: var(--bs-dark) !important;
-        }
-
-        .notification-item.read .notification-title {
-          opacity: 0.8;
+          font-size: 13.5px;
+          line-height: 1.4;
+          margin-bottom: 3px !important;
         }
 
         /* Description styling */
         .notification-description {
-          line-height: 1.4;
+          font-size: 12.5px;
+          line-height: 1.45;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          margin-bottom: 4px !important;
         }
 
-        .notification-item.unread .notification-description {
-          color: var(--bs-body-color) !important;
-        }
-
-        .notification-item.read .notification-description {
-          opacity: 0.7;
-        }
-
-        /* Unread indicator animation */
-        .unread-indicator {
-          position: relative;
-        }
-
-        .unread-indicator::before {
-          content: '';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 16px;
-          height: 16px;
-          background: rgba(var(--bs-primary-rgb), 0.3);
+        /* Unread dot indicator */
+        .unread-dot {
+          width: 7px;
+          height: 7px;
+          background-color: var(--bs-primary, #604ae3);
           border-radius: 50%;
-          transform: translate(-50%, -50%);
-          animation: pulse 2s infinite;
+          display: inline-block;
+          box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2);
         }
 
-        @keyframes pulse {
-          0% {
-            transform: translate(-50%, -50%) scale(0.8);
-            opacity: 1;
-          }
-          50% {
-            transform: translate(-50%, -50%) scale(1.2);
-            opacity: 0.5;
-          }
-          100% {
-            transform: translate(-50%, -50%) scale(0.8);
-            opacity: 1;
-          }
+        /* Mark all button */
+        .mark-all-btn {
+          transition: opacity 0.15s ease;
+        }
+        .mark-all-btn:hover {
+          opacity: 0.8;
+        }
+
+        /* Footer styling */
+        .dropdown-footer {
+          background-color: var(--bs-light, #f8f9fa);
+          text-align: center;
+          transition: background-color 0.2s ease;
         }
         
+        .dropdown-footer:hover {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.05);
+        }
+
+        .dropdown-footer-link {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 10px 16px;
+          font-size: 12.5px;
+          font-weight: 500;
+          color: var(--bs-primary, #604ae3);
+          text-decoration: none;
+          transition: gap 0.2s ease;
+        }
+
+        .dropdown-footer-link:hover {
+          gap: 10px;
+          color: var(--bs-primary, #604ae3);
+        }
+
         /* Badge positioning */
         .topbar-badge {
           top: -2px;
@@ -458,26 +458,24 @@ const Notifications = () => {
           justify-content: center;
         }
 
-        /* Enhanced badge styling */
-        .badge {
-          font-weight: 500;
-          letter-spacing: 0.5px;
+        /* Smooth transitions */
+        :global(.notification-item) {
+          border-bottom: 1px solid var(--bs-border-color-translucent) !important;
+          padding: 12px 16px !important;
+          transition: all 0.2s ease-in-out;
         }
 
-        /* Smooth transitions */
-        .notification-item * {
-          transition: all 0.2s ease;
+        :global(.notification-item *) {
+          transition: all 0.15s ease;
         }
 
         /* Mobile responsiveness */
         @media (max-width: 768px) {
-          .notification-item .notification-title {
-            font-size: 14px;
+          .notification-title {
+            font-size: 13px;
           }
-          
-          .notification-item .notification-description {
+          .notification-description {
             font-size: 12px;
-            max-width: 200px !important;
           }
         }
       `}</style>
