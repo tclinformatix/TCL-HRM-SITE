@@ -343,7 +343,34 @@ const CreateBoqItemModal = ({
                 title="Add BOQ Item"
                 size="lg"
                 onSubmit={handleSubmit}
-                showFooter={false}
+                showSubmit={false}
+                cancelLabel="Cancel"
+                extraRight={
+                    <>
+                        <AppButton
+                            variant="primary"
+                            type="submit"
+                            onClick={() => setPendingAddNew(false)}
+                            disabled={submitting || showWtCreate}
+                            loading={submitting && submittingAction === 'save'}
+                            icon="solar:diskette-broken"
+                        >
+                            Add Item
+                        </AppButton>
+                        {showSaveAndNew && (
+                            <AppButton
+                                variant="outline-primary"
+                                type="submit"
+                                onClick={() => setPendingAddNew(true)}
+                                disabled={submitting || showWtCreate}
+                                loading={submitting && submittingAction === 'saveAndNew'}
+                                icon="solar:diskette-broken"
+                            >
+                                Save and Add Another
+                            </AppButton>
+                        )}
+                    </>
+                }
             >
                 <Row className="g-3">
                     {/* Project */}
@@ -737,53 +764,6 @@ const CreateBoqItemModal = ({
                     </Col>
                 </Row>
 
-                <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <AppButton
-                        variant="secondary"
-                        onClick={onHide}
-                        disabled={submitting || showWtCreate}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        type="submit"
-                        onClick={() => setPendingAddNew(false)}
-                        disabled={submitting || showWtCreate}
-                    >
-                        {submitting && submittingAction === 'save' ? (
-                            <>
-                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                Saving…
-                            </>
-                        ) : (
-                            <>
-                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                Add Item
-                            </>
-                        )}
-                    </AppButton>
-                    {showSaveAndNew && (
-                        <AppButton
-                            variant="outline-primary"
-                            type="submit"
-                            onClick={() => setPendingAddNew(true)}
-                            disabled={submitting || showWtCreate}
-                        >
-                            {submitting && submittingAction === 'saveAndNew' ? (
-                                <>
-                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                    Saving…
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
-                                    Save and Add Another
-                                </>
-                            )}
-                        </AppButton>
-                    )}
-                </div>
             </AppModal>
 
             {wbSelectionModalOpen && (

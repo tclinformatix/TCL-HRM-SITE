@@ -814,6 +814,19 @@ const AttendanceRecordPage = () => {
     [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
+  const handleRefreshEmployeeReport = useCallback(() => {
+    if (!selectedEmployeeForReport || !reportData) return
+    const employeeId = selectedEmployeeForReport
+    if (reportData.report_type === 'monthly') {
+      const month = selectedDate.slice(0, 7)
+      fetchEmployeeMonthlyReport(employeeId, month)
+    } else if (reportData.report_type === 'weekly') {
+      fetchEmployeeWeeklyReport(employeeId, selectedDate)
+    } else {
+      fetchEmployeeDailyReport(employeeId, selectedDate)
+    }
+  }, [selectedEmployeeForReport, reportData, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport])
+
   // ✅ PERMISSIONS: Protected company report function
   const fetchCompanyMonthlyReport = useCallback(async () => {
     if (!uiPermissions.canReport) {
@@ -2287,6 +2300,7 @@ const AttendanceRecordPage = () => {
           onNotesView={handleNotesViewFromModal}
           onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}
+          onRefresh={handleRefreshEmployeeReport}
         />
 
         <SyncModal
