@@ -21,24 +21,36 @@ const getToken = () => {
 };
 
 // Notification type icons and colors
-const getNotificationStyle = (type) => {
+const getNotificationStyle = (type, title = '') => {
+  const lowerTitle = title.toLowerCase();
+  let resolvedType = type;
+  
+  // Smart category overrides based on keywords
+  if (lowerTitle.includes('approved') || lowerTitle.includes('success')) {
+    resolvedType = 'success';
+  } else if (lowerTitle.includes('rejected') || lowerTitle.includes('denied') || lowerTitle.includes('failed')) {
+    resolvedType = 'error';
+  } else if (lowerTitle.includes('warning') || lowerTitle.includes('pending')) {
+    resolvedType = 'warning';
+  }
+
   const styles = {
     info: { icon: 'ri:information-line', color: 'info' },
-    success: { icon: 'ri:check-line', color: 'success' },
-    warning: { icon: 'ri:alert-line', color: 'warning' },
-    error: { icon: 'ri:error-warning-line', color: 'danger' },
+    success: { icon: 'ri:check-line', color: 'success' }, // Clean checkmark without circle
+    warning: { icon: 'ri:alert-line', color: 'warning' }, // Clean warning symbol without circle
+    error: { icon: 'ri:close-line', color: 'danger' }, // Clean X mark without circle
     announcement: { icon: 'ri:megaphone-line', color: 'primary' },
     reminder: { icon: 'ri:time-line', color: 'secondary' },
     alert: { icon: 'ri:alarm-warning-line', color: 'danger' },
     system: { icon: 'ri:settings-3-line', color: 'dark' },
   };
-  return styles[type] || styles.info;
+  return styles[resolvedType] || styles.info;
 };
 
 // Map style colors to theme HSL/RGB values for modern squircle background and icon colors
 const categoryColors = {
   info: { bg: 'rgba(6, 182, 212, 0.1)', text: '#06b6d4' },
-  success: { bg: 'rgba(16, 185, 129, 0.1)', text: '#10b981' },
+  success: { bg: 'rgba(10, 185, 129, 0.1)', text: '#10b981' },
   warning: { bg: 'rgba(245, 158, 11, 0.1)', text: '#f59e0b' },
   danger: { bg: 'rgba(239, 68, 68, 0.1)', text: '#ef4444' },
   primary: { bg: 'rgba(96, 74, 227, 0.1)', text: '#604ae3' },
@@ -49,7 +61,7 @@ const categoryColors = {
 // Individual notification item component
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
-  const style = getNotificationStyle(notification.notification_type);
+  const style = getNotificationStyle(notification.notification_type, notification.title);
   const { showNotification } = useNotificationContext();
   
   const colors = categoryColors[style.color] || categoryColors.info;
@@ -129,47 +141,56 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
       style={{ cursor: 'pointer' }}
     >
       <div className="d-flex align-items-start">
-        <div className="flex-shrink-0 me-3">
+        <div className="flex-shrink-0" style={{ marginRight: '12px' }}>
           <div 
             className="avatar-squircle" 
             style={{ backgroundColor: colors.bg, color: colors.text }}
           >
-            <IconifyIcon icon={style.icon} className="fs-18" />
+            <IconifyIcon icon={style.icon} className="fs-15" />
           </div>
         </div>
         
         <div className="flex-grow-1 min-w-0">
-          {/* Company Name (optional header) */}
+          {/* Metadata Row: Company Name */}
           {notification.company_name && (
-            <div className="company-tag mb-1">
-              {notification.company_name}
-            </div>
+            <div className="company-tag mb-0.5">{notification.company_name}</div>
           )}
 
           {/* Title */}
-          <h6 className={`notification-title text-wrap ${!read ? 'fw-semibold text-dark' : 'fw-normal text-secondary'}`}>
+          <h6 className={`notification-title text-wrap mb-0.5 ${!read ? 'fw-semibold text-dark' : 'fw-normal text-secondary'}`}>
             {notification.title}
             {notification.link && (
-              <IconifyIcon icon="ri:external-link-line" className="ms-1 text-muted fs-12" />
+              <IconifyIcon icon="ri:external-link-line" className="ms-1 text-muted fs-11" />
             )}
           </h6>
 
           {/* Description */}
-          <p className={`notification-description text-wrap ${!read ? 'text-body' : 'text-muted'}`}>
+          <p className={`notification-description text-wrap mb-1 ${!read ? 'text-body' : 'text-muted'}`}>
             {notification.description}
           </p>
 
           {/* Time ago */}
-          <div className="d-flex align-items-center gap-1 mt-1 text-muted fs-11">
-            <IconifyIcon icon="ri:time-line" className="fs-12 text-muted" />
+          <div className="d-flex align-items-center gap-1 mt-1 text-muted time-ago-row">
+            <IconifyIcon icon="ri:time-line" className="fs-11 text-muted" />
             <span>{time_ago} ago</span>
           </div>
         </div>
 
-        {/* Unread indicator dot */}
+        {/* Unread indicator dot & Mark as read hover button */}
         {!read && (
-          <div className="flex-shrink-0 ms-2 align-self-center">
-            <span className="unread-dot"></span>
+          <div className="flex-shrink-0 ms-2 align-self-center action-container">
+            <span className="unread-dot-indicator"></span>
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onMarkAsRead([id]);
+              }}
+              className="mark-read-single-btn"
+              title="Mark as read"
+            >
+              <IconifyIcon icon="ri:check-line" className="fs-11" />
+            </button>
           </div>
         )}
       </div>
@@ -191,6 +212,7 @@ const Notifications = () => {
   
   const [markingAsRead, setMarkingAsRead] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('all'); // 'all' or 'unread'
 
   // Mark notifications as read
   const handleMarkAsRead = useCallback(async (notificationIds, markAll = false) => {
@@ -220,8 +242,11 @@ const Notifications = () => {
     }
   }, [fetchUnread, fetchAll]);
 
-  // Show the 8 most recent notifications (both unread and read) for context
-  const notificationsToShow = allNotifications.slice(0, 8);
+  // Tab filter logic
+  const notificationsToShow = activeTab === 'unread'
+    ? unreadNotifications.slice(0, 8)
+    : allNotifications.slice(0, 8);
+
   const totalCount = allNotifications.length;
 
   return (
@@ -254,18 +279,6 @@ const Notifications = () => {
               Notifications
               {loading && <Spinner size="sm" className="ms-2" />}
             </h6>
-            {unreadCount > 0 && (
-              <span 
-                className="badge rounded-pill px-2 py-0.5 fw-semibold" 
-                style={{ 
-                  fontSize: '10px', 
-                  backgroundColor: 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12)', 
-                  color: 'var(--bs-primary, #604ae3)' 
-                }}
-              >
-                {unreadCount} new
-              </span>
-            )}
           </div>
           {unreadCount > 0 && (
             <button
@@ -289,6 +302,24 @@ const Notifications = () => {
           )}
         </div>
 
+        {/* Tabs */}
+        <div className="px-3 d-flex gap-4 border-bottom bg-light-subtle">
+          <button
+            onClick={() => setActiveTab('all')}
+            className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`}
+          >
+            All
+            <span className="tab-count">{totalCount}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('unread')}
+            className={`tab-btn ${activeTab === 'unread' ? 'active' : ''}`}
+          >
+            Unread
+            {unreadCount > 0 && <span className="tab-count tab-count-unread">{unreadCount}</span>}
+          </button>
+        </div>
+
         {/* Notifications List */}
         <SimplebarReactClient style={{ maxHeight: 350 }}>
           {loading && notificationsToShow.length === 0 ? (
@@ -297,9 +328,14 @@ const Notifications = () => {
               <p className="mt-2 text-muted fs-13">Loading notifications...</p>
             </div>
           ) : notificationsToShow.length === 0 ? (
-            <div className="text-center py-4">
-              <IconifyIcon icon="ri:notification-off-line" className="fs-36 text-muted mb-2" />
-              <p className="text-muted fs-13">No notifications yet</p>
+            <div className="text-center py-5 px-3">
+              <IconifyIcon 
+                icon={activeTab === 'unread' ? "ri:mail-open-line" : "ri:notification-off-line"} 
+                className="fs-32 text-muted mb-2 opacity-50" 
+              />
+              <p className="text-muted fs-13 mb-0">
+                {activeTab === 'unread' ? "All caught up! No unread notifications" : "No notifications yet"}
+              </p>
             </div>
           ) : (
             notificationsToShow.map((notification) => (
@@ -335,7 +371,8 @@ const Notifications = () => {
 
         /* Unread notification styling */
         :global(.notification-item.unread) {
-          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.035) !important;
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.045) !important;
+          border-left: 3.5px solid var(--bs-primary, #604ae3) !important;
         }
         
         /* Read notification styling */
@@ -345,7 +382,7 @@ const Notifications = () => {
         
         /* Hover effects */
         :global(.notification-item:hover) {
-          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06) !important;
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.065) !important;
         }
 
         /* Prevent standard bootstrap hover background color override */
@@ -356,23 +393,23 @@ const Notifications = () => {
         }
         
         /* Squircle icons */
-        .avatar-squircle {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
+        :global(.avatar-squircle) {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
           display: flex;
           align-items: center;
           justify-content: center;
           transition: transform 0.2s ease-in-out;
         }
 
-        :global(.notification-item:hover) .avatar-squircle {
+        :global(.notification-item:hover) :global(.avatar-squircle) {
           transform: scale(1.06);
         }
 
         /* Company Tag styling */
-        .company-tag {
-          font-size: 9.5px;
+        :global(.company-tag) {
+          font-size: 9px;
           font-weight: 700;
           letter-spacing: 0.5px;
           text-transform: uppercase;
@@ -381,31 +418,129 @@ const Notifications = () => {
         }
 
         /* Title styling */
-        .notification-title {
-          font-size: 13.5px;
+        :global(.notification-title) {
+          font-size: 13px;
           line-height: 1.4;
-          margin-bottom: 3px !important;
+          margin-bottom: 2px !important;
         }
 
         /* Description styling */
-        .notification-description {
-          font-size: 12.5px;
-          line-height: 1.45;
+        :global(.notification-description) {
+          font-size: 12px;
+          line-height: 1.4;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          margin-bottom: 4px !important;
+          margin-bottom: 3px !important;
         }
 
-        /* Unread dot indicator */
-        .unread-dot {
+        /* Action Container and Single Mark Read Button */
+        :global(.action-container) {
+          position: relative;
+          width: 22px;
+          height: 22px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        :global(.unread-dot-indicator) {
           width: 7px;
           height: 7px;
           background-color: var(--bs-primary, #604ae3);
           border-radius: 50%;
           display: inline-block;
           box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2);
+          transition: opacity 0.15s ease;
+          opacity: 1;
+        }
+
+        :global(.mark-read-single-btn) {
+          position: absolute;
+          border: none;
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08);
+          color: var(--bs-primary, #604ae3);
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          opacity: 0;
+          pointer-events: none;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        :global(.mark-read-single-btn:hover) {
+          background-color: var(--bs-primary, #604ae3);
+          color: #fff;
+          transform: scale(1.08);
+        }
+
+        :global(.notification-item:hover) :global(.unread-dot-indicator) {
+          opacity: 0;
+        }
+
+        :global(.notification-item:hover) :global(.mark-read-single-btn) {
+          opacity: 1;
+          pointer-events: auto;
+        }
+
+        /* Tabs styling */
+        .tab-btn {
+          border: none;
+          background: none;
+          padding: 8px 0;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--bs-secondary-color, #64748b);
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          transition: color 0.2s ease;
+        }
+
+        .tab-btn:hover {
+          color: var(--bs-primary, #604ae3);
+        }
+
+        .tab-btn.active {
+          color: var(--bs-primary, #604ae3);
+        }
+
+        .tab-btn.active::after {
+          content: '';
+          position: absolute;
+          bottom: -1px;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background-color: var(--bs-primary, #604ae3);
+          border-radius: 2px;
+        }
+
+        .tab-count {
+          font-size: 10px;
+          font-weight: 600;
+          padding: 1px 5.5px;
+          border-radius: 10px;
+          background-color: var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+          color: var(--bs-secondary-color, #64748b);
+        }
+
+        .tab-btn.active .tab-count {
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          color: var(--bs-primary, #604ae3);
+        }
+
+        .tab-count-unread {
+          background-color: var(--bs-danger, #bd3535) !important;
+          color: white !important;
         }
 
         /* Mark all button */
@@ -458,10 +593,16 @@ const Notifications = () => {
           justify-content: center;
         }
 
+        /* Time-ago styling */
+        :global(.time-ago-row) {
+          font-size: 10px;
+        }
+
         /* Smooth transitions */
         :global(.notification-item) {
+          border-left: 3px solid transparent !important;
           border-bottom: 1px solid var(--bs-border-color-translucent) !important;
-          padding: 12px 16px !important;
+          padding: 10px 14px !important;
           transition: all 0.2s ease-in-out;
         }
 
@@ -472,10 +613,10 @@ const Notifications = () => {
         /* Mobile responsiveness */
         @media (max-width: 768px) {
           .notification-title {
-            font-size: 13px;
+            font-size: 12.5px;
           }
           .notification-description {
-            font-size: 12px;
+            font-size: 11.5px;
           }
         }
       `}</style>
