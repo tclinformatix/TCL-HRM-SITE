@@ -61,9 +61,9 @@ const SignIn = () => {
                       control={control}
                       name="identifier"
                       placeholder="Enter Employee ID or Email"
-                      className="border-secondary-subtle py-2.5 px-3 fs-14 rounded-3 bg-white"
+                      className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                       label="Employee ID or Email"
-                      labelClassName="form-label fw-medium text-dark"
+                      labelClassName="form-label"
                       autoComplete="username"
                       autoCapitalize="off"
                       autoCorrect="off"
@@ -74,7 +74,7 @@ const SignIn = () => {
 
                   <div className="mb-4">
                     <div className="d-flex justify-content-between align-items-center mb-2">
-                      <label className="form-label fw-medium text-dark mb-0">Password</label>
+                      <label className="form-label mb-0">Password</label>
                       <Link
                         href="/auth/reset-password"
                         className="text-primary text-decoration-none fs-13 fw-semibold"
@@ -91,7 +91,7 @@ const SignIn = () => {
                         name="password"
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Enter your password"
-                        className="border-secondary-subtle py-2.5 px-3 pe-5 fs-14 rounded-3 bg-white"
+                        className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
                         label=""
                         autoComplete="current-password"
                         autoCapitalize="off"

@@ -88,3 +88,20 @@ p.no-span {
           left: 1.5%;
      }
 }
+
+/* Chrome autofill overrides to preserve design aesthetics */
+.authentication-form {
+     input:-webkit-autofill,
+     input:-webkit-autofill:hover, 
+     input:-webkit-autofill:focus, 
+     input:-webkit-autofill:active {
+          -webkit-box-shadow: 0 0 0 30px var(--bs-body-bg) inset !important;
+          -webkit-text-fill-color: var(--bs-body-color) !important;
+          transition: background-color 5000s ease-in-out 0s;
+     }
+
+     .form-control:focus {
+          border-color: $primary !important;
+          box-shadow: 0 0 0 0.15rem rgba(96, 75, 227, 0.15) !important;
+     }
+}

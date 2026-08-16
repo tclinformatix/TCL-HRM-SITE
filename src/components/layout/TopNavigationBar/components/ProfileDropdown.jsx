@@ -68,36 +68,61 @@ const ProfileDropdown = () => {
         </span>
       </DropdownToggle>
 
-      <DropdownMenu className="dropdown-menu-end">
-        <DropdownHeader as={'h6'} className="dropdown-header">
-          <div className="d-flex flex-column">
-            <span className="fw-semibold">Welcome {getUserDisplayName()}!</span>
-            {user?.designation && (
-              <small className="text-muted">{user.designation}</small>
+      <DropdownMenu className="dropdown-menu-end shadow border-0 rounded-3 py-1" style={{ minWidth: '230px' }}>
+        <div className="px-3 py-2 border-bottom border-light-subtle bg-light bg-opacity-30 mb-1">
+          <div className="d-flex align-items-center gap-2">
+            {user?.profile_photo_url ? (
+              <Image
+                className="rounded-circle border border-1 border-primary-subtle"
+                width={36}
+                height={36}
+                src={user.profile_photo_url}
+                alt="avatar"
+                style={{ objectFit: 'cover' }}
+              />
+            ) : (
+              <div
+                className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
+                style={{ width: '36px', height: '36px', minWidth: '36px', fontSize: '14px' }}
+              >
+                {getUserDisplayName().charAt(0).toUpperCase()}
+              </div>
             )}
-            {user?.employee_id && (
-              <small className="text-muted">ID: {user.employee_id}</small>
-            )}
+            <div className="d-flex flex-column overflow-hidden ms-1">
+              <span className="text-dark fw-bold fs-13 text-truncate" style={{ lineHeight: '1.2' }}>
+                {getUserDisplayName()}
+              </span>
+              {user?.designation && (
+                <span className="text-muted fs-11 text-truncate mt-0.5" style={{ lineHeight: '1.1' }}>
+                  {user.designation}
+                </span>
+              )}
+              {user?.employee_id && (
+                <span className="text-secondary fs-10 text-truncate mt-0.5">
+                  ID: {user.employee_id}
+                </span>
+              )}
+            </div>
           </div>
-        </DropdownHeader>
+        </div>
 
-        <DropdownItem as={Link} href="/profile" className="d-flex align-items-center py-2 px-3 text-secondary fs-13">
+        <DropdownItem as={Link} href="/profile" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
           <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18 text-muted" />
           <span className="align-middle">My Profile</span>
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/settings" className="d-flex align-items-center py-2 px-3 text-secondary fs-13">
+        <DropdownItem as={Link} href="/settings" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
           <IconifyIcon icon="solar:settings-broken" className="align-middle me-2 fs-18 text-muted" />
           <span className="align-middle">Settings</span>
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/auth/change-password" className="d-flex align-items-center py-2 px-3 text-secondary fs-13">
+        <DropdownItem as={Link} href="/auth/change-password" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
           <IconifyIcon icon="solar:lock-keyhole-broken" className="align-middle me-2 fs-18 text-muted" />
           <span className="align-middle">Change Password</span>
         </DropdownItem>
 
         <DropdownItem
-          className="text-danger d-flex align-items-center py-2.5 px-3 fs-13 border-top border-light"
+          className="text-danger d-flex align-items-center py-2.5 px-3 fs-13 border-top border-light-subtle mt-1"
           onClick={handleLogout}
           disabled={loggingOut}
           style={{ cursor: loggingOut ? 'not-allowed' : 'pointer' }}
