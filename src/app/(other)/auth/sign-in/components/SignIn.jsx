@@ -40,9 +40,9 @@ const SignIn = () => {
     <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5">
       <Container>
         <Row className="justify-content-center">
-          <Col xl={5}>
-            <Card className="auth-card">
-              <CardBody className="px-3 py-5">
+          <Col xl={5} lg={6} md={8} sm={10}>
+            <Card className="auth-card border-0 shadow-lg rounded-4 overflow-hidden">
+              <CardBody className="p-4 p-sm-5">
                 <div className="mx-auto mb-4 text-center auth-logo">
                   <Link href="/dashboards/analytics" className="logo-dark">
                     <Image src={logoDark} height={80} alt="logo dark" />
@@ -52,91 +52,88 @@ const SignIn = () => {
                   </Link>
                 </div>
 
-                <h2 className="fw-bold text-uppercase text-center fs-18">Sign In</h2>
-                <p className="text-muted text-center mt-1 mb-4">Enter your Employee ID or email address and password to access the system.</p>
+                <h3 className="fw-bold text-center text-dark mb-1">Sign In</h3>
+                <p className="text-muted text-center fs-14 mb-4">Enter your Employee ID or email address and password to access the system.</p>
 
-                <div className="px-4">
-                  <form className="authentication-form" onSubmit={login}>
-                    <div className="mb-3">
+                <form className="authentication-form" onSubmit={login}>
+                  <div className="mb-3">
+                    <TextFormInput
+                      control={control}
+                      name="identifier"
+                      placeholder="Enter Employee ID or Email"
+                      className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
+                      label="Employee ID or Email"
+                      labelClassName="form-label"
+                      autoComplete="username"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      disabled={loading}
+                    />
+                  </div>
+
+                  <div className="mb-4">
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <label className="form-label mb-0">Password</label>
+                      <Link
+                        href="/auth/reset-password"
+                        className="text-primary text-decoration-none fs-13 fw-semibold"
+                        style={{
+                          zIndex: 20,
+                          position: 'relative',
+                        }}>
+                        Reset password?
+                      </Link>
+                    </div>
+                    <div className="position-relative">
                       <TextFormInput
                         control={control}
-                        name="identifier"
-                        placeholder="Enter Employee ID or Email"
-                        className="bg-light bg-opacity-50 border-light py-2"
-                        label="Employee ID or Email"
-                        autoComplete="username"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Enter your password"
+                        className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
+                        label=""
+                        autoComplete="current-password"
                         autoCapitalize="off"
                         autoCorrect="off"
                         spellCheck={false}
                         disabled={loading}
                       />
-                    </div>
-
-                    <div className="mb-3">
-                      <div className="d-flex justify-content-between align-items-center mb-2">
-                        <label className="form-label fw-medium text-dark">Password</label>
-                        <Link
-                          href="/auth/reset-password"
-                          className="text-muted text-decoration-none fs-13"
-                          style={{
-                            borderBottom: '1px dashed currentColor',
-                            lineHeight: '1',
-                            zIndex: 20,
-                            position: 'relative',
-                          }}>
-                          Reset password?
-                        </Link>
-                      </div>
-                      <div className="position-relative">
-                        <TextFormInput
-                          control={control}
-                          name="password"
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="Enter your password"
-                          className="bg-light bg-opacity-50 border-light py-2 pe-5"
-                          label=""
-                          autoComplete="current-password"
-                          autoCapitalize="off"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          disabled={loading}
+                      <button
+                        type="button"
+                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                        onClick={togglePasswordVisibility}
+                        disabled={loading}
+                        style={{ zIndex: 10, outline: 'none', boxShadow: 'none' }}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                        <IconifyIcon
+                          icon={showPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
+                          className="text-muted"
+                          style={{ fontSize: '18px' }}
                         />
-                        <button
-                          type="button"
-                          className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
-                          onClick={togglePasswordVisibility}
-                          disabled={loading}
-                          style={{ zIndex: 10 }}
-                          aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                          <IconifyIcon
-                            icon={showPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
-                            className="text-muted"
-                            style={{ fontSize: '16px' }}
-                          />
-                        </button>
-                      </div>
+                      </button>
                     </div>
+                  </div>
 
-                    <div className="mb-1 text-center d-grid">
-                      <Button variant="danger" type="submit" className="py-2 fw-medium" disabled={loading}>
-                        {loading ? (
-                          <>
-                            <Spinner animation="border" size="sm" className="me-2" />
-                            Signing In...
-                          </>
-                        ) : (
-                          'Sign In'
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
+                  <div className="mb-3 text-center d-grid">
+                    <Button variant="primary" type="submit" className="py-2.5 fw-semibold rounded-3 shadow-sm border-0" disabled={loading} style={{ transition: 'all 0.2s' }}>
+                      {loading ? (
+                        <>
+                          <Spinner animation="border" size="sm" className="me-2" />
+                          Signing In...
+                        </>
+                      ) : (
+                        'Sign In'
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </CardBody>
             </Card>
 
-            <p className="mb-0 text-center">
+            <p className="mb-0 text-center text-muted mt-3">
               New here?{' '}
-              <Link href="/auth/sign-up" className="text-reset text-unline-dashed fw-bold ms-1">
+              <Link href="/auth/sign-up" className="text-primary text-decoration-none fw-bold ms-1">
                 Sign Up
               </Link>
             </p>

@@ -844,13 +844,14 @@ const UniversalSearchableDropdown = ({
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block me-1" style={{ verticalAlign: 'middle' }} />}
               {selected.variant && (
                 <span
-                  className={`bg-${selected.variant} rounded-circle me-1.5`}
+                  className={`bg-${selected.variant} rounded-circle`}
                   style={{
                     width: '8px',
                     height: '8px',
                     display: 'inline-block',
                     verticalAlign: 'middle',
                     flexShrink: 0,
+                    marginRight: '6px',
                   }}
                 />
               )}

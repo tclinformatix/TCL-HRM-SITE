@@ -149,7 +149,7 @@ export default function NcrDetailPage() {
     if (!detail) return null
     const isClosed = detail.status === 'closed'
     return (
-      <div className="d-flex align-items-center gap-2">
+      <div className="d-flex flex-wrap align-items-center gap-2">
         {can.submit && detail?.can_submit && !isClosed && (
           <AppButton
             variant="soft-info"

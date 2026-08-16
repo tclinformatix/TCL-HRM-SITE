@@ -1057,15 +1057,7 @@ const AssetDetailsPage = () => {
     loadAsset()
   }, [loadAsset])
 
-  useEffect(() => {
-    const title = asset?.name ? `NEXORA | Asset Details - ${asset.name}` : 'NEXORA | Asset Details'
-    const updateTitle = () => {
-      document.title = title
-    };
-    updateTitle();
-    const timer = setTimeout(updateTitle, 100);
-    return () => clearTimeout(timer);
-  }, [asset?.name])
+
 
   const fieldRequirements = useMemo(() => {
     const raw = asset?.field_requirements
@@ -1349,6 +1341,7 @@ const AssetDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset" requiredAction="view">
       <>
+        <title>{asset?.name ? `NEXORA | Asset Details - ${asset.name}` : 'NEXORA | Asset Details'}</title>
         <PageTitle title="Asset Details" />
 
         <DetailsPageHeader

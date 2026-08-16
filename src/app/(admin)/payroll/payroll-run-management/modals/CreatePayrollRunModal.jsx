@@ -308,18 +308,53 @@ const CreatePayrollRunModal = ({
                 result.push(emp);
             }
         }
-        return result;
-    }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees]);
+
+        if (!excludedSearch.trim()) return result;
+        const search = excludedSearch.toLowerCase();
+        return result.filter(emp => 
+            emp.employee_full_name?.toLowerCase().includes(search) ||
+            String(emp.employee_id).toLowerCase().includes(search) ||
+            emp.designation?.toLowerCase().includes(search) ||
+            emp.department?.toLowerCase().includes(search)
+        );
+    }, [excludedEmployees, manuallyExcludedEmployeeIds, verificationResult?.included_employees, allIncludedEmployees, excludedSearch]);
 
     const visibleExcludedCount = useMemo(() => {
         const defaultIncluded = verificationResult?.included_employees || [];
         const defaultIncludedSet = new Set(defaultIncluded.map(emp => String(emp.employee_id)));
-        const manuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(
-            emp => !defaultIncludedSet.has(String(emp.employee_id))
-        ).length;
+
+        if (!excludedSearch.trim()) {
+            const manuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(
+                emp => !defaultIncludedSet.has(String(emp.employee_id))
+            ).length;
+            
+            return Math.max(0, excludedTotalCount + manuallyExcludedEmployeeIds.length - manuallyIncludedFromExcludedCount);
+        }
+
+        const search = excludedSearch.toLowerCase();
         
-        return Math.max(0, excludedTotalCount + manuallyExcludedEmployeeIds.length - manuallyIncludedFromExcludedCount);
-    }, [excludedTotalCount, manuallyExcludedEmployeeIds, manuallyIncludedEmployees, verificationResult?.included_employees]);
+        // How many manually excluded objects match the search term
+        const manuallyExcludedObjects = defaultIncluded.filter(emp => 
+            manuallyExcludedEmployeeIds.map(String).includes(String(emp.employee_id))
+        );
+        const matchingManuallyExcludedCount = manuallyExcludedObjects.filter(emp => 
+            emp.employee_full_name?.toLowerCase().includes(search) ||
+            String(emp.employee_id).toLowerCase().includes(search) ||
+            emp.designation?.toLowerCase().includes(search) ||
+            emp.department?.toLowerCase().includes(search)
+        ).length;
+
+        // How many manually included employees (which were originally excluded/not in defaultIncluded) match the search term
+        const matchingManuallyIncludedFromExcludedCount = manuallyIncludedEmployees.filter(emp => {
+            if (defaultIncludedSet.has(String(emp.employee_id))) return false;
+            return emp.employee_full_name?.toLowerCase().includes(search) ||
+                String(emp.employee_id).toLowerCase().includes(search) ||
+                emp.designation?.toLowerCase().includes(search) ||
+                emp.department?.toLowerCase().includes(search);
+        }).length;
+
+        return Math.max(0, excludedTotalCount + matchingManuallyExcludedCount - matchingManuallyIncludedFromExcludedCount);
+    }, [excludedTotalCount, manuallyExcludedEmployeeIds, manuallyIncludedEmployees, verificationResult?.included_employees, excludedSearch]);
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({

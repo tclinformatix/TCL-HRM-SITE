@@ -316,12 +316,21 @@ const UniversalDatePicker = ({
     if (type === 'datetime-local') {
       const date = new Date(val)
       if (isNaN(date.getTime())) return val
-      return date.toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const d = String(date.getDate()).padStart(2, '0')
+      const m = String(date.getMonth() + 1).padStart(2, '0')
+      const y = date.getFullYear()
+      let hr = date.getHours()
+      const min = String(date.getMinutes()).padStart(2, '0')
+      const ampm = hr >= 12 ? 'PM' : 'AM'
+      hr = hr % 12
+      hr = hr ? hr : 12
+      const formattedHour = String(hr).padStart(2, '0')
+      return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
     } else {
       const parts = val.split('-')
       if (parts.length < 3) return val
       const [y, m, d] = parts
-      return `${m}/${d}/${y}` // MM/DD/YYYY
+      return `${d}/${m}/${y}` // DD/MM/YYYY
     }
   }
 
@@ -364,7 +373,7 @@ const UniversalDatePicker = ({
           {value ? (
             <span style={{ color: 'inherit' }}>{formatDateForDisplay(value)}</span>
           ) : (
-            <span className="text-muted">{type === 'datetime-local' ? 'mm/dd/yyyy --:-- --' : 'mm/dd/yyyy'}</span>
+            <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
           )}
           
           {/* Hidden input to support standard form behaviors and refs */}

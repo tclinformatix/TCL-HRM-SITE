@@ -55,7 +55,7 @@ const LogoBox = () => {
   // Shared Logo Content to avoid duplication
   const renderLogoContent = (theme) => {
     const isDark = theme === 'dark';
-    const textClass = isDark ? 'text-dark' : 'text-light';
+    const textClass = isDark ? 'text-dark' : 'text-white';
     
     return (
       <Link href="/dashboards/analytics" className={`logo-${theme}`}>
@@ -69,7 +69,7 @@ const LogoBox = () => {
             onError={() => setLogoSmError(true)}
           />
         ) : (
-          <div className="logo-sm-fallback d-flex align-items-center justify-content-center bg-primary text-white rounded-circle fw-bold me-2" style={{ width: '35px', height: '35px', minWidth: '35px', fontSize: '14px' }}>
+          <div className="logo-sm logo-sm-fallback d-flex align-items-center justify-content-center bg-primary text-white rounded-circle fw-bold" style={{ width: '35px', height: '35px', minWidth: '35px', fontSize: '14px' }}>
             {getCompanyName().charAt(0).toUpperCase()}
           </div>
         )}

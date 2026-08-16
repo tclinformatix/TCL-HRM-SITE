@@ -63,16 +63,7 @@ const BoqItemsPage = () => {
     }, [companyId]);
 
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const code = data?.code ?? boqHeaderId;
-        const updateTitle = () => {
-            document.title = `NEXORA | BOQ Items - ${code}`;
-        };
-        updateTitle();
-        const timer = setTimeout(updateTitle, 100);
-        return () => clearTimeout(timer);
-    }, [data?.code, boqHeaderId]);
+
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
@@ -183,6 +174,7 @@ const BoqItemsPage = () => {
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
             <>
+                <title>{`NEXORA | BOQ Items - ${data?.code || boqHeaderId}`}</title>
                 <PageTitle title={isEditing ? 'Edit BOQ' : 'BOQ Details'} />
 
 
