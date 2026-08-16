@@ -130,20 +130,32 @@ const DetailsPageHeader = ({
 
   return (
     <>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        .responsive-actions > div {
+          flex-wrap: wrap !important;
+        }
+        @media (max-width: 575.98px) {
+          .responsive-actions {
+            width: 100% !important;
+          }
+        }
+      `}} />
+
       <Row className="mb-3">
         <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
             {/* Left section: Back navigation & Title area */}
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
+            <div className="d-flex align-items-center gap-3 flex-nowrap" style={{ minWidth: 0 }}>
               {onBack !== false && (
                 <BackButton
                   fallbackUrl={fallbackUrl}
                   onClick={typeof onBack === 'function' ? onBack : undefined}
                 />
               )}
-              <div>
-                <div className="d-flex align-items-center gap-2">
-                  <h5 className="mb-0">{displayTitle}</h5>
+              <div style={{ minWidth: 0, flex: '1 1 auto' }}>
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  <h5 className="mb-0 text-wrap">{displayTitle}</h5>
                   {recordStatus && (
                     <StatusBadge value={recordStatus} status_display={record?.status_display} />
                   )}
@@ -152,7 +164,7 @@ const DetailsPageHeader = ({
                 {resolvedSubTitle && (
                   <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
                       {resolvedSubTitle && (
-                        <small className="text-muted font-monospace">{resolvedSubTitle}</small>
+                        <small className="text-muted font-monospace text-wrap">{resolvedSubTitle}</small>
                       )}
                   </div>
                   )
@@ -161,7 +173,7 @@ const DetailsPageHeader = ({
             </div>
 
             {/* Right section: Action Buttons */}
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
+            <div className="d-flex flex-wrap align-items-center justify-content-start justify-content-sm-end gap-2 responsive-actions">
               {!isEditing ? (
                 <>
                   {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}

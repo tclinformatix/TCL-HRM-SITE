@@ -283,7 +283,7 @@ const PayrollRunDetailsPage = () => {
     };
 
     const extraActions = (
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
             {details?.can_view_payroll_records && (
                 <AppButton
                     variant="soft-secondary"

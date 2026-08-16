@@ -687,7 +687,7 @@ export default function DetailsActionsRenderer({
 
   return (
     <>
-      <div className={`d-flex flex-nowrap align-items-center gap-2 ${className}`}>
+      <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
         {hasHistory && renderActionButton('history')}
         {filteredActions.map((act) => renderActionButton(act))}
       </div>
