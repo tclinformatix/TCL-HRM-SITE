@@ -199,10 +199,10 @@ class UnifiedUserAPI {
 
         const computed = unifiedData.computed;
 
-        // Update page title
-        if (computed.page_title) {
-            document.title = computed.page_title;
-        }
+        // Update page title (disabled to allow dynamic page-specific titles)
+        // if (computed.page_title) {
+        //     document.title = computed.page_title;
+        // }
 
         // Update favicon
         if (computed.favicon_url) {

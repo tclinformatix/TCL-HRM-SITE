@@ -66,8 +66,12 @@ const BoqItemsPage = () => {
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const code = data?.code ?? boqHeaderId;
-        document.title = `BOQ Items - ${code} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
+        const updateTitle = () => {
+            document.title = `NEXORA | BOQ Items - ${code}`;
+        };
+        updateTitle();
+        const timer = setTimeout(updateTitle, 100);
+        return () => clearTimeout(timer);
     }, [data?.code, boqHeaderId]);
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
