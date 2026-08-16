@@ -694,13 +694,19 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.overtime || {}).forEach(k => overtimeKeys.add(k));
             Object.keys(r.bonuses || {}).forEach(k => bonusKeys.add(k));
             Object.keys(r.attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
+            Object.keys(r.original_attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
             Object.keys(r.tax_deductions || {}).forEach(k => taxKeys.add(k));
+            Object.keys(r.original_tax_deductions || {}).forEach(k => taxKeys.add(k));
             Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
+            Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
             Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
+            Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
             Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
             Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
             Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
             Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
+            Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
             Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
         });
 
