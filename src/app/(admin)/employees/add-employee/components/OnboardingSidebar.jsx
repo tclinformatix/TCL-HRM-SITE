@@ -3,6 +3,7 @@
 import React from 'react';
 import { Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import OnboardingProgressCard from './OnboardingProgressCard';
 
 const OnboardingSidebar = ({
   activeTab,
@@ -247,12 +248,13 @@ const OnboardingSidebar = ({
           >
             {/* Vertical Progress Connector Line */}
             <div
-              className="position-absolute connector-line"
+              className="position-absolute connector-line d-none d-md-block"
               style={{
                 top: '24px',
                 bottom: '24px',
                 left: '40px',
-                width: '2px',
+                width: '0',
+                borderLeft: '2px dashed rgba(147, 51, 234, 0.18)',
                 zIndex: 0
               }}
             />
@@ -306,10 +308,10 @@ const OnboardingSidebar = ({
                   className={`d-flex align-items-center gap-3 cursor-pointer py-2.5 rounded position-relative step-hover-item ${isActive ? 'active-step-container' : ''}`}
                   style={{
                     zIndex: 1,
-                    backgroundColor: isActive ? 'rgba(147, 51, 234, 0.05)' : 'transparent',
+                    backgroundColor: isActive ? 'rgba(147, 51, 234, 0.04)' : 'transparent',
                     borderLeft: isActive ? '3px solid #9333ea' : '3px solid transparent',
                     borderRadius: '0 8px 8px 0',
-                    paddingLeft: isActive ? '21px' : '24px',
+                    paddingLeft: '21px', // Fixed to prevent shifting and align with the connector line!
                     paddingRight: '16px',
                     boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.04)' : 'none',
                     transition: 'all 0.25s ease'
@@ -352,33 +354,13 @@ const OnboardingSidebar = ({
 
         {/* Bottom Summary Panel (Sticky Footer inside Sidebar) */}
         <div className="p-4 border-top flex-shrink-0" style={{ backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)' }}>
-          <div className="p-3 rounded-3" style={{ backgroundColor: 'var(--bs-card-bg, #ffffff)', border: '1px solid rgba(120, 120, 120, 0.12)' }}>
-            <h6 className="fs-12 fw-bold text-dark mb-2">Onboarding Progress</h6>
-            <div className="d-flex flex-column gap-2 fs-11 text-muted">
-              <div className="d-flex justify-content-between">
-                <span>Required steps:</span>
-                <span className="fw-semibold text-danger">
-                  {mandatorySteps.filter(key => localCompletedTabs[key] && !tabErrors[key]).length} / {mandatorySteps.length}
-                </span>
-              </div>
-              <div className="d-flex justify-content-between">
-                <span>Optional steps:</span>
-                <span className="fw-semibold text-success">
-                  {tabs.filter(t => !mandatorySteps.includes(t.key)).filter(t => isOptionalTabFilled(t.key, watchedFields)).length} / {tabs.length - mandatorySteps.length}
-                </span>
-              </div>
-              <div className="progress mt-1" style={{ height: '6px' }}>
-                <div
-                  className="progress-bar bg-primary rounded-pill"
-                  role="progressbar"
-                  style={{
-                    width: `${Math.round((Object.values(localCompletedTabs).filter(Boolean).length / tabs.length) * 100)}%`,
-                    transition: 'width 0.4s ease'
-                  }}
-                />
-              </div>
-            </div>
-          </div>
+          <OnboardingProgressCard
+            tabs={tabs}
+            mandatorySteps={mandatorySteps}
+            localCompletedTabs={localCompletedTabs}
+            tabErrors={tabErrors}
+            watchedFields={watchedFields}
+          />
         </div>
       </Col>
     </>

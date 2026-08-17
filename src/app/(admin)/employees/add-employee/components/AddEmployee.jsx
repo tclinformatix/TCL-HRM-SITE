@@ -1223,20 +1223,19 @@ const AddEmployee = ({
                         {tabs[currentStepIndex].label}
                       </h4>
                       <p className="text-muted fs-12 m-0 mt-1">
-                        Step {currentStepIndex + 1} of {tabs.length} &mdash; Fill in the section details below.
+                        Fill in the section details below.
                       </p>
                     </div>
 
-                    {/* Progress Badge */}
+                    {/* Step Indicator Badge */}
                     <span 
-                      className="px-3 py-2 rounded-pill fs-12 fw-semibold"
+                      className="px-3 py-1.5 rounded-pill fs-11 fw-bold text-uppercase tracking-wider text-muted"
                       style={{ 
-                        backgroundColor: 'rgba(147, 51, 234, 0.06)', 
-                        color: '#9333ea', 
-                        border: '1px solid rgba(147, 51, 234, 0.15)' 
+                        backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
+                        border: '1px solid rgba(120, 120, 120, 0.15)' 
                       }}
                     >
-                      Progress: {Math.round((Object.values(localCompletedTabs).filter(Boolean).length / tabs.length) * 100)}%
+                      Step {currentStepIndex + 1} of {tabs.length}
                     </span>
                   </div>
                 </div>
