@@ -130,8 +130,9 @@ const DetailsPageHeader = ({
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{
-        __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .responsive-actions > div {
           flex-wrap: wrap !important;
         }
@@ -140,7 +141,9 @@ const DetailsPageHeader = ({
             width: 100% !important;
           }
         }
-      `}} />
+      `,
+        }}
+      />
 
       <Row className="mb-3">
         <Col xl={12}>
