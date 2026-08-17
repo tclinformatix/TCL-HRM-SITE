@@ -47,6 +47,7 @@ const CreatePayrollRunModal = ({
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
     const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
     const [excludedTotalCount, setExcludedTotalCount] = useState(0);
+    const [excludedReason, setExcludedReason] = useState('');
 
     // Drag-over hover states
     const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
@@ -214,6 +215,7 @@ const CreatePayrollRunModal = ({
                 setExcludedEmployees(mappedResults);
             }
             setExcludedTotalCount(res?.count || 0);
+            setExcludedReason(res?.excluded_reason || '');
             setHasMore(!!res?.next);
             setExcludedPage(pageNum);
         } catch (err) {
@@ -747,6 +749,11 @@ const CreatePayrollRunModal = ({
                                 <div className="d-flex justify-content-between align-items-center mb-2">
                                     <h6 className="fw-bold mb-0 text-dark">
                                         Excluded Employees ({visibleExcludedCount})
+                                        {excludedReason && (
+                                            <span className="ms-2 fw-normal text-muted fs-12">
+                                                — {excludedReason}
+                                            </span>
+                                        )}
                                     </h6>
                                     <div className="position-relative" style={{ width: '180px' }}>
                                         <Form.Control
