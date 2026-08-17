@@ -3,6 +3,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeLoanApi } from '../utils/employeeLoanApi';
@@ -30,6 +31,7 @@ const CreateEmployeeLoanModal = ({
 
     const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
     const [showValidationErrors, setShowValidationErrors] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     const constraintErrors = useMemo(() => {
         const errors = {};
@@ -165,10 +167,18 @@ const CreateEmployeeLoanModal = ({
         return '0.00';
     };
 
+    // Validation first, confirmation second. Asking "are you sure?" about a form
+    // that is about to reject itself wastes the question, so the confirmation is
+    // raised only once the payload is known to be submittable.
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
+        setConfirming(true);
+    };
+
+    const handleConfirmedSubmit = () => {
+        setConfirming(false);
         onSubmit(formData);
     };
 
@@ -179,6 +189,7 @@ const CreateEmployeeLoanModal = ({
     const repaymentStartDateError = constraintErrors.repayment_start_date || (showValidationErrors ? requiredErrors.repayment_start_date : null);
 
     return (
+        <>
         <AppModal
             show={show}
             onHide={onHide}
@@ -188,6 +199,10 @@ const CreateEmployeeLoanModal = ({
             submitLabel={submitting ? "Creating..." : "Create Loan"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
+            // Stood down while the confirmation is up, so the two do not stack —
+            // the same handling BudgetItemModal uses for its own confirm step.
+            dialogClassName={confirming ? 'd-none' : ''}
+            backdrop={confirming ? false : 'static'}
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
@@ -390,6 +405,23 @@ const CreateEmployeeLoanModal = ({
                 </Row>
             </Form>
         </AppModal>
+
+        <ActionConfirmModal
+            show={confirming}
+            onHide={() => setConfirming(false)}
+            onConfirm={handleConfirmedSubmit}
+            actionName="Create Loan"
+            actionTimeName="Creating..."
+            variant="primary"
+            icon="solar:hand-money-broken"
+            submitting={submitting}
+            // A new request is created as a DRAFT — editable and deletable until
+            // it is submitted for approval — so the standard irreversibility
+            // warning would be untrue here.
+            irreversible={false}
+            message={`Create a loan request for ${formatCurrency(formData.loan_amount || 0)} over ${formData.total_installments || 0} installments? It is saved as a draft — you still have to submit it for approval.`}
+        />
+        </>
     );
 };
 
