@@ -613,6 +613,12 @@ const AddEmployee = ({
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
       setFilteredDepartments(filtered);
+    } else if (selectedCompany && departments.length > 0) {
+      // Fallback: Filter departments by company if no working location is selected yet!
+      const filtered = departments.filter(department =>
+        department.company && department.company.toString() === selectedCompany.toString()
+      );
+      setFilteredDepartments(filtered);
     } else {
       setFilteredDepartments([]);
     }
@@ -633,7 +639,7 @@ const AddEmployee = ({
         }
       }
     }
-  }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly, watch]);
+  }, [selectedWorkingLocation, selectedCompany, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
     if (selectedCompany && designations.length > 0) {

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Alert, Form, InputGroup } from 'react-bootstrap';
+import { Row, Col, Form, InputGroup } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import Image from 'next/image';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -32,22 +32,48 @@ const BasicInfoStep = ({
   localPhotoPreview
 }) => {
   return (
-    <Row>
-      {/* Company, Department, Designation */}
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="info" className="py-2">
-            <small>
-              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Selection Flow:</strong> Company → Location → Department | Company → Designation | Employee ID will be auto-generated
-            </small>
-          </Alert>
+    <Row className="g-3">
+      {/* Sleek Selection Guideline Banner */}
+      {!selectedCompany && (
+        <Col lg={12}>
+          <div 
+            className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border" 
+            style={{ 
+              backgroundColor: 'rgba(147, 51, 234, 0.02)', 
+              borderColor: 'rgba(147, 51, 234, 0.12)' 
+            }}
+          >
+            <div 
+              className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" 
+              style={{ 
+                width: '36px', 
+                height: '36px', 
+                backgroundColor: 'rgba(147, 51, 234, 0.08)', 
+                color: '#9333ea' 
+              }}
+            >
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-18" />
+            </div>
+            <div>
+              <h6 className="mb-0 fs-13 fw-bold text-dark" style={{ letterSpacing: '-0.01em' }}>Selection Flow & Guidelines</h6>
+              <p className="mb-0 text-muted fs-11" style={{ opacity: 0.85 }}>Select the <strong>Company</strong> first to unlock corresponding Locations, Departments, and Auto-ID Generation.</p>
+            </div>
+          </div>
+        </Col>
+      )}
+
+      {/* Section 1: Organizational Selections */}
+      <Col lg={12} className="mt-4 mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Organizational Placement</h6>
         </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
       <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_company" className="form-label">Company *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_company" className="form-label fw-semibold text-dark fs-13">Company *</label>
           <Controller
             name="employee_company"
             control={control}
@@ -62,6 +88,7 @@ const BasicInfoStep = ({
                 name="employee_company"
                 disabled={uiPermissions.isReadOnly}
                 isInvalid={!!errors.employee_company}
+                isClearable={false}
               />
             )}
           />
@@ -69,18 +96,17 @@ const BasicInfoStep = ({
             <div className="invalid-feedback d-block">{errors.employee_company.message}</div>
           )}
           {selectedCompany && (
-            <Form.Text className="text-success">
-              Selected: {companies.find(c => c.id.toString() === selectedCompany.toString())?.name} |
-              Locations: {filteredLocations.length} |
-              Departments: {filteredDepartments.length}
+            <Form.Text className="text-success fs-11 mt-1 d-block">
+              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+              Selected: {companies.find(c => c.id.toString() === selectedCompany.toString())?.name} | {filteredLocations.length} Locations & {filteredDepartments.length} Departments unlocked.
             </Form.Text>
           )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
+        <div className="mb-2">
+          <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-dark fs-13">Appointment Location</label>
           <Controller
             name="employee_appointment_location"
             control={control}
@@ -93,22 +119,19 @@ const BasicInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Location"
                 name="employee_appointment_location"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
               />
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
           {selectedCompany && filteredLocations.length === 0 && (
-            <Form.Text className="text-warning">No locations available for this company</Form.Text>
+            <Form.Text className="text-warning fs-11">No locations available for this company</Form.Text>
           )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_working_location" className="form-label">Working Location</label>
+        <div className="mb-2">
+          <label htmlFor="employee_working_location" className="form-label fw-semibold text-dark fs-13">Working Location</label>
           <Controller
             name="employee_working_location"
             control={control}
@@ -121,19 +144,16 @@ const BasicInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Location"
                 name="employee_working_location"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
               />
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_department" className="form-label">Department</label>
+        <div className="mb-2">
+          <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department</label>
           <Controller
             name="employee_department"
             control={control}
@@ -146,22 +166,19 @@ const BasicInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Department"
                 name="employee_department"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
               />
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
           {selectedCompany && filteredDepartments.length === 0 && (
-            <Form.Text className="text-warning">No departments available for this company</Form.Text>
+            <Form.Text className="text-warning fs-11">No departments available for this company</Form.Text>
           )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_designation" className="form-label">Designation</label>
+        <div className="mb-2">
+          <label htmlFor="employee_designation" className="form-label fw-semibold text-dark fs-13">Designation</label>
           <Controller
             name="employee_designation"
             control={control}
@@ -174,24 +191,20 @@ const BasicInfoStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Designation"
                 name="employee_designation"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
               />
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
           {selectedCompany && filteredDesignations.length === 0 && (
-            <Form.Text className="text-warning">No designations available for this company</Form.Text>
+            <Form.Text className="text-warning fs-11">No designations available for this company</Form.Text>
           )}
         </div>
       </Col>
 
-      {/* Employee ID with Auto-Generation */}
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_id" className="form-label">Employee ID *</label>
-          <InputGroup>
+        <div className="mb-2">
+          <label htmlFor="employee_id" className="form-label fw-semibold text-dark fs-13">Employee ID *</label>
+          <div className="position-relative d-flex align-items-center">
             <Controller
               name="employee_id"
               control={control}
@@ -206,24 +219,38 @@ const BasicInfoStep = ({
                     field.onChange(e.target.value);
                     handleEmployeeIdChange(e.target.value);
                   }}
+                  style={{ 
+                    backgroundColor: !isIdManuallyChanged && !uiPermissions.isReadOnly ? 'var(--bs-tertiary-bg, #f8fafc)' : 'transparent', 
+                    fontFamily: 'monospace',
+                    fontWeight: 'bold',
+                    letterSpacing: '0.04em',
+                    paddingRight: '40px'
+                  }}
                 />
               )}
             />
-            <AppButton
-              variant="outline-primary"
-              onClick={handleManualGenerateEmployeeId}
-              disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation) || uiPermissions.isReadOnly}
-              title={uiPermissions.isReadOnly ? "Read-only access" : "Generate new employee ID"}
-            >
-              {isGeneratingId ? (
-                <div className="spinner-border spinner-border-sm" role="status">
-                  <span className="visually-hidden">Loading...</span>
-                </div>
-              ) : (
-                <IconifyIcon icon="solar:refresh-broken" />
-              )}
-            </AppButton>
-          </InputGroup>
+            {!uiPermissions.isReadOnly && (
+              <button
+                type="button"
+                className="btn p-0 border-0 position-absolute end-0 me-3 text-primary d-flex align-items-center justify-content-center"
+                style={{ 
+                  zIndex: 10,
+                  background: 'transparent',
+                  opacity: (isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)) ? 0.35 : 0.85,
+                  cursor: (isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)) ? 'not-allowed' : 'pointer'
+                }}
+                onClick={handleManualGenerateEmployeeId}
+                disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)}
+                title="Generate new employee ID"
+              >
+                {isGeneratingId ? (
+                  <div className="spinner-border spinner-border-sm text-primary" role="status" style={{ width: '14px', height: '14px' }} />
+                ) : (
+                  <IconifyIcon icon="solar:restart-bold" className="fs-18" />
+                )}
+              </button>
+            )}
+          </div>
 
           {errors.employee_id && (
             <div className="invalid-feedback d-block">{errors.employee_id.message}</div>
@@ -249,16 +276,12 @@ const BasicInfoStep = ({
               Using custom employee ID
             </div>
           )}
-
-          <Form.Text className="text-muted">
-            System generated Employee ID based on company settings and ID availability!
-          </Form.Text>
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_status" className="form-label">Employment Status *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_status" className="form-label fw-semibold text-dark fs-13">Employment Status *</label>
           <Controller
             name="employee_status"
             control={control}
@@ -277,15 +300,24 @@ const BasicInfoStep = ({
                 placeholder="Select Employment Status"
                 name="employee_status"
                 disabled={uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
         </div>
       </Col>
 
-      {/* Name Fields */}
+      {/* Section 2: Identity & Dates */}
+      <Col lg={12} className="mt-4 mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Employee Identity & Dates</h6>
+        </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
+      </Col>
+
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_first_name"
@@ -297,7 +329,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_middle_name"
@@ -308,7 +340,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_last_name"
@@ -320,9 +352,8 @@ const BasicInfoStep = ({
         </div>
       </Col>
 
-      {/* Date Fields */}
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_hiring_date"
@@ -333,7 +364,7 @@ const BasicInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_joining_date"
@@ -345,7 +376,7 @@ const BasicInfoStep = ({
       </Col>
       {employeeStatus === 'Resigned' && (
         <Col lg={6}>
-          <div className="mb-3">
+          <div className="mb-2">
             <TextFormInput
               control={control}
               name="employee_resigned_date"
@@ -358,7 +389,7 @@ const BasicInfoStep = ({
       )}
       {employeeStatus === 'Terminated' && (
         <Col lg={6}>
-          <div className="mb-3">
+          <div className="mb-2">
             <TextFormInput
               control={control}
               name="employee_termination_date"
@@ -371,7 +402,7 @@ const BasicInfoStep = ({
       )}
       {employeeStatus === 'Retired' && (
         <Col lg={6}>
-          <div className="mb-3">
+          <div className="mb-2">
             <TextFormInput
               control={control}
               name="employee_retired_date"
@@ -384,8 +415,8 @@ const BasicInfoStep = ({
       )}
 
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_salary_location" className="form-label">Salary Location (Optional)</label>
+        <div className="mb-2">
+          <label htmlFor="employee_salary_location" className="form-label fw-semibold text-dark fs-13">Salary Location (Optional)</label>
           <Controller
             name="employee_salary_location"
             control={control}
@@ -401,20 +432,17 @@ const BasicInfoStep = ({
                 }}
                 placeholder="Select Salary Location"
                 name="employee_salary_location"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
               />
             )}
           />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
         </div>
       </Col>
 
-      {/* Photo Upload */}
+      {/* Photo Upload Section */}
       <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_photo" className="form-label">Employee Photo</label>
+        <div className="mb-2">
+          <label htmlFor="employee_photo" className="form-label fw-semibold text-dark fs-13">Employee Photo</label>
           <Form.Control
             type="file"
             id="employee_photo"
@@ -422,23 +450,25 @@ const BasicInfoStep = ({
             onChange={handlePhotoChange}
             disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">
+          <Form.Text className="text-muted fs-11 mt-1 d-block">
             Upload employee photo (Max 5MB, JPG/PNG)
             {uiPermissions.isReadOnly && <span className="text-warning"> - Read-only mode</span>}
           </Form.Text>
         </div>
         {localPhotoPreview && (
-          <div className="mb-3">
-            <label className="form-label">Photo Preview</label>
+          <div className="mb-2 mt-3">
+            <label className="form-label fw-semibold text-dark fs-13">Photo Preview</label>
             <div className="d-flex justify-content-center">
-              <Image
-                src={localPhotoPreview}
-                alt="Photo preview"
-                width={120}
-                height={120}
-                className="rounded-circle border"
-                style={{ objectFit: 'cover' }}
-              />
+              <div className="position-relative border rounded-circle p-1 bg-white shadow-sm" style={{ width: '130px', height: '130px' }}>
+                <Image
+                  src={localPhotoPreview}
+                  alt="Photo preview"
+                  width={120}
+                  height={120}
+                  className="rounded-circle"
+                  style={{ objectFit: 'cover', width: '120px', height: '120px' }}
+                />
+              </div>
             </div>
           </div>
         )}

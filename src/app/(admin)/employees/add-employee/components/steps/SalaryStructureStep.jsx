@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Form } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
@@ -16,10 +16,19 @@ const SalaryStructureStep = ({
   uiPermissions = {}
 }) => {
   return (
-    <Row>
+    <Row className="g-3">
+      {/* Section Header */}
+      <Col lg={12} className="mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Salary & Pay Structure</h6>
+        </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
+      </Col>
+
       <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="salary_structure" className="form-label">Salary Structure *</label>
+        <div className="mb-2">
+          <label htmlFor="salary_structure" className="form-label fw-semibold text-dark fs-13">Salary Structure *</label>
           <Controller
             name="salary_structure"
             control={control}
@@ -32,24 +41,22 @@ const SalaryStructureStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Salary Structure"
                 name="salary_structure"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
           {errors.salary_structure && (
             <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
           )}
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
           {selectedCompany && filteredSalaryStructures.length === 0 && (
-            <Form.Text className="text-warning">No salary structures available for this company</Form.Text>
+            <Form.Text className="text-warning fs-11 mt-1 d-block">No salary structures available for this company</Form.Text>
           )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="salary_effective_from"
@@ -62,7 +69,7 @@ const SalaryStructureStep = ({
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="salary_effective_to"
@@ -70,23 +77,39 @@ const SalaryStructureStep = ({
             label="Effective To (Optional)"
             disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">Leave blank if currently active</Form.Text>
+          <Form.Text className="text-muted fs-11 mt-1 d-block">Leave blank if currently active</Form.Text>
         </div>
       </Col>
 
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="warning" className="py-2">
-            <small>
-              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Custom Salary Override:</strong> You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.
-            </small>
-          </Alert>
+      {/* Styled Override Alert Banner */}
+      <Col lg={12} className="mt-4 mb-2">
+        <div 
+          className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border" 
+          style={{ 
+            backgroundColor: 'rgba(245, 158, 11, 0.01)', 
+            borderColor: 'rgba(245, 158, 11, 0.08)' 
+          }}
+        >
+          <div 
+            className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" 
+            style={{ 
+              width: '32px', 
+              height: '32px', 
+              backgroundColor: 'rgba(245, 158, 11, 0.06)', 
+              color: '#d97706' 
+            }}
+          >
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-16" />
+          </div>
+          <div>
+            <h6 className="mb-0 fs-12 fw-bold text-dark">Custom Salary Override (Optional)</h6>
+            <p className="mb-0 text-muted fs-11" style={{ opacity: 0.85 }}>You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.</p>
+          </div>
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="custom_base_salary"
@@ -97,12 +120,12 @@ const SalaryStructureStep = ({
             error={errors.custom_base_salary?.message}
             disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">Override base salary if different from structure</Form.Text>
+          <Form.Text className="text-muted fs-11 mt-1 d-block">Override base salary if different from structure</Form.Text>
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="custom_hourly_rate"
@@ -113,12 +136,12 @@ const SalaryStructureStep = ({
             error={errors.custom_hourly_rate?.message}
             disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">Override hourly rate if different from structure</Form.Text>
+          <Form.Text className="text-muted fs-11 mt-1 d-block">Override hourly rate if different from structure</Form.Text>
         </div>
       </Col>
 
-      <Col lg={12}>
-        <div className="mb-3">
+      <Col lg={12} className="mt-3">
+        <div className="mb-2">
           <TextAreaFormInput
             control={control}
             name="salary_remarks"

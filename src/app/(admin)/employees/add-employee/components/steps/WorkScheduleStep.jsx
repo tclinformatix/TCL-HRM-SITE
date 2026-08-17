@@ -14,10 +14,19 @@ const WorkScheduleStep = ({
   uiPermissions = {}
 }) => {
   return (
-    <Row>
+    <Row className="g-3">
+      {/* Section Header */}
+      <Col lg={12} className="mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Work Schedule & Shifts</h6>
+        </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
+      </Col>
+
       <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_workshift" className="form-label">Work Shift *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_workshift" className="form-label fw-semibold text-dark fs-13">Work Shift *</label>
           <Controller
             name="employee_workshift"
             control={control}
@@ -30,24 +39,22 @@ const WorkScheduleStep = ({
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Work Shift"
                 name="employee_workshift"
-                disabled={uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
           {errors.employee_workshift && (
             <div className="invalid-feedback d-block">{errors.employee_workshift.message}</div>
           )}
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first to see available work shifts</Form.Text>
-          )}
           {selectedCompany && filteredWorkShifts.length === 0 && (
-            <Form.Text className="text-warning">No work shifts available for this company</Form.Text>
+            <Form.Text className="text-warning fs-11 mt-1 d-block">No work shifts available for this company</Form.Text>
           )}
         </div>
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="schedule_effective_from"
@@ -60,7 +67,7 @@ const WorkScheduleStep = ({
       </Col>
 
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="schedule_effective_to"
@@ -68,12 +75,12 @@ const WorkScheduleStep = ({
             label="Schedule Effective To (Optional)"
             disabled={uiPermissions.isReadOnly}
           />
-          <Form.Text className="text-muted">Leave blank if this is a permanent schedule</Form.Text>
+          <Form.Text className="text-muted fs-11 mt-1 d-block">Leave blank if this is a permanent schedule</Form.Text>
         </div>
       </Col>
 
-      <Col lg={12}>
-        <div className="mb-3">
+      <Col lg={12} className="mt-3">
+        <div className="mb-2">
           <Controller
             name="schedule_is_current"
             control={control}
@@ -88,7 +95,7 @@ const WorkScheduleStep = ({
               />
             )}
           />
-          <Form.Text className="text-muted">
+          <Form.Text className="text-muted fs-11 mt-1 d-block">
             Check this if this should be the employee&apos;s current active schedule
           </Form.Text>
         </div>

@@ -12,10 +12,19 @@ const PersonalInfoStep = ({
   uiPermissions = {}
 }) => {
   return (
-    <Row>
+    <Row className="g-3">
+      {/* Section Header */}
+      <Col lg={12} className="mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Personal Information</h6>
+        </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
+      </Col>
+
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_gender" className="form-label">Gender *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_gender" className="form-label fw-semibold text-dark fs-13">Gender *</label>
           <Controller
             name="employee_gender"
             control={control}
@@ -34,13 +43,14 @@ const PersonalInfoStep = ({
                 placeholder="Select Gender"
                 name="employee_gender"
                 disabled={uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_date_of_birth"
@@ -52,11 +62,11 @@ const PersonalInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_fathers_name"
-            placeholder="Father's Name"
+            placeholder="Enter Father's Name"
             label="Father's Name *"
             error={errors.employee_fathers_name?.message}
             disabled={uiPermissions.isReadOnly}
@@ -64,11 +74,11 @@ const PersonalInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_mothers_name"
-            placeholder="Mother's Name"
+            placeholder="Enter Mother's Name"
             label="Mother's Name *"
             error={errors.employee_mothers_name?.message}
             disabled={uiPermissions.isReadOnly}
@@ -76,8 +86,8 @@ const PersonalInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_religion" className="form-label">Religion *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_religion" className="form-label fw-semibold text-dark fs-13">Religion *</label>
           <Controller
             name="employee_religion"
             control={control}
@@ -91,14 +101,15 @@ const PersonalInfoStep = ({
                 placeholder="Select Religion"
                 name="employee_religion"
                 disabled={uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_marital_status" className="form-label">Marital Status *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_marital_status" className="form-label fw-semibold text-dark fs-13">Marital Status *</label>
           <Controller
             name="employee_marital_status"
             control={control}
@@ -112,25 +123,26 @@ const PersonalInfoStep = ({
                 placeholder="Select Marital Status"
                 name="employee_marital_status"
                 disabled={uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_spouse_name"
-            placeholder="Spouse Name"
+            placeholder="Enter Spouse Name"
             label="Spouse Name (if married)"
             disabled={uiPermissions.isReadOnly}
           />
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_blood_group" className="form-label">Blood Group *</label>
+        <div className="mb-2">
+          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-dark fs-13">Blood Group *</label>
           <Controller
             name="employee_blood_group"
             control={control}
@@ -144,6 +156,7 @@ const PersonalInfoStep = ({
                 placeholder="Select Blood Group"
                 name="employee_blood_group"
                 disabled={uiPermissions.isReadOnly}
+                isClearable={false}
               />
             )}
           />

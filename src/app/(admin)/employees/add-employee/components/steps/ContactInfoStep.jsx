@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Row, Col, Alert, Card, CardBody, Form } from 'react-bootstrap';
+import { Row, Col, Card, CardBody, Form } from 'react-bootstrap';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -18,9 +18,18 @@ const ContactInfoStep = ({
   updateEmergencyContact
 }) => {
   return (
-    <Row>
+    <Row className="g-3">
+      {/* Section Header */}
+      <Col lg={12} className="mb-2">
+        <div className="d-flex align-items-center gap-2 mb-1">
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Contact & Address Details</h6>
+        </div>
+        <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
+      </Col>
+
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_personal_contact_no"
@@ -32,7 +41,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_alternative_contact_no"
@@ -43,7 +52,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_office_contact_no"
@@ -54,7 +63,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_personal_email"
@@ -67,7 +76,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={6}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextFormInput
             control={control}
             name="employee_office_email"
@@ -80,7 +89,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={12}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextAreaFormInput
             control={control}
             name="employee_present_address"
@@ -93,7 +102,7 @@ const ContactInfoStep = ({
         </div>
       </Col>
       <Col lg={12}>
-        <div className="mb-3">
+        <div className="mb-2">
           <TextAreaFormInput
             control={control}
             name="employee_permanent_address"
@@ -107,51 +116,60 @@ const ContactInfoStep = ({
       </Col>
 
       {/* Emergency Contacts Section */}
-      <Col lg={12}>
-        <div className="mb-3 mt-4">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0">
-              <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
-              Emergency Contacts
-            </h6>
-            {!uiPermissions.isReadOnly && (
-              <AppButton
-                variant="outline-primary"
-                size="sm"
-                onClick={addEmergencyContact}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add Contact
-              </AppButton>
-            )}
+      <Col lg={12} className="mt-4 mb-2">
+        <div className="d-flex justify-content-between align-items-center mb-1">
+          <div className="d-flex align-items-center gap-2">
+            <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+            <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Emergency Contacts</h6>
           </div>
+          {!uiPermissions.isReadOnly && (
+            <AppButton
+              variant="outline-primary"
+              size="sm"
+              onClick={addEmergencyContact}
+              className="py-1"
+            >
+              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+              Add Contact
+            </AppButton>
+          )}
+        </div>
+        <hr className="my-1 text-muted mb-3" style={{ opacity: 0.15 }} />
+      </Col>
 
+      <Col lg={12}>
+        <div className="mb-2">
           {emergencyContacts.length === 0 ? (
-            <Alert variant="info" className="py-2">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-              No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
-            </Alert>
+            <div 
+              className="d-flex align-items-center gap-3 p-3 rounded-3 border text-muted fs-11"
+              style={{ backgroundColor: 'rgba(147, 51, 234, 0.01)', borderColor: 'rgba(147, 51, 234, 0.08)' }}
+            >
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-16 text-primary flex-shrink-0" />
+              <span>No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.</span>
+            </div>
           ) : (
             emergencyContacts.map((contact, index) => (
-              <Card key={contact.id} className="mb-3 border">
-                <CardBody>
+              <Card key={contact.id} className="mb-3 border shadow-none" style={{ borderColor: 'rgba(147, 51, 234, 0.08)' }}>
+                <CardBody className="p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="mb-0">Emergency Contact {index + 1}</h6>
+                    <h6 className="mb-0 fs-12 fw-bold text-muted">Emergency Contact #{index + 1}</h6>
                     {!uiPermissions.isReadOnly && (
                       <AppButton
                         variant="outline-danger"
                         size="sm"
                         onClick={() => removeEmergencyContact(contact.id)}
+                        className="py-0 px-2 fs-11"
                       >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
+                        Remove
                       </AppButton>
                     )}
                   </div>
 
-                  <Row>
+                  <Row className="g-2">
                     <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Contact Name *</label>
+                      <div className="mb-2">
+                        <label className="form-label fw-semibold text-dark fs-13">Contact Name *</label>
                         <Form.Control
                           type="text"
                           placeholder="Emergency contact name"
@@ -162,8 +180,8 @@ const ContactInfoStep = ({
                       </div>
                     </Col>
                     <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Relationship *</label>
+                      <div className="mb-2">
+                        <label className="form-label fw-semibold text-dark fs-13">Relationship *</label>
                         <UniversalSearchableDropdown
                           options={['Father', 'Mother', 'Brother', 'Sister', 'Spouse', 'Friend', 'Others'].map(v => ({ value: v, label: v }))}
                           valueKey="value"
@@ -173,12 +191,13 @@ const ContactInfoStep = ({
                           disabled={uiPermissions.isReadOnly}
                           placeholder="Select Relationship"
                           name={`relationship_${contact.id}`}
+                          isClearable={false}
                         />
                       </div>
                     </Col>
                     <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Contact Number *</label>
+                      <div className="mb-2">
+                        <label className="form-label fw-semibold text-dark fs-13">Contact Number *</label>
                         <Form.Control
                           type="text"
                           placeholder="+1234567890"
@@ -189,8 +208,8 @@ const ContactInfoStep = ({
                       </div>
                     </Col>
                     <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Address</label>
+                      <div className="mb-2">
+                        <label className="form-label fw-semibold text-dark fs-13">Address</label>
                         <Form.Control
                           as="textarea"
                           rows={2}
