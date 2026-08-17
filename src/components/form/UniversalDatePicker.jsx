@@ -31,6 +31,23 @@ const UniversalDatePicker = ({
   const [showMonthDropdown, setShowMonthDropdown] = useState(false)
   const [showYearDropdown, setShowYearDropdown] = useState(false)
   const yearMenuRef = useRef(null)
+  const [openUpward, setOpenUpward] = useState(false)
+
+  // Detect space below to decide if calendar should open upward or downward
+  useEffect(() => {
+    if (showCalendar && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+      const calendarHeight = 350
+      
+      if (spaceBelow < calendarHeight && spaceAbove > spaceBelow) {
+        setOpenUpward(true)
+      } else {
+        setOpenUpward(false)
+      }
+    }
+  }, [showCalendar])
 
   // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
   const parseDateString = (val) => {
@@ -339,7 +356,7 @@ const UniversalDatePicker = ({
   const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
 
   return (
-    <div ref={containerRef} className={`position-relative w-100 ${className}`}>
+    <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 1000 : 'auto' }}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -416,7 +433,7 @@ const UniversalDatePicker = ({
             padding: '12px',
             minWidth: '280px',
             maxWidth: '300px',
-            top: '100%',
+            ...(openUpward ? { bottom: '100%', marginBottom: '4px' } : { top: '100%', marginTop: '4px' })
           }}
         >
           {/* Month/Year selector header */}

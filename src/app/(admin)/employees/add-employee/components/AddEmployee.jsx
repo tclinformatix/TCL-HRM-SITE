@@ -4,7 +4,21 @@ import { useForm, Controller } from 'react-hook-form';
 import { useCallback, useEffect, useState, useRef } from 'react'; // Add useRef here
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import TextFormInput from '@/components/form/TextFormInput';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import OnboardingSidebar from './OnboardingSidebar';
+import OnboardingFooter from './OnboardingFooter';
+import BasicInfoStep from './steps/BasicInfoStep';
+import PersonalInfoStep from './steps/PersonalInfoStep';
+import ContactInfoStep from './steps/ContactInfoStep';
+import EducationInfoStep from './steps/EducationInfoStep';
+import ExperienceStep from './steps/ExperienceStep';
+import NationalityStep from './steps/NationalityStep';
+import MedicalHistoryStep from './steps/MedicalHistoryStep';
+import PoliceCaseStep from './steps/PoliceCaseStep';
+import BankInfoStep from './steps/BankInfoStep';
+import SalaryStructureStep from './steps/SalaryStructureStep';
+import WorkScheduleStep from './steps/WorkScheduleStep';
 import {
   createEmployee,
   createEmployeePersonalInfo,
@@ -600,6 +614,12 @@ const AddEmployee = ({
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
       setFilteredDepartments(filtered);
+    } else if (selectedCompany && departments.length > 0) {
+      // Fallback: Filter departments by company if no working location is selected yet!
+      const filtered = departments.filter(department =>
+        department.company && department.company.toString() === selectedCompany.toString()
+      );
+      setFilteredDepartments(filtered);
     } else {
       setFilteredDepartments([]);
     }
@@ -620,7 +640,7 @@ const AddEmployee = ({
         }
       }
     }
-  }, [selectedWorkingLocation, departments, setValue, uiPermissions.isReadOnly, watch]);
+  }, [selectedWorkingLocation, selectedCompany, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
     if (selectedCompany && designations.length > 0) {
@@ -983,1620 +1003,234 @@ const AddEmployee = ({
   };
 
   // Render functions for each tab
+  // Render functions for each tab
   const renderBasicInformation = () => (
-    <Row>
-      {/* Company, Department, Designation */}
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="info" className="py-2">
-            <small>
-              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Selection Flow:</strong> Company → Location → Department | Company → Designation | Employee ID will be auto-generated
-            </small>
-          </Alert>
-        </div>
-      </Col>
-
-      <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_company" className="form-label">Company *</label>
-          <Controller
-            name="employee_company"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_company"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Company</option>
-                {companies.map(company => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {errors.employee_company && (
-            <div className="invalid-feedback d-block">{errors.employee_company.message}</div>
-          )}
-          {selectedCompany && (
-            <Form.Text className="text-success">
-              Selected: {companies.find(c => c.id.toString() === selectedCompany.toString())?.name} |
-              Locations: {filteredLocations.length} |
-              Departments: {filteredDepartments.length}
-            </Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_appointment_location" className="form-label">Appointment Location</label>
-          <Controller
-            name="employee_appointment_location"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_appointment_location"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-          {selectedCompany && filteredLocations.length === 0 && (
-            <Form.Text className="text-warning">No locations available for this company</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_working_location" className="form-label">Working Location</label>
-          <Controller
-            name="employee_working_location"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_working_location"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_department" className="form-label">Department</label>
-          <Controller
-            name="employee_department"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_department"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Department</option>
-                {filteredDepartments.map(department => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-          {selectedCompany && filteredDepartments.length === 0 && (
-            <Form.Text className="text-warning">No departments available for this company</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_designation" className="form-label">Designation</label>
-          <Controller
-            name="employee_designation"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_designation"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Designation</option>
-                {filteredDesignations.map(designation => (
-                  <option key={designation.id} value={designation.id}>
-                    {designation.title}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-          {selectedCompany && filteredDesignations.length === 0 && (
-            <Form.Text className="text-warning">No designations available for this company</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      {/* ✅ PERMISSIONS: Employee ID with Auto-Generation and permission checks */}
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_id" className="form-label">Employee ID *</label>
-          <InputGroup>
-            <Controller
-              name="employee_id"
-              control={control}
-              render={({ field }) => (
-                <Form.Control
-                  {...field}
-                  type="text"
-                  placeholder="Will be auto-generated"
-                  className={errors.employee_id ? 'is-invalid' : ''}
-                  disabled={uiPermissions.isReadOnly}
-                  onChange={(e) => {
-                    field.onChange(e.target.value);
-                    handleEmployeeIdChange(e.target.value);
-                  }}
-                />
-              )}
-            />
-            <AppButton
-              variant="outline-primary"
-              onClick={handleManualGenerateEmployeeId}
-              disabled={isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation) || uiPermissions.isReadOnly}
-              title={uiPermissions.isReadOnly ? "Read-only access" : "Generate new employee ID"}
-            >
-              {isGeneratingId ? (
-                <div className="spinner-border spinner-border-sm" role="status">
-                  <span className="visually-hidden">Loading...</span>
-                </div>
-              ) : (
-                <IconifyIcon icon="solar:refresh-broken" />
-              )}
-            </AppButton>
-          </InputGroup>
-
-          {errors.employee_id && (
-            <div className="invalid-feedback d-block">{errors.employee_id.message}</div>
-          )}
-
-          {idGenerationError && (
-            <div className="text-danger small mt-1">
-              <IconifyIcon icon="solar:danger-circle-broken" className="me-1" />
-              {idGenerationError}
-            </div>
-          )}
-
-          {generatedId && !isIdManuallyChanged && (
-            <div className="text-success small mt-1">
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-              Auto-generated ID: <code>{generatedId}</code>
-            </div>
-          )}
-
-          {isIdManuallyChanged && (
-            <div className="text-warning small mt-1">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              Using custom employee ID
-            </div>
-          )}
-
-          <Form.Text className="text-muted">
-            System generated Employee ID based on company settings and ID availability!
-          </Form.Text>
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_status" className="form-label">Employment Status *</label>
-          <Controller
-            name="employee_status"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_status"
-                disabled={uiPermissions.isReadOnly}
-                onChange={(e) => {
-                  field.onChange(e);
-
-                  // reset all three dates
-                  setValue("employee_resigned_date", null);
-                  setValue("employee_termination_date", null);
-                  setValue("employee_retired_date", null);
-                }}
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Resigned">Resigned</option>
-                <option value="Terminated">Terminated</option>
-                <option value="Retired">Retired</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-
-      {/* Name Fields */}
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_first_name"
-            placeholder="Enter First Name"
-            label="First Name *"
-            error={errors.employee_first_name?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_middle_name"
-            placeholder="Enter Middle Name"
-            label="Middle Name"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_last_name"
-            placeholder="Enter Last Name"
-            label="Last Name *"
-            error={errors.employee_last_name?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      {/* Date Fields */}
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_hiring_date"
-            type="date"
-            label="Hiring Date"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_joining_date"
-            type="date"
-            label="Joining Date"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      {employeeStatus === 'Resigned' && (
-        <Col lg={6}>
-          <div className="mb-3">
-            <TextFormInput
-              control={control}
-              name="employee_resigned_date"
-              type="date"
-              label="Resignation Date"
-              disabled={uiPermissions.isReadOnly}
-            />
-          </div>
-        </Col>
-      )}
-      {employeeStatus === 'Terminated' && (
-        <Col lg={6}>
-          <div className="mb-3">
-            <TextFormInput
-              control={control}
-              name="employee_termination_date"
-              type="date"
-              label="Termination Date"
-              disabled={uiPermissions.isReadOnly}
-            />
-          </div>
-        </Col>
-      )}
-      {employeeStatus === 'Retired' && (
-        <Col lg={6}>
-          <div className="mb-3">
-            <TextFormInput
-              control={control}
-              name="employee_retired_date"
-              type="date"
-              label="Retired Date"
-              disabled={uiPermissions.isReadOnly}
-            />
-          </div>
-        </Col>
-      )}
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_salary_location" className="form-label">Salary Location (Optional)</label>
-          <Controller
-            name="employee_salary_location"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_salary_location"
-                disabled={uiPermissions.isReadOnly}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  field.onChange(value === '' ? '' : value);
-                }}
-                value={field.value || ''}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      {/* ✅ PERMISSIONS: Photo Upload with permission check */}
-      <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_photo" className="form-label">Employee Photo</label>
-          <Form.Control
-            type="file"
-            id="employee_photo"
-            accept="image/*"
-            onChange={handlePhotoChange}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">
-            Upload employee photo (Max 5MB, JPG/PNG)
-            {uiPermissions.isReadOnly && <span className="text-warning"> - Read-only mode</span>}
-          </Form.Text>
-        </div>
-        {localPhotoPreview && (
-          <div className="mb-3">
-            <label className="form-label">Photo Preview</label>
-            <div className="d-flex justify-content-center">
-              <Image
-                src={localPhotoPreview}
-                alt="Photo preview"
-                width={120}
-                height={120}
-                className="rounded-circle border"
-                style={{ objectFit: 'cover' }}
-              />
-            </div>
-          </div>
-        )}
-      </Col>
-    </Row>
+    <BasicInfoStep
+      control={control}
+      errors={errors}
+      companies={companies}
+      selectedCompany={selectedCompany}
+      filteredLocations={filteredLocations}
+      filteredDepartments={filteredDepartments}
+      filteredDesignations={filteredDesignations}
+      uiPermissions={uiPermissions}
+      employeeStatus={employeeStatus}
+      isGeneratingId={isGeneratingId}
+      idGenerationError={idGenerationError}
+      generatedId={generatedId}
+      isIdManuallyChanged={isIdManuallyChanged}
+      handleEmployeeIdChange={handleEmployeeIdChange}
+      handleManualGenerateEmployeeId={handleManualGenerateEmployeeId}
+      selectedAppointmentLocation={selectedAppointmentLocation}
+      selectedWorkingLocation={selectedWorkingLocation}
+      setValue={setValue}
+      handlePhotoChange={handlePhotoChange}
+      localPhotoPreview={localPhotoPreview}
+    />
   );
 
   const renderPersonalInformation = () => (
-    <Row>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_gender" className="form-label">Gender *</label>
-          <Controller
-            name="employee_gender"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_gender"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer Not to Say</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_date_of_birth"
-            type="date"
-            label="Date of Birth *"
-            error={errors.employee_date_of_birth?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_fathers_name"
-            placeholder="Father's Name"
-            label="Father's Name *"
-            error={errors.employee_fathers_name?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_mothers_name"
-            placeholder="Mother's Name"
-            label="Mother's Name *"
-            error={errors.employee_mothers_name?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-            <label htmlFor="employee_religion" className="form-label">Religion *</label>
-            <Controller
-                name="employee_religion"
-                control={control}
-                render={({ field }) => (
-                    <Form.Select
-                        {...field}
-                        className="form-control"
-                        id="employee_religion"
-                    >
-                        <option value="Islam">Islam</option>
-                        <option value="Hinduism">Hinduism</option>
-                        <option value="Christian">Christian</option>
-                        <option value="Buddhism">Buddhism</option>
-                    </Form.Select>
-                )}
-            />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_marital_status" className="form-label">Marital Status *</label>
-          <Controller
-            name="employee_marital_status"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_marital_status"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Divorced">Divorced</option>
-                <option value="Widowed">Widowed</option>
-                <option value="Widower">Widower</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_spouse_name"
-            placeholder="Spouse Name"
-            label="Spouse Name (if married)"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_blood_group" className="form-label">Blood Group *</label>
-          <Controller
-            name="employee_blood_group"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_blood_group"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-    </Row>
+    <PersonalInfoStep
+      control={control}
+      errors={errors}
+      uiPermissions={uiPermissions}
+    />
   );
 
   const renderContactInformation = () => (
-    <Row>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_personal_contact_no"
-            placeholder="+1234567890"
-            label="Personal Contact *"
-            error={errors.employee_personal_contact_no?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_alternative_contact_no"
-            placeholder="+1234567890"
-            label="Alternative Contact"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_office_contact_no"
-            placeholder="+1234567890"
-            label="Office Contact"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_personal_email"
-            type="email"
-            placeholder="john@example.com"
-            label="Personal Email *"
-            error={errors.employee_personal_email?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_office_email"
-            type="email"
-            placeholder="john@company.com"
-            label="Office Email"
-            error={errors.employee_office_email?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="employee_present_address"
-            label="Present Address *"
-            rows={3}
-            placeholder="Enter present address"
-            error={errors.employee_present_address?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="employee_permanent_address"
-            label="Permanent Address *"
-            rows={3}
-            placeholder="Enter permanent address"
-            error={errors.employee_permanent_address?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      {/* Emergency Contacts Section */}
-      <Col lg={12}>
-        <div className="mb-3 mt-4">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0">
-              <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
-              Emergency Contacts
-            </h6>
-            {!uiPermissions.isReadOnly && (
-              <AppButton
-                variant="outline-primary"
-                size="sm"
-                onClick={addEmergencyContact}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                Add Contact
-              </AppButton>
-            )}
-          </div>
-
-          {emergencyContacts.length === 0 ? (
-            <Alert variant="info" className="py-2">
-              <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-              No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.
-            </Alert>
-          ) : (
-            emergencyContacts.map((contact, index) => (
-              <Card key={contact.id} className="mb-3 border">
-                <CardBody>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="mb-0">Emergency Contact {index + 1}</h6>
-                    {!uiPermissions.isReadOnly && (
-                      <AppButton
-                        variant="outline-danger"
-                        size="sm"
-                        onClick={() => removeEmergencyContact(contact.id)}
-                      >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                      </AppButton>
-                    )}
-                  </div>
-
-                  <Row>
-                    <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Contact Name *</label>
-                        <Form.Control
-                          type="text"
-                          placeholder="Emergency contact name"
-                          value={contact.employee_emergency_contact_name}
-                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_name', e.target.value)}
-                          disabled={uiPermissions.isReadOnly}
-                        />
-                      </div>
-                    </Col>
-                    <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Relationship *</label>
-                        <Form.Select
-                          value={contact.employee_emergency_contact_relationship}
-                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
-                          disabled={uiPermissions.isReadOnly}
-                        >
-                          <option value="Father">Father</option>
-                          <option value="Mother">Mother</option>
-                          <option value="Brother">Brother</option>
-                          <option value="Sister">Sister</option>
-                          <option value="Spouse">Spouse</option>
-                          <option value="Friend">Friend</option>
-                          <option value="Others">Others</option>
-                        </Form.Select>
-                      </div>
-                    </Col>
-                    <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Contact Number *</label>
-                        <Form.Control
-                          type="text"
-                          placeholder="+1234567890"
-                          value={contact.employee_emergency_contact_no}
-                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_no', e.target.value)}
-                          disabled={uiPermissions.isReadOnly}
-                        />
-                      </div>
-                    </Col>
-                    <Col md={6}>
-                      <div className="mb-3">
-                        <label className="form-label">Address</label>
-                        <Form.Control
-                          as="textarea"
-                          rows={2}
-                          placeholder="Emergency contact address"
-                          value={contact.employee_emergency_contact_address}
-                          onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_address', e.target.value)}
-                          disabled={uiPermissions.isReadOnly}
-                        />
-                      </div>
-                    </Col>
-                  </Row>
-                </CardBody>
-              </Card>
-            ))
-          )}
-        </div>
-      </Col>
-    </Row>
+    <ContactInfoStep
+      control={control}
+      errors={errors}
+      uiPermissions={uiPermissions}
+      emergencyContacts={emergencyContacts}
+      addEmergencyContact={addEmergencyContact}
+      removeEmergencyContact={removeEmergencyContact}
+      updateEmergencyContact={updateEmergencyContact}
+    />
   );
 
   const renderEducationalInformation = () => (
-    <Row>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_highest_achieved_degree" className="form-label">Highest Degree *</label>
-          <Controller
-            name="employee_highest_achieved_degree"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_highest_achieved_degree"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="PSC">PSC</option>
-                <option value="JSC">JSC</option>
-                <option value="SSC">SSC</option>
-                <option value="HSC">HSC</option>
-                <option value="Diploma">Diploma</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Master">Master</option>
-                <option value="PhD">PhD</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_highest_achieving_institution_name"
-            placeholder="University/Institution Name"
-            label="Institution Name *"
-            error={errors.employee_highest_achieving_institution_name?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      {/* Educational Certificates Upload */}
-      <Col lg={12}>
-        <h5 className="mb-3 mt-4">Educational Certificates</h5>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">PSC Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_psc_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">JSC Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_jsc_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">SSC Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_ssc_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">HSC Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_hsc_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">Diploma Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_diploma_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">Bachelor Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_bachelor_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">Master Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_master_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">PhD Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_phd_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF, DOC, or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-    </Row>
+    <EducationInfoStep
+      control={control}
+      errors={errors}
+      uiPermissions={uiPermissions}
+      handleFileChange={handleFileChange}
+    />
   );
 
   const renderWorkExperience = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="info">
-            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-            Work experience information is optional. Fill only if the employee has previous work experience.
-          </Alert>
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_previous_organization_name"
-            placeholder="Previous Organization Name"
-            label="Previous Organization Name"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_previous_organization_designation"
-            placeholder="Previous Designation"
-            label="Previous Designation"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_previous_organization_joining_date"
-            type="date"
-            label="Previous Job Joining Date"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_previous_organization_leaving_date"
-            type="date"
-            label="Previous Job Leaving Date"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <label className="form-label">Experience Certificate</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_previous_organization_experience_certificate', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">
-            PDF, DOC, or Image files (Max 10MB)
-            {uiPermissions.isReadOnly && <span className="text-warning"> - Disabled in read-only mode</span>}
-          </Form.Text>
-        </div>
-      </Col>
-    </Row>
+    <ExperienceStep
+      control={control}
+      uiPermissions={uiPermissions}
+      handleFileChange={handleFileChange}
+    />
   );
 
   const renderNationalityInformation = () => (
-    <Row>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="employee_nationality" className="form-label">Nationality *</label>
-          <Controller
-            name="employee_nationality"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_nationality"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Bangladeshi">Bangladeshi</option>
-                <option value="Indian">Indian</option>
-                <option value="Emirati">Emirati</option>
-                <option value="Nepali">Nepali</option>
-                <option value="Bhutanese">Bhutanese</option>
-                <option value="Sri Lankan">Sri Lankan</option>
-                <option value="Pakistani">Pakistani</option>
-                <option value="Afghani">Afghani</option>
-                <option value="Other">Other</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_national_id"
-            placeholder="National ID Number"
-            label="National ID Number"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employee_passport_number"
-            placeholder="Passport Number"
-            label="Passport Number"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="employe_ssn"
-            placeholder="Social Security Number"
-            label="SSN"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      {/* Identity Documents Upload */}
-      <Col lg={12}>
-        <h5 className="mb-3 mt-4">Identity Documents</h5>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">National ID Scanned Copy</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_national_id_scanned_copy', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label className="form-label">Passport Scanned Copy</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_passport_scanned_copy', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">PDF or Image files (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <label className="form-label">Other Nationality Document</label>
-          <Form.Control
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            onChange={(e) => handleFileChange('employee_other_nationality_document', e.target.files[0])}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">Any other nationality-related document (Max 10MB)</Form.Text>
-        </div>
-      </Col>
-    </Row>
+    <NationalityStep
+      control={control}
+      uiPermissions={uiPermissions}
+      handleFileChange={handleFileChange}
+    />
   );
 
   const renderMedicalHistory = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="info">
-            <IconifyIcon icon="solar:health-broken" className="me-2" />
-            Medical history information is confidential and optional. This information helps in emergency situations.
-          </Alert>
-        </div>
-      </Col>
-      <Col lg={12}>
-        <h5 className="mb-3">Medical History</h5>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="asthma_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="asthma_history"
-                label="Asthma History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="diabetes_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="diabetes_history"
-                label="Diabetes History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="heart_disease_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="heart_disease_history"
-                label="Heart Disease History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="epilepsy_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="epilepsy_history"
-                label="Epilepsy History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="kidney_disease_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="kidney_disease_history"
-                label="Kidney Disease History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="blood_pressure_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="blood_pressure_history"
-                label="Blood Pressure History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="allergy_history"
-            label="Allergy History"
-            rows={3}
-            placeholder="Describe any known allergies or leave blank if none"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-    </Row>
+    <MedicalHistoryStep
+      control={control}
+      uiPermissions={uiPermissions}
+    />
   );
 
   const renderPoliceCaseInformation = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="warning">
-            <IconifyIcon icon="solar:shield-broken" className="me-2" />
-            Police case information is confidential and optional. This information is required for security clearance purposes.
-          </Alert>
-        </div>
-      </Col>
-      <Col lg={12}>
-        <h5 className="mb-3">Police Case Information</h5>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <Controller
-            name="police_case_history"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="police_case_history"
-                label="Any Police Case History"
-                checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="police_case_description"
-            label="Police Case Description (if any)"
-            rows={4}
-            placeholder="Describe any police case history or leave blank if none"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-    </Row>
+    <PoliceCaseStep
+      control={control}
+      uiPermissions={uiPermissions}
+    />
   );
 
-  // ✅ UPDATED: Bank Information render function with clear optional messaging
   const renderBankInformation = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="info">
-            <IconifyIcon icon="solar:card-broken" className="me-2" />
-            <strong>Bank information is completely optional.</strong> You can skip this section and complete it later if needed.
-          </Alert>
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="bank_name"
-            placeholder="Bank Name"
-            label="Bank Name"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="branch_name"
-            placeholder="Branch Name"
-            label="Branch Name"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="bank_address"
-            label="Bank Address"
-            rows={2}
-            placeholder="Enter bank address"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="account_number"
-            placeholder="Account Number"
-            label="Account Number"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-      <Col lg={6}>
-        <div className="mb-3">
-          <label htmlFor="account_type" className="form-label">Account Type</label>
-          <Controller
-            name="account_type"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="account_type"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Savings">Savings</option>
-                <option value="Salary">Salary</option>
-                <option value="Current">Current</option>
-                <option value="Joint">Joint</option>
-                <option value="Business">Business</option>
-                <option value="Corporate">Corporate</option>
-                <option value="NRI">NRI</option>
-                <option value="Student">Student</option>
-                <option value="Zero Balance">Zero Balance</option>
-                <option value="Fixed Deposit">Fixed Deposit</option>
-                <option value="Recurring Deposit">Recurring Deposit</option>
-              </Form.Select>
-            )}
-          />
-        </div>
-      </Col>
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="account_holder_name"
-            placeholder="Account Holder Name"
-            label="Account Holder Name"
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">
-            Leave blank to auto-fill with employee name
-          </Form.Text>
-        </div>
-      </Col>
-    </Row>
+    <BankInfoStep
+      control={control}
+      uiPermissions={uiPermissions}
+    />
   );
 
   const renderSalaryStructure = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="salary_structure" className="form-label">Salary Structure *</label>
-          <Controller
-            name="salary_structure"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="salary_structure"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Salary Structure</option>
-                {filteredSalaryStructures.map(structure => (
-                  <option key={structure.id} value={structure.id}>
-                    {structure.structure_name} - {structure.company_name}
-                    {structure.base_salary ? ` (Base: ${structure.base_salary})` : ''}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {errors.salary_structure && (
-            <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
-          )}
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first</Form.Text>
-          )}
-          {selectedCompany && filteredSalaryStructures.length === 0 && (
-            <Form.Text className="text-warning">No salary structures available for this company</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="salary_effective_from"
-            type="date"
-            label="Effective From *"
-            error={errors.salary_effective_from?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="salary_effective_to"
-            type="date"
-            label="Effective To (Optional)"
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">Leave blank if currently active</Form.Text>
-        </div>
-      </Col>
-
-      <Col lg={12}>
-        <div className="mb-3">
-          <Alert variant="warning" className="py-2">
-            <small>
-              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-              <strong>Custom Salary Override:</strong> You can override the salary structure&apos;s default amounts below. Only fill if different from structure defaults.
-            </small>
-          </Alert>
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="custom_base_salary"
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            label="Custom Base Salary (Optional)"
-            error={errors.custom_base_salary?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">Override base salary if different from structure</Form.Text>
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="custom_hourly_rate"
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            label="Custom Hourly Rate (Optional)"
-            error={errors.custom_hourly_rate?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">Override hourly rate if different from structure</Form.Text>
-        </div>
-      </Col>
-
-      <Col lg={12}>
-        <div className="mb-3">
-          <TextAreaFormInput
-            control={control}
-            name="salary_remarks"
-            label="Salary Assignment Remarks"
-            rows={3}
-            placeholder="Any additional notes about this salary assignment"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-    </Row>
+    <SalaryStructureStep
+      control={control}
+      errors={errors}
+      filteredSalaryStructures={filteredSalaryStructures}
+      selectedCompany={selectedCompany}
+      uiPermissions={uiPermissions}
+    />
   );
 
-  // Add renderWorkSchedule function (add this after renderSalaryStructure function)
   const renderWorkSchedule = () => (
-    <Row>
-      <Col lg={12}>
-        <div className="mb-3">
-          <label htmlFor="employee_workshift" className="form-label">Work Shift *</label>
-          <Controller
-            name="employee_workshift"
-            control={control}
-            render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_workshift"
-                disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Work Shift</option>
-                {/* ✅ UPDATED: Use filteredWorkShifts instead of workShifts */}
-                {filteredWorkShifts.map(shift => (
-                  <option key={shift.id} value={shift.id}>
-                    {shift.name} ({shift.start_time} - {shift.end_time})
-                    {shift.flexible_hours && ' - Flexible Hours'}
-                    {shift.is_night_shift && ' - Night Shift'}
-                  </option>
-                ))}
-              </Form.Select>
-            )}
-          />
-          {errors.employee_workshift && (
-            <div className="invalid-feedback d-block">{errors.employee_workshift.message}</div>
-          )}
-          {!selectedCompany && (
-            <Form.Text className="text-muted">Please select a company first to see available work shifts</Form.Text>
-          )}
-          {selectedCompany && filteredWorkShifts.length === 0 && (
-            <Form.Text className="text-warning">No work shifts available for this company</Form.Text>
-          )}
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="schedule_effective_from"
-            type="date"
-            label="Schedule Effective From *"
-            error={errors.schedule_effective_from?.message}
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
-
-      <Col lg={6}>
-        <div className="mb-3">
-          <TextFormInput
-            control={control}
-            name="schedule_effective_to"
-            type="date"
-            label="Schedule Effective To (Optional)"
-            disabled={uiPermissions.isReadOnly}
-          />
-          <Form.Text className="text-muted">Leave blank if this is a permanent schedule</Form.Text>
-        </div>
-      </Col>
-
-      <Col lg={12}>
-        <div className="mb-3">
-          <Controller
-            name="schedule_is_current"
-            control={control}
-            render={({ field }) => (
-              <Form.Check
-                type="checkbox"
-                id="schedule_is_current"
-                label="Set as Current Active Schedule"
-                checked={!!field.value}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={uiPermissions.isReadOnly}
-              />
-            )}
-          />
-          <Form.Text className="text-muted">
-            Check this if this should be the employee&apos;s current active schedule
-          </Form.Text>
-        </div>
-      </Col>
-    </Row>
+    <WorkScheduleStep
+      control={control}
+      errors={errors}
+      filteredWorkShifts={filteredWorkShifts}
+      selectedCompany={selectedCompany}
+      uiPermissions={uiPermissions}
+    />
   );
+
+  const mandatorySteps = ['basic', 'personal', 'contact', 'education', 'nationality', 'salary_structure', 'work_schedule'];
+
+  const isOptionalTabFilled = (key, data) => {
+    if (!data) return false;
+    if (key === 'work_experience') {
+      return !!(data.employee_previous_organization_name || data.employee_previous_organization_designation);
+    }
+    if (key === 'medical') {
+      return !!(data.employee_blood_pressure || data.employee_any_food_allergies || data.employee_chronic_illness_details || data.employee_any_other_medical_history);
+    }
+    if (key === 'police_case') {
+      return !!(data.employee_any_police_case_history || data.employee_any_police_case_details);
+    }
+    if (key === 'bank') {
+      return !!(data.employee_bank_account_no || data.employee_bank_name || data.employee_bank_account_name);
+    }
+    return false;
+  };
 
   const tabs = [
-    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
-    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
-    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation },
-    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
-    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
+    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation, description: 'Company & branch selections' },
+    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation, description: 'DOB, gender & marital status' },
+    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation, description: 'Address & emergency info' },
+    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation, description: 'Degrees & academic level' },
+    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
+    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation, description: 'Passport & citizen details' },
+    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
+    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' },
+    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
+    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure, description: 'Base salary & allowances' },
+    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' }
   ];
+
+  const currentStepIndex = tabs.findIndex(t => t.key === activeTab) !== -1
+    ? tabs.findIndex(t => t.key === activeTab)
+    : 0;
+
+  const handleNextStep = () => {
+    if (currentStepIndex < tabs.length - 1) {
+      setActiveTab(tabs[currentStepIndex + 1].key);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStepIndex > 0) {
+      setActiveTab(tabs[currentStepIndex - 1].key);
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
+      <style>{`
+        .step-fade-in {
+          animation: stepFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes stepFadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        /* Smooth focus transitions and brand purple glows for all inputs and dropdown selectors */
+        .form-control, .form-select, .form-check-input, .universal-dropdown-control {
+          transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        .form-control:focus, .form-select:focus, .form-check-input:focus, .universal-dropdown-control:focus {
+          border-color: #a855f7 !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.12) !important;
+        }
+        .form-control:hover:not(:disabled), .form-select:hover:not(:disabled) {
+          border-color: rgba(147, 51, 234, 0.25) !important;
+        }
+
+        /* Liquid Shimmer Progress Bar Animation */
+        @keyframes shimmer-bar {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .progress-bar-shimmer {
+          background: linear-gradient(-45deg, #9333ea, #c084fc, #9333ea, #a855f7) !important;
+          background-size: 300% 300% !important;
+          animation: shimmer-bar 3.5s ease infinite !important;
+        }
+
+        /* Staggered Row & Column Slide-In Animations for step switches */
+        /* Animating the inner div instead of the Col element directly prevents stacking context z-index overlap issues! */
+        /* Using animation-fill-mode: backwards (instead of forwards) removes the stacking context after transition completes! */
+        .step-fade-in .col-lg-6 > div, .step-fade-in .col-lg-12 > div, .step-fade-in .col-md-6 > div {
+          animation: columnSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+        .step-fade-in .col-lg-6:nth-child(1) > div, .step-fade-in .col-lg-12:nth-child(1) > div { animation-delay: 0.04s; }
+        .step-fade-in .col-lg-6:nth-child(2) > div, .step-fade-in .col-lg-12:nth-child(2) > div { animation-delay: 0.08s; }
+        .step-fade-in .col-lg-6:nth-child(3) > div, .step-fade-in .col-lg-12:nth-child(3) > div { animation-delay: 0.12s; }
+        .step-fade-in .col-lg-6:nth-child(4) > div, .step-fade-in .col-md-6:nth-child(4) > div { animation-delay: 0.16s; }
+        .step-fade-in .col-lg-6:nth-child(5) > div { animation-delay: 0.2s; }
+        .step-fade-in .col-lg-6:nth-child(6) > div { animation-delay: 0.24s; }
+        .step-fade-in .col-lg-6:nth-child(7) > div { animation-delay: 0.28s; }
+        .step-fade-in .col-lg-6:nth-child(8) > div { animation-delay: 0.32s; }
+
+        @keyframes columnSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
       {error && (
         <Alert variant="danger" className="mb-3">
           <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
@@ -2611,104 +1245,79 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <div className="d-flex justify-content-between align-items-center">
-            <CardTitle as={'h4'}>
-              Employee Information
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardBody>
+      <Card className="overflow-hidden shadow-sm border-0" style={{ height: 'calc(100vh - 210px)', minHeight: '550px' }}>
+        <CardBody className="p-0 h-100">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
-            <Nav variant="pills" className="flex-row mb-4">
-              {tabs.map(tab => (
-                <Nav.Item key={tab.key}>
-                  <Nav.Link
-                    eventKey={tab.key}
-                    className={`d-flex align-items-center gap-2 me-2 mb-2 ${tabErrors[tab.key] ? 'border border-danger' :
-                      localCompletedTabs[tab.key] ? 'border border-success' : ''
-                      }`}
+            <Row className="g-0 h-100 flex-nowrap" style={{ minHeight: 0 }}>
+              <OnboardingSidebar
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                tabs={tabs}
+                localCompletedTabs={localCompletedTabs}
+                tabErrors={tabErrors}
+                mandatorySteps={mandatorySteps}
+                watchedFields={watchedFields}
+              />
+
+              {/* Right Column: Content Area */}
+              <Col lg={9} md={8} className="d-flex flex-column justify-content-between h-100" style={{ minHeight: 0 }}>
+                {/* Fixed Header */}
+                <div className="p-4 pb-0 flex-shrink-0">
+                  <div 
+                    className="d-flex align-items-center justify-content-between mb-2 pb-3"
+                    style={{ borderBottom: '1px solid rgba(120, 120, 120, 0.15)' }}
                   >
-                    <IconifyIcon icon={tab.icon} />
-                    {tab.label}
-                    {tabErrors[tab.key] && (
-                      <IconifyIcon icon="solar:danger-circle-broken" className="text-danger ms-1" />
-                    )}
-                    {localCompletedTabs[tab.key] && !tabErrors[tab.key] && (
-                      <IconifyIcon icon="solar:check-circle-broken" className="text-success ms-1" />
-                    )}
-                  </Nav.Link>
-                </Nav.Item>
-              ))}
-            </Nav>
+                    <div>
+                      <h4 className="m-0 d-flex align-items-center gap-2">
+                        <IconifyIcon icon={tabs[currentStepIndex].icon} className="text-primary" />
+                        {tabs[currentStepIndex].label}
+                      </h4>
+                      <p className="text-muted fs-12 m-0 mt-1">
+                        Fill in the section details below.
+                      </p>
+                    </div>
 
-            <Tab.Content>
-              {tabs.map(tab => (
-                <Tab.Pane key={tab.key} eventKey={tab.key}>
-                  {tab.content()}
-                </Tab.Pane>
-              ))}
-            </Tab.Content>
+                    {/* Step Indicator Badge */}
+                    <span 
+                      className="px-3 py-1.5 rounded-pill fs-11 fw-bold text-uppercase tracking-wider text-muted"
+                      style={{ 
+                        backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
+                        border: '1px solid rgba(120, 120, 120, 0.15)' 
+                      }}
+                    >
+                      Step {currentStepIndex + 1} of {tabs.length}
+                    </span>
+                  </div>
+                </div>
 
-            {/* Tab Error Messages */}
-            {Object.keys(tabErrors).length > 0 && (
-              <Alert variant="warning" className="mt-3">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                <strong>Incomplete Information:</strong>
-                <ul className="mb-0 mt-2">
-                  {Object.entries(tabErrors).map(([tabKey, errorMessage]) => (
-                    <li key={tabKey}>
-                      <strong>{tabs.find(t => t.key === tabKey)?.label}:</strong> {errorMessage}
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
+                {/* Scrollable Form Content */}
+                <div className="flex-grow-1 overflow-auto px-4 py-2 hide-scrollbar" style={{ minHeight: 0 }}>
+                  {/* Active Panel Content */}
+                  <Tab.Content className="pe-1">
+                    {tabs.map(tab => (
+                      <Tab.Pane key={tab.key} eventKey={tab.key} className="step-fade-in">
+                        {tab.content()}
+                      </Tab.Pane>
+                    ))}
+                  </Tab.Content>
+
+                </div>
+
+                {/* Sticky Footer Navigation Area Component */}
+                <OnboardingFooter
+                  currentStepIndex={currentStepIndex}
+                  totalSteps={tabs.length}
+                  handlePrevStep={handlePrevStep}
+                  handleNextStep={handleNextStep}
+                  loading={loading}
+                  uiPermissions={uiPermissions}
+                  handleCancel={handleCancel}
+                />
+              </Col>
+            </Row>
           </Tab.Container>
         </CardBody>
       </Card>
-
-      {/* ✅ PERMISSIONS: Form Action Buttons with permission checks */}
-      <div className="mb-3 rounded">
-        <Row className="justify-content-end g-2">
-          {/* Only show Create button if user has create permission */}
-          {uiPermissions.canCreate && (
-            <Col lg={2}>
-              <AppButton
-                variant="outline-primary"
-                type="submit"
-                className="w-100"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="spinner-border spinner-border-sm me-2" role="status" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                    Create Employee
-                  </>
-                )}
-              </AppButton>
-            </Col>
-          )}
-          <Col lg={2}>
-            <AppButton
-              variant="danger"
-              className="w-100"
-              type="button"
-              onClick={handleCancel}
-              disabled={loading}
-            >
-              <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-              {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
-            </AppButton>
-          </Col>
-        </Row>
-      </div>
     </form>
   );
 };
