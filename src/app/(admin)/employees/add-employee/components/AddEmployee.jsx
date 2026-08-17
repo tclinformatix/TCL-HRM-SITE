@@ -6,6 +6,7 @@ import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import OnboardingSidebar from './OnboardingSidebar';
 import {
   createEmployee,
   createEmployeePersonalInfo,
@@ -2541,17 +2542,17 @@ const AddEmployee = ({
   };
 
   const tabs = [
-    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
-    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
-    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation },
-    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
-    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
+    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation, description: 'Company & branch selections' },
+    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation, description: 'DOB, gender & marital status' },
+    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation, description: 'Address & emergency info' },
+    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation, description: 'Degrees & academic level' },
+    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
+    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation, description: 'Passport & citizen details' },
+    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
+    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' },
+    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
+    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure, description: 'Base salary & allowances' },
+    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' }
   ];
 
   const currentStepIndex = tabs.findIndex(t => t.key === activeTab) !== -1
@@ -2572,6 +2573,21 @@ const AddEmployee = ({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
+      <style>{`
+        .step-fade-in {
+          animation: stepFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes stepFadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
       {error && (
         <Alert variant="danger" className="mb-3">
           <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
@@ -2586,135 +2602,26 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card className="overflow-hidden">
-        <CardBody className="p-0">
+      <Card className="overflow-hidden shadow-sm border-0" style={{ height: 'calc(100vh - 210px)', minHeight: '550px' }}>
+        <CardBody className="p-0 h-100">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
-            <Row className="g-0">
-              {/* Left Column: Stepper Sidebar */}
-              <Col lg={3} md={4} className="border-end p-3 d-flex flex-column" style={{ minHeight: '600px', backgroundColor: 'rgba(120, 120, 120, 0.06)' }}>
-                <div className="mb-4 mt-2 px-2">
-                  <h5 className="text-uppercase tracking-wider fs-11 text-muted fw-bold mb-1">Onboarding Wizard</h5>
-                  <p className="text-muted fs-11 mb-0">Fill in all steps to add the employee</p>
-                </div>
-
-                <div className="position-relative d-flex flex-column gap-2 flex-grow-1">
-                  {/* Vertical Progress Connector Line */}
-                  <div
-                    className="position-absolute"
-                    style={{
-                      top: '18px',
-                      bottom: '18px',
-                      left: '21px',
-                      width: '2px',
-                      backgroundColor: 'rgba(120, 120, 120, 0.15)',
-                      zIndex: 0
-                    }}
-                  />
-
-                  {tabs.map((tab, idx) => {
-                    const isActive = activeTab === tab.key;
-                    const isCompleted = localCompletedTabs[tab.key] && !tabErrors[tab.key];
-                    const hasError = tabErrors[tab.key];
-                    const isMandatory = mandatorySteps.includes(tab.key);
-                    const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
-
-                    let circleBg = 'rgba(255, 255, 255, 0.03)';
-                    let circleBorderColor = 'rgba(255, 255, 255, 0.15)';
-                    let iconColor = 'rgba(255, 255, 255, 0.4)';
-                    let borderStyle = 'dashed';
-                    let labelColorClass = 'text-muted';
-                    let subtitle = 'Pending';
-                    let renderIcon = <IconifyIcon icon={tab.icon} className="fs-16" />;
-
-                    if (isActive) {
-                      circleBg = 'rgba(147, 51, 234, 0.08)';
-                      circleBorderColor = '#9333ea';
-                      iconColor = '#9333ea';
-                      borderStyle = 'solid';
-                      labelColorClass = 'text-primary fw-bold';
-                      subtitle = isMandatory ? 'Current Step (Mandatory)' : 'Current Step (Optional)';
-                    } else if (isMandatory) {
-                      if (isCompleted) {
-                        circleBg = 'rgba(16, 185, 129, 0.06)';
-                        circleBorderColor = '#10b981';
-                        iconColor = '#10b981';
-                        borderStyle = 'solid';
-                        labelColorClass = 'text-success';
-                        subtitle = 'Completed';
-                        renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
-                      } else {
-                        circleBg = 'rgba(239, 68, 68, 0.06)';
-                        circleBorderColor = '#ef4444';
-                        iconColor = '#ef4444';
-                        borderStyle = 'solid';
-                        labelColorClass = 'text-danger';
-                        subtitle = 'Mandatory';
-                        renderIcon = <IconifyIcon icon="solar:danger-circle-broken" className="fs-16" />;
-                      }
-                    } else {
-                      // Optional Step -> GREEN/Teal
-                      circleBg = 'rgba(16, 185, 129, 0.04)';
-                      circleBorderColor = '#10b981';
-                      iconColor = '#10b981';
-                      labelColorClass = 'text-success';
-                      
-                      if (isFilled) {
-                        borderStyle = 'solid';
-                        subtitle = 'Completed (Optional)';
-                        renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
-                      } else {
-                        borderStyle = 'dashed';
-                        subtitle = 'Optional';
-                      }
-                    }
-
-                    return (
-                      <div
-                        key={tab.key}
-                        className={`d-flex align-items-center gap-3 cursor-pointer px-2 py-2 rounded position-relative transition-all`}
-                        style={{
-                          zIndex: 1,
-                          backgroundColor: isActive ? 'rgba(147, 51, 234, 0.06)' : 'transparent',
-                          transition: 'background-color 0.2s ease'
-                        }}
-                        onClick={() => setActiveTab(tab.key)}
-                      >
-                        {/* Custom Circular Node */}
-                        <div
-                          className="rounded-circle d-flex align-items-center justify-content-center"
-                          style={{
-                            width: '32px',
-                            height: '32px',
-                            backgroundColor: circleBg,
-                            border: `2px ${borderStyle} ${circleBorderColor}`,
-                            color: iconColor,
-                            transition: 'all 0.2s ease'
-                          }}
-                        >
-                          {renderIcon}
-                        </div>
-
-                        {/* Step Details Label */}
-                        <div className="d-flex flex-column text-start">
-                          <span className={`fs-13 fw-semibold transition-all ${labelColorClass}`}>
-                            {tab.label}
-                          </span>
-                          <span className="text-muted fs-10" style={{ opacity: 0.6 }}>
-                            {subtitle}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Col>
+            <Row className="g-0 h-100 flex-nowrap" style={{ minHeight: 0 }}>
+              <OnboardingSidebar
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                tabs={tabs}
+                localCompletedTabs={localCompletedTabs}
+                tabErrors={tabErrors}
+                mandatorySteps={mandatorySteps}
+                watchedFields={watchedFields}
+              />
 
               {/* Right Column: Content Area */}
-              <Col lg={9} md={8} className="p-4 d-flex flex-column justify-content-between" style={{ minHeight: '600px' }}>
-                <div>
-                  {/* Step Header */}
+              <Col lg={9} md={8} className="d-flex flex-column justify-content-between h-100" style={{ minHeight: 0 }}>
+                {/* Fixed Header */}
+                <div className="p-4 pb-0 flex-shrink-0">
                   <div 
-                    className="d-flex align-items-center justify-content-between mb-4 pb-3"
+                    className="d-flex align-items-center justify-content-between mb-2 pb-3"
                     style={{ borderBottom: '1px solid rgba(120, 120, 120, 0.15)' }}
                   >
                     <div>
@@ -2728,27 +2635,35 @@ const AddEmployee = ({
                     </div>
 
                     {/* Progress Badge */}
-                    <Badge bg="dark" className="border border-secondary px-3 py-2 fs-12 text-white">
+                    <span 
+                      className="px-3 py-2 rounded-pill fs-12 fw-semibold"
+                      style={{ 
+                        backgroundColor: 'rgba(147, 51, 234, 0.06)', 
+                        color: '#9333ea', 
+                        border: '1px solid rgba(147, 51, 234, 0.15)' 
+                      }}
+                    >
                       Progress: {Math.round((Object.values(localCompletedTabs).filter(Boolean).length / tabs.length) * 100)}%
-                    </Badge>
+                    </span>
                   </div>
+                </div>
 
+                {/* Scrollable Form Content */}
+                <div className="flex-grow-1 overflow-auto px-4 py-2 hide-scrollbar" style={{ minHeight: 0 }}>
                   {/* Active Panel Content */}
                   <Tab.Content className="pe-1">
                     {tabs.map(tab => (
-                      <Tab.Pane key={tab.key} eventKey={tab.key}>
+                      <Tab.Pane key={tab.key} eventKey={tab.key} className="step-fade-in">
                         {tab.content()}
                       </Tab.Pane>
                     ))}
                   </Tab.Content>
+
                 </div>
 
-                {/* Footer Navigation Area */}
-                <div>
-                  <div 
-                    className="mt-5 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-3"
-                    style={{ borderTop: '1px solid rgba(120, 120, 120, 0.15)' }}
-                  >
+                {/* Sticky Footer Navigation Area */}
+                <div className="p-4 pt-3 border-top mt-auto flex-shrink-0" style={{ backgroundColor: 'var(--bs-card-bg, #ffffff)' }}>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
                     {/* Navigation Buttons */}
                     <div className="d-flex gap-2">
                       <AppButton
@@ -2810,24 +2725,6 @@ const AddEmployee = ({
                       </AppButton>
                     </div>
                   </div>
-
-                  {/* Checklist of Missing Information */}
-                  {Object.keys(tabErrors).length > 0 && (
-                    <Alert variant="warning" className="mt-4 mb-0">
-                      <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                      <strong>Please correct the following section details:</strong>
-                      <ul className="mb-0 mt-2 fs-12">
-                        {Object.entries(tabErrors).map(([tabKey, errorMessage]) => (
-                          <li key={tabKey} style={{ cursor: 'pointer' }} onClick={() => setActiveTab(tabKey)} className="my-1">
-                            <span className="text-decoration-underline text-warning fw-semibold">
-                              {tabs.find(t => t.key === tabKey)?.label}
-                            </span>
-                            : {errorMessage}
-                          </li>
-                        ))}
-                      </ul>
-                    </Alert>
-                  )}
                 </div>
               </Col>
             </Row>
