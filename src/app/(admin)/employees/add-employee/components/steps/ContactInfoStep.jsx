@@ -128,8 +128,8 @@ const ContactInfoStep = ({
               size="sm"
               onClick={addEmergencyContact}
               className="py-1"
+              icon="solar:add-circle-broken"
             >
-              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
               Add Contact
             </AppButton>
           )}
@@ -155,12 +155,12 @@ const ContactInfoStep = ({
                     <h6 className="mb-0 fs-12 fw-bold text-muted">Emergency Contact #{index + 1}</h6>
                     {!uiPermissions.isReadOnly && (
                       <AppButton
-                        variant="outline-danger"
+                        variant="soft-danger"
                         size="sm"
                         onClick={() => removeEmergencyContact(contact.id)}
-                        className="py-0 px-2 fs-11"
+                        className="py-1 px-2 fs-11"
+                        icon="solar:trash-bin-trash-broken"
                       >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" className="me-1" />
                         Remove
                       </AppButton>
                     )}
