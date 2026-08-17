@@ -7,6 +7,7 @@ import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import OnboardingSidebar from './OnboardingSidebar';
+import OnboardingFooter from './OnboardingFooter';
 import BasicInfoStep from './steps/BasicInfoStep';
 import PersonalInfoStep from './steps/PersonalInfoStep';
 import ContactInfoStep from './steps/ContactInfoStep';
@@ -1253,71 +1254,16 @@ const AddEmployee = ({
 
                 </div>
 
-                {/* Sticky Footer Navigation Area */}
-                <div className="p-4 pt-3 border-top mt-auto flex-shrink-0" style={{ backgroundColor: 'var(--bs-card-bg, #ffffff)' }}>
-                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                    {/* Navigation Buttons */}
-                    <div className="d-flex gap-2">
-                      <AppButton
-                        variant="light"
-                        className="px-4"
-                        disabled={currentStepIndex === 0}
-                        onClick={handlePrevStep}
-                        type="button"
-                      >
-                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                        Back
-                      </AppButton>
-
-                      {currentStepIndex < tabs.length - 1 && (
-                        <AppButton
-                          variant="primary"
-                          className="px-4"
-                          onClick={handleNextStep}
-                          type="button"
-                        >
-                          Next Step
-                          <IconifyIcon icon="solar:arrow-right-broken" className="ms-1" />
-                        </AppButton>
-                      )}
-                    </div>
-
-                    {/* Global Actions */}
-                    <div className="d-flex gap-2">
-                      {uiPermissions.canCreate && (
-                        <AppButton
-                          variant={currentStepIndex === tabs.length - 1 ? "success" : "outline-primary"}
-                          type="submit"
-                          className="px-4"
-                          disabled={loading}
-                        >
-                          {loading ? (
-                            <>
-                              <div className="spinner-border spinner-border-sm me-2" role="status" />
-                              Creating...
-                            </>
-                          ) : (
-                            <>
-                              <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                              Create Employee
-                            </>
-                          )}
-                        </AppButton>
-                      )}
-
-                      <AppButton
-                        variant="danger"
-                        className="px-4"
-                        type="button"
-                        onClick={handleCancel}
-                        disabled={loading}
-                      >
-                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-                        {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
-                      </AppButton>
-                    </div>
-                  </div>
-                </div>
+                {/* Sticky Footer Navigation Area Component */}
+                <OnboardingFooter
+                  currentStepIndex={currentStepIndex}
+                  totalSteps={tabs.length}
+                  handlePrevStep={handlePrevStep}
+                  handleNextStep={handleNextStep}
+                  loading={loading}
+                  uiPermissions={uiPermissions}
+                  handleCancel={handleCancel}
+                />
               </Col>
             </Row>
           </Tab.Container>
