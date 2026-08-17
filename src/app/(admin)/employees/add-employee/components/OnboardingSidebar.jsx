@@ -69,20 +69,12 @@ const OnboardingSidebar = ({
           font-size: 13px;
           font-weight: 500;
           line-height: 1.2;
+          color: var(--bs-heading-color, #1e293b) !important;
           transition: all 0.2s ease;
         }
         .step-label.active {
           font-weight: 700;
           color: #9333ea !important;
-        }
-        .step-label.completed {
-          color: #16a34a !important;
-        }
-        .step-label.required {
-          color: #dc2626 !important;
-        }
-        .step-label.pending {
-          color: #475569 !important;
         }
 
         .step-desc-text {
@@ -116,10 +108,12 @@ const OnboardingSidebar = ({
         .circle-node.pending { border-color: rgba(120, 120, 120, 0.25) !important; color: rgba(120, 120, 120, 0.6) !important; }
 
         /* --- Dark Mode Accessibility Overrides --- */
-        [data-bs-theme="dark"] .step-label.active { color: #c084fc !important; }
-        [data-bs-theme="dark"] .step-label.completed { color: #34d399 !important; }
-        [data-bs-theme="dark"] .step-label.required { color: #f87171 !important; }
-        [data-bs-theme="dark"] .step-label.pending { color: #94a3b8 !important; }
+        [data-bs-theme="dark"] .step-label {
+          color: var(--bs-body-color, #f8fafc) !important;
+        }
+        [data-bs-theme="dark"] .step-label.active {
+          color: #c084fc !important;
+        }
         [data-bs-theme="dark"] .step-desc-text { color: rgba(255, 255, 255, 0.5) !important; }
 
         [data-bs-theme="dark"] .badge-active { background-color: rgba(168, 85, 247, 0.2) !important; color: #e9d5ff !important; }

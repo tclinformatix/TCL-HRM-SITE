@@ -23,31 +23,6 @@ const BankInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      {/* Styled Guidelines Banner */}
-      <Col lg={12}>
-        <div 
-          className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border" 
-          style={{ 
-            backgroundColor: 'rgba(147, 51, 234, 0.01)', 
-            borderColor: 'rgba(147, 51, 234, 0.08)' 
-          }}
-        >
-          <div 
-            className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" 
-            style={{ 
-              width: '32px', 
-              height: '32px', 
-              backgroundColor: 'rgba(147, 51, 234, 0.06)', 
-              color: '#9333ea' 
-            }}
-          >
-            <IconifyIcon icon="solar:card-broken" className="fs-16" />
-          </div>
-          <div>
-            <p className="mb-0 text-muted fs-11" style={{ opacity: 0.85 }}>Bank information is optional. You can skip this section and complete it later for payroll processing configuration.</p>
-          </div>
-        </div>
-      </Col>
 
       <Col lg={6}>
         <div className="mb-2">

@@ -1206,18 +1206,19 @@ const AddEmployee = ({
         }
 
         /* Staggered Row & Column Slide-In Animations for step switches */
-        .step-fade-in .col-lg-6, .step-fade-in .col-lg-12, .step-fade-in .col-md-6 {
-          opacity: 0;
-          animation: columnSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        /* Animating the inner div instead of the Col element directly prevents stacking context z-index overlap issues! */
+        /* Using animation-fill-mode: backwards (instead of forwards) removes the stacking context after transition completes! */
+        .step-fade-in .col-lg-6 > div, .step-fade-in .col-lg-12 > div, .step-fade-in .col-md-6 > div {
+          animation: columnSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
-        .step-fade-in .col-lg-6:nth-child(1), .step-fade-in .col-lg-12:nth-child(1) { animation-delay: 0.04s; }
-        .step-fade-in .col-lg-6:nth-child(2), .step-fade-in .col-lg-12:nth-child(2) { animation-delay: 0.08s; }
-        .step-fade-in .col-lg-6:nth-child(3), .step-fade-in .col-lg-12:nth-child(3) { animation-delay: 0.12s; }
-        .step-fade-in .col-lg-6:nth-child(4), .step-fade-in .col-md-6:nth-child(4) { animation-delay: 0.16s; }
-        .step-fade-in .col-lg-6:nth-child(5) { animation-delay: 0.2s; }
-        .step-fade-in .col-lg-6:nth-child(6) { animation-delay: 0.24s; }
-        .step-fade-in .col-lg-6:nth-child(7) { animation-delay: 0.28s; }
-        .step-fade-in .col-lg-6:nth-child(8) { animation-delay: 0.32s; }
+        .step-fade-in .col-lg-6:nth-child(1) > div, .step-fade-in .col-lg-12:nth-child(1) > div { animation-delay: 0.04s; }
+        .step-fade-in .col-lg-6:nth-child(2) > div, .step-fade-in .col-lg-12:nth-child(2) > div { animation-delay: 0.08s; }
+        .step-fade-in .col-lg-6:nth-child(3) > div, .step-fade-in .col-lg-12:nth-child(3) > div { animation-delay: 0.12s; }
+        .step-fade-in .col-lg-6:nth-child(4) > div, .step-fade-in .col-md-6:nth-child(4) > div { animation-delay: 0.16s; }
+        .step-fade-in .col-lg-6:nth-child(5) > div { animation-delay: 0.2s; }
+        .step-fade-in .col-lg-6:nth-child(6) > div { animation-delay: 0.24s; }
+        .step-fade-in .col-lg-6:nth-child(7) > div { animation-delay: 0.28s; }
+        .step-fade-in .col-lg-6:nth-child(8) > div { animation-delay: 0.32s; }
 
         @keyframes columnSlideIn {
           from {
