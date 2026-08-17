@@ -63,6 +63,7 @@ const PayrollRunDetailsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [isRecalculate, setIsRecalculate] = useState(false);
+    const [calculationWarnings, setCalculationWarnings] = useState([]);
 
     const [finalizeLoading, setFinalizeLoading] = useState(false);
     const [markPaidLoading, setMarkPaidLoading] = useState(false);
@@ -202,7 +203,23 @@ const PayrollRunDetailsPage = () => {
                 skip_loan_for_employees: config.skip_loans_for_employees || [],
                 skip_loans_for_employees: config.skip_loans_for_employees || [],
             };
-            await payrollRunApi.calculate(requestId, payload);
+            const res = await payrollRunApi.calculate(requestId, payload);
+
+            // Employees can be skipped (not employed during the pay period, or
+            // no salary structure covering it). Surface that instead of
+            // navigating away from it.
+            const skipped = res?.calculation_errors || res?.errors || [];
+            if (skipped.length > 0) {
+                setCalculationWarnings(skipped);
+                showToast(
+                    `${isRecalculate ? 'Recalculation' : 'Calculation'} completed, but ${skipped.length} employee(s) were skipped.`,
+                    'warning'
+                );
+                calculateModal.hide();
+                return;
+            }
+
+            setCalculationWarnings([]);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
             calculateModal.hide();
             router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`);
@@ -546,6 +563,29 @@ const PayrollRunDetailsPage = () => {
                         exportModal.show();
                     }}
                 />
+
+                {calculationWarnings.length > 0 && (
+                    <div className="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
+                        <IconifyIcon icon="mdi:alert-outline" className="fs-4 flex-shrink-0" />
+                        <div className="flex-grow-1">
+                            <div className="fw-semibold mb-1">
+                                {calculationWarnings.length} employee(s) were skipped during calculation
+                            </div>
+                            <ul className="mb-2 ps-3 small">
+                                {calculationWarnings.map((warning, index) => (
+                                    <li key={index}>{warning}</li>
+                                ))}
+                            </ul>
+                            <AppButton
+                                size="sm"
+                                variant="outline-secondary"
+                                onClick={() => setCalculationWarnings([])}
+                            >
+                                Dismiss
+                            </AppButton>
+                        </div>
+                    </div>
+                )}
 
                 <Row className="g-3">
                     <Col lg={details?.can_view_payroll_records ? 8 : 12} md={12} className="d-flex flex-column gap-3">
