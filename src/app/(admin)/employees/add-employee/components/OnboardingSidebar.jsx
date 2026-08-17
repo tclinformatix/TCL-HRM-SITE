@@ -243,8 +243,8 @@ const OnboardingSidebar = ({
           </div>
 
           <div 
-            className="position-relative d-flex flex-column gap-3 pb-3 px-2 overflow-auto hide-scrollbar flex-grow-1"
-            style={{ minHeight: 0 }}
+            className="position-relative d-flex flex-column pb-3 px-2 overflow-auto hide-scrollbar flex-grow-1"
+            style={{ minHeight: 0, gap: '14px' }}
           >
             {/* Vertical Progress Connector Line */}
             <div
@@ -252,7 +252,7 @@ const OnboardingSidebar = ({
               style={{
                 top: '24px',
                 bottom: '24px',
-                left: '40px',
+                left: '44px', // 12px margin + 16px padding + 16px (half of 32px circle) = 44px!
                 width: '0',
                 borderLeft: '2px dashed rgba(147, 51, 234, 0.18)',
                 zIndex: 0
@@ -309,11 +309,11 @@ const OnboardingSidebar = ({
                   style={{
                     zIndex: 1,
                     backgroundColor: isActive ? 'rgba(147, 51, 234, 0.04)' : 'transparent',
-                    borderLeft: isActive ? '3px solid #9333ea' : '3px solid transparent',
-                    borderRadius: '0 8px 8px 0',
-                    paddingLeft: '21px', // Fixed to prevent shifting and align with the connector line!
+                    borderRadius: '8px',
+                    margin: '0 12px',
+                    paddingLeft: '16px',
                     paddingRight: '16px',
-                    boxShadow: isActive ? '0 4px 12px rgba(0, 0, 0, 0.04)' : 'none',
+                    boxShadow: isActive ? '0 4px 12px rgba(147, 51, 234, 0.03)' : 'none',
                     transition: 'all 0.25s ease'
                   }}
                   onClick={() => setActiveTab(tab.key)}
