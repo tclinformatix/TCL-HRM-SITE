@@ -1180,6 +1180,55 @@ const AddEmployee = ({
             transform: translateY(0);
           }
         }
+
+        /* Smooth focus transitions and brand purple glows for all inputs and dropdown selectors */
+        .form-control, .form-select, .form-check-input, .universal-dropdown-control {
+          transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        .form-control:focus, .form-select:focus, .form-check-input:focus, .universal-dropdown-control:focus {
+          border-color: #a855f7 !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.12) !important;
+        }
+        .form-control:hover:not(:disabled), .form-select:hover:not(:disabled) {
+          border-color: rgba(147, 51, 234, 0.25) !important;
+        }
+
+        /* Liquid Shimmer Progress Bar Animation */
+        @keyframes shimmer-bar {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        .progress-bar-shimmer {
+          background: linear-gradient(-45deg, #9333ea, #c084fc, #9333ea, #a855f7) !important;
+          background-size: 300% 300% !important;
+          animation: shimmer-bar 3.5s ease infinite !important;
+        }
+
+        /* Staggered Row & Column Slide-In Animations for step switches */
+        .step-fade-in .col-lg-6, .step-fade-in .col-lg-12, .step-fade-in .col-md-6 {
+          opacity: 0;
+          animation: columnSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .step-fade-in .col-lg-6:nth-child(1), .step-fade-in .col-lg-12:nth-child(1) { animation-delay: 0.04s; }
+        .step-fade-in .col-lg-6:nth-child(2), .step-fade-in .col-lg-12:nth-child(2) { animation-delay: 0.08s; }
+        .step-fade-in .col-lg-6:nth-child(3), .step-fade-in .col-lg-12:nth-child(3) { animation-delay: 0.12s; }
+        .step-fade-in .col-lg-6:nth-child(4), .step-fade-in .col-md-6:nth-child(4) { animation-delay: 0.16s; }
+        .step-fade-in .col-lg-6:nth-child(5) { animation-delay: 0.2s; }
+        .step-fade-in .col-lg-6:nth-child(6) { animation-delay: 0.24s; }
+        .step-fade-in .col-lg-6:nth-child(7) { animation-delay: 0.28s; }
+        .step-fade-in .col-lg-6:nth-child(8) { animation-delay: 0.32s; }
+
+        @keyframes columnSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
       `}</style>
       {error && (
         <Alert variant="danger" className="mb-3">

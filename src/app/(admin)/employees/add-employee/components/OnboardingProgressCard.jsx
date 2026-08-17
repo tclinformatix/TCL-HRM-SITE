@@ -74,14 +74,13 @@ const OnboardingProgressCard = ({
       {/* Sleek Gradient Progress Bar */}
       <div className="progress mb-3" style={{ height: '6px', backgroundColor: 'rgba(147, 51, 234, 0.04)' }}>
         <div
-          className="progress-bar rounded-pill"
+          className="progress-bar rounded-pill progress-bar-shimmer"
           role="progressbar"
           aria-valuenow={progressPercent}
           aria-valuemin="0"
           aria-valuemax="100"
           style={{
             width: `${progressPercent}%`,
-            background: 'linear-gradient(90deg, #9333ea 0%, #a855f7 100%)',
             transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
         />
