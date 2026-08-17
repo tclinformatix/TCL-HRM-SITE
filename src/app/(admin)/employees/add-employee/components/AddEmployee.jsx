@@ -4,6 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useCallback, useEffect, useState, useRef } from 'react'; // Add useRef here
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import TextFormInput from '@/components/form/TextFormInput';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import {
   createEmployee,
@@ -1004,19 +1005,17 @@ const AddEmployee = ({
             name="employee_company"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_company"
+              <UniversalSearchableDropdown
+                options={companies}
+                valueKey="id"
+                labelKey="name"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Company"
+                name="employee_company"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Company</option>
-                {companies.map(company => (
-                  <option key={company.id} value={company.id}>
-                    {company.name}
-                  </option>
-                ))}
-              </Form.Select>
+                isInvalid={!!errors.employee_company}
+              />
             )}
           />
           {errors.employee_company && (
@@ -1039,19 +1038,16 @@ const AddEmployee = ({
             name="employee_appointment_location"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_appointment_location"
+              <UniversalSearchableDropdown
+                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                valueKey="id"
+                labelKey="display"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Location"
+                name="employee_appointment_location"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {!selectedCompany && (
@@ -1070,19 +1066,16 @@ const AddEmployee = ({
             name="employee_working_location"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_working_location"
+              <UniversalSearchableDropdown
+                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                valueKey="id"
+                labelKey="display"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Location"
+                name="employee_working_location"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {!selectedCompany && (
@@ -1098,19 +1091,16 @@ const AddEmployee = ({
             name="employee_department"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_department"
+              <UniversalSearchableDropdown
+                options={filteredDepartments}
+                valueKey="id"
+                labelKey="name"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Department"
+                name="employee_department"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Department</option>
-                {filteredDepartments.map(department => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {!selectedCompany && (
@@ -1129,19 +1119,16 @@ const AddEmployee = ({
             name="employee_designation"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_designation"
+              <UniversalSearchableDropdown
+                options={filteredDesignations}
+                valueKey="id"
+                labelKey="title"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Designation"
+                name="employee_designation"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Designation</option>
-                {filteredDesignations.map(designation => (
-                  <option key={designation.id} value={designation.id}>
-                    {designation.title}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {!selectedCompany && (
@@ -1229,27 +1216,21 @@ const AddEmployee = ({
             name="employee_status"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_status"
-                disabled={uiPermissions.isReadOnly}
+              <UniversalSearchableDropdown
+                options={['Active', 'Inactive', 'On Leave', 'Resigned', 'Terminated', 'Retired'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
                 onChange={(e) => {
-                  field.onChange(e);
-
-                  // reset all three dates
+                  field.onChange(e.target.value);
                   setValue("employee_resigned_date", null);
                   setValue("employee_termination_date", null);
                   setValue("employee_retired_date", null);
                 }}
-              >
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Resigned">Resigned</option>
-                <option value="Terminated">Terminated</option>
-                <option value="Retired">Retired</option>
-              </Form.Select>
+                placeholder="Select Employment Status"
+                name="employee_status"
+                disabled={uiPermissions.isReadOnly}
+              />
             )}
           />
         </div>
@@ -1362,24 +1343,19 @@ const AddEmployee = ({
             name="employee_salary_location"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_salary_location"
-                disabled={uiPermissions.isReadOnly}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  field.onChange(value === '' ? '' : value);
-                }}
+              <UniversalSearchableDropdown
+                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                valueKey="id"
+                labelKey="display"
                 value={field.value || ''}
-              >
-                <option value="">Select Location</option>
-                {filteredLocations.map(location => (
-                  <option key={location.id} value={location.id}>
-                    {location.name} - {location.location_type}
-                  </option>
-                ))}
-              </Form.Select>
+                onChange={(e) => {
+                  const val = e.target.value;
+                  field.onChange(val === '' ? '' : val);
+                }}
+                placeholder="Select Salary Location"
+                name="employee_salary_location"
+                disabled={uiPermissions.isReadOnly}
+              />
             )}
           />
           {!selectedCompany && (
@@ -1432,17 +1408,21 @@ const AddEmployee = ({
             name="employee_gender"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_gender"
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'male', label: 'Male' },
+                  { value: 'female', label: 'Female' },
+                  { value: 'other', label: 'Other' },
+                  { value: 'prefer_not_to_say', label: 'Prefer Not to Say' }
+                ]}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Gender"
+                name="employee_gender"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer Not to Say</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -1490,16 +1470,15 @@ const AddEmployee = ({
                 name="employee_religion"
                 control={control}
                 render={({ field }) => (
-                    <Form.Select
-                        {...field}
-                        className="form-control"
-                        id="employee_religion"
-                    >
-                        <option value="Islam">Islam</option>
-                        <option value="Hinduism">Hinduism</option>
-                        <option value="Christian">Christian</option>
-                        <option value="Buddhism">Buddhism</option>
-                    </Form.Select>
+                    <UniversalSearchableDropdown
+                        options={['Islam', 'Hinduism', 'Christian', 'Buddhism'].map(v => ({ value: v, label: v }))}
+                        valueKey="value"
+                        labelKey="label"
+                        value={field.value}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        placeholder="Select Religion"
+                        name="employee_religion"
+                    />
                 )}
             />
         </div>
@@ -1511,18 +1490,16 @@ const AddEmployee = ({
             name="employee_marital_status"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_marital_status"
+              <UniversalSearchableDropdown
+                options={['Single', 'Married', 'Divorced', 'Widowed', 'Widower'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Marital Status"
+                name="employee_marital_status"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Divorced">Divorced</option>
-                <option value="Widowed">Widowed</option>
-                <option value="Widower">Widower</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -1545,21 +1522,16 @@ const AddEmployee = ({
             name="employee_blood_group"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_blood_group"
+              <UniversalSearchableDropdown
+                options={['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Blood Group"
+                name="employee_blood_group"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -1714,19 +1686,16 @@ const AddEmployee = ({
                     <Col md={6}>
                       <div className="mb-3">
                         <label className="form-label">Relationship *</label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                          options={['Father', 'Mother', 'Brother', 'Sister', 'Spouse', 'Friend', 'Others'].map(v => ({ value: v, label: v }))}
+                          valueKey="value"
+                          labelKey="label"
                           value={contact.employee_emergency_contact_relationship}
                           onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
                           disabled={uiPermissions.isReadOnly}
-                        >
-                          <option value="Father">Father</option>
-                          <option value="Mother">Mother</option>
-                          <option value="Brother">Brother</option>
-                          <option value="Sister">Sister</option>
-                          <option value="Spouse">Spouse</option>
-                          <option value="Friend">Friend</option>
-                          <option value="Others">Others</option>
-                        </Form.Select>
+                          placeholder="Select Relationship"
+                          name={`relationship_${contact.id}`}
+                        />
                       </div>
                     </Col>
                     <Col md={6}>
@@ -1773,21 +1742,16 @@ const AddEmployee = ({
             name="employee_highest_achieved_degree"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_highest_achieved_degree"
+              <UniversalSearchableDropdown
+                options={['PSC', 'JSC', 'SSC', 'HSC', 'Diploma', 'Bachelor', 'Master', 'PhD'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Highest Degree"
+                name="employee_highest_achieved_degree"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="PSC">PSC</option>
-                <option value="JSC">JSC</option>
-                <option value="SSC">SSC</option>
-                <option value="HSC">HSC</option>
-                <option value="Diploma">Diploma</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Master">Master</option>
-                <option value="PhD">PhD</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -1989,22 +1953,16 @@ const AddEmployee = ({
             name="employee_nationality"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_nationality"
+              <UniversalSearchableDropdown
+                options={['Bangladeshi', 'Indian', 'Emirati', 'Nepali', 'Bhutanese', 'Sri Lankan', 'Pakistani', 'Afghani', 'Other'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Nationality"
+                name="employee_nationality"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Bangladeshi">Bangladeshi</option>
-                <option value="Indian">Indian</option>
-                <option value="Emirati">Emirati</option>
-                <option value="Nepali">Nepali</option>
-                <option value="Bhutanese">Bhutanese</option>
-                <option value="Sri Lankan">Sri Lankan</option>
-                <option value="Pakistani">Pakistani</option>
-                <option value="Afghani">Afghani</option>
-                <option value="Other">Other</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -2331,24 +2289,16 @@ const AddEmployee = ({
             name="account_type"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="account_type"
+              <UniversalSearchableDropdown
+                options={['Savings', 'Salary', 'Current', 'Joint', 'Business', 'Corporate', 'NRI', 'Student', 'Zero Balance', 'Fixed Deposit', 'Recurring Deposit'].map(v => ({ value: v, label: v }))}
+                valueKey="value"
+                labelKey="label"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Account Type"
+                name="account_type"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="Savings">Savings</option>
-                <option value="Salary">Salary</option>
-                <option value="Current">Current</option>
-                <option value="Joint">Joint</option>
-                <option value="Business">Business</option>
-                <option value="Corporate">Corporate</option>
-                <option value="NRI">NRI</option>
-                <option value="Student">Student</option>
-                <option value="Zero Balance">Zero Balance</option>
-                <option value="Fixed Deposit">Fixed Deposit</option>
-                <option value="Recurring Deposit">Recurring Deposit</option>
-              </Form.Select>
+              />
             )}
           />
         </div>
@@ -2379,20 +2329,16 @@ const AddEmployee = ({
             name="salary_structure"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="salary_structure"
+              <UniversalSearchableDropdown
+                options={filteredSalaryStructures.map(str => ({ id: str.id, display: `${str.structure_name} - ${str.company_name}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}` }))}
+                valueKey="id"
+                labelKey="display"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Salary Structure"
+                name="salary_structure"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Salary Structure</option>
-                {filteredSalaryStructures.map(structure => (
-                  <option key={structure.id} value={structure.id}>
-                    {structure.structure_name} - {structure.company_name}
-                    {structure.base_salary ? ` (Base: ${structure.base_salary})` : ''}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {errors.salary_structure && (
@@ -2501,22 +2447,16 @@ const AddEmployee = ({
             name="employee_workshift"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_workshift"
+              <UniversalSearchableDropdown
+                options={filteredWorkShifts.map(shift => ({ id: shift.id, display: `${shift.name} (${shift.start_time} - ${shift.end_time})${shift.flexible_hours ? ' - Flexible Hours' : ''}${shift.is_night_shift ? ' - Night Shift' : ''}` }))}
+                valueKey="id"
+                labelKey="display"
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                placeholder="Select Work Shift"
+                name="employee_workshift"
                 disabled={uiPermissions.isReadOnly}
-              >
-                <option value="">Select Work Shift</option>
-                {/* ✅ UPDATED: Use filteredWorkShifts instead of workShifts */}
-                {filteredWorkShifts.map(shift => (
-                  <option key={shift.id} value={shift.id}>
-                    {shift.name} ({shift.start_time} - {shift.end_time})
-                    {shift.flexible_hours && ' - Flexible Hours'}
-                    {shift.is_night_shift && ' - Night Shift'}
-                  </option>
-                ))}
-              </Form.Select>
+              />
             )}
           />
           {errors.employee_workshift && (
@@ -2581,6 +2521,25 @@ const AddEmployee = ({
     </Row>
   );
 
+  const mandatorySteps = ['basic', 'personal', 'contact', 'education', 'nationality', 'salary_structure', 'work_schedule'];
+
+  const isOptionalTabFilled = (key, data) => {
+    if (!data) return false;
+    if (key === 'work_experience') {
+      return !!(data.employee_previous_organization_name || data.employee_previous_organization_designation);
+    }
+    if (key === 'medical') {
+      return !!(data.employee_blood_pressure || data.employee_any_food_allergies || data.employee_chronic_illness_details || data.employee_any_other_medical_history);
+    }
+    if (key === 'police_case') {
+      return !!(data.employee_any_police_case_history || data.employee_any_police_case_details);
+    }
+    if (key === 'bank') {
+      return !!(data.employee_bank_account_no || data.employee_bank_name || data.employee_bank_account_name);
+    }
+    return false;
+  };
+
   const tabs = [
     { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
@@ -2594,6 +2553,22 @@ const AddEmployee = ({
     { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
     { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
   ];
+
+  const currentStepIndex = tabs.findIndex(t => t.key === activeTab) !== -1
+    ? tabs.findIndex(t => t.key === activeTab)
+    : 0;
+
+  const handleNextStep = () => {
+    if (currentStepIndex < tabs.length - 1) {
+      setActiveTab(tabs[currentStepIndex + 1].key);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStepIndex > 0) {
+      setActiveTab(tabs[currentStepIndex - 1].key);
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -2611,104 +2586,254 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <div className="d-flex justify-content-between align-items-center">
-            <CardTitle as={'h4'}>
-              Employee Information
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardBody>
+      <Card className="overflow-hidden">
+        <CardBody className="p-0">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
-            <Nav variant="pills" className="flex-row mb-4">
-              {tabs.map(tab => (
-                <Nav.Item key={tab.key}>
-                  <Nav.Link
-                    eventKey={tab.key}
-                    className={`d-flex align-items-center gap-2 me-2 mb-2 ${tabErrors[tab.key] ? 'border border-danger' :
-                      localCompletedTabs[tab.key] ? 'border border-success' : ''
-                      }`}
+            <Row className="g-0">
+              {/* Left Column: Stepper Sidebar */}
+              <Col lg={3} md={4} className="border-end p-3 d-flex flex-column" style={{ minHeight: '600px', backgroundColor: 'rgba(120, 120, 120, 0.06)' }}>
+                <div className="mb-4 mt-2 px-2">
+                  <h5 className="text-uppercase tracking-wider fs-11 text-muted fw-bold mb-1">Onboarding Wizard</h5>
+                  <p className="text-muted fs-11 mb-0">Fill in all steps to add the employee</p>
+                </div>
+
+                <div className="position-relative d-flex flex-column gap-2 flex-grow-1">
+                  {/* Vertical Progress Connector Line */}
+                  <div
+                    className="position-absolute"
+                    style={{
+                      top: '18px',
+                      bottom: '18px',
+                      left: '21px',
+                      width: '2px',
+                      backgroundColor: 'rgba(120, 120, 120, 0.15)',
+                      zIndex: 0
+                    }}
+                  />
+
+                  {tabs.map((tab, idx) => {
+                    const isActive = activeTab === tab.key;
+                    const isCompleted = localCompletedTabs[tab.key] && !tabErrors[tab.key];
+                    const hasError = tabErrors[tab.key];
+                    const isMandatory = mandatorySteps.includes(tab.key);
+                    const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
+
+                    let circleBg = 'rgba(255, 255, 255, 0.03)';
+                    let circleBorderColor = 'rgba(255, 255, 255, 0.15)';
+                    let iconColor = 'rgba(255, 255, 255, 0.4)';
+                    let borderStyle = 'dashed';
+                    let labelColorClass = 'text-muted';
+                    let subtitle = 'Pending';
+                    let renderIcon = <IconifyIcon icon={tab.icon} className="fs-16" />;
+
+                    if (isActive) {
+                      circleBg = 'rgba(147, 51, 234, 0.08)';
+                      circleBorderColor = '#9333ea';
+                      iconColor = '#9333ea';
+                      borderStyle = 'solid';
+                      labelColorClass = 'text-primary fw-bold';
+                      subtitle = isMandatory ? 'Current Step (Mandatory)' : 'Current Step (Optional)';
+                    } else if (isMandatory) {
+                      if (isCompleted) {
+                        circleBg = 'rgba(16, 185, 129, 0.06)';
+                        circleBorderColor = '#10b981';
+                        iconColor = '#10b981';
+                        borderStyle = 'solid';
+                        labelColorClass = 'text-success';
+                        subtitle = 'Completed';
+                        renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
+                      } else {
+                        circleBg = 'rgba(239, 68, 68, 0.06)';
+                        circleBorderColor = '#ef4444';
+                        iconColor = '#ef4444';
+                        borderStyle = 'solid';
+                        labelColorClass = 'text-danger';
+                        subtitle = 'Mandatory';
+                        renderIcon = <IconifyIcon icon="solar:danger-circle-broken" className="fs-16" />;
+                      }
+                    } else {
+                      // Optional Step -> GREEN/Teal
+                      circleBg = 'rgba(16, 185, 129, 0.04)';
+                      circleBorderColor = '#10b981';
+                      iconColor = '#10b981';
+                      labelColorClass = 'text-success';
+                      
+                      if (isFilled) {
+                        borderStyle = 'solid';
+                        subtitle = 'Completed (Optional)';
+                        renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
+                      } else {
+                        borderStyle = 'dashed';
+                        subtitle = 'Optional';
+                      }
+                    }
+
+                    return (
+                      <div
+                        key={tab.key}
+                        className={`d-flex align-items-center gap-3 cursor-pointer px-2 py-2 rounded position-relative transition-all`}
+                        style={{
+                          zIndex: 1,
+                          backgroundColor: isActive ? 'rgba(147, 51, 234, 0.06)' : 'transparent',
+                          transition: 'background-color 0.2s ease'
+                        }}
+                        onClick={() => setActiveTab(tab.key)}
+                      >
+                        {/* Custom Circular Node */}
+                        <div
+                          className="rounded-circle d-flex align-items-center justify-content-center"
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: circleBg,
+                            border: `2px ${borderStyle} ${circleBorderColor}`,
+                            color: iconColor,
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          {renderIcon}
+                        </div>
+
+                        {/* Step Details Label */}
+                        <div className="d-flex flex-column text-start">
+                          <span className={`fs-13 fw-semibold transition-all ${labelColorClass}`}>
+                            {tab.label}
+                          </span>
+                          <span className="text-muted fs-10" style={{ opacity: 0.6 }}>
+                            {subtitle}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Col>
+
+              {/* Right Column: Content Area */}
+              <Col lg={9} md={8} className="p-4 d-flex flex-column justify-content-between" style={{ minHeight: '600px' }}>
+                <div>
+                  {/* Step Header */}
+                  <div 
+                    className="d-flex align-items-center justify-content-between mb-4 pb-3"
+                    style={{ borderBottom: '1px solid rgba(120, 120, 120, 0.15)' }}
                   >
-                    <IconifyIcon icon={tab.icon} />
-                    {tab.label}
-                    {tabErrors[tab.key] && (
-                      <IconifyIcon icon="solar:danger-circle-broken" className="text-danger ms-1" />
-                    )}
-                    {localCompletedTabs[tab.key] && !tabErrors[tab.key] && (
-                      <IconifyIcon icon="solar:check-circle-broken" className="text-success ms-1" />
-                    )}
-                  </Nav.Link>
-                </Nav.Item>
-              ))}
-            </Nav>
+                    <div>
+                      <h4 className="m-0 d-flex align-items-center gap-2">
+                        <IconifyIcon icon={tabs[currentStepIndex].icon} className="text-primary" />
+                        {tabs[currentStepIndex].label}
+                      </h4>
+                      <p className="text-muted fs-12 m-0 mt-1">
+                        Step {currentStepIndex + 1} of {tabs.length} &mdash; Fill in the section details below.
+                      </p>
+                    </div>
 
-            <Tab.Content>
-              {tabs.map(tab => (
-                <Tab.Pane key={tab.key} eventKey={tab.key}>
-                  {tab.content()}
-                </Tab.Pane>
-              ))}
-            </Tab.Content>
+                    {/* Progress Badge */}
+                    <Badge bg="dark" className="border border-secondary px-3 py-2 fs-12 text-white">
+                      Progress: {Math.round((Object.values(localCompletedTabs).filter(Boolean).length / tabs.length) * 100)}%
+                    </Badge>
+                  </div>
 
-            {/* Tab Error Messages */}
-            {Object.keys(tabErrors).length > 0 && (
-              <Alert variant="warning" className="mt-3">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                <strong>Incomplete Information:</strong>
-                <ul className="mb-0 mt-2">
-                  {Object.entries(tabErrors).map(([tabKey, errorMessage]) => (
-                    <li key={tabKey}>
-                      <strong>{tabs.find(t => t.key === tabKey)?.label}:</strong> {errorMessage}
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
+                  {/* Active Panel Content */}
+                  <Tab.Content className="pe-1">
+                    {tabs.map(tab => (
+                      <Tab.Pane key={tab.key} eventKey={tab.key}>
+                        {tab.content()}
+                      </Tab.Pane>
+                    ))}
+                  </Tab.Content>
+                </div>
+
+                {/* Footer Navigation Area */}
+                <div>
+                  <div 
+                    className="mt-5 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-3"
+                    style={{ borderTop: '1px solid rgba(120, 120, 120, 0.15)' }}
+                  >
+                    {/* Navigation Buttons */}
+                    <div className="d-flex gap-2">
+                      <AppButton
+                        variant="light"
+                        className="px-4"
+                        disabled={currentStepIndex === 0}
+                        onClick={handlePrevStep}
+                        type="button"
+                      >
+                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                        Back
+                      </AppButton>
+
+                      {currentStepIndex < tabs.length - 1 && (
+                        <AppButton
+                          variant="primary"
+                          className="px-4"
+                          onClick={handleNextStep}
+                          type="button"
+                        >
+                          Next Step
+                          <IconifyIcon icon="solar:arrow-right-broken" className="ms-1" />
+                        </AppButton>
+                      )}
+                    </div>
+
+                    {/* Global Actions */}
+                    <div className="d-flex gap-2">
+                      {uiPermissions.canCreate && (
+                        <AppButton
+                          variant={currentStepIndex === tabs.length - 1 ? "success" : "outline-primary"}
+                          type="submit"
+                          className="px-4"
+                          disabled={loading}
+                        >
+                          {loading ? (
+                            <>
+                              <div className="spinner-border spinner-border-sm me-2" role="status" />
+                              Creating...
+                            </>
+                          ) : (
+                            <>
+                              <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
+                              Create Employee
+                            </>
+                          )}
+                        </AppButton>
+                      )}
+
+                      <AppButton
+                        variant="danger"
+                        className="px-4"
+                        type="button"
+                        onClick={handleCancel}
+                        disabled={loading}
+                      >
+                        <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
+                        {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
+                      </AppButton>
+                    </div>
+                  </div>
+
+                  {/* Checklist of Missing Information */}
+                  {Object.keys(tabErrors).length > 0 && (
+                    <Alert variant="warning" className="mt-4 mb-0">
+                      <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                      <strong>Please correct the following section details:</strong>
+                      <ul className="mb-0 mt-2 fs-12">
+                        {Object.entries(tabErrors).map(([tabKey, errorMessage]) => (
+                          <li key={tabKey} style={{ cursor: 'pointer' }} onClick={() => setActiveTab(tabKey)} className="my-1">
+                            <span className="text-decoration-underline text-warning fw-semibold">
+                              {tabs.find(t => t.key === tabKey)?.label}
+                            </span>
+                            : {errorMessage}
+                          </li>
+                        ))}
+                      </ul>
+                    </Alert>
+                  )}
+                </div>
+              </Col>
+            </Row>
           </Tab.Container>
         </CardBody>
       </Card>
-
-      {/* ✅ PERMISSIONS: Form Action Buttons with permission checks */}
-      <div className="mb-3 rounded">
-        <Row className="justify-content-end g-2">
-          {/* Only show Create button if user has create permission */}
-          {uiPermissions.canCreate && (
-            <Col lg={2}>
-              <AppButton
-                variant="outline-primary"
-                type="submit"
-                className="w-100"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <div className="spinner-border spinner-border-sm me-2" role="status" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <IconifyIcon icon="solar:user-plus-broken" className="me-1" />
-                    Create Employee
-                  </>
-                )}
-              </AppButton>
-            </Col>
-          )}
-          <Col lg={2}>
-            <AppButton
-              variant="danger"
-              className="w-100"
-              type="button"
-              onClick={handleCancel}
-              disabled={loading}
-            >
-              <IconifyIcon icon="solar:close-circle-broken" className="me-1" />
-              {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
-            </AppButton>
-          </Col>
-        </Row>
-      </div>
     </form>
   );
 };
