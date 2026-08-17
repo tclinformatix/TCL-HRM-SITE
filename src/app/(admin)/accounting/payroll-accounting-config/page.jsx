@@ -1,20 +1,35 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import CardTabs from '@/components/ui/CardTabs';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useOpt from '@/hooks/useOpt';
 import useModulePermissions from '@/hooks/useModulePermissions';
+import useTabState from '@/hooks/useTabState';
 import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 
 import PayrollConfigForm from './components/PayrollConfigForm';
+import ComponentAccountMapTab from './components/ComponentAccountMapTab';
+import LocationCostCenterMapTab from './components/LocationCostCenterMapTab';
 import { payrollAccountingConfigApi } from './utils/payrollAccountingConfigApi';
+
+// Three views of one company's payroll accounting. They share the company
+// filter and the readiness banner above them, because all three are scoped to
+// the same company and the banner answers the question that decides whether any
+// of them matter yet.
+const TABS = [
+    { eventKey: 'accounts', label: 'Accounts', icon: 'solar:wallet-money-broken' },
+    { eventKey: 'components', label: 'Component Accounts', icon: 'solar:checklist-minimalistic-broken' },
+    { eventKey: 'locations', label: 'Location Cost Centres', icon: 'solar:map-point-broken' },
+];
 
 const FIELDS = [
     'payroll_journal', 'disbursement_journal',
@@ -43,6 +58,11 @@ const PayrollAccountingConfigPage = () => {
         () => payrollAccountingConfigApi.getUtils({ static: 'true' }).then((r) => r.companies || []),
     );
 
+    // `company_name`, not `name`: these come from ERP's CompanyModelSnapshot
+    // serializer. Mapping the wrong key renders a dropdown of blank labels,
+    // which reads as "the company filter never loaded".
+    const companyOptions = useOpt(companies, 'id', 'company_name');
+
     const [utilsData, setUtilsData] = useState({});
     const [config, setConfig] = useState(null);
     const [statusInfo, setStatusInfo] = useState(null);
@@ -51,6 +71,7 @@ const PayrollAccountingConfigPage = () => {
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [apiError, setApiError] = useState(null);
+    const [activeTab, setActiveTab] = useTabState('tab', 'accounts');
 
     const historyModal = useModal();
 
@@ -67,7 +88,19 @@ const PayrollAccountingConfigPage = () => {
             label: [b['bank__name'], b.account_number, b.account_name]
                 .filter(Boolean).join(' · '),
         })),
+        cost_centers: (utilsData.cost_centers || []).map((c) => ({
+            value: String(c.id), label: c.cost_center_name,
+        })),
     }), [utilsData]);
+
+    // The HRM company id, which is what the allowance/deduction catalogue is
+    // keyed by. It rides along on the ERP company snapshot as `reference_id`;
+    // the ERP uuid would silently return an empty catalogue.
+    const hrmCompanyId = useMemo(() => {
+        const selected = (utilsData.companies || companies || [])
+            .find((c) => String(c.id) === String(company));
+        return selected?.reference_id || '';
+    }, [utilsData.companies, companies, company]);
 
     const load = useCallback(async () => {
         if (!company) return;
@@ -139,11 +172,9 @@ const PayrollAccountingConfigPage = () => {
                 <Row className="mb-3">
                     <Col xs={12} md={4} lg={3}>
                         <CompanyFilter
-                            options={companies}
+                            options={companyOptions}
                             value={company}
                             onChange={(e) => handleCompanyChange(e.target.value)}
-                            valueKey="id"
-                            labelKey="name"
                         />
                     </Col>
                 </Row>
@@ -192,25 +223,47 @@ const PayrollAccountingConfigPage = () => {
                         Loading configuration…
                     </div>
                 ) : (
-                    <PayrollConfigForm
-                        formData={formData}
-                        config={config}
-                        isEditing={isEditing}
-                        submitting={submitting}
-                        canUpdate={can.update || can.create}
-                        canAudit={can.auditViewModel}
-                        optionSets={optionSets}
-                        missing={missing}
-                        onFormChange={(key, value) =>
-                            setFormData((prev) => ({ ...prev, [key]: value }))}
-                        onEdit={() => setIsEditing(true)}
-                        onCancel={() => {
-                            setFormData(config ? toForm(config) : EMPTY_FORM);
-                            setIsEditing(false);
-                        }}
-                        onSubmit={handleSubmit}
-                        onShowHistory={historyModal.show}
-                    />
+                    <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+                        <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
+                        <CardBody className="p-3">
+                            {activeTab === 'components' ? (
+                                <ComponentAccountMapTab
+                                    companyId={company}
+                                    hrmCompanyId={hrmCompanyId}
+                                    accountOptions={optionSets.accounts}
+                                    config={config}
+                                    canUpdate={can.update || can.create}
+                                />
+                            ) : activeTab === 'locations' ? (
+                                <LocationCostCenterMapTab
+                                    companyId={company}
+                                    locations={utilsData.locations || []}
+                                    costCentreOptions={optionSets.cost_centers}
+                                    canUpdate={can.update || can.create}
+                                />
+                            ) : (
+                                <PayrollConfigForm
+                                    formData={formData}
+                                    config={config}
+                                    isEditing={isEditing}
+                                    submitting={submitting}
+                                    canUpdate={can.update || can.create}
+                                    canAudit={can.auditViewModel}
+                                    optionSets={optionSets}
+                                    missing={missing}
+                                    onFormChange={(key, value) =>
+                                        setFormData((prev) => ({ ...prev, [key]: value }))}
+                                    onEdit={() => setIsEditing(true)}
+                                    onCancel={() => {
+                                        setFormData(config ? toForm(config) : EMPTY_FORM);
+                                        setIsEditing(false);
+                                    }}
+                                    onSubmit={handleSubmit}
+                                    onShowHistory={historyModal.show}
+                                />
+                            )}
+                        </CardBody>
+                    </Card>
                 )}
 
                 <HistoryViewModal

@@ -18,6 +18,10 @@ const ActionConfirmModal = ({
   submitting = false,
   error = '',
   children = null,
+  // Most confirmations guard something irreversible, so this stays the default.
+  // Set false where it is not true — saving a draft you can still edit should
+  // not claim otherwise, or the warning stops meaning anything.
+  irreversible = true,
 }) => {
   const containerRef = useRef(null)
 
@@ -75,9 +79,11 @@ const ActionConfirmModal = ({
           </div>
         )}
         {children && <div className="mt-2">{children}</div>}
-        <p className="text-muted mt-3 mb-0">
-          <small>This action cannot be undone.</small>
-        </p>
+        {irreversible && (
+          <p className="text-muted mt-3 mb-0">
+            <small>This action cannot be undone.</small>
+          </p>
+        )}
       </Modal.Body>
       <Modal.Footer className="border-0">
         <AppButton

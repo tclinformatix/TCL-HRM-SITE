@@ -17,6 +17,10 @@ import formatDate from '@/utils/formatDate'
  * act on. The controls follow the record's own `can_edit` / `can_submit` /
  * `can_delete` flags, which the backend sets from the status, so this cannot
  * offer an action the server will refuse.
+ *
+ * View is the exception — it is always offered, because a request that is with
+ * an approver is exactly the one whose signatory chain the applicant wants to
+ * read, and that is the row with no other action available.
  */
 const PendingRequestsTab = ({
   rows = [],
@@ -25,6 +29,7 @@ const PendingRequestsTab = ({
   onEdit,
   onSubmit,
   onDelete,
+  onView,
   canUpdate = false,
   canSubmit = false,
   canDelete = false,
@@ -59,7 +64,7 @@ const PendingRequestsTab = ({
               <th className="text-end">Amount</th>
               <th className="text-end">Per Period</th>
               <th style={{ width: '140px' }}>Status</th>
-              <th style={{ width: '220px' }} className="text-end">Actions</th>
+              <th style={{ width: '300px' }} className="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -82,8 +87,29 @@ const PendingRequestsTab = ({
                   <td>
                     <StatusBadge value={row.status} status_display={row.status_display} />
                   </td>
+                  {/* Destructive leftmost, neutral in the middle, the forward
+                      action rightmost — so the button nearest the thumb is the
+                      one that moves the request on, not the one that bins it. */}
                   <td className="text-end">
                     <div className="d-inline-flex gap-1">
+                      {canDelete && row.can_delete && (
+                        <AppButton
+                          variant="soft-danger"
+                          size="sm"
+                          icon="solar:trash-bin-trash-broken"
+                          disabled={busy}
+                          onClick={() => onDelete?.(row)}>
+                          Delete
+                        </AppButton>
+                      )}
+                      <AppButton
+                        variant="soft-secondary"
+                        size="sm"
+                        icon="solar:eye-broken"
+                        disabled={busy}
+                        onClick={() => onView?.(row)}>
+                        View
+                      </AppButton>
                       {canUpdate && row.can_edit && (
                         <AppButton
                           variant="soft-secondary"
@@ -104,19 +130,6 @@ const PendingRequestsTab = ({
                           onClick={() => onSubmit?.(row)}>
                           Submit
                         </AppButton>
-                      )}
-                      {canDelete && row.can_delete && (
-                        <AppButton
-                          variant="soft-danger"
-                          size="sm"
-                          icon="solar:trash-bin-trash-broken"
-                          disabled={busy}
-                          onClick={() => onDelete?.(row)}>
-                          Delete
-                        </AppButton>
-                      )}
-                      {!row.can_edit && !row.can_submit && !row.can_delete && (
-                        <span className="text-muted fs-12">Awaiting approval</span>
                       )}
                     </div>
                   </td>

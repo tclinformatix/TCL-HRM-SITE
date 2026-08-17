@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -9,7 +10,9 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import useTabState from '@/hooks/useTabState'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
@@ -43,6 +46,7 @@ const FEATURE_NAME = 'my-loans'
  * installment ceilings — no matter which page the applicant came from.
  */
 const MyLoansPage = () => {
+  const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view',
     'create',
@@ -62,6 +66,9 @@ const MyLoansPage = () => {
 
   const createModal = useModal()
   const editModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const openDetails = useCallback((id) => router.push(`/loan/my-loans/${id}`), [router])
 
   const loadPortfolio = useCallback(async () => {
     setLoading(true)
@@ -152,30 +159,47 @@ const MyLoansPage = () => {
     }
   }
 
-  const handleSubmitForApproval = async (row) => {
-    setBusyId(row.id)
-    try {
-      await employeeLoanApi.submitApproval(row.id)
-      showToast('Request submitted for approval.', 'success')
-      await loadPortfolio()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit the request.', 'danger')
-    } finally {
-      setBusyId(null)
-    }
+  // Submitting hands the request to an approver and takes it out of the
+  // applicant's control, so it asks first.
+  const handleSubmitForApproval = (row) => {
+    triggerConfirm({
+      actionName: 'Submit',
+      variant: 'primary',
+      message: `Send this ${formatCurrency(row.loan_amount)} loan request to your approvers? `
+        + 'Once submitted you can no longer edit or withdraw it yourself.',
+      onConfirm: async () => {
+        setBusyId(row.id)
+        try {
+          await employeeLoanApi.submitApproval(row.id)
+          showToast('Request submitted for approval.', 'success')
+          await loadPortfolio()
+        } catch (err) {
+          showToast(err.message || 'Failed to submit the request.', 'danger')
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
   }
 
-  const handleDelete = async (row) => {
-    setBusyId(row.id)
-    try {
-      await employeeLoanApi.delete(row.id)
-      showToast('Request deleted.', 'success')
-      await loadPortfolio()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete the request.', 'danger')
-    } finally {
-      setBusyId(null)
-    }
+  const handleDelete = (row) => {
+    triggerConfirm({
+      actionName: 'Delete',
+      variant: 'danger',
+      message: `Delete this ${formatCurrency(row.loan_amount)} loan request? This cannot be undone.`,
+      onConfirm: async () => {
+        setBusyId(row.id)
+        try {
+          await employeeLoanApi.delete(row.id)
+          showToast('Request deleted.', 'success')
+          await loadPortfolio()
+        } catch (err) {
+          showToast(err.message || 'Failed to delete the request.', 'danger')
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
   }
 
   const TABS = [
@@ -274,6 +298,15 @@ const MyLoansPage = () => {
                     selectedId={selectedLoan.id}
                     onSelect={setSelectedLoanId}
                   />
+                  <div className="d-flex justify-content-end mb-2">
+                    <AppButton
+                      variant="soft-secondary"
+                      size="sm"
+                      icon="solar:eye-broken"
+                      onClick={() => openDetails(selectedLoan.id)}>
+                      View Loan Details
+                    </AppButton>
+                  </div>
                   <RepaymentScheduleTab
                     // `total_paid` is what the schedule reads; the portfolio row
                     // calls the same figure `recovered_amount`, matching the
@@ -301,6 +334,7 @@ const MyLoansPage = () => {
                 onEdit={handleEditOpen}
                 onSubmit={handleSubmitForApproval}
                 onDelete={handleDelete}
+                onView={(row) => openDetails(row.id)}
                 canUpdate={can.update}
                 canSubmit={can.submit}
                 canDelete={can.delete}
@@ -315,9 +349,9 @@ const MyLoansPage = () => {
                 title="My Loan History"
                 caption="Loans that are settled, rejected or cancelled"
                 emptyMessage="No closed loans yet."
-                // Rows are not links here: the loan details page belongs to
-                // loan-management, which a borrower does not hold.
-                onRowClick={() => {}}
+                // Routed to the borrower's own details page rather than the
+                // loan-management one, which they do not hold.
+                onRowClick={openDetails}
               />
             )}
           </CardBody>
@@ -346,6 +380,8 @@ const MyLoansPage = () => {
           submitting={submitting}
           formErrors={formErrors}
         />
+
+        <ActionConfirmModal {...confirmModalProps} />
       </>
     </PageAccessGuard>
   )

@@ -21,7 +21,7 @@ import applicationTemplateApi from '@/utils/applicationTemplateApi'
  * system is already doing.
  */
 
-const FIELDS = [
+const SHARED_FIELDS = [
   {
     key: 'enforce_default_template',
     label: 'Enforce the default application template',
@@ -34,12 +34,17 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
 
+  // Module-specific switches come from the config rather than from a branch on
+  // the module string, so Salary Advance is untouched by anything Loan adds.
+  const fields = [...SHARED_FIELDS, ...(moduleConfig.extraFields || [])]
+
   useEffect(() => {
     if (!settings) return
-    setForm(FIELDS.reduce((acc, field) => ({ ...acc, [field.key]: Boolean(settings[field.key]) }), {}))
-  }, [settings])
+    setForm(fields.reduce((acc, field) => ({ ...acc, [field.key]: Boolean(settings[field.key]) }), {}))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings, moduleConfig.module])
 
-  const dirty = settings && FIELDS.some((field) => Boolean(settings[field.key]) !== Boolean(form[field.key]))
+  const dirty = settings && fields.some((field) => Boolean(settings[field.key]) !== Boolean(form[field.key]))
 
   const save = async () => {
     setSaving(true)
@@ -87,7 +92,7 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
         )}
 
         <Row className="g-3">
-          {FIELDS.map((field) => (
+          {fields.map((field) => (
             <Col md={6} xl={4} key={field.key}>
               <div className="border rounded h-100 p-3">
                 <div className="d-flex align-items-start justify-content-between gap-2">
@@ -112,6 +117,14 @@ const GeneralSettingsCard = ({ moduleConfig, companyId, settings, canUpdate, onS
                 </div>
                 <div className="fw-semibold fs-13 mt-2">{field.label}</div>
                 <div className="text-muted fs-12">{field.help}</div>
+                {/* Shown only while the switch is on, and only where turning it
+                    on changes more than a document — see `warn` on the field. */}
+                {field.warn && form[field.key] && (
+                  <div className="text-warning fs-12 mt-2 d-flex align-items-start gap-1">
+                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-14 flex-shrink-0 mt-1" />
+                    <span>{field.warn}</span>
+                  </div>
+                )}
               </div>
             </Col>
           ))}
