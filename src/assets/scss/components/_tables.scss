@@ -128,3 +128,24 @@ html[data-bs-theme='dark'] {
     }
 }
 
+// Signatory History animations and styles
+@keyframes softSlideForward {
+    0% { opacity: 0; transform: translateX(30px) scale(0.99); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes softSlideBackward {
+    0% { opacity: 0; transform: translateX(-30px) scale(0.99); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.history-animate-forward {
+    animation: softSlideForward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.history-animate-backward {
+    animation: softSlideBackward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.history-container {
+    overflow: hidden;
+    position: relative;
+}
+
+
