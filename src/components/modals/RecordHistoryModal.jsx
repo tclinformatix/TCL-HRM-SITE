@@ -90,11 +90,11 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const totalChanges = historyData?.total_changes ?? records.length
   const entityTitle = historyData?.work_type || historyData?.model_name || modelName || 'Record'
   const modalTitle = (
-    <div className="d-flex align-items-center gap-2">
-      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
-      <span>Record History</span>
+    <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
+      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
+      <span className="text-nowrap">Record History</span>
       {(modelName || historyData?.model_name) && (
-        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
           {modelName || historyData?.model_name}
         </Badge>
       )}
@@ -121,44 +121,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       onSubmit={handleSubmitRefresh}
       bodyClassName="history-modal-body bg-light-subtle"
     >
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .history-modal-body {
-            max-height: 65vh;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            padding: 16px 20px 16px 16px !important;
-        }
-        .history-modal-body::-webkit-scrollbar {
-            width: 6px;
-        }
-        .history-modal-body::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb {
-            background: var(--bs-border-color, #cbd5e1);
-            border-radius: 4px;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb:hover {
-            background: var(--bs-text-muted, #94a3b8);
-        }
-        .history-card {
-            background-color: var(--bs-card-bg) !important;
-            border: 1px solid var(--bs-border-color) !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary {
-            border-color: #475569 !important;
-            color: #cbd5e1 !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary:hover {
-            border-color: #64748b !important;
-            background-color: rgba(255, 255, 255, 0.05) !important;
-            color: #f8fafc !important;
-        }
-      `
-        }}
-      />
 
       {/* ── KPI Summary Banner ── */}
       {historyData && !loading && (

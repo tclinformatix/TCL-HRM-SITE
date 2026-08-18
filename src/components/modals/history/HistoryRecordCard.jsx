@@ -169,7 +169,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
       {/* Performer & Metadata Pills */}
       <div className="d-flex flex-wrap align-items-center gap-2">
         {record.performed_by && (
-          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="border bg-secondary-subtle text-secondary fw-normal py-1.5 px-2.5 d-inline-flex flex-wrap align-items-center justify-content-start lh-sm fs-12 rounded-2">
             <IconifyIcon icon="solar:user-bold" className="text-primary fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">Performed by:</span>
             <strong className="text-body align-middle">{record.performed_by}</strong>
@@ -177,7 +177,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
         )}
 
         {record.user_type && (
-          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="border bg-secondary-subtle text-secondary fw-normal py-1.5 px-2.5 d-inline-flex flex-wrap align-items-center justify-content-start lh-sm fs-12 rounded-2">
             <IconifyIcon icon="solar:shield-user-bold" className="text-info fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">User Type:</span>
             <strong className="text-body align-middle">{record.user_type}</strong>
@@ -185,7 +185,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
         )}
 
         {ipAddress && (
-          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="border bg-secondary-subtle text-secondary fw-normal py-1.5 px-2.5 d-inline-flex flex-wrap align-items-center justify-content-start lh-sm fs-12 rounded-2">
             <IconifyIcon icon="solar:global-bold" className="text-secondary fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">IP Address:</span>
             <strong className="font-monospace text-body align-middle">{ipAddress}</strong>
