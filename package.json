@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "format": "prettier --write 'src/**/*.{ts,tsx,js,jsx}'",
-    "export:menu": "node scripts/export-menu-features.mjs"
+    "export:menu": "node scripts/export-menu-features.mjs",
+    "test:accounting": "playwright test tests/accounting",
+    "test:accounting:report": "playwright show-report"
   },
   "dependencies": {
     "@emoji-mart/data": "^1.2.1",
@@ -63,6 +65,7 @@
   },
   "devDependencies": {
     "@iconify/react": "^4.1.1",
+    "@playwright/test": "^1.62.1",
     "@types/node": "^22.5.1",
     "@types/react": "^18.3.4",
     "@types/react-dom": "^18.3.0",

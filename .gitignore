@@ -5,6 +5,18 @@
 /.pnp
 .pnp.js
 .yarn/install-state.gz
+package-lock.json
+yarn.lock
+bun.lockb
+
+# json files
+*.json
+
+# config files
+*.config.js
+*.config.mjs
+*.config.ts
+config.js
 .next/
 .idea/
 .vscode/
@@ -18,6 +30,8 @@ _legacy/
 # testing
 /coverage
 /src/app/(admin)/asset-management/asset-category/asset-category-doc.txt
+/test-screenshots/
+/.auth/
 
 # next.js
 /.next/
