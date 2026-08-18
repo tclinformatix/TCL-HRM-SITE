@@ -122,7 +122,7 @@ const HistoryTree = ({
                                           </span>
                                         </div>
                                         {records && records.length > 0 && (
-                                          <Badge bg="warning-subtle" pill className="px-2 py-1 font-normal fs-11">
+                                          <Badge bg="warning-subtle" pill className="px-2 py-1 font-normal fs-11 text-warning-emphasis">
                                             {records.length} record{records.length !== 1 ? 's' : ''}
                                           </Badge>
                                         )}
@@ -301,7 +301,7 @@ const HistoryTree = ({
                                           {month} {day}, {year}
                                         </span>
                                       </div>
-                                      <Badge bg="warning-subtle" pill className="px-2 py-1 font-normal fs-11">
+                                      <Badge bg="warning-subtle" pill className="px-2 py-1 font-normal fs-11 text-warning-emphasis">
                                         {Array.isArray(records) ? records.length : 0} record{records?.length !== 1 ? 's' : ''}
                                       </Badge>
                                     </div>
