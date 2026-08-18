@@ -154,6 +154,10 @@ $value in $theme-colors {
       color: var(--bs-primary, #604beb);
     }
   }
+
+  @media (max-width: 575.98px) {
+    max-width: 100% !important;
+  }
 }
 
 // Universal Date Input browser overrides

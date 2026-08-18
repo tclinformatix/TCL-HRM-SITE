@@ -51,7 +51,7 @@ const RichActionDropdown = memo(({
         variant={variant}
         size={size}
         id={id}
-        className={`arrow-none d-inline-flex align-items-center justify-content-center text-nowrap gap-1 w-100 ${className || ''}`}
+        className={`arrow-none d-inline-flex align-items-center justify-content-center text-nowrap gap-1 w-100 w-sm-auto ${className || ''}`}
         style={style}
         disabled={disabled || loading}
       >
