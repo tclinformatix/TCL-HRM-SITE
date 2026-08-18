@@ -34,7 +34,7 @@ const HistoryTree = ({
           return (
             <Card key={year} className="border-0 shadow-sm rounded-3 overflow-hidden">
               <Card.Header
-                className="bg-light-subtle d-flex justify-content-between align-items-center py-2.5 px-3 border-0"
+                className="bg-light-subtle d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-0"
                 onClick={() => onExpandYear(year)}
                 style={{
                   cursor: 'pointer',
@@ -56,7 +56,7 @@ const HistoryTree = ({
               </Card.Header>
 
               <Collapse in={isYearExpanded}>
-                <Card.Body className="p-2.5 border-top bg-transparent">
+                <Card.Body className="p-1.5 p-sm-2.5 border-top bg-transparent">
                   <div className="d-flex flex-column gap-2.5">
                     {months.map((m) => {
                       const monthKey = `${year}-${m.month}`
@@ -67,7 +67,7 @@ const HistoryTree = ({
                       return (
                         <Card key={monthKey} className="border-0 bg-light-subtle rounded-3 overflow-hidden">
                           <Card.Header
-                            className="bg-transparent d-flex justify-content-between align-items-center py-2 px-3 border-0"
+                            className="bg-transparent d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-0"
                             onClick={() => onExpandMonth(year, m.month, m.month_name)}
                             style={{
                               cursor: 'pointer',
@@ -89,7 +89,7 @@ const HistoryTree = ({
                           </Card.Header>
 
                           <Collapse in={isMonthExpanded}>
-                            <Card.Body className="p-2 border-top bg-transparent">
+                            <Card.Body className="p-1 p-sm-2 border-top bg-transparent">
                               <div className="d-flex flex-column gap-2">
                                 {dates.map((dateVal) => {
                                   const dateKey = `${year}-${m.month}-${dateVal}`
@@ -100,7 +100,7 @@ const HistoryTree = ({
                                   return (
                                     <div key={dateKey} className="rounded-3 border border-light-subtle overflow-hidden">
                                       <div
-                                        className="bg-body-secondary d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
+                                        className="bg-body-secondary d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-bottom"
                                         onClick={() => onExpandDate(year, m.month, dateVal)}
                                         style={{
                                           cursor: 'pointer',
@@ -129,7 +129,7 @@ const HistoryTree = ({
                                       </div>
 
                                       <Collapse in={isDateExpanded}>
-                                        <div className="p-3 bg-light-subtle">
+                                        <div className="p-1.5 p-sm-3 bg-light-subtle">
                                           <div className="d-flex flex-column gap-2">
                                             {isDateLoading ? (
                                               <div className="text-center py-3">
@@ -221,7 +221,7 @@ const HistoryTree = ({
         return (
           <Card key={year} className="border-0 shadow-sm rounded-3 overflow-hidden">
             <Card.Header
-              className="bg-light-subtle d-flex justify-content-between align-items-center py-2.5 px-3 border-0"
+              className="bg-light-subtle d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-0"
               onClick={() => toggleExpand(year)}
               style={{
                 cursor: 'pointer',
@@ -241,7 +241,7 @@ const HistoryTree = ({
             </Card.Header>
 
             <Collapse in={isYearExpanded}>
-              <Card.Body className="p-2.5 border-top bg-transparent">
+              <Card.Body className="p-1.5 p-sm-2.5 border-top bg-transparent">
                 <div className="d-flex flex-column gap-2.5">
                   {months.map((month) => {
                     const monthKey = `${year}-${month}`
@@ -255,7 +255,7 @@ const HistoryTree = ({
                     return (
                       <Card key={monthKey} className="border-0 bg-light-subtle rounded-3 overflow-hidden">
                         <Card.Header
-                          className="bg-transparent d-flex justify-content-between align-items-center py-2 px-3 border-0"
+                          className="bg-transparent d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-0"
                           onClick={() => toggleExpand(monthKey)}
                           style={{
                             cursor: 'pointer',
@@ -275,7 +275,7 @@ const HistoryTree = ({
                         </Card.Header>
 
                         <Collapse in={isMonthExpanded}>
-                          <Card.Body className="p-2 border-top bg-transparent">
+                          <Card.Body className="p-1 p-sm-2 border-top bg-transparent">
                             <div className="d-flex flex-column gap-2">
                               {days.map((day) => {
                                 const dayKey = `${monthKey}-${day}`
@@ -285,7 +285,7 @@ const HistoryTree = ({
                                 return (
                                   <div key={dayKey} className="rounded-3 border border-light-subtle overflow-hidden">
                                     <div
-                                      className="bg-body-secondary d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
+                                      className="bg-body-secondary d-flex justify-content-between align-items-center py-2 px-2 px-sm-3 border-bottom"
                                       onClick={() => toggleExpand(dayKey)}
                                       style={{
                                         cursor: 'pointer',
@@ -307,7 +307,7 @@ const HistoryTree = ({
                                     </div>
 
                                     <Collapse in={isDayExpanded}>
-                                      <div className="p-3 bg-light-subtle">
+                                      <div className="p-1.5 p-sm-3 bg-light-subtle">
                                         <div className="d-flex flex-column gap-2">
                                           {Array.isArray(records) &&
                                             records.map((record, index) => (

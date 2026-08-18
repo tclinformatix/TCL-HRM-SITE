@@ -155,6 +155,11 @@ html[data-bs-theme='dark'] {
     scrollbar-width: thin;
     padding: 16px 20px 16px 16px !important;
 }
+@media (max-width: 575.98px) {
+    .history-modal-body {
+        padding: 8px !important;
+    }
+}
 .history-modal-body::-webkit-scrollbar {
     width: 6px;
 }

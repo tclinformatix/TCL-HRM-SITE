@@ -119,7 +119,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
       <div
         className={`d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 ${hasCollapsibleContent && onToggle ? 'cursor-pointer user-select-none' : ''}`}
         onClick={hasCollapsibleContent && onToggle ? handleToggle : undefined}>
-        <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+        <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0 flex-wrap flex-sm-nowrap">
           {hasCollapsibleContent && onToggle && (
             <IconifyIcon
               icon={showChanges ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
@@ -131,7 +131,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
             <IconifyIcon icon={config.icon} className="fs-13" />
             {actionLabel}
           </span>
-          <span className="text-body fs-14 me-auto line-clamp-1">
+          <span className="text-body fs-14 me-auto text-wrap">
             {summaryText}
           </span>
         </div>
