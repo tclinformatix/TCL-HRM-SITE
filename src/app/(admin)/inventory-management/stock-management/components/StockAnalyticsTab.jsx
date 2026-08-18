@@ -703,7 +703,6 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   return (
     <div className="p-3">
       {/* Import Google Font for Ultra Premium Analytics Feel */}
-      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
       <style>{`
         .analytics-card-title {
