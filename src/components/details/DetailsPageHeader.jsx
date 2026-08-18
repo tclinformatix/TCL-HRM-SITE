@@ -134,7 +134,7 @@ const DetailsPageHeader = ({
         <Col xl={12}>
           <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
             {/* Left section: Back navigation & Title area */}
-            <div className="d-flex align-items-center gap-3 flex-nowrap" style={{ minWidth: 0 }}>
+            <div className="d-flex align-items-start align-items-sm-center gap-2 gap-sm-3 flex-wrap flex-sm-nowrap" style={{ minWidth: 0, flex: '1 1 auto' }}>
               {onBack !== false && (
                 <BackButton
                   fallbackUrl={fallbackUrl}
