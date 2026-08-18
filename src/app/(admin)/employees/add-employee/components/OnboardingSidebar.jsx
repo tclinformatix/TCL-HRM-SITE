@@ -101,10 +101,10 @@ const OnboardingSidebar = ({
 
         /* Universal Stepper Styling */
         .step-label {
-          font-size: 13px;
-          font-weight: 500;
-          line-height: 1.2;
-          color: var(--bs-heading-color, #1e293b) !important;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.3;
+          color: var(--bs-heading-color, #0f172a) !important;
           transition: all 0.2s ease;
         }
         .step-label.active {
@@ -113,22 +113,25 @@ const OnboardingSidebar = ({
         }
 
         .step-desc-text {
-          font-size: 10px;
-          line-height: 1.1;
-          color: #64748b !important;
+          font-size: 11px;
+          line-height: 1.3;
+          color: #475569 !important; /* Darker slate for better legibility */
+          font-weight: 450;
           transition: all 0.2s ease;
         }
 
         /* Badge colors */
         .step-badge {
           width: fit-content;
-          font-size: 9px !important;
-          letter-spacing: 0.04em;
+          font-size: 10px !important;
+          font-weight: 700 !important;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
         }
-        .badge-active { background-color: rgba(147, 51, 234, 0.08) !important; color: #9333ea !important; }
-        .badge-completed { background-color: rgba(22, 163, 74, 0.08) !important; color: #16a34a !important; }
-        .badge-required { background-color: rgba(220, 38, 38, 0.08) !important; color: #dc2626 !important; }
-        .badge-optional { background-color: rgba(71, 85, 105, 0.08) !important; color: #475569 !important; }
+        .badge-active { background-color: rgba(147, 51, 234, 0.09) !important; color: #7e22ce !important; }
+        .badge-completed { background-color: rgba(22, 163, 74, 0.09) !important; color: #15803d !important; }
+        .badge-required { background-color: rgba(220, 38, 38, 0.09) !important; color: #b91c1c !important; }
+        .badge-optional { background-color: rgba(71, 85, 105, 0.09) !important; color: #334155 !important; }
 
         /* Circle Node Colors */
         .circle-node {
