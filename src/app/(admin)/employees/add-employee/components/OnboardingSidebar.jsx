@@ -53,17 +53,48 @@ const OnboardingSidebar = ({
         .active-pulse {
           animation: pulse-purple 2.2s infinite;
         }
+        
+        /* Glassy Sidebar Overlay Backgrounds */
+        .glassy-sidebar {
+          background: linear-gradient(135deg, #f5f3ff 0%, #f1f5f9 100%) !important;
+          border-right: 1px solid rgba(120, 120, 120, 0.12) !important;
+        }
+        [data-bs-theme="dark"] .glassy-sidebar {
+          background: linear-gradient(135deg, #0c0a1c 0%, #0f172a 100%) !important;
+          border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+        }
+
+        /* Glassmorphic Options & Transitions */
         .step-hover-item {
-          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+          border: 1px solid rgba(255, 255, 255, 0.45) !important;
+          border-radius: 12px !important;
+          background-color: rgba(255, 255, 255, 0.22) !important;
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.015);
         }
         .step-hover-item:hover {
-          transform: translateX(4px);
-          background-color: rgba(147, 51, 234, 0.03) !important;
+          transform: translateY(-1px) translateX(2px);
+          background-color: rgba(255, 255, 255, 0.5) !important;
+          border-color: rgba(147, 51, 234, 0.12) !important;
+          box-shadow: 0 4px 15px rgba(147, 51, 234, 0.04) !important;
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
         }
         .step-hover-item:hover .circle-node.pending {
           border-color: #9333ea !important;
           color: #9333ea !important;
         }
+        
+        .active-step-container {
+          background-color: rgba(255, 255, 255, 0.75) !important;
+          border-color: rgba(147, 51, 234, 0.25) !important;
+          box-shadow: 0 8px 24px rgba(147, 51, 234, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
+          backdrop-filter: blur(14px) !important;
+          -webkit-backdrop-filter: blur(14px) !important;
+        }
+
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
@@ -130,12 +161,24 @@ const OnboardingSidebar = ({
         [data-bs-theme="dark"] .circle-node.required { border-color: #f87171 !important; color: #f87171 !important; box-shadow: 0 0 8px rgba(239, 68, 68, 0.2); }
         [data-bs-theme="dark"] .circle-node.pending { border-color: rgba(255, 255, 255, 0.25) !important; color: rgba(255, 255, 255, 0.4) !important; }
         
-        [data-bs-theme="dark"] .step-hover-item:hover {
+        [data-bs-theme="dark"] .step-hover-item {
+          border: 1px solid rgba(255, 255, 255, 0.04) !important;
           background-color: rgba(255, 255, 255, 0.02) !important;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        [data-bs-theme="dark"] .step-hover-item:hover {
+          background-color: rgba(255, 255, 255, 0.04) !important;
+          border-color: rgba(192, 132, 252, 0.15) !important;
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25) !important;
         }
         [data-bs-theme="dark"] .step-hover-item:hover .circle-node.pending {
           border-color: #c084fc !important;
           color: #c084fc !important;
+        }
+        [data-bs-theme="dark"] .active-step-container {
+          background-color: rgba(255, 255, 255, 0.07) !important;
+          border-color: rgba(192, 132, 252, 0.28) !important;
+          box-shadow: 0 8px 24px rgba(168, 85, 247, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.05) !important;
         }
       `}</style>
 
@@ -227,14 +270,57 @@ const OnboardingSidebar = ({
       <Col 
         lg={3} 
         md={4} 
-        className="d-none d-md-flex flex-column justify-content-between h-100" 
+        className="d-none d-md-flex flex-column justify-content-between h-100 glassy-sidebar position-relative overflow-hidden" 
         style={{ 
-          backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
-          borderRight: '1px solid rgba(120, 120, 120, 0.15)',
           minHeight: 0
         }}
       >
-        <div className="d-flex flex-column flex-grow-1" style={{ minHeight: 0 }}>
+        {/* Decorative Glassmorphic Background Blur Spheres */}
+        <div 
+          className="position-absolute w-100 h-100 pointer-events-none" 
+          style={{ 
+            top: 0, 
+            left: 0, 
+            zIndex: 0, 
+            opacity: 0.65
+          }}
+        >
+          <div 
+            className="position-absolute rounded-circle"
+            style={{
+              top: '5%',
+              left: '-20%',
+              width: '180px',
+              height: '180px',
+              background: 'radial-gradient(circle, rgba(168, 85, 247, 0.15) 0%, rgba(168, 85, 247, 0) 70%)',
+              filter: 'blur(25px)'
+            }}
+          />
+          <div 
+            className="position-absolute rounded-circle"
+            style={{
+              top: '40%',
+              right: '-15%',
+              width: '200px',
+              height: '200px',
+              background: 'radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0) 70%)',
+              filter: 'blur(30px)'
+            }}
+          />
+          <div 
+            className="position-absolute rounded-circle"
+            style={{
+              bottom: '10%',
+              left: '10%',
+              width: '160px',
+              height: '160px',
+              background: 'radial-gradient(circle, rgba(236, 72, 153, 0.1) 0%, rgba(236, 72, 153, 0) 70%)',
+              filter: 'blur(25px)'
+            }}
+          />
+        </div>
+
+        <div className="d-flex flex-column flex-grow-1 position-relative" style={{ minHeight: 0, zIndex: 1 }}>
           <div className="mb-4 mt-3 px-4 flex-shrink-0">
             <h5 className="text-uppercase tracking-wider fs-11 fw-bold mb-1 text-dark" style={{ letterSpacing: '0.08em', opacity: 0.9 }}>Onboarding Wizard</h5>
             <p className="fs-11 mb-0 text-muted" style={{ opacity: 0.8 }}>Complete all steps to add employee</p>
@@ -242,7 +328,7 @@ const OnboardingSidebar = ({
 
           <div 
             className="position-relative d-flex flex-column pb-3 px-2 overflow-auto hide-scrollbar flex-grow-1"
-            style={{ minHeight: 0, gap: '14px' }}
+            style={{ minHeight: 0, gap: '18px' }}
           >
             {/* Vertical Progress Connector Line */}
             <div
@@ -303,16 +389,12 @@ const OnboardingSidebar = ({
               return (
                 <div
                   key={tab.key}
-                  className={`d-flex align-items-center gap-3 cursor-pointer py-2.5 rounded position-relative step-hover-item ${isActive ? 'active-step-container' : ''}`}
+                  className={`d-flex align-items-center gap-3 cursor-pointer py-3 position-relative step-hover-item ${isActive ? 'active-step-container' : ''}`}
                   style={{
                     zIndex: 1,
-                    backgroundColor: isActive ? 'rgba(147, 51, 234, 0.04)' : 'transparent',
-                    borderRadius: '8px',
                     margin: '0 12px',
                     paddingLeft: '16px',
                     paddingRight: '16px',
-                    boxShadow: isActive ? '0 4px 12px rgba(147, 51, 234, 0.03)' : 'none',
-                    transition: 'all 0.25s ease'
                   }}
                   onClick={() => setActiveTab(tab.key)}
                 >
