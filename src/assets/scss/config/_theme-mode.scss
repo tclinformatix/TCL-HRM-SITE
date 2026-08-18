@@ -31,6 +31,7 @@ html[data-bs-theme="dark"],
     --#{$prefix}dark: #{$body-tertiary-color-dark};
     --#{$prefix}light-rgb: #{to-rgb($body-tertiary-bg-dark)};
     --#{$prefix}dark-rgb: #{to-rgb($body-tertiary-color-dark)};
+    --#{$prefix}card-bg: #{$body-secondary-bg-dark};
 }
 
 
