@@ -420,6 +420,22 @@ const PayrollRunRecordsPage = () => {
         if (!recordsList) return [];
         return recordsList.map(r => {
             const updated = JSON.parse(JSON.stringify(r));
+
+            // Default top-level number fields to 0 if not provided
+            const numFields = [
+                'base_salary', 'days_present', 'days_absent', 'days_late', 'days_half_day',
+                'days_on_leave', 'weekly_holidays', 'special_holidays', 'overtime_hours',
+                'total_days_in_the_month', 'total_working_days'
+            ];
+            numFields.forEach(field => {
+                if (updated[field] === undefined || updated[field] === null || updated[field] === '') {
+                    updated[field] = 0;
+                } else {
+                    const parsed = parseFloat(updated[field]);
+                    updated[field] = isNaN(parsed) ? 0 : parsed;
+                }
+            });
+
             const categories = [
                 { active: 'regular_deductions', original: 'original_regular_deductions' },
                 { active: 'loan_deductions', original: 'original_loan_deductions' },
@@ -438,6 +454,24 @@ const PayrollRunRecordsPage = () => {
                         }
                     });
                 }
+            });
+
+            // Default sub-object number fields to 0 if not provided
+            const subObjectFields = [
+                'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
+                'attendance_deductions', 'regular_deductions', 'tax_deductions', 'loan_deductions',
+                'advance_deductions', 'outstanding_deductions_for_current_month', 'outstanding_deductions'
+            ];
+            subObjectFields.forEach(field => {
+                updated[field] = updated[field] || {};
+                Object.keys(updated[field]).forEach(k => {
+                    if (updated[field][k] === undefined || updated[field][k] === null || updated[field][k] === '') {
+                        updated[field][k] = 0;
+                    } else {
+                        const parsed = parseFloat(updated[field][k]);
+                        updated[field][k] = isNaN(parsed) ? 0 : parsed;
+                    }
+                });
             });
 
             return recalculateRecord(updated, settings);
@@ -732,9 +766,9 @@ const PayrollRunRecordsPage = () => {
     };
 
     const formatInputValue = (val) => {
-        if (val === undefined || val === null || val === '') return '';
+        if (val === undefined || val === null || val === '') return '0.00';
         const num = parseFloat(val);
-        return isNaN(num) ? val : num.toFixed(2);
+        return isNaN(num) ? '0.00' : num.toFixed(2);
     };
 
     const uniqueLocations = useMemo(() => {
@@ -1418,10 +1452,48 @@ const PayrollRunRecordsPage = () => {
             }
         }
         
+        const sanitizeRecord = (r) => {
+            const updated = JSON.parse(JSON.stringify(r));
+            const numFields = [
+                'base_salary', 'days_present', 'days_absent', 'days_late', 'days_half_day',
+                'days_on_leave', 'weekly_holidays', 'special_holidays', 'overtime_hours',
+                'total_days_in_the_month', 'total_working_days'
+            ];
+            numFields.forEach(field => {
+                if (updated[field] === undefined || updated[field] === null || updated[field] === '') {
+                    updated[field] = 0;
+                } else {
+                    const parsed = parseFloat(updated[field]);
+                    updated[field] = isNaN(parsed) ? 0 : parsed;
+                }
+            });
+
+            const subObjectFields = [
+                'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
+                'attendance_deductions', 'regular_deductions', 'tax_deductions', 'loan_deductions',
+                'advance_deductions', 'outstanding_deductions_for_current_month', 'outstanding_deductions'
+            ];
+            subObjectFields.forEach(field => {
+                if (updated[field]) {
+                    Object.keys(updated[field]).forEach(k => {
+                        if (updated[field][k] === undefined || updated[field][k] === null || updated[field][k] === '') {
+                            updated[field][k] = 0;
+                        } else {
+                            const parsed = parseFloat(updated[field][k]);
+                            updated[field][k] = isNaN(parsed) ? 0 : parsed;
+                        }
+                    });
+                }
+            });
+            return updated;
+        };
+
+        const sanitizedValidChangedRows = validChangedRows.map(sanitizeRecord);
+
         setSaving(true);
         showToast('Syncing changes...', 'info', { id: 'payroll-sync', duration: 10000 });
         try {
-            const response = await payrollRunApi.updateRecords(validChangedRows);
+            const response = await payrollRunApi.updateRecords(sanitizedValidChangedRows);
             
             // Extract the updated records from the response if present
             let updatedRecordsFromBackend = null;
@@ -1459,7 +1531,7 @@ const PayrollRunRecordsPage = () => {
                             return matchingUpdated;
                         }
                     }
-                    const localUpdated = validChangedRows.find(u => u.id === oldRec.id);
+                    const localUpdated = sanitizedValidChangedRows.find(u => u.id === oldRec.id);
                     if (localUpdated) {
                         return JSON.parse(JSON.stringify(localUpdated));
                     }
@@ -1474,6 +1546,16 @@ const PayrollRunRecordsPage = () => {
                         const matchingUpdated = updatedRecordsFromBackend.find(u => u.id === excelRec.id);
                         if (matchingUpdated) {
                             return JSON.parse(JSON.stringify(matchingUpdated));
+                        }
+                        return excelRec;
+                    });
+                });
+            } else {
+                setExcelData(prevExcel => {
+                    return prevExcel.map(excelRec => {
+                        const localUpdated = sanitizedValidChangedRows.find(u => u.id === excelRec.id);
+                        if (localUpdated) {
+                            return JSON.parse(JSON.stringify(localUpdated));
                         }
                         return excelRec;
                     });
@@ -2767,7 +2849,7 @@ const PayrollRunRecordsPage = () => {
                                                         const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
                                                         const formattedVal = col.inputType === 'number'
                                                             ? (col.isDayField
-                                                                ? (value === undefined || value === null || value === '' ? '' : parseFloat(value))
+                                                                ? (value === undefined || value === null || value === '' ? 0 : parseFloat(value))
                                                                 : formatInputValue(value))
                                                             : (value || '');
                                                         
@@ -2799,7 +2881,7 @@ const PayrollRunRecordsPage = () => {
                                                         `.replace(/\s+/g, ' ').trim();
 
                                                         const numericVal = parseFloat(value);
-                                                        const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
+                                                        const isZero = value === undefined || value === null || value === '' || isNaN(numericVal) || numericVal === 0;
                                                         
                                                         const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
                                                         const colorClass = isZero 
