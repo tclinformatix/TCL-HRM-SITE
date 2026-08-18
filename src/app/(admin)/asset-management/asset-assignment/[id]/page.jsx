@@ -214,11 +214,7 @@ const AssetAssignmentDetailsPage = () => {
           api={assetAssignmentApi}
           modelName="Asset Assignment"
           title={`Assignment #${resolveAssignmentId(detail)}`}
-          subTitle={
-            <Badge bg={getStatusBadgeVariant(detail?.asset_assignment_status)} className="bg-opacity-10 text-capitalize" style={{ color: 'inherit' }}>
-              {toText(detail?.asset_assignment_status)}
-            </Badge>
-          }
+          subTitle={detail?.asset ? `${detail?.asset?.name} (${detail?.asset?.code})` : ''}
           onBack={handleBack}
           isEditing={isEditing}
           setIsEditing={setIsEditing}
