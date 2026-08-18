@@ -36,7 +36,7 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
         className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${expanded ? 'border-bottom' : ''}`}
         style={{ cursor: 'pointer' }}
         onClick={() => setExpanded((prev) => !prev)}>
-        <span className="fw-semibold d-flex align-items-center gap-2 min-w-0" style={{ fontSize: 13 }}>
+        <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13, minWidth: 0 }}>
           <span
             className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
             style={{ 
@@ -48,7 +48,7 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
             {seq}
           </span>
           <span className="flex-shrink-0">Layer {seq}</span>
-          <span className="text-muted fw-normal text-truncate" style={{ fontSize: 11 }}>
+          <span className="text-muted fw-normal text-truncate" style={{ fontSize: 11, minWidth: 0 }}>
             · {summarizeApprovers(employeeList)}
           </span>
         </span>
