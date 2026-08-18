@@ -416,6 +416,7 @@ const TableView = ({
               key={checkboxCol.id ?? checkboxCol.key}
               style={{
                 width: checkboxCol.width,
+                minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                 textAlign: checkboxCol.align ?? 'start',
                 whiteSpace: 'nowrap',
                 verticalAlign: 'middle',
@@ -425,7 +426,7 @@ const TableView = ({
           )}
 
           {showSerial && (
-            <td className="text-muted" style={{ width: 40 }}>
+            <td className="text-muted" style={{ width: 40, minWidth: 40 }}>
               {loadingRow ? (
                 <Spinner
                   animation="border"
@@ -487,6 +488,7 @@ const TableView = ({
                 key={col.id ?? col.key}
                 style={{
                   width: col.width,
+                  minWidth: col.minWidth ?? col.width,
                   textAlign: col.align ?? 'start',
                   whiteSpace: col.whiteSpace ?? 'nowrap',
                   verticalAlign: 'middle',
@@ -499,7 +501,8 @@ const TableView = ({
           {hasActions && (
             <td className="sticky-action-col" style={{
               whiteSpace: 'nowrap',
-              width: 1
+              width: 1,
+              minWidth: 1
             }} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
                 {orderedActions.map((action) => (
@@ -527,15 +530,17 @@ const TableView = ({
                 style={{
                   ...thStyle,
                   width: checkboxCol.width,
+                  minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                   textAlign: checkboxCol.align ?? 'start',
                 }}>
                 {checkboxCol.label}
               </th>
             )}
             {showSerial && <th style={{
- ...thStyle,
-width: 40 
-}}>#</th>}
+              ...thStyle,
+              width: 40,
+              minWidth: 40
+            }}>#</th>}
             {otherColumns.map((col, ind) => (
               <th
                 key={col.id ?? col.key ?? ind}
