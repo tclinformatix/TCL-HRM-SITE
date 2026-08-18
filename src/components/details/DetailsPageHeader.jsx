@@ -130,21 +130,6 @@ const DetailsPageHeader = ({
 
   return (
     <>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .responsive-actions > div {
-          flex-wrap: wrap !important;
-        }
-        @media (max-width: 575.98px) {
-          .responsive-actions {
-            width: 100% !important;
-          }
-        }
-      `,
-        }}
-      />
-
       <Row className="mb-3">
         <Col xl={12}>
           <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
