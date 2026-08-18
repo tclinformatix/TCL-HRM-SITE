@@ -34,7 +34,7 @@ const ProjectSignatoryFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} md={3}>
+                <Col xs={12} md={3} style={{ minWidth: 0 }}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -45,7 +45,7 @@ const ProjectSignatoryFilters = ({
                 </Col>
 
                 {fields.map((field) => (
-                    <Col xs={12} md={3} key={field.queryParamKey}>
+                    <Col xs={12} md={3} key={field.queryParamKey} style={{ minWidth: 0 }}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -65,7 +65,7 @@ const ProjectSignatoryFilters = ({
             </Row>
 
             <Row className="mt-2">
-                <Col xs={12}>
+                <Col xs={12} style={{ minWidth: 0 }}>
                     <FilterActionButtons
                         showReset={true}
                         onReset={onResetFilters}
