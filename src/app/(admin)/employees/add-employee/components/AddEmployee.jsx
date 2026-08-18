@@ -1260,12 +1260,83 @@ const AddEmployee = ({
         .responsive-card {
           height: calc(100vh - 210px);
           min-height: 550px;
+          background: rgba(255, 255, 255, 0.45) !important;
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.5) !important;
+          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04) !important;
         }
+        [data-bs-theme="dark"] .responsive-card {
+          background: rgba(15, 23, 42, 0.45) !important;
+          border: 1px solid rgba(255, 255, 255, 0.05) !important;
+          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25) !important;
+        }
+
         .responsive-row {
           height: 100%;
         }
+        
         .responsive-content-col {
           height: 100%;
+          background: rgba(255, 255, 255, 0.2) !important;
+        }
+        [data-bs-theme="dark"] .responsive-content-col {
+          background: rgba(15, 23, 42, 0.15) !important;
+        }
+
+        .glassy-footer {
+          background: rgba(255, 255, 255, 0.6) !important;
+          border-top: 1px solid rgba(120, 120, 120, 0.12) !important;
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: 0 -4px 20px -10px rgba(0, 0, 0, 0.05);
+        }
+        [data-bs-theme="dark"] .glassy-footer {
+          background: rgba(15, 23, 42, 0.65) !important;
+          border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+        }
+
+        /* Glassy Form Inputs & Selects */
+        .form-control, 
+        .form-select, 
+        .universal-dropdown-control {
+          background-color: rgba(255, 255, 255, 0.5) !important;
+          border: 1px solid rgba(120, 120, 120, 0.18) !important;
+          border-radius: 8px !important;
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          color: var(--bs-body-color, #1e293b) !important;
+        }
+
+        .form-control:disabled, 
+        .form-select:disabled, 
+        .universal-dropdown-control.disabled {
+          background-color: rgba(120, 120, 120, 0.08) !important;
+          opacity: 0.7;
+        }
+
+        .form-control:focus, 
+        .form-select:focus, 
+        .universal-dropdown-control:focus {
+          background-color: rgba(255, 255, 255, 0.8) !important;
+          border-color: #a855f7 !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15) !important;
+        }
+
+        /* Dark mode glassy input overrides */
+        [data-bs-theme="dark"] .form-control, 
+        [data-bs-theme="dark"] .form-select, 
+        [data-bs-theme="dark"] .universal-dropdown-control {
+          background-color: rgba(15, 23, 42, 0.35) !important;
+          border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        [data-bs-theme="dark"] .form-control:focus, 
+        [data-bs-theme="dark"] .form-select:focus, 
+        [data-bs-theme="dark"] .universal-dropdown-control:focus {
+          background-color: rgba(15, 23, 42, 0.55) !important;
+          border-color: #c084fc !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25) !important;
         }
 
         @media (max-width: 767.98px) {
@@ -1298,7 +1369,41 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card className="overflow-hidden shadow-sm border-0 responsive-card">
+      {/* Decorative Page Background Blur Spheres */}
+      <div 
+        className="position-absolute w-100 h-100 pointer-events-none d-none d-md-block" 
+        style={{ 
+          top: 0, 
+          left: 0, 
+          zIndex: 0, 
+          opacity: 0.55
+        }}
+      >
+        <div 
+          className="position-absolute rounded-circle"
+          style={{
+            top: '-5%',
+            right: '15%',
+            width: '280px',
+            height: '280px',
+            background: 'radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0) 70%)',
+            filter: 'blur(45px)'
+          }}
+        />
+        <div 
+          className="position-absolute rounded-circle"
+          style={{
+            bottom: '15%',
+            left: '-10%',
+            width: '320px',
+            height: '320px',
+            background: 'radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(59, 130, 246, 0) 70%)',
+            filter: 'blur(50px)'
+          }}
+        />
+      </div>
+
+      <Card className="overflow-hidden shadow-sm border-0 responsive-card position-relative" style={{ zIndex: 1 }}>
         <CardBody className="p-0 h-100 responsive-card-body">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
             <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>

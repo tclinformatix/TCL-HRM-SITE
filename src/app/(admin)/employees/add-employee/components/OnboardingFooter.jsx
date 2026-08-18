@@ -17,11 +17,7 @@ const OnboardingFooter = ({
 
   return (
     <div 
-      className="p-4 pt-3 border-top mt-auto flex-shrink-0" 
-      style={{ 
-        backgroundColor: 'var(--bs-card-bg, #ffffff)',
-        boxShadow: '0 -4px 20px -10px rgba(0, 0, 0, 0.05)'
-      }}
+      className="p-4 pt-3 border-top mt-auto flex-shrink-0 glassy-footer"
     >
       <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
         {/* Step Navigation Group */}
