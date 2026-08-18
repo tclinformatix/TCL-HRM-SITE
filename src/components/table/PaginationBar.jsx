@@ -17,10 +17,10 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
   }, [pageSizeOptions])
 
   return (
-    <div className={`d-flex align-items-center justify-content-end flex-wrap gap-3 ${compact ? 'py-0' : 'py-2'}`}>
+    <div className={`d-flex align-items-center justify-content-center justify-content-sm-end flex-wrap gap-2 gap-sm-3 ${compact ? 'py-0' : 'py-2'}`}>
       {onPageSizeChange && (
         <div className="d-flex align-items-center gap-2">
-          <span className={`text-muted text-nowrap ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
+          <span className={`text-muted text-nowrap d-none d-sm-inline ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
           <UniversalSearchableDropdown
             size="sm"
             compact={compact}
@@ -36,7 +36,7 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
           />
         </div>
       )}
-      <Pagination className="pagination-rounded d-flex justify-content-end mb-0" size="sm">
+      <Pagination className="pagination-rounded d-flex justify-content-center justify-content-sm-end mb-0" size="sm">
         <Pagination.Prev disabled={!previousPage} onClick={() => onPage(currentPage - 1)}>
           <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
         </Pagination.Prev>

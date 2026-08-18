@@ -644,7 +644,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
             toggleExpand={toggleExpand}
           />
           {paginationInfo && (
-            <div className="mt-3 border-top pt-3 d-flex justify-content-end align-items-center">
+            <div className="mt-3 border-top pt-3 d-flex flex-column flex-sm-row justify-content-center justify-content-sm-end align-items-center gap-2">
               <PaginationBar
                 info={paginationInfo}
                 onPage={handlePageChange}

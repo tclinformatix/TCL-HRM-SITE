@@ -121,7 +121,7 @@ userSelect: 'none'
 
         {/* Pagination */}
         {company && (
-          <div className="px-3 pb-3 pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div className="px-2 px-sm-3 pb-3 pt-2 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
             <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
               <span>Page</span>
               <span className="fw-semibold text-primary font-monospace">{pagination.currentPage}</span>

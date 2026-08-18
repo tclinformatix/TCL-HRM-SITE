@@ -190,7 +190,7 @@ const SmartTableSection = ({
 
         {!(subHeaderIsCollapsible && isCollapsed) && (
           <div
-            className="d-flex align-items-center gap-2"
+            className="d-flex align-items-center gap-2 w-100 w-sm-auto justify-content-start justify-content-sm-end"
             onClick={subHeaderIsCollapsible ? (event) => event.stopPropagation() : undefined}
           >
             {searchActions}
@@ -212,7 +212,7 @@ const SmartTableSection = ({
   )
 
   const cardBody = (
-    <CardBody className="p-3">
+    <CardBody className="p-2 p-sm-3">
       <div className="w-100 overflow-hidden">
         <TableView
           data={data}
@@ -235,7 +235,7 @@ const SmartTableSection = ({
       </div>
 
       {company && pagination && !tableLoading && data.length > 0 && (
-        <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>

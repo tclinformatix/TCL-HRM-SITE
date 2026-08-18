@@ -202,7 +202,7 @@ const AccessAuditFeed = ({ defaultCollapsed = true }) => {
                 })}
 
                 {pagination.totalPage > 1 && (
-                  <div className="mt-3 d-flex justify-content-end">
+                  <div className="mt-3 d-flex flex-column flex-sm-row justify-content-center justify-content-sm-end align-items-center gap-2">
                     <PaginationBar info={pagination} onPage={setPage} pageSize={PAGE_SIZE} />
                   </div>
                 )}
