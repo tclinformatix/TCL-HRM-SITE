@@ -262,6 +262,7 @@ const OnboardingSidebar = ({
                 </div>
                 <span className={`step-label ${stateClass} fs-12`}>
                   {tab.label}
+                  {isMandatory && <span className="text-danger ms-1" title="Required section">*</span>}
                 </span>
               </div>
             );
@@ -420,9 +421,14 @@ const OnboardingSidebar = ({
                     <div className="d-flex align-items-center justify-content-between gap-2">
                       <span className={`step-label ${stateClass}`}>
                         {tab.label}
+                        {isMandatory && <span className="text-danger ms-1" title="Required section">*</span>}
                       </span>
                       <span className={`badge px-2 py-0.5 rounded-pill text-uppercase step-badge ${badgeClass}`}>
-                        {isActive ? 'Active' : isMandatory ? (isCompleted ? 'Completed' : 'Required') : (isFilled ? 'Completed' : 'Optional')}
+                        {isActive 
+                          ? (isMandatory ? 'Active • Required' : 'Active • Optional') 
+                          : isMandatory 
+                            ? (isCompleted ? 'Completed' : 'Required') 
+                            : (isFilled ? 'Completed' : 'Optional')}
                       </span>
                     </div>
                     <span className="step-desc-text">
