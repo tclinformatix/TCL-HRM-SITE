@@ -3,8 +3,9 @@
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, Col, Row } from 'react-bootstrap';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import LoadingComponent from '@/components/ui/LoadingComponent';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import FilterContainer from '@/components/ui/FilterContainer';
 import { showToast } from '@/utils/toast';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -180,28 +181,17 @@ const AccountingConfigPage = () => {
 
             {/* Company selector */}
             {!activeStep && (
-                <Card className="mb-3 shadow-sm">
-                    <CardBody className="py-3">
-                        <Row className="align-items-center g-2">
-                            <Col md="auto">
-                                <label className="form-label fw-semibold mb-0">
-                                    <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                    Company
-                                </label>
-                            </Col>
-                            <Col md={5}>
-                                <UniversalSearchableDropdown
-                                    name="company"
-                                    options={companyOptions}
-                                    value={selectedCompany}
-                                    onChange={(e) => handleCompanyChange(e.target.value)}
-                                    placeholder="Select a Company"
-                                    showIcon={false}
-                                />
-                            </Col>
-                        </Row>
-                    </CardBody>
-                </Card>
+                <FilterContainer>
+                    <Row className="g-2 align-items-stretch">
+                        <Col xs={12} sm={6} md={4} className="d-flex">
+                            <CompanyFilter
+                                options={companyOptions}
+                                value={selectedCompany}
+                                onChange={(e) => handleCompanyChange(e.target.value)}
+                            />
+                        </Col>
+                    </Row>
+                </FilterContainer>
             )}
 
             {!selectedCompany ? (

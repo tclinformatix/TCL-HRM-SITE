@@ -33,7 +33,7 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false }) => {
             #f87171 ${activeEnd}%, #fecaca 100%)`;
 
     return (
-        <Card className="mb-3 shadow-sm border-2 overflow-hidden">
+        <Card className="mb-3 shadow-sm border-light overflow-hidden">
             <div
                 style={{
                     position: 'absolute',
