@@ -546,36 +546,42 @@ const AddEmployee = ({
   // Company selection handler - filters locations only
   useEffect(() => {
     // Filter locations based on selected company
+    let newLocations = [];
     if (selectedCompany && locations.length > 0) {
-      const filtered = locations.filter(location =>
+      newLocations = locations.filter(location =>
         location.company && location.company.toString() === selectedCompany.toString()
       );
-      setFilteredLocations(filtered);
-    } else {
-      setFilteredLocations([]);
     }
+    setFilteredLocations(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newLocations)) return prev;
+      return newLocations;
+    });
 
     // Filter work shifts based on selected company
+    let newShifts = workShifts;
     if (selectedCompany && workShifts.length > 0) {
-      const filtered = filterWorkShiftsByContext(workShifts, {
+      newShifts = filterWorkShiftsByContext(workShifts, {
         companyId: selectedCompany,
         locationId: selectedWorkingLocation,
         departmentId: selectedDepartment
       });
-      setFilteredWorkShifts(filtered);
-    } else {
-      setFilteredWorkShifts(workShifts);
     }
+    setFilteredWorkShifts(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newShifts)) return prev;
+      return newShifts;
+    });
 
     // Filter salary structures based on selected company
+    let newStructures = allSalaryStructures;
     if (selectedCompany && allSalaryStructures.length > 0) {
-      const filteredStructures = allSalaryStructures.filter(structure =>
+      newStructures = allSalaryStructures.filter(structure =>
         structure.company && structure.company.toString() === selectedCompany.toString()
       );
-      setFilteredSalaryStructures(filteredStructures);
-    } else {
-      setFilteredSalaryStructures(allSalaryStructures);
     }
+    setFilteredSalaryStructures(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newStructures)) return prev;
+      return newStructures;
+    });
 
     // Only reset fields if company has ACTUALLY changed (not just re-render)
     const companyActuallyChanged = prevCompanyRef.current !== null &&
@@ -601,28 +607,33 @@ const AddEmployee = ({
     // Update the previous company reference
     prevCompanyRef.current = selectedCompany;
   }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
+
   useEffect(() => {
-    setFilteredWorkShifts(workShifts);
+    setFilteredWorkShifts(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(workShifts)) return prev;
+      return workShifts;
+    });
   }, [workShifts]);
 
 
   // Department selection handler - filters designations based on working location, not company
   useEffect(() => {
     // Filter departments based on selected working location (not company)
+    let newDepts = [];
     if (selectedWorkingLocation && departments.length > 0) {
-      const filtered = departments.filter(department =>
+      newDepts = departments.filter(department =>
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
-      setFilteredDepartments(filtered);
     } else if (selectedCompany && departments.length > 0) {
       // Fallback: Filter departments by company if no working location is selected yet!
-      const filtered = departments.filter(department =>
+      newDepts = departments.filter(department =>
         department.company && department.company.toString() === selectedCompany.toString()
       );
-      setFilteredDepartments(filtered);
-    } else {
-      setFilteredDepartments([]);
     }
+    setFilteredDepartments(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newDepts)) return prev;
+      return newDepts;
+    });
 
     // Only reset department and designation if working location actually changed from a previous value
     // Don't reset on initial load or when just setting the value for the first time
@@ -643,29 +654,44 @@ const AddEmployee = ({
   }, [selectedWorkingLocation, selectedCompany, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
+    let newDesigs = [];
     if (selectedCompany && designations.length > 0) {
-      const filtered = designations.filter(designation =>
+      newDesigs = designations.filter(designation =>
         designation.company && designation.company.toString() === selectedCompany.toString()
       );
-      setFilteredDesignations(filtered);
-    } else {
-      setFilteredDesignations([]);
     }
+    setFilteredDesignations(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newDesigs)) return prev;
+      return newDesigs;
+    });
   }, [selectedCompany, designations]);
 
   useEffect(() => {
     const validation = validateTabCompletion(watchedFields);
 
-    setTabErrors(validation.errors);
-    setLocalCompletedTabs(validation.completed);
+    setTabErrors(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(validation.errors)) return prev;
+      return validation.errors;
+    });
+
+    setLocalCompletedTabs(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(validation.completed)) return prev;
+      return validation.completed;
+    });
 
 
     if (setFormData) {
-      setFormData(watchedFields);
+      setFormData(prev => {
+        if (JSON.stringify(prev) === JSON.stringify(watchedFields)) return prev;
+        return watchedFields;
+      });
     }
 
     if (setCompletedTabs) {
-      setCompletedTabs(validation.completed);
+      setCompletedTabs(prev => {
+        if (JSON.stringify(prev) === JSON.stringify(validation.completed)) return prev;
+        return validation.completed;
+      });
     }
   }, [watchedFields, setFormData, setCompletedTabs]);
 
@@ -1230,6 +1256,104 @@ const AddEmployee = ({
             transform: translateY(0);
           }
         }
+
+        .responsive-card {
+          height: calc(100vh - 210px);
+          min-height: 550px;
+          background: rgba(255, 255, 255, 0.45) !important;
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.5) !important;
+          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04) !important;
+        }
+        [data-bs-theme="dark"] .responsive-card {
+          background: rgba(15, 23, 42, 0.45) !important;
+          border: 1px solid rgba(255, 255, 255, 0.05) !important;
+          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25) !important;
+        }
+
+        .responsive-row {
+          height: 100%;
+        }
+        
+        .responsive-content-col {
+          height: 100%;
+          background: rgba(255, 255, 255, 0.2) !important;
+        }
+        [data-bs-theme="dark"] .responsive-content-col {
+          background: rgba(15, 23, 42, 0.15) !important;
+        }
+
+        .glassy-footer {
+          background: rgba(255, 255, 255, 0.6) !important;
+          border-top: 1px solid rgba(120, 120, 120, 0.12) !important;
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          box-shadow: 0 -4px 20px -10px rgba(0, 0, 0, 0.05);
+        }
+        [data-bs-theme="dark"] .glassy-footer {
+          background: rgba(15, 23, 42, 0.65) !important;
+          border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+        }
+
+        /* Glassy Form Inputs & Selects */
+        .form-control, 
+        .form-select, 
+        .universal-dropdown-control {
+          background-color: rgba(255, 255, 255, 0.5) !important;
+          border: 1px solid rgba(120, 120, 120, 0.18) !important;
+          border-radius: 8px !important;
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          color: var(--bs-body-color, #1e293b) !important;
+        }
+
+        .form-control:disabled, 
+        .form-select:disabled, 
+        .universal-dropdown-control.disabled {
+          background-color: rgba(120, 120, 120, 0.08) !important;
+          opacity: 0.7;
+        }
+
+        .form-control:focus, 
+        .form-select:focus, 
+        .universal-dropdown-control:focus {
+          background-color: rgba(255, 255, 255, 0.8) !important;
+          border-color: #a855f7 !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15) !important;
+        }
+
+        /* Dark mode glassy input overrides */
+        [data-bs-theme="dark"] .form-control, 
+        [data-bs-theme="dark"] .form-select, 
+        [data-bs-theme="dark"] .universal-dropdown-control {
+          background-color: rgba(15, 23, 42, 0.35) !important;
+          border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        [data-bs-theme="dark"] .form-control:focus, 
+        [data-bs-theme="dark"] .form-select:focus, 
+        [data-bs-theme="dark"] .universal-dropdown-control:focus {
+          background-color: rgba(15, 23, 42, 0.55) !important;
+          border-color: #c084fc !important;
+          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25) !important;
+        }
+
+        @media (max-width: 767.98px) {
+          .responsive-card {
+            height: auto !important;
+            min-height: auto !important;
+          }
+          .responsive-card-body {
+            height: auto !important;
+          }
+          .responsive-row {
+            height: auto !important;
+          }
+          .responsive-content-col {
+            height: auto !important;
+          }
+        }
       `}</style>
       {error && (
         <Alert variant="danger" className="mb-3">
@@ -1245,10 +1369,44 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card className="overflow-hidden shadow-sm border-0" style={{ height: 'calc(100vh - 210px)', minHeight: '550px' }}>
-        <CardBody className="p-0 h-100">
+      {/* Decorative Page Background Blur Spheres */}
+      <div 
+        className="position-absolute w-100 h-100 pointer-events-none d-none d-md-block" 
+        style={{ 
+          top: 0, 
+          left: 0, 
+          zIndex: 0, 
+          opacity: 0.55
+        }}
+      >
+        <div 
+          className="position-absolute rounded-circle"
+          style={{
+            top: '-5%',
+            right: '15%',
+            width: '280px',
+            height: '280px',
+            background: 'radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0) 70%)',
+            filter: 'blur(45px)'
+          }}
+        />
+        <div 
+          className="position-absolute rounded-circle"
+          style={{
+            bottom: '15%',
+            left: '-10%',
+            width: '320px',
+            height: '320px',
+            background: 'radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(59, 130, 246, 0) 70%)',
+            filter: 'blur(50px)'
+          }}
+        />
+      </div>
+
+      <Card className="overflow-hidden shadow-sm border-0 responsive-card position-relative" style={{ zIndex: 1 }}>
+        <CardBody className="p-0 h-100 responsive-card-body">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
-            <Row className="g-0 h-100 flex-nowrap" style={{ minHeight: 0 }}>
+            <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>
               <OnboardingSidebar
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
@@ -1260,7 +1418,7 @@ const AddEmployee = ({
               />
 
               {/* Right Column: Content Area */}
-              <Col lg={9} md={8} className="d-flex flex-column justify-content-between h-100" style={{ minHeight: 0 }}>
+              <Col xs={12} md={8} lg={9} className="d-flex flex-column justify-content-between responsive-content-col" style={{ minHeight: 0 }}>
                 {/* Fixed Header */}
                 <div className="p-4 pb-0 flex-shrink-0">
                   <div 

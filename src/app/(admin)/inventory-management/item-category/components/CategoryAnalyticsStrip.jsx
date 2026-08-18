@@ -60,7 +60,6 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics', onCa
 
   return (
     <div className="border shadow-sm rounded-4 mb-1 bg-body">
-      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       <div className="p-3">
         <div className="d-flex align-items-center justify-content-between">
           <div className="d-flex align-items-center gap-2">

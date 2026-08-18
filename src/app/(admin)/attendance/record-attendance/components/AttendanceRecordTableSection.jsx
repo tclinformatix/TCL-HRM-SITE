@@ -227,7 +227,7 @@ const AttendanceRecordTableSection = ({
 
       {records.length > 0 && (
         <CardFooter>
-          <div className="d-flex justify-content-end align-items-center">
+          <div className="d-flex flex-column flex-sm-row justify-content-center justify-content-sm-end align-items-center gap-2">
             <PaginationBar
               info={{
                 currentPage: currentPage,

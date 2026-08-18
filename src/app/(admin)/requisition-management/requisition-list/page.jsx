@@ -186,6 +186,7 @@ const RequisitionListPage = () => {
 
   const can = useMemo(
     () => ({
+      view: reqPermissions.view,
       delete: reqPermissions.delete,
       auditView: reqPermissions.auditView,
       raiseForPo: raisePermissions.create,

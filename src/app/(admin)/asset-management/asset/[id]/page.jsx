@@ -1344,89 +1344,92 @@ const AssetDetailsPage = () => {
         <title>{asset?.name ? `NEXORA | Asset Details - ${asset.name}` : 'NEXORA | Asset Details'}</title>
         <PageTitle title="Asset Details" />
 
-        <DetailsPageHeader
-          record={asset}
-          can={can}
-          api={assetApi}
-          modelName="Asset"
-          onBack={() => router.push('/asset-management/asset')}
-          isEditing={editMode}
-          setIsEditing={setEditMode}
-          submitting={updatingAsset}
-          onSubmitEdit={handleAssetUpdate}
-          onCancelEdit={handleCancelEdit}
-          canUpdate={can.update && asset?.can_edit}
-          canDelete={can.delete && asset?.can_delete}
-          onDeleteSuccess={() => router.push('/asset-management/asset')}
-          showHistory={false}
-          extraActions={
-            <>
-              {can.update && !editMode && (
-                <>
-                  <UniversalSearchableDropdown
-                    compact
-                    options={statusOptionsFromUtils}
-                    value={String(statusValue)}
-                    onChange={(e) => setStatusValue(e.target.value)}
-                    placeholder="Select status..."
-                    showIcon={false}
-                    disabled={statusUpdating || !asset}
-                    className="d-inline-block align-middle status-select me-1"
-                    style={{ minWidth: '180px' }}
-                  />
+        <div className="asset-details-actions">
+          <DetailsPageHeader
+            record={asset}
+            can={can}
+            api={assetApi}
+            modelName="Asset"
+            onBack={() => router.push('/asset-management/asset')}
+            isEditing={editMode}
+            setIsEditing={setEditMode}
+            submitting={updatingAsset}
+            onSubmitEdit={handleAssetUpdate}
+            onCancelEdit={handleCancelEdit}
+            canUpdate={can.update && asset?.can_edit}
+            canDelete={can.delete && asset?.can_delete}
+            onDeleteSuccess={() => router.push('/asset-management/asset')}
+            showHistory={false}
+            extraActions={
+              <>
+                {can.update && !editMode && (
+                  <>
+                    <div className="d-inline-block align-middle status-select me-1" style={{ width: '180px' }}>
+                      <UniversalSearchableDropdown
+                        compact
+                        options={statusOptionsFromUtils}
+                        value={String(statusValue)}
+                        onChange={(e) => setStatusValue(e.target.value)}
+                        placeholder="Select status..."
+                        showIcon={false}
+                        disabled={statusUpdating || !asset}
+                      />
+                    </div>
 
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    onClick={handleStatusUpdate}
-                    disabled={statusUpdateDisabled}
-                    icon="solar:restart-broken"
-                    loading={statusUpdating}
-                  >
-                    Change Status
-                  </AppButton>
-                </>
-              )}
-            </>
-          }
-          postActions={
-            !editMode && (
-              <Dropdown align="end" className="d-inline-block">
-                <Dropdown.Toggle variant="soft-secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
-                  <IconifyIcon icon="solar:history-broken" className="me-1" />
-                  History
-                </Dropdown.Toggle>
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      onClick={handleStatusUpdate}
+                      disabled={statusUpdateDisabled}
+                      icon="solar:restart-broken"
+                      loading={statusUpdating}
+                      className="status-action-btn"
+                    >
+                      Change Status
+                    </AppButton>
+                  </>
+                )}
+              </>
+            }
+            postActions={
+              !editMode && (
+                <Dropdown align="end" className="d-inline-block">
+                  <Dropdown.Toggle variant="soft-secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                    <IconifyIcon icon="solar:history-broken" className="me-1" />
+                    History
+                  </Dropdown.Toggle>
 
-                <Dropdown.Menu>
-                  {can.auditView && (
-                    <Dropdown.Item onClick={recordHistory.show}>
-                      <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
-                      Audit Trail
-                    </Dropdown.Item>
-                  )}
-                  {can.view && (
-                    <Dropdown.Item onClick={custodianHistoryModal.show}>
-                      <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
-                      Custodian History
-                    </Dropdown.Item>
-                  )}
-                  {can.view && (
-                    <Dropdown.Item onClick={statusHistoryModal.show}>
-                      <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
-                      Status History
-                    </Dropdown.Item>
-                  )}
-                  {can.view && (
-                    <Dropdown.Item onClick={assignmentHistoryModal.show}>
-                      <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
-                      Assignment History
-                    </Dropdown.Item>
-                  )}
-                </Dropdown.Menu>
-              </Dropdown>
-            )
-          }
-        />
+                  <Dropdown.Menu>
+                    {can.auditView && (
+                      <Dropdown.Item onClick={recordHistory.show}>
+                        <IconifyIcon icon="solar:history-bold-duotone" className="me-2 text-secondary" />
+                        Audit Trail
+                      </Dropdown.Item>
+                    )}
+                    {can.view && (
+                      <Dropdown.Item onClick={custodianHistoryModal.show}>
+                        <IconifyIcon icon="solar:users-group-rounded-bold-duotone" className="me-2 text-info" />
+                        Custodian History
+                      </Dropdown.Item>
+                    )}
+                    {can.view && (
+                      <Dropdown.Item onClick={statusHistoryModal.show}>
+                        <IconifyIcon icon="solar:bill-list-bold-duotone" className="me-2 text-primary" />
+                        Status History
+                      </Dropdown.Item>
+                    )}
+                    {can.view && (
+                      <Dropdown.Item onClick={assignmentHistoryModal.show}>
+                        <IconifyIcon icon="solar:clipboard-list-bold-duotone" className="me-2 text-warning" />
+                        Assignment History
+                      </Dropdown.Item>
+                    )}
+                  </Dropdown.Menu>
+                </Dropdown>
+              )
+            }
+          />
+        </div>
 
         {editMode ? (
           <Row className="mb-3">
@@ -2110,34 +2113,6 @@ const AssetDetailsPage = () => {
 
           .arrow-none::after {
             display: none !important;
-          }
-
-          @media (max-width: 575.98px) {
-            .asset-details-actions {
-              width: 100%;
-              flex-direction: column;
-              align-items: stretch;
-              justify-content: flex-start;
-              gap: 0.5rem;
-              overflow-x: visible;
-            }
-
-            .asset-details-actions .status-select,
-            .asset-details-actions .status-action-btn,
-            .asset-details-actions .action-btn {
-              width: 100%;
-            }
-
-            .asset-details-actions .status-select {
-              min-width: 0;
-              flex: 0 0 auto;
-            }
-
-            .asset-details-actions .status-action-btn,
-            .asset-details-actions .action-btn {
-              justify-content: center;
-              flex: 0 0 auto;
-            }
           }
         `}</style>
       </>

@@ -45,13 +45,13 @@ const RichActionDropdown = memo(({
   return (
     // `title` sits on the wrapper, not the toggle: a disabled button swallows its
     // own mouse events in some browsers, so the tooltip would never appear.
-    <Dropdown title={title}>
+    <Dropdown title={title} className="w-100 w-sm-auto">
       <Dropdown.Toggle
         as={toggleAs}
         variant={variant}
         size={size}
         id={id}
-        className={`arrow-none d-inline-flex align-items-center text-nowrap gap-1 ${className || ''}`}
+        className={`arrow-none d-inline-flex align-items-center justify-content-center text-nowrap gap-1 w-100 ${className || ''}`}
         style={style}
         disabled={disabled || loading}
       >

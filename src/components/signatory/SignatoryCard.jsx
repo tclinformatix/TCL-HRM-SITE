@@ -177,16 +177,16 @@ const SignatoryCard = ({
   )
 
   const headerRow = (
-    <div className="d-flex align-items-center justify-content-between gap-2">
-      <div className="d-flex align-items-center gap-2">
-        <span className="fw-medium d-flex align-items-center gap-2">
+    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+      <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
+        <span className="fw-medium d-flex align-items-center gap-2 text-nowrap">
           <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
           Signatory Approval
         </span>
         <Button
           variant="soft-secondary"
           size="sm"
-          className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center"
+          className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center text-nowrap"
           style={{ fontSize: 10, height: 20 }}
           onClick={(e) => {
             e.stopPropagation()
@@ -197,13 +197,13 @@ const SignatoryCard = ({
           History
         </Button>
       </div>
-      <div className="d-flex align-items-center gap-2">
+      <div className="d-flex align-items-center gap-2 flex-wrap ms-auto ms-sm-0">
         {totalLayers > 0 && (
           <>
-            <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1" style={{ fontSize: 10 }}>
+            <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1 text-nowrap" style={{ fontSize: 10 }}>
               <IconifyIcon icon={lastLayerIcon} /> {lastLayerStatus}
             </Badge>
-            <span className="text-muted small">
+            <span className="text-muted small text-nowrap">
               {resolvedLayers}/{totalLayers} layers
             </span>
           </>

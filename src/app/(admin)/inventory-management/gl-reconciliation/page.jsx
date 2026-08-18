@@ -123,7 +123,6 @@ const GLReconciliationPage = () => {
         title="Inventory GL Reconciliation"
         message="Loading...">
         <PageTitle title="Inventory GL Reconciliation" />
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
         <Card>
           <CardBody className="p-0">

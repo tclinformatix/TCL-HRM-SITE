@@ -95,3 +95,108 @@ html[data-bs-theme='dark'] {
     --#{$prefix}table-border-color: #{$table-group-separator-color};
   }
 }
+
+// Sticky Action Column Styles (fixes unmountHoistable issues when kept inline)
+.sticky-action-header {
+    position: sticky !important;
+    right: 0 !important;
+    top: 0 !important;
+    background-color: var(--bs-light, #f8fafc) !important;
+    z-index: 12 !important;
+    border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+    white-space: nowrap !important;
+    box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
+}
+
+.sticky-action-col {
+    position: sticky !important;
+    right: 0 !important;
+    background-color: var(--bs-card-bg, var(--bs-body-bg, #fff)) !important;
+    z-index: 10 !important;
+    border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
+    box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
+}
+
+// Details Page Header Actions responsive wrapper styling
+.responsive-actions > div {
+    flex-wrap: wrap !important;
+}
+
+@media (max-width: 575.98px) {
+    .responsive-actions {
+        width: 100% !important;
+    }
+}
+
+// Signatory History animations and styles
+@keyframes softSlideForward {
+    0% { opacity: 0; transform: translateX(30px) scale(0.99); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes softSlideBackward {
+    0% { opacity: 0; transform: translateX(-30px) scale(0.99); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.history-animate-forward {
+    animation: softSlideForward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.history-animate-backward {
+    animation: softSlideBackward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.history-container {
+    overflow: hidden;
+    position: relative;
+}
+
+// Global Audit Trail and Record History Modal styling (resolves React unmountHoistable styling crashes)
+.history-modal-body {
+    max-height: 65vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 16px 20px 16px 16px !important;
+}
+@media (max-width: 575.98px) {
+    .history-modal-body {
+        padding: 8px !important;
+    }
+}
+.history-modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+.history-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+.history-modal-body::-webkit-scrollbar-thumb {
+    background: var(--bs-border-color, #cbd5e1);
+    border-radius: 4px;
+}
+.history-modal-body::-webkit-scrollbar-thumb:hover {
+    background: var(--bs-text-muted, #94a3b8);
+}
+.history-card {
+    background-color: var(--bs-card-bg) !important;
+    border: 1px solid var(--bs-border-color) !important;
+}
+.history-filter-card {
+    background-color: var(--bs-card-bg) !important;
+    border: 1px solid var(--bs-border-color) !important;
+}
+html[data-bs-theme='dark'] .btn-outline-secondary {
+    border-color: #475569 !important;
+    color: #cbd5e1 !important;
+}
+html[data-bs-theme='dark'] .btn-outline-secondary:hover {
+    border-color: #64748b !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: #f8fafc !important;
+}
+
+@media (min-width: 576px) {
+    .border-sm-start {
+        border-left: 1px solid var(--bs-border-color) !important;
+    }
+}
+
+
+
+
