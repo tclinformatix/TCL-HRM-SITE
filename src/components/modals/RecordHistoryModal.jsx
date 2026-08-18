@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button, Row, Col } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
@@ -125,33 +125,37 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       {/* ── KPI Summary Banner ── */}
       {historyData && !loading && (
         <div className="card shadow-sm rounded-3 p-3 mb-3 history-card">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div className="d-flex align-items-center gap-3">
-              <div>
-                <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
-                <span className="text-body fs-15">
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div className="flex-grow-1 min-w-0" style={{ flexBasis: '280px' }}>
+              {/* Target Entity Block */}
+              <div className="mb-3">
+                <small className="text-muted d-block fs-11 text-uppercase mb-1">Target Entity</small>
+                <span className="text-body fs-14 fw-medium text-wrap">
                   {entityTitle}
                 </span>
               </div>
 
-              <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
-                  {totalChanges}
-                </span>
-              </div>
-
-              {historyData.created_by && (
-                <div className="border-start ps-3 ms-1">
-                  <small className="text-muted d-block fs-11 text-uppercase">Created By</small>
-                  <span className="badge bg-secondary-subtle text-secondary border fs-12 fw-normal py-1 px-2">
-                    {historyData.created_by}
+              {/* Stats & Metadata Row */}
+              <div className="d-flex flex-wrap align-items-center gap-3 gap-sm-4">
+                <div>
+                  <small className="text-muted d-block fs-11 text-uppercase mb-1">Total Changes</small>
+                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-12 fw-normal py-1 px-2.5">
+                    {totalChanges}
                   </span>
                 </div>
-              )}
+
+                {historyData.created_by && (
+                  <div className="border-sm-start ps-0 ps-sm-3 ms-0 ms-sm-1">
+                    <small className="text-muted d-block fs-11 text-uppercase mb-1">Created By</small>
+                    <span className="badge bg-secondary-subtle text-secondary border fs-11 fw-normal py-1 px-2 text-truncate d-inline-block mw-100">
+                      {historyData.created_by}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
             {records.length > 0 && (
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-flex align-items-center gap-2 mt-auto">
                 <Button
                   variant="outline-secondary"
                   size="sm"

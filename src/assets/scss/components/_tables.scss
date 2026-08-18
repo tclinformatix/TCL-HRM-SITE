@@ -191,5 +191,12 @@ html[data-bs-theme='dark'] .btn-outline-secondary:hover {
     color: #f8fafc !important;
 }
 
+@media (min-width: 576px) {
+    .border-sm-start {
+        border-left: 1px solid var(--bs-border-color) !important;
+    }
+}
+
+
 
 
