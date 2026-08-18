@@ -546,36 +546,42 @@ const AddEmployee = ({
   // Company selection handler - filters locations only
   useEffect(() => {
     // Filter locations based on selected company
+    let newLocations = [];
     if (selectedCompany && locations.length > 0) {
-      const filtered = locations.filter(location =>
+      newLocations = locations.filter(location =>
         location.company && location.company.toString() === selectedCompany.toString()
       );
-      setFilteredLocations(filtered);
-    } else {
-      setFilteredLocations([]);
     }
+    setFilteredLocations(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newLocations)) return prev;
+      return newLocations;
+    });
 
     // Filter work shifts based on selected company
+    let newShifts = workShifts;
     if (selectedCompany && workShifts.length > 0) {
-      const filtered = filterWorkShiftsByContext(workShifts, {
+      newShifts = filterWorkShiftsByContext(workShifts, {
         companyId: selectedCompany,
         locationId: selectedWorkingLocation,
         departmentId: selectedDepartment
       });
-      setFilteredWorkShifts(filtered);
-    } else {
-      setFilteredWorkShifts(workShifts);
     }
+    setFilteredWorkShifts(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newShifts)) return prev;
+      return newShifts;
+    });
 
     // Filter salary structures based on selected company
+    let newStructures = allSalaryStructures;
     if (selectedCompany && allSalaryStructures.length > 0) {
-      const filteredStructures = allSalaryStructures.filter(structure =>
+      newStructures = allSalaryStructures.filter(structure =>
         structure.company && structure.company.toString() === selectedCompany.toString()
       );
-      setFilteredSalaryStructures(filteredStructures);
-    } else {
-      setFilteredSalaryStructures(allSalaryStructures);
     }
+    setFilteredSalaryStructures(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newStructures)) return prev;
+      return newStructures;
+    });
 
     // Only reset fields if company has ACTUALLY changed (not just re-render)
     const companyActuallyChanged = prevCompanyRef.current !== null &&
@@ -601,28 +607,33 @@ const AddEmployee = ({
     // Update the previous company reference
     prevCompanyRef.current = selectedCompany;
   }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
+
   useEffect(() => {
-    setFilteredWorkShifts(workShifts);
+    setFilteredWorkShifts(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(workShifts)) return prev;
+      return workShifts;
+    });
   }, [workShifts]);
 
 
   // Department selection handler - filters designations based on working location, not company
   useEffect(() => {
     // Filter departments based on selected working location (not company)
+    let newDepts = [];
     if (selectedWorkingLocation && departments.length > 0) {
-      const filtered = departments.filter(department =>
+      newDepts = departments.filter(department =>
         department.location && department.location.toString() === selectedWorkingLocation.toString()
       );
-      setFilteredDepartments(filtered);
     } else if (selectedCompany && departments.length > 0) {
       // Fallback: Filter departments by company if no working location is selected yet!
-      const filtered = departments.filter(department =>
+      newDepts = departments.filter(department =>
         department.company && department.company.toString() === selectedCompany.toString()
       );
-      setFilteredDepartments(filtered);
-    } else {
-      setFilteredDepartments([]);
     }
+    setFilteredDepartments(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newDepts)) return prev;
+      return newDepts;
+    });
 
     // Only reset department and designation if working location actually changed from a previous value
     // Don't reset on initial load or when just setting the value for the first time
@@ -643,29 +654,44 @@ const AddEmployee = ({
   }, [selectedWorkingLocation, selectedCompany, departments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
+    let newDesigs = [];
     if (selectedCompany && designations.length > 0) {
-      const filtered = designations.filter(designation =>
+      newDesigs = designations.filter(designation =>
         designation.company && designation.company.toString() === selectedCompany.toString()
       );
-      setFilteredDesignations(filtered);
-    } else {
-      setFilteredDesignations([]);
     }
+    setFilteredDesignations(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(newDesigs)) return prev;
+      return newDesigs;
+    });
   }, [selectedCompany, designations]);
 
   useEffect(() => {
     const validation = validateTabCompletion(watchedFields);
 
-    setTabErrors(validation.errors);
-    setLocalCompletedTabs(validation.completed);
+    setTabErrors(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(validation.errors)) return prev;
+      return validation.errors;
+    });
+
+    setLocalCompletedTabs(prev => {
+      if (JSON.stringify(prev) === JSON.stringify(validation.completed)) return prev;
+      return validation.completed;
+    });
 
 
     if (setFormData) {
-      setFormData(watchedFields);
+      setFormData(prev => {
+        if (JSON.stringify(prev) === JSON.stringify(watchedFields)) return prev;
+        return watchedFields;
+      });
     }
 
     if (setCompletedTabs) {
-      setCompletedTabs(validation.completed);
+      setCompletedTabs(prev => {
+        if (JSON.stringify(prev) === JSON.stringify(validation.completed)) return prev;
+        return validation.completed;
+      });
     }
   }, [watchedFields, setFormData, setCompletedTabs]);
 
@@ -1230,6 +1256,33 @@ const AddEmployee = ({
             transform: translateY(0);
           }
         }
+
+        .responsive-card {
+          height: calc(100vh - 210px);
+          min-height: 550px;
+        }
+        .responsive-row {
+          height: 100%;
+        }
+        .responsive-content-col {
+          height: 100%;
+        }
+
+        @media (max-width: 767.98px) {
+          .responsive-card {
+            height: auto !important;
+            min-height: auto !important;
+          }
+          .responsive-card-body {
+            height: auto !important;
+          }
+          .responsive-row {
+            height: auto !important;
+          }
+          .responsive-content-col {
+            height: auto !important;
+          }
+        }
       `}</style>
       {error && (
         <Alert variant="danger" className="mb-3">
@@ -1245,10 +1298,10 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      <Card className="overflow-hidden shadow-sm border-0" style={{ height: 'calc(100vh - 210px)', minHeight: '550px' }}>
-        <CardBody className="p-0 h-100">
+      <Card className="overflow-hidden shadow-sm border-0 responsive-card">
+        <CardBody className="p-0 h-100 responsive-card-body">
           <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
-            <Row className="g-0 h-100 flex-nowrap" style={{ minHeight: 0 }}>
+            <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>
               <OnboardingSidebar
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
@@ -1260,7 +1313,7 @@ const AddEmployee = ({
               />
 
               {/* Right Column: Content Area */}
-              <Col lg={9} md={8} className="d-flex flex-column justify-content-between h-100" style={{ minHeight: 0 }}>
+              <Col xs={12} md={8} lg={9} className="d-flex flex-column justify-content-between responsive-content-col" style={{ minHeight: 0 }}>
                 {/* Fixed Header */}
                 <div className="p-4 pb-0 flex-shrink-0">
                   <div 

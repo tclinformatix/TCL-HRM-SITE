@@ -23,12 +23,12 @@ const OnboardingFooter = ({
         boxShadow: '0 -4px 20px -10px rgba(0, 0, 0, 0.05)'
       }}
     >
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
         {/* Step Navigation Group */}
-        <div className="d-flex gap-2">
+        <div className="d-flex gap-2 flex-grow-1 flex-sm-grow-0">
           <AppButton
             variant="soft-secondary"
-            className="px-4"
+            className="flex-grow-1 px-3 px-sm-4"
             disabled={currentStepIndex === 0}
             onClick={handlePrevStep}
             type="button"
@@ -40,7 +40,7 @@ const OnboardingFooter = ({
           {currentStepIndex < totalSteps - 1 && (
             <AppButton
               variant="primary"
-              className="px-4"
+              className="flex-grow-1 px-3 px-sm-4"
               onClick={handleNextStep}
               type="button"
               icon="solar:arrow-right-broken"
@@ -51,12 +51,12 @@ const OnboardingFooter = ({
         </div>
 
         {/* Action Group: Create & Cancel */}
-        <div className="d-flex gap-2">
+        <div className="d-flex gap-2 flex-grow-1 flex-sm-grow-0">
           {uiPermissions.canCreate && (
             <AppButton
               variant={isLastStep ? "success" : "outline-primary"}
               type="submit"
-              className="px-4"
+              className="flex-grow-1 px-3 px-sm-4"
               disabled={loading}
               loading={loading}
               icon="solar:user-plus-broken"
@@ -67,7 +67,7 @@ const OnboardingFooter = ({
 
           <AppButton
             variant="soft-danger"
-            className="px-4"
+            className="flex-grow-1 px-3 px-sm-4"
             type="button"
             onClick={handleCancel}
             disabled={loading}

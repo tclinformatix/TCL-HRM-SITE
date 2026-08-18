@@ -36,6 +36,10 @@ const OnboardingSidebar = ({
     if (activeItem) {
       activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+    const activeMobileItem = document.querySelector('.mobile-step-item.active-mobile-step');
+    if (activeMobileItem) {
+      activeMobileItem.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
   }, [activeTab]);
 
   return (
@@ -190,7 +194,7 @@ const OnboardingSidebar = ({
             return (
               <div 
                 key={tab.key}
-                className="d-flex align-items-center gap-2 cursor-pointer py-1.5 px-3 rounded-pill flex-shrink-0"
+                className={`d-flex align-items-center gap-2 cursor-pointer py-1.5 px-3 rounded-pill flex-shrink-0 mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
                 style={{
                   backgroundColor: isActive ? 'rgba(147, 51, 234, 0.08)' : 'transparent',
                   border: isActive ? '1px solid rgba(147, 51, 234, 0.15)' : '1px solid transparent',
