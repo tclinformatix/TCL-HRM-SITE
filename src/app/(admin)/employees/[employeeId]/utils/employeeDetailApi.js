@@ -128,5 +128,32 @@ export const employeeDetailAPI = {
             throw new Error(errData.error || errData.message || errData.detail || 'Failed to update work experience');
         }
         return await response.json();
+    },
+
+    // NATIONALITY INFORMATION APIS
+    async createNationalityDetails(formData) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(false),
+            body: formData
+        });
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create nationality details');
+        }
+        return await response.json();
+    },
+
+    async updateNationalityDetails(employeeId, formData) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(false),
+            body: formData
+        });
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update nationality details');
+        }
+        return await response.json();
     }
 };
