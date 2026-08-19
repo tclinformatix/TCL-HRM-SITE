@@ -13,14 +13,31 @@ const getAuthHeaders = (isJson = true) => {
     return headers;
 };
 
+// Generic response handler to avoid repeating status checks
+const handleResponse = async (response, defaultErrorMsg) => {
+    if (response.ok) {
+        return await response.json();
+    }
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.error || errData.message || errData.detail || defaultErrorMsg);
+};
+
 export const employeeDetailAPI = {
+    // ==========================================
     // PERSONAL INFORMATION APIS
+    // ==========================================
     async getPersonalDetailsUtils() {
         const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?static=true`, {
             headers: getAuthHeaders()
         });
-        if (!response.ok) throw new Error('Failed to fetch personal utils');
-        return await response.json();
+        return handleResponse(response, 'Failed to fetch personal utils');
+    },
+
+    async getPersonalDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch personal details');
     },
 
     async createPersonalDetails(body) {
@@ -29,11 +46,7 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create personal details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create personal details');
     },
 
     async updatePersonalDetails(employeeId, body) {
@@ -42,25 +55,49 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update personal details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update personal details');
     },
 
+    async deletePersonalDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete personal details');
+    },
+
+    async getPersonalDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch personal details history');
+    },
+
+    async getPersonalDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch personal details model history');
+    },
+
+    // ==========================================
     // CONTACT INFORMATION APIS
+    // ==========================================
+    async getContactDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch contact details');
+    },
+
     async createContactDetails(body) {
         const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/create/`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create contact details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create contact details');
     },
 
     async updateContactDetails(employeeId, body) {
@@ -69,25 +106,49 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update contact details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update contact details');
     },
 
+    async deleteContactDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete contact details');
+    },
+
+    async getContactDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch contact details history');
+    },
+
+    async getContactDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch contact details model history');
+    },
+
+    // ==========================================
     // EDUCATIONAL INFORMATION APIS
+    // ==========================================
+    async getEducationalDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch educational details');
+    },
+
     async createEducationalDetails(formData) {
         const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/create/`, {
             method: 'POST',
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create educational details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create educational details');
     },
 
     async updateEducationalDetails(employeeId, formData) {
@@ -96,25 +157,49 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update educational details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update educational details');
     },
 
+    async deleteEducationalDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete educational details');
+    },
+
+    async getEducationalDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch educational details history');
+    },
+
+    async getEducationalDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch educational details model history');
+    },
+
+    // ==========================================
     // WORK EXPERIENCE APIS
+    // ==========================================
+    async getWorkExperience(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work experience details');
+    },
+
     async createWorkExperience(formData) {
         const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/create/`, {
             method: 'POST',
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create work experience');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create work experience');
     },
 
     async updateWorkExperience(employeeId, formData) {
@@ -123,25 +208,49 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update work experience');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update work experience');
     },
 
+    async deleteWorkExperience(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete work experience');
+    },
+
+    async getWorkExperienceHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work experience history');
+    },
+
+    async getWorkExperienceModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work experience model history');
+    },
+
+    // ==========================================
     // NATIONALITY INFORMATION APIS
+    // ==========================================
+    async getNationalityDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch nationality details');
+    },
+
     async createNationalityDetails(formData) {
         const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/create/`, {
             method: 'POST',
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create nationality details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create nationality details');
     },
 
     async updateNationalityDetails(employeeId, formData) {
@@ -150,25 +259,49 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(false),
             body: formData
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update nationality details');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update nationality details');
     },
 
+    async deleteNationalityDetails(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete nationality details');
+    },
+
+    async getNationalityDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch nationality details history');
+    },
+
+    async getNationalityDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch nationality details model history');
+    },
+
+    // ==========================================
     // MEDICAL HISTORY INFORMATION APIS
+    // ==========================================
+    async getMedicalHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch medical history');
+    },
+
     async createMedicalHistory(body) {
         const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/create/`, {
             method: 'POST',
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create medical history');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to create medical history');
     },
 
     async updateMedicalHistory(employeeId, body) {
@@ -177,10 +310,80 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders(),
             body: JSON.stringify(body)
         });
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update medical history');
-        }
-        return await response.json();
+        return handleResponse(response, 'Failed to update medical history');
+    },
+
+    async deleteMedicalHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete medical history');
+    },
+
+    async getMedicalHistoryHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch medical history history');
+    },
+
+    async getMedicalHistoryModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch medical history model history');
+    },
+
+    // ==========================================
+    // POLICE CASE INFORMATION APIS
+    // ==========================================
+    async getPoliceCase(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch police case information');
+    },
+
+    async createPoliceCase(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to create police case information');
+    },
+
+    async updatePoliceCase(employeeId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to update police case information');
+    },
+
+    async deletePoliceCase(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete police case information');
+    },
+
+    async getPoliceCaseHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch police case history');
+    },
+
+    async getPoliceCaseModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch police case model history');
     }
 };
