@@ -1067,6 +1067,7 @@ const AddEmployee = ({
     <PersonalInfoStep
       control={control}
       errors={errors}
+      isActive={activeTab === 'personal'}
       uiPermissions={uiPermissions}
     />
   );

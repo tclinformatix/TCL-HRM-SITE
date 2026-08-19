@@ -1,16 +1,74 @@
 'use client';
 
-import React from 'react';
-import { Row, Col } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import TextFormInput from '@/components/form/TextFormInput';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const PersonalInfoStep = ({
   control,
   errors,
+  isActive = false,
   uiPermissions = {}
 }) => {
+  const [personalUtils, setPersonalUtils] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isActive && !personalUtils && !loading) {
+      (async () => {
+        setLoading(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?statis=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            setPersonalUtils(data || {});
+          }
+        } catch (err) {
+          console.error('[PersonalInfoStep] Failed to fetch utils:', err);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+  }, [isActive, personalUtils, loading]);
+
+  const {
+    gender_choice_list = {},
+    marital_choice = {},
+    religion_choice = {},
+    blood_group_choice = {}
+  } = personalUtils || {};
+
+  const getOptions = (choices) => {
+    return Object.entries(choices || {}).map(([key, val]) => ({
+      value: key,
+      label: val
+    }));
+  };
+
+  const genderOptions = getOptions(gender_choice_list);
+  const maritalOptions = getOptions(marital_choice);
+  const religionOptions = getOptions(religion_choice);
+  const bloodGroupOptions = getOptions(blood_group_choice);
+
+  if (isActive && loading && !personalUtils) {
+    return (
+      <div className="d-flex flex-column align-items-center justify-content-center py-5">
+        <Spinner animation="border" variant="primary" className="mb-2" />
+        <span className="text-muted fs-13">Loading options...</span>
+      </div>
+    );
+  }
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -30,12 +88,7 @@ const PersonalInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={[
-                  { value: 'male', label: 'Male' },
-                  { value: 'female', label: 'Female' },
-                  { value: 'other', label: 'Other' },
-                  { value: 'prefer_not_to_say', label: 'Prefer Not to Say' }
-                ]}
+                options={genderOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}
@@ -93,7 +146,7 @@ const PersonalInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['Islam', 'Hinduism', 'Christian', 'Buddhism'].map(v => ({ value: v, label: v }))}
+                options={religionOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}
@@ -115,7 +168,7 @@ const PersonalInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['Single', 'Married', 'Divorced', 'Widowed', 'Widower'].map(v => ({ value: v, label: v }))}
+                options={maritalOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}
@@ -148,7 +201,7 @@ const PersonalInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(v => ({ value: v, label: v }))}
+                options={bloodGroupOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}
