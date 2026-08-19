@@ -217,6 +217,15 @@ const AddEmployee = ({
       return originalValue === '' ? null : value;
     }),
     schedule_is_current: yup.boolean(),
+  }).test('salary-override-check', 'Cannot provide both custom base salary and hourly rate', function(values) {
+    const { custom_base_salary, custom_hourly_rate } = values;
+    if (custom_base_salary && custom_hourly_rate) {
+      return this.createError({
+        path: 'custom_base_salary',
+        message: 'Cannot provide both custom base salary and hourly rate'
+      });
+    }
+    return true;
   });
 
   const {
