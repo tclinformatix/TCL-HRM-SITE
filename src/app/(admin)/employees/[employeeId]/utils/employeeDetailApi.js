@@ -84,6 +84,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // CONTACT INFORMATION APIS
     // ==========================================
+    async getContactDetailsUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch contact utils');
+    },
+
     async getContactDetails(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -135,6 +142,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // EDUCATIONAL INFORMATION APIS
     // ==========================================
+    async getEducationalDetailsUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch educational utils');
+    },
+
     async getEducationalDetails(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -186,6 +200,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // WORK EXPERIENCE APIS
     // ==========================================
+    async getWorkExperienceUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work experience utils');
+    },
+
     async getWorkExperience(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/work-experience-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -237,6 +258,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // NATIONALITY INFORMATION APIS
     // ==========================================
+    async getNationalityDetailsUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch nationality utils');
+    },
+
     async getNationalityDetails(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -288,6 +316,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // MEDICAL HISTORY INFORMATION APIS
     // ==========================================
+    async getMedicalHistoryUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch medical history utils');
+    },
+
     async getMedicalHistory(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -339,6 +374,13 @@ export const employeeDetailAPI = {
     // ==========================================
     // POLICE CASE INFORMATION APIS
     // ==========================================
+    async getPoliceCaseUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch police case utils');
+    },
+
     async getPoliceCase(employeeId) {
         const response = await fetch(`${BaseURL}/api/employee/employee/police-case-information/${employeeId}/detail/`, {
             headers: getAuthHeaders()
@@ -385,5 +427,73 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch police case model history');
+    },
+
+    // ==========================================
+    // BANK INFORMATION APIS
+    // ==========================================
+    async getBankInfoUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch bank info utils');
+    },
+
+    async getBankInfo(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch bank info');
+    },
+
+    async createBankInfo(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to create bank info');
+    },
+
+    async updateBankInfo(employeeId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to update bank info');
+    },
+
+    async deleteBankInfo(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete bank info');
+    },
+
+    async getBankInfoHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch bank info history');
+    },
+
+    async getBankInfoModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch bank info model history');
+    },
+
+    // ==========================================
+    // SALARY STRUCTURE APIS
+    // ==========================================
+    async getSalaryStructureUtils(queryStr = 'static=true') {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?${queryStr}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch salary structure utils');
     }
 };
