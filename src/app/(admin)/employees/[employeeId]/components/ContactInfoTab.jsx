@@ -5,9 +5,8 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getEmployeeEmergencyContacts } from '@/helpers/employeeData';
 import AppButton from '@/components/ui/AppButton';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
 const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
@@ -99,24 +98,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
         try {
             const hasContactInfo = !!employee.contact_information;
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            };
-
-            let url = '';
-            let method = '';
             let body = { ...contactForm };
-
-            if (hasContactInfo) {
-                url = `${BaseURL}/api/employee/employee/contact-information/${employee.employee_id}/update/`;
-                method = 'PATCH';
-            } else {
-                url = `${BaseURL}/api/employee/employee/contact-information/create/`;
-                method = 'POST';
-                body.employee_id = employee.id;
-            }
 
             // Simple validation checks
             if (!contactForm.employee_personal_contact_no?.trim()) {
@@ -132,22 +114,19 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 throw new Error('Permanent address is required.');
             }
 
-            const response = await fetch(url, {
-                method,
-                headers,
-                body: JSON.stringify(body)
-            });
+            if (hasContactInfo) {
+                await employeeDetailAPI.updateContactDetails(employee.employee_id, body);
+            } else {
+                body.employee_id = employee.id;
+                await employeeDetailAPI.createContactDetails(body);
+            }
 
-            if (response.ok) {
+            if (true) {
                 showToast('Contact information updated successfully', 'success');
                 setIsEditingContact(false);
                 if (onRefresh) {
                     await onRefresh();
                 }
-            } else {
-                const errData = await response.json().catch(() => ({}));
-                const msg = errData.error || errData.message || errData.detail || 'Failed to update contact information';
-                throw new Error(msg);
             }
         } catch (err) {
             console.error('Error saving contact info:', err);

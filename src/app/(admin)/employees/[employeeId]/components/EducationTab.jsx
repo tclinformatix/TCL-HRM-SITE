@@ -4,9 +4,8 @@ import React, { useState } from 'react';
 import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
 const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
@@ -83,10 +82,10 @@ const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
         try {
             const hasEduInfo = !!employee.educational_information;
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Authorization': `Bearer ${token}`
-            };
+
+            if (!educationForm.employee_highest_achieving_institution_name?.trim()) {
+                throw new Error('Institution name is required.');
+            }
 
             const formData = new FormData();
             formData.append('employee_highest_achieved_degree', educationForm.employee_highest_achieved_degree);
@@ -99,35 +98,17 @@ const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 }
             });
 
-            let url = '';
             if (hasEduInfo) {
-                url = `${BaseURL}/api/employee/employee/educational-information/${employee.employee_id}/update/`;
+                await employeeDetailAPI.updateEducationalDetails(employee.employee_id, formData);
             } else {
-                url = `${BaseURL}/api/employee/employee/educational-information/create/`;
                 formData.append('employee_id', employee.id);
+                await employeeDetailAPI.createEducationalDetails(formData);
             }
 
-            if (!educationForm.employee_highest_achieving_institution_name?.trim()) {
-                throw new Error('Institution name is required.');
-            }
-
-            const method = hasEduInfo ? 'PATCH' : 'POST';
-            const response = await fetch(url, {
-                method,
-                headers,
-                body: formData
-            });
-
-            if (response.ok) {
-                showToast('Educational information updated successfully', 'success');
-                setIsEditingEducation(false);
-                if (onRefresh) {
-                    await onRefresh();
-                }
-            } else {
-                const errData = await response.json().catch(() => ({}));
-                const msg = errData.error || errData.message || errData.detail || 'Failed to update educational information';
-                throw new Error(msg);
+            showToast('Educational information updated successfully', 'success');
+            setIsEditingEducation(false);
+            if (onRefresh) {
+                await onRefresh();
             }
         } catch (err) {
             console.error('Error saving education info:', err);

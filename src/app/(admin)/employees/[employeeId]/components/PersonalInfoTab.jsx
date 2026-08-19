@@ -5,9 +5,8 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
 const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
@@ -33,16 +32,8 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             (async () => {
                 setLoadingUtils(true);
                 try {
-                    const token = secureTokenManager.getToken('access_token');
-                    const headers = {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    };
-                    const res = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?static=true`, { headers });
-                    if (res.ok) {
-                        const data = await res.json();
-                        setPersonalUtils(data || {});
-                    }
+                    const data = await employeeDetailAPI.getPersonalDetailsUtils();
+                    setPersonalUtils(data || {});
                 } catch (err) {
                     console.error('[PersonalInfoTab] Failed to fetch utils:', err);
                 } finally {
@@ -95,45 +86,23 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
         try {
             const hasPersonalInfo = !!employee.personal_information;
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            };
-
-            let url = '';
-            let method = '';
             let body = { ...personalForm };
-
-            if (hasPersonalInfo) {
-                url = `${BaseURL}/api/employee/employee/personal-information/${employee.employee_id}/update/`;
-                method = 'PATCH';
-            } else {
-                url = `${BaseURL}/api/employee/employee/personal-information/create/`;
-                method = 'POST';
-                body.employee_id = employee.id;
-            }
 
             if (personalForm.employee_marital_status === 'Married' && !personalForm.employee_spouse_name?.trim()) {
                 throw new Error('Spouse name is required when marital status is Married.');
             }
 
-            const response = await fetch(url, {
-                method,
-                headers,
-                body: JSON.stringify(body)
-            });
-
-            if (response.ok) {
-                showToast('Personal information updated successfully', 'success');
-                setIsEditingPersonal(false);
-                if (onRefresh) {
-                    await onRefresh();
-                }
+            if (hasPersonalInfo) {
+                await employeeDetailAPI.updatePersonalDetails(employee.employee_id, body);
             } else {
-                const errData = await response.json().catch(() => ({}));
-                const msg = errData.error || errData.message || errData.detail || 'Failed to update personal information';
-                throw new Error(msg);
+                body.employee_id = employee.id;
+                await employeeDetailAPI.createPersonalDetails(body);
+            }
+
+            showToast('Personal information updated successfully', 'success');
+            setIsEditingPersonal(false);
+            if (onRefresh) {
+                await onRefresh();
             }
         } catch (err) {
             console.error('Error saving personal info:', err);

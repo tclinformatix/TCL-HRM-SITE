@@ -4,9 +4,8 @@ import React, { useState } from 'react';
 import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
 import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
 const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
@@ -66,13 +65,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
         try {
             const hasExpInfo = !!employee.work_experience;
-            const token = secureTokenManager.getToken('access_token');
-            const headers = {
-                'Authorization': `Bearer ${token}`
-            };
 
-            const formData = new FormData();
-            
             // Acme Corp name validation check
             const hasAnyField = experienceForm.employee_previous_organization_designation?.trim() ||
                                experienceForm.employee_previous_organization_joining_date ||
@@ -83,6 +76,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 throw new Error('Organization name is required if designation, dates, or certificates are set.');
             }
 
+            const formData = new FormData();
             formData.append('employee_previous_organization_name', experienceForm.employee_previous_organization_name);
             formData.append('employee_previous_organization_designation', experienceForm.employee_previous_organization_designation);
             formData.append('employee_previous_organization_joining_date', experienceForm.employee_previous_organization_joining_date);
@@ -92,31 +86,17 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 formData.append('employee_previous_organization_experience_certificate', certificateFile);
             }
 
-            let url = '';
             if (hasExpInfo) {
-                url = `${BaseURL}/api/employee/employee/work-experience-information/${employee.employee_id}/update/`;
+                await employeeDetailAPI.updateWorkExperience(employee.employee_id, formData);
             } else {
-                url = `${BaseURL}/api/employee/employee/work-experience-information/create/`;
-                formData.append('employee_id', employee.employee_id); // API doc shows TCL10105 which is employee_id alphanumeric
+                formData.append('employee_id', employee.employee_id);
+                await employeeDetailAPI.createWorkExperience(formData);
             }
 
-            const method = hasExpInfo ? 'PATCH' : 'POST';
-            const response = await fetch(url, {
-                method,
-                headers,
-                body: formData
-            });
-
-            if (response.ok) {
-                showToast('Work experience updated successfully', 'success');
-                setIsEditingExperience(false);
-                if (onRefresh) {
-                    await onRefresh();
-                }
-            } else {
-                const errData = await response.json().catch(() => ({}));
-                const msg = errData.error || errData.message || errData.detail || 'Failed to update work experience';
-                throw new Error(msg);
+            showToast('Work experience updated successfully', 'success');
+            setIsEditingExperience(false);
+            if (onRefresh) {
+                await onRefresh();
             }
         } catch (err) {
             console.error('Error saving experience info:', err);
