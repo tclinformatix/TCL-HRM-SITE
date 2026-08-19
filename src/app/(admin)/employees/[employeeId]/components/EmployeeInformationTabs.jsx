@@ -25,7 +25,7 @@ const EmployeeInformationTabs = ({ employee, onRefresh, uiPermissions = {} }) =>
         { key: 'education', label: 'Education', icon: 'solar:book-broken', content: () => <EducationTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.educational_information },
         { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: () => <ExperienceTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.work_experience },
         { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: () => <NationalityTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.nationality_information },
-        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: () => <BankInfoTab employee={employee} />, available: !!employee.bank_information },
+        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: () => <BankInfoTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.bank_information },
         { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: () => <MedicalHistoryTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.medical_history },
         { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: () => <PoliceCaseTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.police_case_information }
     ];
