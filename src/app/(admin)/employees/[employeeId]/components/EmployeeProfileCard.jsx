@@ -2,11 +2,7 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
-import Link from 'next/link';
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import { useState } from 'react';
-import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -14,21 +10,9 @@ const EmployeeProfileCard = ({
     departments = [],
     designations = [],
     locations = [],
-    uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
-    onDeleteEmployee,
-    deleteLoading = false,
-    onPayrollExport,
-    onAttendanceReport // ADD THIS NEW PROP
+    uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true }
 }) => {
-    // ✅ MODAL: State for delete confirmation modal
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
-
     if (!employee) return null;
-
-    // ✅ PERMISSIONS: Helper function to show permission alerts
-    const showPermissionAlert = (action) => {
-        alert(`You do not have permission to ${action} employees`);
-    };
 
     const getStatusBadgeClass = (status) => {
         switch (status) {
@@ -167,37 +151,7 @@ const EmployeeProfileCard = ({
         return 'Not Set';
     };
 
-    // ✅ PERMISSIONS: Handle edit employee with permission check
-    const handleEditEmployee = () => {
-        if (!uiPermissions.canUpdate) {
-            showPermissionAlert('edit');
-            return;
-        }
-        // Navigation will be handled by the Link component
-    };
 
-    // ✅ MODAL: Handle delete employee with modal
-    const handleDeleteEmployee = () => {
-        if (!uiPermissions.canDelete) {
-            showPermissionAlert('delete');
-            return;
-        }
-
-        // Show confirmation modal instead of browser confirm
-        setShowDeleteModal(true);
-    };
-
-    // ✅ MODAL: Handle modal confirmation
-    const handleConfirmDelete = () => {
-        const employeeName = getEmployeeName();
-        setShowDeleteModal(false);
-        onDeleteEmployee?.(employee.employee_id, employeeName);
-    };
-
-    // ✅ MODAL: Handle modal cancellation
-    const handleCancelDelete = () => {
-        setShowDeleteModal(false);
-    };
 
     return (
         <>
@@ -250,55 +204,7 @@ const EmployeeProfileCard = ({
                         </div>
                     </div>
 
-                    {/* ✅ PERMISSIONS: Action Buttons with permission checks */}
-                    <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mt-3">
-                        <div className="d-flex gap-2">
-                            {uiPermissions.canUpdate && (
-                                <Link href={`/employees/${employee.employee_id}/edit`}>
-                                    <AppButton variant="primary" className="me-2">
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Edit Employee
-                                    </AppButton>
-                                </Link>
-                            )}
 
-                            {uiPermissions.canDelete && (
-                                <AppButton
-                                    variant="outline-danger"
-                                    onClick={handleDeleteEmployee}
-                                    disabled={deleteLoading}
-                                    title="Delete Employee"
-                                    className="me-2"
-                                >
-                                    <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
-                                    {deleteLoading ? 'Deleting...' : 'Delete Employee'}
-                                </AppButton>
-                            )}
-
-                            {uiPermissions.canExport && onPayrollExport && (
-                                <AppButton
-                                    variant="outline-info"
-                                    onClick={onPayrollExport}
-                                    className="me-2"
-                                >
-                                    <IconifyIcon icon="solar:document-broken" className="me-1" />
-                                    Export Payroll Statement
-                                </AppButton>
-                            )}
-
-                            {uiPermissions.canExport && onAttendanceReport && (
-                                <AppButton
-                                    variant="outline-info"
-                                    onClick={() => onAttendanceReport(employee.employee_id)}
-                                    className="me-2"
-                                    title="Attendance Reports"
-                                >
-                                    <IconifyIcon icon="solar:chart-broken" className="me-1" />
-                                    Attendance Reports
-                                </AppButton>
-                            )}
-                        </div>
-                    </div>
 
                     {/* Basic Information Grid */}
                     <Row className="my-4">
@@ -417,16 +323,6 @@ const EmployeeProfileCard = ({
 
                 </CardBody>
             </Card>
-
-            {/* ✅ MODAL: Delete Confirmation Modal */}
-            <DeleteConfirmationModal
-                show={showDeleteModal}
-                onHide={handleCancelDelete}
-                onConfirm={handleConfirmDelete}
-                loading={deleteLoading}
-                employeeName={getEmployeeName()}
-                employeeId={employee.employee_id}
-            />
         </>
     );
 };
