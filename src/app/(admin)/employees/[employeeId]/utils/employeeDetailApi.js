@@ -553,5 +553,64 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch work schedule model history');
+    },
+
+    // ==========================================
+    // SALARY STRUCTURE APIS
+    // ==========================================
+    async getSalaryStructureRelatedData(companyId = null) {
+        const queryParams = companyId ? `?company_id=${companyId}` : '';
+        const response = await fetch(`${BaseURL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch salary structures list');
+    },
+
+    async getSalaryStructureAssignment(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch salary structure assignment details');
+    },
+
+    async createSalaryStructureAssignment(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to assign salary structure');
+    },
+
+    async updateSalaryStructureAssignment(employeeId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to update salary structure assignment');
+    },
+
+    async deleteSalaryStructureAssignment(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/${employeeId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete salary structure assignment');
+    },
+
+    async getSalaryStructureAssignmentHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch salary structure assignment history');
+    },
+
+    async getSalaryStructureAssignmentModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch salary structure assignment model history');
     }
 };

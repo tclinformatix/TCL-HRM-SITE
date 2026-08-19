@@ -16,6 +16,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
+import SalaryStructureCard from './components/SalaryStructureCard';
 import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -1262,67 +1263,13 @@ const EmployeeDetailsPage = () => {
                         />
 
                         {/* Salary Structure Information Card */}
-                        <DetailsCard title={
-                            <span className="d-flex align-items-center">
-                                <IconifyIcon icon="solar:dollar-broken" className="me-2 text-primary fs-18" />
-                                Salary Structure Assignment
-                            </span>
-                        }>
-                            {salaryStructureLoading ? (
-                                <Col xl={12} className="text-center py-3">
-                                    <div className="spinner-border spinner-border-sm me-2 text-primary" />
-                                    Loading salary structure...
-                                </Col>
-                            ) : salaryStructureData ? (
-                                <>
-                                    <DetailsField label="Structure Name" value={salaryStructureData.structure_name} lg={6} />
-                                    <DetailsField label="Company" value={salaryStructureData.company_name} lg={6} />
-                                    <DetailsField label="Base Salary" value={salaryStructureData.base_salary ? `৳${parseFloat(salaryStructureData.base_salary).toLocaleString()}` : '—'} lg={6} />
-                                    <DetailsField label="Salary Type" lg={6}>
-                                        {salaryStructureData.salary_type ? (
-                                            <span className="badge bg-info text-white fs-12 px-2 py-1">
-                                                {salaryStructureData.salary_type}
-                                            </span>
-                                        ) : '—'}
-                                    </DetailsField>
-                                    <DetailsField label="Effective From" value={salaryStructureData.effective_from ? new Date(salaryStructureData.effective_from).toLocaleDateString() : '—'} lg={6} />
-                                    <DetailsField label="Effective To" value={salaryStructureData.effective_to ? new Date(salaryStructureData.effective_to).toLocaleDateString() : 'Active'} lg={6} />
-
-                                    {salaryStructureData.custom_base_salary && (
-                                        <DetailsField label="Custom Base Salary" lg={6}>
-                                            <span className="badge bg-warning text-dark fs-12 px-2 py-1">
-                                                ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
-                                            </span>
-                                        </DetailsField>
-                                    )}
-
-                                    {salaryStructureData.custom_hourly_rate && (
-                                        <DetailsField label="Custom Hourly Rate" lg={6}>
-                                            <span className="badge bg-primary text-white fs-12 px-2 py-1">
-                                                ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
-                                            </span>
-                                        </DetailsField>
-                                    )}
-
-                                    <DetailsField label="Status" lg={6}>
-                                        <span className={`badge fs-12 px-2 py-1 ${salaryStructureData.is_active ? 'bg-success text-white' : 'bg-secondary text-white'}`}>
-                                            {salaryStructureData.is_active ? 'Active' : 'Inactive'}
-                                        </span>
-                                    </DetailsField>
-
-                                    {salaryStructureData.remarks && (
-                                        <DetailsField label="Remarks" value={salaryStructureData.remarks} lg={12} />
-                                    )}
-                                </>
-                            ) : (
-                                <Col xl={12}>
-                                    <Alert variant="info" className="mb-0">
-                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        No salary structure has been assigned to this employee.
-                                    </Alert>
-                                </Col>
-                            )}
-                        </DetailsCard>
+                        <SalaryStructureCard
+                            employee={employeeData}
+                            salaryStructureData={salaryStructureData}
+                            loading={salaryStructureLoading}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
+                        />
 
                         {/* Detailed Information Tabs */}
                         <EmployeeInformationTabs
