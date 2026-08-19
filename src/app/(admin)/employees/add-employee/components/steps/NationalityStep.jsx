@@ -1,16 +1,62 @@
 'use client';
 
-import React from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const NationalityStep = ({
   control,
+  isActive = false,
   uiPermissions = {},
   handleFileChange
 }) => {
+  const [nationalityUtils, setNationalityUtils] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isActive && !nationalityUtils && !loading) {
+      (async () => {
+        setLoading(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/nationality-information/utils/?static=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            setNationalityUtils(data || {});
+          }
+        } catch (err) {
+          console.error('[NationalityStep] Failed to fetch utils:', err);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+  }, [isActive, nationalityUtils, loading]);
+
+  const { nationality_choice = {} } = nationalityUtils || {};
+
+  const nationalityOptions = Object.entries(nationality_choice).map(([key, val]) => ({
+    value: key,
+    label: val
+  }));
+
+  if (isActive && loading && !nationalityUtils) {
+    return (
+      <div className="d-flex flex-column align-items-center justify-content-center py-5">
+        <Spinner animation="border" variant="primary" className="mb-2" />
+        <span className="text-muted fs-13">Loading options...</span>
+      </div>
+    );
+  }
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -30,7 +76,7 @@ const NationalityStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['Bangladeshi', 'Indian', 'Emirati', 'Nepali', 'Bhutanese', 'Sri Lankan', 'Pakistani', 'Afghani', 'Other'].map(v => ({ value: v, label: v }))}
+                options={nationalityOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}

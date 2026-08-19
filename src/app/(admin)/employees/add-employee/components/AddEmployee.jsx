@@ -1088,6 +1088,7 @@ const AddEmployee = ({
     <EducationInfoStep
       control={control}
       errors={errors}
+      isActive={activeTab === 'education'}
       uiPermissions={uiPermissions}
       handleFileChange={handleFileChange}
     />
@@ -1104,6 +1105,7 @@ const AddEmployee = ({
   const renderNationalityInformation = () => (
     <NationalityStep
       control={control}
+      isActive={activeTab === 'nationality'}
       uiPermissions={uiPermissions}
       handleFileChange={handleFileChange}
     />
@@ -1126,6 +1128,7 @@ const AddEmployee = ({
   const renderBankInformation = () => (
     <BankInfoStep
       control={control}
+      isActive={activeTab === 'bank'}
       uiPermissions={uiPermissions}
     />
   );
@@ -1134,7 +1137,7 @@ const AddEmployee = ({
     <SalaryStructureStep
       control={control}
       errors={errors}
-      filteredSalaryStructures={filteredSalaryStructures}
+      isActive={activeTab === 'salary_structure'}
       selectedCompany={selectedCompany}
       uiPermissions={uiPermissions}
     />

@@ -1,17 +1,63 @@
 'use client';
 
-import React from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const BankInfoStep = ({
   control,
+  isActive = false,
   uiPermissions = {}
 }) => {
+  const [bankUtils, setBankUtils] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isActive && !bankUtils && !loading) {
+      (async () => {
+        setLoading(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/?static=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            setBankUtils(data || {});
+          }
+        } catch (err) {
+          console.error('[BankInfoStep] Failed to fetch utils:', err);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+  }, [isActive, bankUtils, loading]);
+
+  const { account_type_choice = {} } = bankUtils || {};
+
+  const accountTypeOptions = Object.entries(account_type_choice).map(([key, val]) => ({
+    value: key,
+    label: val
+  }));
+
+  if (isActive && loading && !bankUtils) {
+    return (
+      <div className="d-flex flex-column align-items-center justify-content-center py-5">
+        <Spinner animation="border" variant="primary" className="mb-2" />
+        <span className="text-muted fs-13">Loading options...</span>
+      </div>
+    );
+  }
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -77,7 +123,7 @@ const BankInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['Savings', 'Salary', 'Current', 'Joint', 'Business', 'Corporate', 'NRI', 'Student', 'Zero Balance', 'Fixed Deposit', 'Recurring Deposit'].map(v => ({ value: v, label: v }))}
+                options={accountTypeOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}

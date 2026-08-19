@@ -1,17 +1,63 @@
 'use client';
 
-import React from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const EducationInfoStep = ({
   control,
   errors,
+  isActive = false,
   uiPermissions = {},
   handleFileChange
 }) => {
+  const [eduUtils, setEduUtils] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isActive && !eduUtils && !loading) {
+      (async () => {
+        setLoading(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/educational-information/utils/?static=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            setEduUtils(data || {});
+          }
+        } catch (err) {
+          console.error('[EducationInfoStep] Failed to fetch utils:', err);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+  }, [isActive, eduUtils, loading]);
+
+  const { educational_qualification_choice = {} } = eduUtils || {};
+
+  const qualificationOptions = Object.entries(educational_qualification_choice).map(([key, val]) => ({
+    value: key,
+    label: val
+  }));
+
+  if (isActive && loading && !eduUtils) {
+    return (
+      <div className="d-flex flex-column align-items-center justify-content-center py-5">
+        <Spinner animation="border" variant="primary" className="mb-2" />
+        <span className="text-muted fs-13">Loading options...</span>
+      </div>
+    );
+  }
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -31,7 +77,7 @@ const EducationInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={['PSC', 'JSC', 'SSC', 'HSC', 'Diploma', 'Bachelor', 'Master', 'PhD'].map(v => ({ value: v, label: v }))}
+                options={qualificationOptions}
                 valueKey="value"
                 labelKey="label"
                 value={field.value}

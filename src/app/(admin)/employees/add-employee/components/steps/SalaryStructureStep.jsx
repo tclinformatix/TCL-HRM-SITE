@@ -1,20 +1,94 @@
 'use client';
 
-import React from 'react';
-import { Row, Col, Form } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryStructureStep = ({
   control,
   errors,
-  filteredSalaryStructures = [],
+  isActive = false,
   selectedCompany,
   uiPermissions = {}
 }) => {
+  const [salaryUtils, setSalaryUtils] = useState(null);
+  const [structures, setStructures] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadingStructures, setLoadingStructures] = useState(false);
+
+  // Fetch static utils once active
+  useEffect(() => {
+    if (isActive && !salaryUtils && !loading) {
+      (async () => {
+        setLoading(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?static=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            setSalaryUtils(data || {});
+          }
+        } catch (err) {
+          console.error('[SalaryStructureStep] Failed to fetch static utils:', err);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+  }, [isActive, salaryUtils, loading]);
+
+  // Fetch salary structures on selectedCompany change
+  useEffect(() => {
+    if (isActive && selectedCompany) {
+      (async () => {
+        setLoadingStructures(true);
+        try {
+          const token = secureTokenManager.getToken('access_token');
+          const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          };
+          const res = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?company_id=${selectedCompany}&salary_structure=true`, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            const results = data?.salary_structures?.results || [];
+            setStructures(results);
+          }
+        } catch (err) {
+          console.error('[SalaryStructureStep] Failed to fetch structures:', err);
+        } finally {
+          setLoadingStructures(false);
+        }
+      })();
+    } else {
+      setStructures([]);
+    }
+  }, [isActive, selectedCompany]);
+
+  const structureOptions = structures.map(str => ({
+    id: str.id,
+    display: `${str.structure_name}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`
+  }));
+
+  if (isActive && loading && !salaryUtils) {
+    return (
+      <div className="d-flex flex-column align-items-center justify-content-center py-5">
+        <Spinner animation="border" variant="primary" className="mb-2" />
+        <span className="text-muted fs-13">Loading options...</span>
+      </div>
+    );
+  }
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -34,14 +108,14 @@ const SalaryStructureStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredSalaryStructures.map(str => ({ id: str.id, display: `${str.structure_name} - ${str.company_name}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}` }))}
+                options={structureOptions}
                 valueKey="id"
                 labelKey="display"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                placeholder="Select Salary Structure"
+                placeholder={loadingStructures ? "Loading structures..." : "Select Salary Structure"}
                 name="salary_structure"
-                disabled={!selectedCompany || uiPermissions.isReadOnly}
+                disabled={!selectedCompany || uiPermissions.isReadOnly || loadingStructures}
                 isClearable={false}
               />
             )}
@@ -49,7 +123,7 @@ const SalaryStructureStep = ({
           {errors.salary_structure && (
             <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
           )}
-          {selectedCompany && filteredSalaryStructures.length === 0 && (
+          {selectedCompany && !loadingStructures && structures.length === 0 && (
             <Form.Text className="text-warning fs-11 mt-1 d-block">No salary structures available for this company</Form.Text>
           )}
         </div>
