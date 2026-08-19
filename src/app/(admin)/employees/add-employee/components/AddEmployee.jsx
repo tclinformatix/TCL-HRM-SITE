@@ -38,12 +38,14 @@ import Image from 'next/image';
 import * as yup from 'yup';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
 
 const AddEmployee = ({
   setFormData,
   setPhotoPreview,
   setCompletedTabs,
   companies = [],
+  company = '', // Accept active company filter value
   departments = [],
   designations = [],
   locations = [],
@@ -251,23 +253,27 @@ const AddEmployee = ({
   };
 
   // Employee ID generation function
-  const generateEmployeeID = useCallback(async (locationId, departmentId = '') => {
+  const generateEmployeeID = useCallback(async (companyId, locationId, departmentId = '') => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/business_company/company-employeeID-settings/generate-employee-id/`, {
-        method: 'POST',
+      const queryParams = new URLSearchParams({
+        company_id: companyId,
+        location_id: locationId,
+      });
+      if (departmentId) {
+        queryParams.append('department_id', departmentId);
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/employee/employee/auto-generate-id/?${queryParams.toString()}`, {
+        method: 'GET',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${API_TOKEN}`,
         },
-        body: JSON.stringify({
-          location_id: locationId,
-          department_id: departmentId || ''
-        }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to generate employee ID');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || errorData.detail || 'Failed to generate employee ID');
       }
 
       const data = await response.json();
@@ -287,7 +293,7 @@ const AddEmployee = ({
       setIsGeneratingId(true);
       setIdGenerationError('');
 
-      const employeeId = await generateEmployeeID(locationId, departmentId);
+      const employeeId = await generateEmployeeID(companyId, locationId, departmentId);
       setGeneratedId(employeeId);
       setValue('employee_id', employeeId);
 
@@ -318,14 +324,11 @@ const AddEmployee = ({
       setIsGeneratingId(true);
       setIdGenerationError('');
 
-      const employeeId = await generateEmployeeID(selectedLocation, selectedDepartment);
+      const employeeId = await generateEmployeeID(selectedCompany, selectedLocation, selectedDepartment);
       setGeneratedId(employeeId);
       setValue('employee_id', employeeId);
       setIsIdManuallyChanged(false); // Reset manual change flag
-
-      // console.log('Manually generated employee ID:', employeeId);
     } catch (error) {
-      // console.error('Failed to generate employee ID:', error);
       setIdGenerationError(error.message);
     } finally {
       setIsGeneratingId(false);
@@ -540,23 +543,65 @@ const AddEmployee = ({
     }
   }, [selectedCompany, selectedAppointmentLocation, selectedWorkingLocation, selectedDepartment, uiPermissions.isReadOnly, isIdManuallyChanged, handleAutoGenerateEmployeeId]);
 
+  // Set initial company from company filter prop if present
+  useEffect(() => {
+    const currentCompany = watch('employee_company');
+    if (company && !currentCompany) {
+      setValue('employee_company', String(company));
+    }
+  }, [company, setValue, watch]);
+
+  // Fetch locations from basic-utils API
+  useEffect(() => {
+    if (!selectedCompany) {
+      setFilteredLocations([]);
+      return;
+    }
+    employeeApi.getUtils({ location: 'true', company_id: selectedCompany })
+      .then(res => {
+        const list = res?.locations?.results || res?.locations || [];
+        setFilteredLocations(list);
+      })
+      .catch(err => console.error('Failed to fetch locations:', err));
+  }, [selectedCompany]);
+
+  // Fetch designations from basic-utils API
+  useEffect(() => {
+    if (!selectedCompany) {
+      setFilteredDesignations([]);
+      return;
+    }
+    employeeApi.getUtils({ designation: 'true', company_id: selectedCompany })
+      .then(res => {
+        const list = res?.designations?.results || res?.designations || [];
+        setFilteredDesignations(list);
+      })
+      .catch(err => console.error('Failed to fetch designations:', err));
+  }, [selectedCompany]);
+
+  // Fetch departments from basic-utils API (depends on working location)
+  useEffect(() => {
+    if (!selectedCompany) {
+      setFilteredDepartments([]);
+      return;
+    }
+    const params = { department: 'true', company_id: selectedCompany };
+    if (selectedWorkingLocation) {
+      params.location_id = selectedWorkingLocation;
+    }
+    employeeApi.getUtils(params)
+      .then(res => {
+        const list = res?.departments?.results || res?.departments || [];
+        setFilteredDepartments(list);
+      })
+      .catch(err => console.error('Failed to fetch departments:', err));
+  }, [selectedCompany, selectedWorkingLocation]);
+
   // Track previous company to detect actual changes
   const prevCompanyRef = useRef(null);
 
-  // Company selection handler - filters locations only
+  // Company selection handler - resets fields and filters work shifts/salary structures
   useEffect(() => {
-    // Filter locations based on selected company
-    let newLocations = [];
-    if (selectedCompany && locations.length > 0) {
-      newLocations = locations.filter(location =>
-        location.company && location.company.toString() === selectedCompany.toString()
-      );
-    }
-    setFilteredLocations(prev => {
-      if (JSON.stringify(prev) === JSON.stringify(newLocations)) return prev;
-      return newLocations;
-    });
-
     // Filter work shifts based on selected company
     let newShifts = workShifts;
     if (selectedCompany && workShifts.length > 0) {
@@ -606,7 +651,7 @@ const AddEmployee = ({
 
     // Update the previous company reference
     prevCompanyRef.current = selectedCompany;
-  }, [selectedCompany, locations, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
+  }, [selectedCompany, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
 
   useEffect(() => {
     setFilteredWorkShifts(prev => {
@@ -615,56 +660,19 @@ const AddEmployee = ({
     });
   }, [workShifts]);
 
-
-  // Department selection handler - filters designations based on working location, not company
+  // Handle department-dependent compatibility checks
   useEffect(() => {
-    // Filter departments based on selected working location (not company)
-    let newDepts = [];
-    if (selectedWorkingLocation && departments.length > 0) {
-      newDepts = departments.filter(department =>
-        department.location && department.location.toString() === selectedWorkingLocation.toString()
-      );
-    } else if (selectedCompany && departments.length > 0) {
-      // Fallback: Filter departments by company if no working location is selected yet!
-      newDepts = departments.filter(department =>
-        department.company && department.company.toString() === selectedCompany.toString()
-      );
-    }
-    setFilteredDepartments(prev => {
-      if (JSON.stringify(prev) === JSON.stringify(newDepts)) return prev;
-      return newDepts;
-    });
-
-    // Only reset department and designation if working location actually changed from a previous value
-    // Don't reset on initial load or when just setting the value for the first time
     if (selectedWorkingLocation && !uiPermissions.isReadOnly) {
       const currentDept = watch('employee_department');
-      // Only reset if department is already set and might be incompatible
-      if (currentDept) {
-        const isDeptCompatible = departments.some(d =>
-          d.id.toString() === currentDept.toString() &&
-          d.location && d.location.toString() === selectedWorkingLocation.toString()
-        );
+      if (currentDept && filteredDepartments.length > 0) {
+        const isDeptCompatible = filteredDepartments.some(d => d.id.toString() === currentDept.toString());
         if (!isDeptCompatible) {
           setValue('employee_department', '');
           setValue('employee_designation', '');
         }
       }
     }
-  }, [selectedWorkingLocation, selectedCompany, departments, setValue, uiPermissions.isReadOnly, watch]);
-
-  useEffect(() => {
-    let newDesigs = [];
-    if (selectedCompany && designations.length > 0) {
-      newDesigs = designations.filter(designation =>
-        designation.company && designation.company.toString() === selectedCompany.toString()
-      );
-    }
-    setFilteredDesignations(prev => {
-      if (JSON.stringify(prev) === JSON.stringify(newDesigs)) return prev;
-      return newDesigs;
-    });
-  }, [selectedCompany, designations]);
+  }, [selectedWorkingLocation, filteredDepartments, setValue, uiPermissions.isReadOnly, watch]);
 
   useEffect(() => {
     const validation = validateTabCompletion(watchedFields);
@@ -1174,6 +1182,8 @@ const AddEmployee = ({
     { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' }
   ];
 
+  const allRequiredFilled = mandatorySteps.every(step => localCompletedTabs[step] === true);
+
   const currentStepIndex = tabs.findIndex(t => t.key === activeTab) !== -1
     ? tabs.findIndex(t => t.key === activeTab)
     : 0;
@@ -1426,9 +1436,21 @@ const AddEmployee = ({
                     style={{ borderBottom: '1px solid rgba(120, 120, 120, 0.15)' }}
                   >
                     <div>
-                      <h4 className="m-0 d-flex align-items-center gap-2">
+                      <h4 className="m-0 d-flex align-items-center gap-2 flex-wrap">
                         <IconifyIcon icon={tabs[currentStepIndex].icon} className="text-primary" />
                         {tabs[currentStepIndex].label}
+                        {watchedFields?.employee_id && (
+                          <span 
+                            className="px-2 py-0.5 rounded fs-12 font-monospace ms-2 fw-semibold"
+                            style={{ 
+                              backgroundColor: 'rgba(147, 51, 234, 0.09)', 
+                              color: '#7e22ce',
+                              border: '1px solid rgba(147, 51, 234, 0.15)'
+                            }}
+                          >
+                            ID: {watchedFields.employee_id}
+                          </span>
+                        )}
                       </h4>
                       <p className="text-muted fs-12 m-0 mt-1">
                         Fill in the section details below.
@@ -1470,6 +1492,8 @@ const AddEmployee = ({
                   loading={loading}
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}
+                  isCreateDisabled={!allRequiredFilled}
+                  isNextDisabled={!watchedFields?.employee_id && currentStepIndex === 0}
                 />
               </Col>
             </Row>

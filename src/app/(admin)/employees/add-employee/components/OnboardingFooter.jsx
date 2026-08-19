@@ -11,7 +11,9 @@ const OnboardingFooter = ({
   handleNextStep,
   loading,
   uiPermissions = {},
-  handleCancel
+  handleCancel,
+  isCreateDisabled = false,
+  isNextDisabled = false
 }) => {
   const isLastStep = currentStepIndex === totalSteps - 1;
 
@@ -39,6 +41,7 @@ const OnboardingFooter = ({
               className="flex-grow-1 px-3 px-sm-4"
               onClick={handleNextStep}
               type="button"
+              disabled={isNextDisabled}
               icon="solar:arrow-right-broken"
             >
               Next Step
@@ -53,7 +56,7 @@ const OnboardingFooter = ({
               variant={isLastStep ? "success" : "outline-primary"}
               type="submit"
               className="flex-grow-1 px-3 px-sm-4"
-              disabled={loading}
+              disabled={loading || isCreateDisabled}
               loading={loading}
               icon="solar:user-plus-broken"
             >

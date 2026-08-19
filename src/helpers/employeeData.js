@@ -134,7 +134,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
     }
 
     const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/create/`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,

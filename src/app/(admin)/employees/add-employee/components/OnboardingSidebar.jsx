@@ -237,6 +237,9 @@ const OnboardingSidebar = ({
               }
             }
 
+            const isEmployeeIdMissing = !watchedFields?.employee_id;
+            const isDisabled = isEmployeeIdMissing && tab.key !== 'basic';
+
             return (
               <div 
                 key={tab.key}
@@ -244,9 +247,15 @@ const OnboardingSidebar = ({
                 style={{
                   backgroundColor: isActive ? 'rgba(147, 51, 234, 0.08)' : 'transparent',
                   border: isActive ? '1px solid rgba(147, 51, 234, 0.15)' : '1px solid transparent',
-                  transition: 'all 0.25s ease'
+                  transition: 'all 0.25s ease',
+                  opacity: isDisabled ? 0.5 : 1,
+                  cursor: isDisabled ? 'not-allowed' : 'pointer'
                 }}
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  if (!isDisabled) {
+                    setActiveTab(tab.key);
+                  }
+                }}
               >
                 <div
                   className={`rounded-circle d-flex align-items-center justify-content-center circle-node ${stateClass} ${isActive ? 'active-pulse' : ''}`}
@@ -390,6 +399,9 @@ const OnboardingSidebar = ({
                 }
               }
 
+              const isEmployeeIdMissing = !watchedFields?.employee_id;
+              const isDisabled = isEmployeeIdMissing && tab.key !== 'basic';
+
               return (
                 <div
                   key={tab.key}
@@ -399,8 +411,14 @@ const OnboardingSidebar = ({
                     margin: '0 12px',
                     paddingLeft: '16px',
                     paddingRight: '16px',
+                    opacity: isDisabled ? 0.5 : 1,
+                    cursor: isDisabled ? 'not-allowed' : 'pointer'
                   }}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => {
+                    if (!isDisabled) {
+                      setActiveTab(tab.key);
+                    }
+                  }}
                 >
                   {/* Custom Circular Node */}
                   <div

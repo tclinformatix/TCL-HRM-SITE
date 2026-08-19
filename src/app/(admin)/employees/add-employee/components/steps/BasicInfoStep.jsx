@@ -5,6 +5,7 @@ import { Row, Col, Form, InputGroup } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import Image from 'next/image';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import TextFormInput from '@/components/form/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -73,33 +74,27 @@ const BasicInfoStep = ({
 
       <Col lg={12}>
         <div className="mb-2">
-          <label htmlFor="employee_company" className="form-label fw-semibold text-dark fs-13">Company *</label>
           <Controller
             name="employee_company"
             control={control}
             render={({ field }) => (
-              <UniversalSearchableDropdown
+              <CompanyFilter
                 options={companies}
-                valueKey="id"
-                labelKey="name"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                placeholder="Select Company"
-                name="employee_company"
                 disabled={uiPermissions.isReadOnly}
+                required={true}
+                label={<label className="form-label fw-semibold text-dark fs-13 m-0">Company *</label>}
+                placeholder="Select Company"
+                className=""
+                valueKey="id"
+                labelKey="name"
                 isInvalid={!!errors.employee_company}
-                isClearable={false}
               />
             )}
           />
           {errors.employee_company && (
             <div className="invalid-feedback d-block">{errors.employee_company.message}</div>
-          )}
-          {selectedCompany && (
-            <Form.Text className="text-success fs-11 mt-1 d-block">
-              <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-              Selected: {companies.find(c => c.id.toString() === selectedCompany.toString())?.name} | {filteredLocations.length} Locations & {filteredDepartments.length} Departments unlocked.
-            </Form.Text>
           )}
         </div>
       </Col>
@@ -112,7 +107,7 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
                 valueKey="id"
                 labelKey="display"
                 value={field.value}
@@ -137,7 +132,7 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
                 valueKey="id"
                 labelKey="display"
                 value={field.value}
@@ -422,7 +417,7 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: `${loc.name} - ${loc.location_type}` }))}
+                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
                 valueKey="id"
                 labelKey="display"
                 value={field.value || ''}
