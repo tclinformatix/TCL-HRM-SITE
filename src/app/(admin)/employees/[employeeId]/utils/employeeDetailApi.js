@@ -495,5 +495,63 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch salary structure utils');
+    },
+
+    // ==========================================
+    // WORK SHIFT / WORK SCHEDULE APIS
+    // ==========================================
+    async getWorkShifts() {
+        const response = await fetch(`${BaseURL}/api/service_attendance/workshifts/get-workshifts/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch workshifts');
+    },
+
+    async getWorkSchedule(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/${employeeId}/detail/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work schedule details');
+    },
+
+    async createWorkSchedule(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to create work schedule');
+    },
+
+    async updateWorkSchedule(scheduleId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/${scheduleId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to update work schedule');
+    },
+
+    async deleteWorkSchedule(scheduleId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/${scheduleId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete work schedule');
+    },
+
+    async getWorkScheduleHistory(scheduleId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/${scheduleId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work schedule history');
+    },
+
+    async getWorkScheduleModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/work-schedule/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch work schedule model history');
     }
 };

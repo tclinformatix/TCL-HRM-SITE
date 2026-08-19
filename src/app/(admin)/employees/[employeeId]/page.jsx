@@ -1336,8 +1336,11 @@ const EmployeeDetailsPage = () => {
                         {/* Work Schedule Widget - Only show if we have data or if it's expected */}
                         <EmployeeWorkSchedule
                             employeeId={employeeId}
+                            employeeBasicId={employeeData?.id}
                             scheduleData={workScheduleData}
                             hasSchedule={dataAvailability.work_schedule}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
                         />
 
                         {/* Documents */}
