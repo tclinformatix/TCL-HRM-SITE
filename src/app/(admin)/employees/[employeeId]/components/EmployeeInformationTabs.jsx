@@ -23,7 +23,7 @@ const EmployeeInformationTabs = ({ employee, onRefresh, uiPermissions = {} }) =>
         { key: 'personal', label: 'Personal Info', icon: 'solar:user-broken', content: () => <PersonalInfoTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.personal_information },
         { key: 'contact', label: 'Contact Info', icon: 'solar:phone-broken', content: () => <ContactInfoTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.contact_information },
         { key: 'education', label: 'Education', icon: 'solar:book-broken', content: () => <EducationTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.educational_information },
-        { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: () => <ExperienceTab employee={employee} />, available: !!employee.work_experience },
+        { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: () => <ExperienceTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />, available: !!employee.work_experience },
         { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: () => <NationalityTab employee={employee} />, available: !!employee.nationality_information },
         { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: () => <BankInfoTab employee={employee} />, available: !!employee.bank_information },
         { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: () => <MedicalHistoryTab employee={employee} />, available: !!employee.medical_history },
