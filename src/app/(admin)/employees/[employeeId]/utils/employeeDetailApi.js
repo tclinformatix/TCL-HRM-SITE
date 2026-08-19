@@ -155,5 +155,32 @@ export const employeeDetailAPI = {
             throw new Error(errData.error || errData.message || errData.detail || 'Failed to update nationality details');
         }
         return await response.json();
+    },
+
+    // MEDICAL HISTORY INFORMATION APIS
+    async createMedicalHistory(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || errData.message || errData.detail || 'Failed to create medical history');
+        }
+        return await response.json();
+    },
+
+    async updateMedicalHistory(employeeId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/medical-history-information/${employeeId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || errData.message || errData.detail || 'Failed to update medical history');
+        }
+        return await response.json();
     }
 };
