@@ -1325,7 +1325,11 @@ const EmployeeDetailsPage = () => {
                         </DetailsCard>
 
                         {/* Detailed Information Tabs */}
-                        <EmployeeInformationTabs employee={employeeData} />
+                        <EmployeeInformationTabs
+                            employee={employeeData}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
+                        />
                     </Col>
 
                     <Col xl={4} lg={12}>
