@@ -27,7 +27,7 @@ const PersonalInfoStep = ({
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           };
-          const res = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?statis=true`, { headers });
+          const res = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?static=true`, { headers });
           if (res.ok) {
             const data = await res.json();
             setPersonalUtils(data || {});
