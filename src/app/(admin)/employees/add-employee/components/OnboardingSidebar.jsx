@@ -237,8 +237,8 @@ const OnboardingSidebar = ({
               }
             }
 
-            const isEmployeeIdMissing = !watchedFields?.employee_id;
-            const isDisabled = isEmployeeIdMissing && tab.key !== 'basic';
+            const isBasicTabIncomplete = !localCompletedTabs?.basic;
+            const isDisabled = isBasicTabIncomplete && tab.key !== 'basic';
 
             return (
               <div 
@@ -399,8 +399,8 @@ const OnboardingSidebar = ({
                 }
               }
 
-              const isEmployeeIdMissing = !watchedFields?.employee_id;
-              const isDisabled = isEmployeeIdMissing && tab.key !== 'basic';
+              const isBasicTabIncomplete = !localCompletedTabs?.basic;
+              const isDisabled = isBasicTabIncomplete && tab.key !== 'basic';
 
               return (
                 <div

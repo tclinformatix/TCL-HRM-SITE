@@ -101,7 +101,7 @@ const BasicInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-dark fs-13">Appointment Location</label>
+          <label htmlFor="employee_appointment_location" className="form-label fw-semibold text-dark fs-13">Appointment Location *</label>
           <Controller
             name="employee_appointment_location"
             control={control}
@@ -115,9 +115,14 @@ const BasicInfoStep = ({
                 placeholder="Select Location"
                 name="employee_appointment_location"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
+                required={true}
+                isInvalid={!!errors.employee_appointment_location}
               />
             )}
           />
+          {errors.employee_appointment_location && (
+            <div className="invalid-feedback d-block">{errors.employee_appointment_location.message}</div>
+          )}
           {selectedCompany && filteredLocations.length === 0 && (
             <Form.Text className="text-warning fs-11">No locations available for this company</Form.Text>
           )}
@@ -126,7 +131,7 @@ const BasicInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_working_location" className="form-label fw-semibold text-dark fs-13">Working Location</label>
+          <label htmlFor="employee_working_location" className="form-label fw-semibold text-dark fs-13">Working Location *</label>
           <Controller
             name="employee_working_location"
             control={control}
@@ -140,15 +145,20 @@ const BasicInfoStep = ({
                 placeholder="Select Location"
                 name="employee_working_location"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
+                required={true}
+                isInvalid={!!errors.employee_working_location}
               />
             )}
           />
+          {errors.employee_working_location && (
+            <div className="invalid-feedback d-block">{errors.employee_working_location.message}</div>
+          )}
         </div>
       </Col>
 
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department</label>
+          <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department *</label>
           <Controller
             name="employee_department"
             control={control}
@@ -162,9 +172,14 @@ const BasicInfoStep = ({
                 placeholder="Select Department"
                 name="employee_department"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
+                required={true}
+                isInvalid={!!errors.employee_department}
               />
             )}
           />
+          {errors.employee_department && (
+            <div className="invalid-feedback d-block">{errors.employee_department.message}</div>
+          )}
           {selectedCompany && filteredDepartments.length === 0 && (
             <Form.Text className="text-warning fs-11">No departments available for this company</Form.Text>
           )}
@@ -173,7 +188,7 @@ const BasicInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_designation" className="form-label fw-semibold text-dark fs-13">Designation</label>
+          <label htmlFor="employee_designation" className="form-label fw-semibold text-dark fs-13">Designation *</label>
           <Controller
             name="employee_designation"
             control={control}
@@ -187,9 +202,14 @@ const BasicInfoStep = ({
                 placeholder="Select Designation"
                 name="employee_designation"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
+                required={true}
+                isInvalid={!!errors.employee_designation}
               />
             )}
           />
+          {errors.employee_designation && (
+            <div className="invalid-feedback d-block">{errors.employee_designation.message}</div>
+          )}
           {selectedCompany && filteredDesignations.length === 0 && (
             <Form.Text className="text-warning fs-11">No designations available for this company</Form.Text>
           )}
@@ -353,8 +373,9 @@ const BasicInfoStep = ({
             control={control}
             name="employee_hiring_date"
             type="date"
-            label="Hiring Date"
+            label="Hiring Date *"
             disabled={uiPermissions.isReadOnly}
+            error={errors.employee_hiring_date?.message}
           />
         </div>
       </Col>
@@ -364,8 +385,9 @@ const BasicInfoStep = ({
             control={control}
             name="employee_joining_date"
             type="date"
-            label="Joining Date"
+            label="Joining Date *"
             disabled={uiPermissions.isReadOnly}
+            error={errors.employee_joining_date?.message}
           />
         </div>
       </Col>

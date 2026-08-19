@@ -111,20 +111,21 @@ const AddEmployee = ({
     employee_middle_name: yup.string(),
     employee_last_name: yup.string().required('Last name is required'),
     employee_company: yup.string().required('Company is required'),
-    employee_department: yup.string(),
-    employee_designation: yup.string(),
-    employee_appointment_location: yup.string(),
-    employee_working_location: yup.string(),
+    employee_department: yup.string().required('Department is required'),
+    employee_designation: yup.string().required('Designation is required'),
+    employee_appointment_location: yup.string().required('Appointment Location is required'),
+    employee_working_location: yup.string().required('Working Location is required'),
     employee_salary_location: yup.string().transform((value) => {
       return value === '' || value === null || value === undefined ? '' : value;
     }),
     employee_status: yup.string().required('Employee status is required'),
-    employee_hiring_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
-    employee_joining_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
+    employee_hiring_date: yup.date().typeError('Hiring date is required').required('Hiring date is required'),
+    employee_joining_date: yup.date().typeError('Joining date is required').required('Joining date is required')
+      .test('joining-date-check', 'Joining date must be after or equal to hiring date', function(value) {
+        const { employee_hiring_date } = this.parent;
+        if (!employee_hiring_date || !value) return true;
+        return new Date(value) >= new Date(employee_hiring_date);
+      }),
     employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
     }),
@@ -436,8 +437,7 @@ const AddEmployee = ({
     const errors = {};
     const completed = {};
 
-    // Basic Info validation
-    const basicRequired = ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_status', 'employee_company'];
+    const basicRequired = ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_status', 'employee_company', 'employee_appointment_location', 'employee_working_location', 'employee_department', 'employee_designation', 'employee_hiring_date', 'employee_joining_date'];
     const basicErrors = basicRequired.filter(field => !formData[field] || formData[field] === '');
     if (basicErrors.length > 0) {
       errors.basic = `Missing: ${basicErrors.join(', ')}`;
@@ -1441,11 +1441,17 @@ const AddEmployee = ({
                         {tabs[currentStepIndex].label}
                         {watchedFields?.employee_id && (
                           <span 
-                            className="px-2 py-0.5 rounded fs-12 font-monospace ms-2 fw-semibold"
+                            className="rounded fs-11 font-monospace ms-3 fw-bold text-uppercase tracking-wider shadow-sm"
                             style={{ 
-                              backgroundColor: 'rgba(147, 51, 234, 0.09)', 
-                              color: '#7e22ce',
-                              border: '1px solid rgba(147, 51, 234, 0.15)'
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '3px 10px',
+                              backgroundColor: '#9333ea', 
+                              color: '#ffffff',
+                              border: '1px solid rgba(168, 85, 247, 0.4)',
+                              boxShadow: '0 0 10px rgba(147, 51, 234, 0.25)',
+                              verticalAlign: 'middle',
+                              lineHeight: '1.2'
                             }}
                           >
                             ID: {watchedFields.employee_id}
@@ -1493,7 +1499,7 @@ const AddEmployee = ({
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}
                   isCreateDisabled={!allRequiredFilled}
-                  isNextDisabled={!watchedFields?.employee_id && currentStepIndex === 0}
+                  isNextDisabled={!localCompletedTabs?.basic && currentStepIndex === 0}
                 />
               </Col>
             </Row>
