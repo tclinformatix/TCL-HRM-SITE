@@ -1,12 +1,35 @@
 'use client';
 
+import React, { useState } from 'react';
+import { Card, CardBody, CardHeader, CardTitle, Form, Alert, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardHeader, CardTitle } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
+import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 
-const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
+const EmployeeWorkSchedule = ({
+    employeeId,
+    employeeBasicId,
+    scheduleData,
+    hasSchedule,
+    onRefresh,
+    uiPermissions = {}
+}) => {
+    const [isEditing, setIsEditing] = useState(false);
+    const [shifts, setShifts] = useState([]);
+    const [loadingShifts, setLoadingShifts] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [scheduleError, setScheduleError] = useState('');
+
+    const [scheduleForm, setScheduleForm] = useState({
+        workshift: '',
+        effective_from: '',
+        effective_to: '',
+        is_current: false
+    });
+
     const formatDate = (dateString) => {
-        if (!dateString) return 'Not Set';
+        if (!dateString) return 'Ongoing';
         return new Date(dateString).toLocaleDateString('en-US', {
             day: '2-digit',
             month: 'short',
@@ -16,7 +39,6 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
 
     const formatTime = (timeString) => {
         if (!timeString) return 'Not Set';
-        // Handle both HH:MM and HH:MM:SS formats
         const time = timeString.split(':');
         const hours = parseInt(time[0]);
         const minutes = time[1];
@@ -25,69 +47,263 @@ const EmployeeWorkSchedule = ({ employeeId, scheduleData, hasSchedule }) => {
         return `${displayHours}:${minutes} ${ampm}`;
     };
 
+    const handleStartEdit = async () => {
+        setScheduleError('');
+        setIsEditing(true);
+        setLoadingShifts(true);
+        try {
+            const data = await employeeDetailAPI.getWorkShifts();
+            setShifts(Array.isArray(data) ? data : []);
+
+            if (hasSchedule && scheduleData) {
+                setScheduleForm({
+                    workshift: scheduleData.workshift || scheduleData.workshift_details?.id || '',
+                    effective_from: scheduleData.effective_from || '',
+                    effective_to: scheduleData.effective_to || '',
+                    is_current: !!scheduleData.is_current
+                });
+            } else {
+                setScheduleForm({
+                    workshift: '',
+                    effective_from: new Date().toISOString().split('T')[0],
+                    effective_to: '',
+                    is_current: true
+                });
+            }
+        } catch (err) {
+            console.error('[EmployeeWorkSchedule] Failed to load shifts:', err);
+            setScheduleError('Failed to load work shifts list');
+        } finally {
+            setLoadingShifts(false);
+        }
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+    };
+
+    const handleSave = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setSubmitting(true);
+        setScheduleError('');
+
+        try {
+            if (!scheduleForm.workshift) {
+                throw new Error('Please select a work shift.');
+            }
+            if (!scheduleForm.effective_from) {
+                throw new Error('Effective From date is required.');
+            }
+            if (scheduleForm.effective_to && scheduleForm.effective_from) {
+                if (new Date(scheduleForm.effective_to) < new Date(scheduleForm.effective_from)) {
+                    throw new Error('Effective To date must be greater than or equal to Effective From date.');
+                }
+            }
+
+            const body = {
+                workshift: parseInt(scheduleForm.workshift),
+                effective_from: scheduleForm.effective_from,
+                effective_to: scheduleForm.effective_to || null,
+                is_current: scheduleForm.is_current
+            };
+
+            if (hasSchedule && scheduleData?.id) {
+                await employeeDetailAPI.updateWorkSchedule(scheduleData.id, body);
+            } else {
+                body.employee = employeeBasicId;
+                await employeeDetailAPI.createWorkSchedule(body);
+            }
+
+            showToast('Work schedule updated successfully', 'success');
+            setIsEditing(false);
+            if (onRefresh) {
+                await onRefresh();
+            }
+        } catch (err) {
+            console.error('[EmployeeWorkSchedule] Error saving work schedule:', err);
+            setScheduleError(err.message || 'Failed to save work schedule.');
+            showToast(err.message || 'Failed to save work schedule', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const renderHeaderActions = () => {
+        if (!uiPermissions.canUpdate) return null;
+
+        if (isEditing) {
+            return (
+                <div className="d-flex gap-2">
+                    <AppButton
+                        variant="primary"
+                        size="sm"
+                        onClick={handleSave}
+                        disabled={submitting || loadingShifts}
+                        loading={submitting}
+                        icon="solar:diskette-broken"
+                    >
+                        Save
+                    </AppButton>
+                    <AppButton
+                        variant="light"
+                        size="sm"
+                        onClick={handleCancelEdit}
+                        disabled={submitting}
+                    >
+                        Cancel
+                    </AppButton>
+                </div>
+            );
+        }
+
+        return (
+            <AppButton
+                variant="soft-warning"
+                size="sm"
+                onClick={handleStartEdit}
+                icon="solar:pen-2-broken"
+            >
+                Edit
+            </AppButton>
+        );
+    };
+
+    const renderEditForm = () => {
+        if (loadingShifts) {
+            return (
+                <div className="text-center py-4">
+                    <Spinner animation="border" variant="primary" size="sm" />
+                    <p className="mt-2 mb-0 text-muted">Loading shifts...</p>
+                </div>
+            );
+        }
+
+        return (
+            <Form onSubmit={handleSave}>
+                {scheduleError && (
+                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
+                        {scheduleError}
+                    </Alert>
+                )}
+                <Form.Group className="mb-3">
+                    <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
+                    <Form.Select
+                        value={scheduleForm.workshift}
+                        onChange={(e) => setScheduleForm(prev => ({ ...prev, workshift: e.target.value }))}
+                        className="form-control"
+                        required
+                    >
+                        <option value="">-- Select Work Shift --</option>
+                        {shifts.map(shift => (
+                            <option key={shift.id} value={shift.id}>
+                                {shift.name} ({formatTime(shift.start_time)} - {formatTime(shift.end_time)})
+                            </option>
+                        ))}
+                    </Form.Select>
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                    <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
+                    <Form.Control
+                        type="date"
+                        value={scheduleForm.effective_from}
+                        onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_from: e.target.value }))}
+                        required
+                    />
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                    <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
+                    <Form.Control
+                        type="date"
+                        value={scheduleForm.effective_to}
+                        onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_to: e.target.value }))}
+                    />
+                </Form.Group>
+
+                <Form.Group className="mb-2">
+                    <Form.Check
+                        type="switch"
+                        id="is_current"
+                        label="Set as Current Schedule"
+                        checked={scheduleForm.is_current}
+                        onChange={(e) => setScheduleForm(prev => ({ ...prev, is_current: e.target.checked }))}
+                        className="fs-13 text-dark fw-semibold"
+                    />
+                </Form.Group>
+            </Form>
+        );
+    };
+
     return (
         <Card className="mb-3">
-            <CardHeader className="d-flex align-items-center justify-content-between">
-                <CardTitle as={'h4'}>Work Schedule</CardTitle>
-                {/* <AppButton variant="outline-primary" size="sm">
-                    <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                    Manage
-                </AppButton> */}
+            <CardHeader className="d-flex align-items-center justify-content-between py-2 bg-light">
+                <CardTitle as={'h5'} className="mb-0 fs-13 text-uppercase tracking-wider fw-bold text-muted">
+                    Work Schedule
+                </CardTitle>
+                {renderHeaderActions()}
             </CardHeader>
             <CardBody>
-                {hasSchedule && scheduleData ? (
-                    <div>
-                        {/* Current Schedule */}
-                        <div className="d-flex align-items-center gap-3 mb-4">
-                            <div className="avatar bg-primary bg-opacity-10 rounded flex-centered">
-                                <IconifyIcon icon="solar:clock-circle-broken" width={24} height={24} className="text-primary" />
-                            </div>
-                            <div>
-                                <h6 className="mb-1">{scheduleData.workshift_name || 'Work Schedule'}</h6>
-                                <p className="text-muted mb-0">
-                                    {scheduleData.is_current ? (
-                                        <span className="badge bg-success text-white fs-11">Current</span>
-                                    ) : (
-                                        <span className="badge bg-secondary text-white fs-11">Inactive</span>
-                                    )}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* Effective Period */}
-                        <div className="bg-light rounded p-3">
-                            <h6 className="mb-2">Effective Period</h6>
-                            <div className="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <p className="text-muted mb-0 fs-12">From</p>
-                                    <p className="mb-0 fw-semibold">{formatDate(scheduleData.effective_from)}</p>
-                                </div>
-                                <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" />
-                                <div>
-                                    <p className="text-muted mb-0 fs-12">To</p>
-                                    <p className="mb-0 fw-semibold">{formatDate(scheduleData.effective_to)}</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Quick Actions */}
-                        {/* <div className="mt-3 d-grid gap-2">
-                            <AppButton variant="outline-primary" size="sm">
-                                <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
-                                Schedule Change
-                            </AppButton>
-                        </div> */}
-                    </div>
+                {isEditing ? (
+                    renderEditForm()
                 ) : (
-                    <div className="text-center py-4">
-                        <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
-                        <h6 className="text-muted">No Schedule Assigned</h6>
-                        <p className="text-muted mb-3">This employee doesn&apos;t have a work schedule assigned.</p>
-                        {/* <AppButton variant="primary" size="sm">
-                            <IconifyIcon icon="solar:calendar-add-broken" className="me-1" />
-                            Assign Schedule
-                        </AppButton> */}
-                    </div>
+                    hasSchedule && scheduleData ? (
+                        <div>
+                            {/* Current Schedule */}
+                            <div className="d-flex align-items-center gap-3 mb-4">
+                                <div className="avatar bg-primary bg-opacity-10 rounded flex-centered" style={{ width: 44, height: 44 }}>
+                                    <IconifyIcon icon="solar:clock-circle-broken" width={24} height={24} className="text-primary" />
+                                </div>
+                                <div>
+                                    <h6 className="mb-1 fw-bold text-dark fs-14">
+                                        {scheduleData.workshift_name || scheduleData.workshift_details?.name || 'Assigned Shift'}
+                                    </h6>
+                                    <div className="d-flex align-items-center gap-2">
+                                        <p className="text-muted mb-0 fs-12 font-mono">
+                                            {formatTime(scheduleData.workshift_details?.start_time)} - {formatTime(scheduleData.workshift_details?.end_time)}
+                                        </p>
+                                        {scheduleData.is_current ? (
+                                            <span className="badge bg-success text-white fs-10 px-2 py-0.5 select-none rounded">Current</span>
+                                        ) : (
+                                            <span className="badge bg-secondary text-white fs-10 px-2 py-0.5 select-none rounded">Inactive</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Effective Period */}
+                            <div className="bg-light rounded p-3">
+                                <h6 className="mb-2 fs-12 fw-bold text-muted text-uppercase tracking-wider">Effective Period</h6>
+                                <div className="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <p className="text-muted mb-0 fs-11">From</p>
+                                        <p className="mb-0 fw-semibold text-dark fs-12">{formatDate(scheduleData.effective_from)}</p>
+                                    </div>
+                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-muted fs-18" />
+                                    <div>
+                                        <p className="text-muted mb-0 fs-11">To</p>
+                                        <p className="mb-0 fw-semibold text-dark fs-12">{formatDate(scheduleData.effective_to)}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="text-center py-4">
+                            <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
+                            <h6 className="text-muted fs-14 fw-bold">No Schedule Assigned</h6>
+                            <p className="text-muted mb-3 fs-12">This employee doesn&apos;t have a work schedule assigned.</p>
+                            {uiPermissions.canUpdate && (
+                                <AppButton
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={handleStartEdit}
+                                    icon="solar:calendar-add-broken"
+                                >
+                                    Assign Schedule
+                                </AppButton>
+                            )}
+                        </div>
+                    )
                 )}
             </CardBody>
         </Card>

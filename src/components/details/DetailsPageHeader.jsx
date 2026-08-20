@@ -132,36 +132,33 @@ const DetailsPageHeader = ({
     <>
       <Row className="mb-3">
         <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
             {/* Left section: Back navigation & Title area */}
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
-              {onBack !== false && (
-                <BackButton
-                  fallbackUrl={fallbackUrl}
-                  onClick={typeof onBack === 'function' ? onBack : undefined}
-                />
-              )}
-              <div>
-                <div className="d-flex align-items-center gap-2">
-                  <h5 className="mb-0">{displayTitle}</h5>
-                  {recordStatus && (
-                    <StatusBadge value={recordStatus} status_display={record?.status_display} />
-                  )}
-                </div>
-
-                {resolvedSubTitle && (
-                  <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
-                      {resolvedSubTitle && (
-                        <small className="text-muted font-monospace">{resolvedSubTitle}</small>
-                      )}
-                  </div>
-                  )
-                }
+            <div className="d-flex flex-column gap-1" style={{ minWidth: 0, flex: '1 1 auto' }}>
+              <div className="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+                {onBack !== false && (
+                  <BackButton
+                    fallbackUrl={fallbackUrl}
+                    onClick={typeof onBack === 'function' ? onBack : undefined}
+                  />
+                )}
+                {displayTitle && (
+                  <h5 className="mb-0 text-wrap">{displayTitle}</h5>
+                )}
+                {recordStatus && (
+                  <StatusBadge value={recordStatus} status_display={record?.status_display} />
+                )}
               </div>
+
+              {resolvedSubTitle && (
+                <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <small className="text-muted font-monospace text-wrap">{resolvedSubTitle}</small>
+                </div>
+              )}
             </div>
 
             {/* Right section: Action Buttons */}
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
+            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions">
               {!isEditing ? (
                 <>
                   {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}

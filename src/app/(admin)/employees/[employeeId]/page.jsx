@@ -2,7 +2,8 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
-import PageTitle from '@/components/ui/PageTitle';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import {
     getEmployeeDetailById,
     getEmployeeWorkSchedule,
@@ -15,13 +16,15 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
+import SalaryStructureCard from './components/SalaryStructureCard';
 import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import Link from 'next/link';
 import BaseURL from '@/components/utils/BaseURL';
 import dynamic from 'next/dynamic';
 import {
@@ -77,26 +80,25 @@ const EmployeeDetailsPage = () => {
     const router = useRouter();
     const employeeId = params.employeeId;
 
-    // ✅ PERMISSIONS: Hook for employee-list permissions
-    const permissionActions = useMemo(() => ['view', 'update', 'delete', 'export', 'excel_export'], []);
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('employee-list', permissionActions);
+    // ✅ PERMISSIONS: Hook for employee-list permissions using standardized useModulePermissions
+    const { loading: permissionsLoading, can } = useModulePermissions('employee-list', [
+        'view',
+        'update',
+        'delete',
+        'export',
+        'excel_export'
+    ]);
 
-    // ✅ PERMISSIONS: UI permissions object
+    // ✅ PERMISSIONS: UI permissions object (mapped for backwards compatibility)
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canExport: hasPermission('export'), // Add this line
-        canExportExcel: hasPermission('excel_export'),
-        isReadOnly: hasPermission('view') && !hasPermission('update') && !hasPermission('delete'),
-        isSuperUser: isSuperUser
-    }), [hasPermission, isSuperUser]);
+        canView: can.view,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canExport: can.export,
+        canExportExcel: can.excelExport || can.excel_export,
+        isReadOnly: can.view && !can.update && !can.delete,
+        isSuperUser: false
+    }), [can]);
 
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
@@ -957,6 +959,11 @@ const EmployeeDetailsPage = () => {
         }
     };
 
+    const handleHeaderDelete = async () => {
+        const employeeName = `${employeeData?.employee_full_name || ''}`.trim();
+        await handleDeleteEmployee(employeeData.employee_id, employeeName);
+    };
+
     const handleSidebarDeleteClick = () => {
         if (!uiPermissions.canDelete) {
             setError('You do not have permission to delete employees');
@@ -1051,7 +1058,7 @@ const EmployeeDetailsPage = () => {
     if (permissionsLoading) {
         return (
             <>
-                <PageTitle title="Employee Details" />
+                <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1071,7 +1078,7 @@ const EmployeeDetailsPage = () => {
     if (loading) {
         return (
             <>
-                <PageTitle title="Employee Details" />
+                <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
                 <Row>
                     <Col xl={12}>
                         <Card>
@@ -1095,7 +1102,7 @@ const EmployeeDetailsPage = () => {
             // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
             <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
-                    <PageTitle title="Employee Details" />
+                    <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1128,7 +1135,7 @@ const EmployeeDetailsPage = () => {
         return (
             <PageAccessGuard featureName="employee-list" requiredAction="view">
                 <>
-                    <PageTitle title="Employee Details" />
+                    <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1155,7 +1162,51 @@ const EmployeeDetailsPage = () => {
         // ✅ PERMISSIONS: PageAccessGuard wrapper
         <PageAccessGuard featureName="employee-list" requiredAction="view">
             <>
-                <PageTitle title="Employee Details" />
+                <DetailsPageHeader
+                    record={employeeData}
+                    can={can}
+                    modelName="Employee"
+                    title={employeeData ? `${employeeData.contact_information?.employee_id_details?.employee_full_name || [employeeData.employee_first_name, employeeData.employee_middle_name, employeeData.employee_last_name].filter(Boolean).join(' ')}` : 'Employee Details'}
+                    subTitle={employeeData ? `Employee ID: ${employeeData.employee_id}` : ''}
+                    onBack={handleBackToList}
+                    canDelete={uiPermissions.canDelete}
+                    onDelete={handleHeaderDelete}
+                    deleteMessage="Are you sure you want to permanently delete this employee?"
+                    extraActions={
+                        <>
+                            {uiPermissions.canUpdate && (
+                                <Link href={`/employees/${employeeId}/edit`}>
+                                    <AppButton variant="soft-warning" size="sm" className="me-1">
+                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
+                                        Edit Employee
+                                    </AppButton>
+                                </Link>
+                            )}
+                            {uiPermissions.canExport && (
+                                <AppButton
+                                    variant="soft-primary"
+                                    size="sm"
+                                    onClick={handlePayrollExportModalOpen}
+                                    className="me-1"
+                                >
+                                    <IconifyIcon icon="solar:document-broken" className="me-1" />
+                                    Export Payroll Statement
+                                </AppButton>
+                            )}
+                            {uiPermissions.canExport && (
+                                <AppButton
+                                    variant="soft-info"
+                                    size="sm"
+                                    onClick={() => handleAttendanceReportClick(employeeId)}
+                                    className="me-1"
+                                >
+                                    <IconifyIcon icon="solar:chart-broken" className="me-1" />
+                                    Attendance Reports
+                                </AppButton>
+                            )}
+                        </>
+                    }
+                />
 
                 {/* ✅ DELETE: Delete loading overlay */}
                 {deleteLoading && (
@@ -1203,10 +1254,6 @@ const EmployeeDetailsPage = () => {
                             designations={designations}
                             locations={locations}
                             uiPermissions={uiPermissions}
-                            onDeleteEmployee={handleDeleteEmployee}
-                            deleteLoading={deleteLoading}
-                            onPayrollExport={handlePayrollExportModalOpen}
-                            onAttendanceReport={handleAttendanceReportClick} // ADD THIS LINE
                         />
 
                         {/* Stats Cards - Pass completion stats */}
@@ -1216,122 +1263,31 @@ const EmployeeDetailsPage = () => {
                         />
 
                         {/* Salary Structure Information Card */}
-                        <Card className="mb-3">
-                            <CardBody>
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <h5 className="mb-0">
-                                        <IconifyIcon icon="solar:dollar-broken" className="me-2" />
-                                        Salary Structure Assignment
-                                    </h5>
-                                </div>
-
-                                {salaryStructureLoading ? (
-                                    <div className="text-center py-3">
-                                        <div className="spinner-border spinner-border-sm me-2" />
-                                        Loading salary structure...
-                                    </div>
-                                ) : salaryStructureData ? (
-                                    <div>
-                                        <Row>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Structure Name:</p>
-                                                <p className="mb-2">{salaryStructureData.structure_name || 'N/A'}</p>
-                                            </Col>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Company:</p>
-                                                <p className="mb-2">{salaryStructureData.company_name || 'N/A'}</p>
-                                            </Col>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Base Salary:</p>
-                                                <p className="mb-2">
-                                                    {salaryStructureData.base_salary ?
-                                                        `৳${parseFloat(salaryStructureData.base_salary).toLocaleString()}` : 'N/A'}
-                                                </p>
-                                            </Col>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Salary Type:</p>
-                                                <p className="mb-2">
-                                                    <span className="badge bg-info text-white fs-12 px-2 py-1">
-                                                        {salaryStructureData.salary_type || 'N/A'}
-                                                    </span>
-                                                </p>
-                                            </Col>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Effective From:</p>
-                                                <p className="mb-2">
-                                                    {salaryStructureData.effective_from
-                                                        ? new Date(salaryStructureData.effective_from).toLocaleDateString()
-                                                        : 'N/A'
-                                                    }
-                                                </p>
-                                            </Col>
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Effective To:</p>
-                                                <p className="mb-2">
-                                                    {salaryStructureData.effective_to
-                                                        ? new Date(salaryStructureData.effective_to).toLocaleDateString()
-                                                        : 'Active'
-                                                    }
-                                                </p>
-                                            </Col>
-                                            {salaryStructureData.custom_base_salary && (
-                                                <Col lg={6}>
-                                                    <p className="text-dark fw-semibold fs-16 mb-1">Custom Base Salary:</p>
-                                                    <p className="mb-2">
-                                                        <span className="badge bg-warning text-dark fs-12 px-2 py-1">
-                                                            ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
-                                                        </span>
-                                                    </p>
-                                                </Col>
-                                            )}
-                                            {salaryStructureData.custom_hourly_rate && (
-                                                <Col lg={6}>
-                                                    <p className="text-dark fw-semibold fs-16 mb-1">Custom Hourly Rate:</p>
-                                                    <p className="mb-2">
-                                                        <span className="badge bg-primary text-white fs-12 px-2 py-1">
-                                                            ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
-                                                        </span>
-                                                    </p>
-                                                </Col>
-                                            )}
-                                            <Col lg={6}>
-                                                <p className="text-dark fw-semibold fs-16 mb-1">Status:</p>
-                                                <p className="mb-2">
-                                                    <span className={`badge fs-12 px-2 py-1 ${salaryStructureData.is_active
-                                                        ? 'bg-success text-white'
-                                                        : 'bg-secondary text-white'
-                                                        }`}>
-                                                        {salaryStructureData.is_active ? 'Active' : 'Inactive'}
-                                                    </span>
-                                                </p>
-                                            </Col>
-                                            {salaryStructureData.remarks && (
-                                                <Col lg={12}>
-                                                    <p className="text-dark fw-semibold fs-16 mb-1">Remarks:</p>
-                                                    <p className="mb-2">{salaryStructureData.remarks}</p>
-                                                </Col>
-                                            )}
-                                        </Row>
-                                    </div>
-                                ) : (
-                                    <Alert variant="info">
-                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        No salary structure has been assigned to this employee.
-                                    </Alert>
-                                )}
-                            </CardBody>
-                        </Card>
+                        <SalaryStructureCard
+                            employee={employeeData}
+                            salaryStructureData={salaryStructureData}
+                            loading={salaryStructureLoading}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
+                        />
 
                         {/* Detailed Information Tabs */}
-                        <EmployeeInformationTabs employee={employeeData} />
+                        <EmployeeInformationTabs
+                            employee={employeeData}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
+                        />
                     </Col>
 
                     <Col xl={4} lg={12}>
                         {/* Work Schedule Widget - Only show if we have data or if it's expected */}
                         <EmployeeWorkSchedule
                             employeeId={employeeId}
+                            employeeBasicId={employeeData?.id}
                             scheduleData={workScheduleData}
                             hasSchedule={dataAvailability.work_schedule}
+                            onRefresh={fetchEmployeeDetails}
+                            uiPermissions={uiPermissions}
                         />
 
                         {/* Documents */}

@@ -259,12 +259,13 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
       }}
     >
       <span
-        className={`bg-${bg} rounded-circle me-1`}
+        className={`bg-${bg} rounded-circle`}
         style={{
           width: '5px',
           height: '5px',
           display: 'inline-block',
           opacity: 0.85,
+          marginRight: '6px',
         }}
       />
       <span>{label}</span>

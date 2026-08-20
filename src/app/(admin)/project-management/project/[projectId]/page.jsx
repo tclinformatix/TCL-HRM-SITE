@@ -68,12 +68,7 @@ const ProjectWorksPage = () => {
         showToast(message, type);
     }, []);
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const name = data?.project_name ?? projectId;
-        document.title = `Project Details - ${name} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
-    }, [data?.project_name, projectId]);
+
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
@@ -132,6 +127,7 @@ const ProjectWorksPage = () => {
 
                 {data && !loading && (
                     <>
+                        <title>{`NEXORA | Project Details - ${data?.project_name ?? projectId}`}</title>
                         <DetailsPageHeader
                             record={{
                                 ...data,

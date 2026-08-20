@@ -64,7 +64,6 @@ const WarehouseDashboardSection = ({ company }) => {
 
   return (
     <Card className="border shadow-sm rounded-4 mb-3">
-      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
       <CardBody className="p-3">
         {/* Header / toggle */}
         <div className="d-flex align-items-center justify-content-between mb-2">

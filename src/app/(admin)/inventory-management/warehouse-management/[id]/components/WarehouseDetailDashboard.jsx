@@ -61,7 +61,6 @@ const WarehouseDetailDashboard = ({ company, warehouseId }) => {
 
   return (
     <div className="mb-3">
-      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
       {/* Header / collapse toggle — keeps the warehouse spec + bins reachable */}
       <div className="d-flex align-items-center justify-content-between mb-3">

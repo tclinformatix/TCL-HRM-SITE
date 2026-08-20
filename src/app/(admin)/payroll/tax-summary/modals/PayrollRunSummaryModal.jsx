@@ -1,5 +1,5 @@
 import React from 'react'
-import { Row, Col, Modal } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -15,6 +15,8 @@ const PayrollRunSummaryModal = ({
   onExport,
   onViewEmployees,
   exportFormat = null,
+  onRefresh = null,
+  loading = false,
 }) => {
   return (
     <AppModal
@@ -27,7 +29,25 @@ const PayrollRunSummaryModal = ({
         </div>
       }
       size="lg"
-      showFooter={false}
+      cancelLabel="Close"
+      submitLabel="View Employees"
+      submitIcon="solar:users-group-two-rounded-broken"
+      onSubmit={() => {
+        onHide()
+        onViewEmployees(selectedPayrollRunId)
+      }}
+      onRefresh={onRefresh}
+      refreshing={loading}
+      extraFooterContent={
+        payrollRunSummary && (
+          <ExportDropdown
+            onExport={(format, withEmployees) => onExport(selectedPayrollRunId, format, withEmployees)}
+            can={can}
+            exportFormat={exportFormat}
+            hasEmployeeList={true}
+          />
+        )
+      }
     >
       {payrollRunSummary && (
         <div>
@@ -70,32 +90,6 @@ const PayrollRunSummaryModal = ({
             </Col>
           </Row>
 
-          <Modal.Footer className="d-flex justify-content-between border-0 px-0 pb-0 pt-3">
-            <div className="d-flex gap-2">
-              <ExportDropdown
-                onExport={(format, withEmployees) => onExport(selectedPayrollRunId, format, withEmployees)}
-                can={can}
-                exportFormat={exportFormat}
-                hasEmployeeList={true}
-              />
-            </div>
-            <div className="d-flex gap-2">
-              <AppButton variant="secondary" size="sm" onClick={onHide}>
-                Close
-              </AppButton>
-              <AppButton
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  onHide()
-                  onViewEmployees(selectedPayrollRunId)
-                }}
-              >
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                View Employees
-              </AppButton>
-            </div>
-          </Modal.Footer>
         </div>
       )}
     </AppModal>

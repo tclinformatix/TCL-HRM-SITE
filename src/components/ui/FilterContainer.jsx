@@ -122,6 +122,7 @@ const FilterContainer = ({
   return (
     <div
       ref={wrapperRef}
+      className="w-100"
       style={sticky ? { position: 'sticky', top: 'var(--bs-topbar-height, 90px)', zIndex: 990 } : undefined}
     >
       {/* Opaque cover for the gap between the topbar and the card so scrolling content underneath doesn't show through */}
@@ -220,9 +221,10 @@ const FilterContainer = ({
             display: 'grid',
             gridTemplateRows: isCollapsed ? '0fr' : '1fr',
             transition: 'grid-template-rows 0.25s ease',
+            minWidth: 0,
           }}
         >
-          <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0 }}>
+          <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0, minWidth: 0 }}>
             <CardBody className="py-2">{children}</CardBody>
           </div>
         </div>

@@ -182,7 +182,6 @@ const ReportHub = ({
         title={title}
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
         <PageTitle title={title} />
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
         <Card>
           <CardBody className="p-3">

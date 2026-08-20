@@ -31,6 +31,23 @@ const UniversalDatePicker = ({
   const [showMonthDropdown, setShowMonthDropdown] = useState(false)
   const [showYearDropdown, setShowYearDropdown] = useState(false)
   const yearMenuRef = useRef(null)
+  const [openUpward, setOpenUpward] = useState(false)
+
+  // Detect space below to decide if calendar should open upward or downward
+  useEffect(() => {
+    if (showCalendar && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+      const calendarHeight = 350
+      
+      if (spaceBelow < calendarHeight && spaceAbove > spaceBelow) {
+        setOpenUpward(true)
+      } else {
+        setOpenUpward(false)
+      }
+    }
+  }, [showCalendar])
 
   // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
   const parseDateString = (val) => {
@@ -316,12 +333,21 @@ const UniversalDatePicker = ({
     if (type === 'datetime-local') {
       const date = new Date(val)
       if (isNaN(date.getTime())) return val
-      return date.toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const d = String(date.getDate()).padStart(2, '0')
+      const m = String(date.getMonth() + 1).padStart(2, '0')
+      const y = date.getFullYear()
+      let hr = date.getHours()
+      const min = String(date.getMinutes()).padStart(2, '0')
+      const ampm = hr >= 12 ? 'PM' : 'AM'
+      hr = hr % 12
+      hr = hr ? hr : 12
+      const formattedHour = String(hr).padStart(2, '0')
+      return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
     } else {
       const parts = val.split('-')
       if (parts.length < 3) return val
       const [y, m, d] = parts
-      return `${m}/${d}/${y}` // MM/DD/YYYY
+      return `${d}/${m}/${y}` // DD/MM/YYYY
     }
   }
 
@@ -330,7 +356,7 @@ const UniversalDatePicker = ({
   const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
 
   return (
-    <div ref={containerRef} className={`position-relative w-100 ${className}`}>
+    <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 1000 : 'auto' }}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -364,7 +390,7 @@ const UniversalDatePicker = ({
           {value ? (
             <span style={{ color: 'inherit' }}>{formatDateForDisplay(value)}</span>
           ) : (
-            <span className="text-muted">{type === 'datetime-local' ? 'mm/dd/yyyy --:-- --' : 'mm/dd/yyyy'}</span>
+            <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
           )}
           
           {/* Hidden input to support standard form behaviors and refs */}
@@ -407,7 +433,7 @@ const UniversalDatePicker = ({
             padding: '12px',
             minWidth: '280px',
             maxWidth: '300px',
-            top: '100%',
+            ...(openUpward ? { bottom: '100%', marginBottom: '4px' } : { top: '100%', marginTop: '4px' })
           }}
         >
           {/* Month/Year selector header */}

@@ -660,6 +660,8 @@ export const TaxSummaryTab = ({ isTab = false }) => {
           onExport={handleExportPayrollRunSummary}
           onViewEmployees={fetchEmployeesWithTax}
           exportFormat={exportFormatPayroll}
+          onRefresh={() => fetchPayrollRunSummary(selectedPayrollRunId)}
+          loading={submitting}
         />
 
         {/* MODAL: EMPLOYEES WITH TAX LIST */}

@@ -259,6 +259,10 @@
   transition: margin-left 0.3s ease-in-out, margin-right 0.3s ease-in-out, padding 0.3s ease-in-out, border 0.3s ease-in-out;
   min-height: calc(100vh - $topbar-height);
   padding: calc($spacer * 1) calc($spacer * 0.5) $footer-height calc($spacer * 0.5);
+
+  @media (max-width: 575.98px) {
+    padding-bottom: calc($footer-height + 25px);
+  }
   margin-left: $main-nav-width;
   border-right: 10px solid $main-nav-bg;
 }

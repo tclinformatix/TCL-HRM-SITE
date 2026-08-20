@@ -1,0 +1,83 @@
+'use client';
+
+import React from 'react';
+import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+const OnboardingFooter = ({
+  currentStepIndex,
+  totalSteps,
+  handlePrevStep,
+  handleNextStep,
+  loading,
+  uiPermissions = {},
+  handleCancel,
+  isCreateDisabled = false,
+  isNextDisabled = false
+}) => {
+  const isLastStep = currentStepIndex === totalSteps - 1;
+
+  return (
+    <div 
+      className="p-4 pt-3 border-top mt-auto flex-shrink-0 glassy-footer"
+    >
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
+        {/* Step Navigation Group */}
+        <div className="d-flex gap-2 flex-grow-1 flex-sm-grow-0">
+          <AppButton
+            variant="soft-secondary"
+            className="flex-grow-1 px-3 px-sm-4"
+            disabled={currentStepIndex === 0}
+            onClick={handlePrevStep}
+            type="button"
+            icon="solar:arrow-left-broken"
+          >
+            Back
+          </AppButton>
+
+          {currentStepIndex < totalSteps - 1 && (
+            <AppButton
+              variant="primary"
+              className="flex-grow-1 px-3 px-sm-4"
+              onClick={handleNextStep}
+              type="button"
+              disabled={isNextDisabled}
+              icon="solar:arrow-right-broken"
+            >
+              Next Step
+            </AppButton>
+          )}
+        </div>
+
+        {/* Action Group: Create & Cancel */}
+        <div className="d-flex gap-2 flex-grow-1 flex-sm-grow-0">
+          {uiPermissions.canCreate && (
+            <AppButton
+              variant={isLastStep ? "success" : "outline-primary"}
+              type="submit"
+              className="flex-grow-1 px-3 px-sm-4"
+              disabled={loading || isCreateDisabled}
+              loading={loading}
+              icon="solar:user-plus-broken"
+            >
+              Create Employee
+            </AppButton>
+          )}
+
+          <AppButton
+            variant="soft-danger"
+            className="flex-grow-1 px-3 px-sm-4"
+            type="button"
+            onClick={handleCancel}
+            disabled={loading}
+            icon="solar:close-circle-broken"
+          >
+            {uiPermissions.isReadOnly ? 'Back' : 'Cancel'}
+          </AppButton>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default OnboardingFooter;

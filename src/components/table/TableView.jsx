@@ -416,6 +416,7 @@ const TableView = ({
               key={checkboxCol.id ?? checkboxCol.key}
               style={{
                 width: checkboxCol.width,
+                minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                 textAlign: checkboxCol.align ?? 'start',
                 whiteSpace: 'nowrap',
                 verticalAlign: 'middle',
@@ -425,7 +426,7 @@ const TableView = ({
           )}
 
           {showSerial && (
-            <td className="text-muted" style={{ width: 40 }}>
+            <td className="text-muted" style={{ width: 40, minWidth: 40 }}>
               {loadingRow ? (
                 <Spinner
                   animation="border"
@@ -487,6 +488,7 @@ const TableView = ({
                 key={col.id ?? col.key}
                 style={{
                   width: col.width,
+                  minWidth: col.minWidth ?? col.width,
                   textAlign: col.align ?? 'start',
                   whiteSpace: col.whiteSpace ?? 'nowrap',
                   verticalAlign: 'middle',
@@ -499,7 +501,8 @@ const TableView = ({
           {hasActions && (
             <td className="sticky-action-col" style={{
               whiteSpace: 'nowrap',
-              width: 1
+              width: 1,
+              minWidth: 1
             }} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
                 {orderedActions.map((action) => (
@@ -515,26 +518,6 @@ const TableView = ({
 
   return (
     <div className="table-responsive" style={wrapperStyle}>
-      <style>{`
-        .sticky-action-header {
-            position: sticky !important;
-            right: 0 !important;
-            top: 0 !important;
-            background-color: var(--bs-light, #f8fafc) !important;
-            z-index: 12 !important;
-            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
-            white-space: nowrap !important;
-            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
-        }
-        .sticky-action-col {
-            position: sticky !important;
-            right: 0 !important;
-            background-color: var(--bs-card-bg, var(--bs-body-bg, #fff)) !important;
-            z-index: 10 !important;
-            border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
-            box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
-        }
-      `}</style>
       <table
         className={['table align-middle text-nowrap table-hover mb-0', striped ? 'table-striped' : '', bordered ? 'table-bordered' : '']
           .filter(Boolean)
@@ -547,15 +530,17 @@ const TableView = ({
                 style={{
                   ...thStyle,
                   width: checkboxCol.width,
+                  minWidth: checkboxCol.minWidth ?? checkboxCol.width,
                   textAlign: checkboxCol.align ?? 'start',
                 }}>
                 {checkboxCol.label}
               </th>
             )}
             {showSerial && <th style={{
- ...thStyle,
-width: 40 
-}}>#</th>}
+              ...thStyle,
+              width: 40,
+              minWidth: 40
+            }}>#</th>}
             {otherColumns.map((col, ind) => (
               <th
                 key={col.id ?? col.key ?? ind}

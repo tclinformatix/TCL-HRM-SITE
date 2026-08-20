@@ -121,7 +121,7 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
                         </small>
                     </div>
                 </div>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
                     {locationOptions.length > 0 && (
                         <div style={{ width: '220px' }}>
                             <UniversalSearchableDropdown

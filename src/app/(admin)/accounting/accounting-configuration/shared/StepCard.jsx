@@ -18,54 +18,50 @@ const StepCard = ({ step, state, onOpen }) => {
             <style>{`
                 .step-card-clickable {
                     cursor: pointer;
-
+                    border: 1px solid var(--bs-border-color, #e3e6ec) !important;
                     transition:
-                        transform 0.25s ease,
-                        border-color 0.25s ease,
-                        box-shadow 0.25s ease,
-                        background-color 0.25s ease;
-
-                        transform: translateY(0) scale(1);
+                        transform 0.2s ease,
+                        border-color 0.2s ease,
+                        box-shadow 0.2s ease,
+                        background-color 0.2s ease;
                 }
 
                 .step-card-clickable:hover {
-                    border-color: var(--bs-primary, #0d6efd) !important;
-                    background-color: var(--bs-light, #f8f9fa);
-
-                    transform: translateY(-4px) scale(1.01);
-
-                    box-shadow:
-                        0 10px 25px rgba(0, 0, 0, 0.08),
-                        0 4px 10px rgba(0, 0, 0, 0.05);
+                    border-color: rgba(13, 110, 253, 0.3) !important;
+                    background-color: var(--bs-light, #f8f9fa) !important;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.04);
                 }
 
                 .step-card-clickable:active {
-                    transform: translateY(-1px) scale(0.995);
+                    transform: translateY(-0.5px);
                 }
             `}</style>
             <Card 
                 className={`mb-2 shadow-sm ${!disabled ? 'step-card-clickable' : ''}`}
                 onClick={!disabled ? () => onOpen(step) : undefined}
             >
-                <Card.Body className="d-flex align-items-center gap-3 py-3 flex-wrap flex-md-nowrap">
+                <Card.Body className="d-flex align-items-center gap-3 p-2 px-md-4 py-md-2 flex-wrap flex-md-nowrap">
                     <div
                         className="flex-shrink-0 d-flex align-items-center justify-content-center"
                         style={{
-                            width: 40,
-                            height: 40,
+                            width: 32,
+                            height: 32,
                             borderRadius: '50%',
                             fontWeight: 600,
                             background: done ? 'var(--bs-success-bg-subtle)' : 'var(--bs-primary-bg-subtle)',
                             color: done ? 'var(--bs-success)' : 'var(--bs-primary)',
+                            fontSize: '13px'
                         }}
                     >
-                        {done ? <IconifyIcon icon="solar:check-circle-bold" className="fs-4" /> : step.number}
+                        {done ? <IconifyIcon icon="solar:check-circle-bold" className="fs-5" /> : step.number}
                     </div>
 
                     <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                        <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
                             <IconifyIcon icon={step.icon} className="text-muted" />
                             <span className="fw-semibold step-title-text">{step.title}</span>
+                            <StatusBadge status={status} />
                             {step.optional && <Badge bg="light" text="dark">Optional</Badge>}
                             {step.external && (
                                 <Badge bg="light" text="dark" className="d-inline-flex align-items-center gap-1">
@@ -73,19 +69,19 @@ const StepCard = ({ step, state, onOpen }) => {
                                 </Badge>
                             )}
                         </div>
-                        <small className="text-muted text-truncate d-block">{summary || step.description}</small>
+                        <small className="text-muted d-block">{summary || step.description}</small>
                     </div>
 
-                    <div className="flex-shrink-0 d-flex align-items-center gap-2 ms-auto">
-                        <StatusBadge status={status} />
+                    <div className="d-flex align-items-center gap-2 ms-md-auto justify-content-end mt-2 mt-md-0">
                         <AppButton
                             size="sm"
-                            variant={status === 'permission-denied' ? 'soft-danger' : done ? 'soft-secondary' : 'soft-primary'}
+                            variant={status === 'permission-denied' ? 'soft-danger' : done ? 'outline-primary' : 'soft-primary'}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onOpen(step);
                             }}
                             disabled={disabled}
+                            style={{ height: '32px' }}
                         >
                             {status === 'permission-denied' ? 'Locked' : done ? 'Review' : 'Set up'}
                             <IconifyIcon 

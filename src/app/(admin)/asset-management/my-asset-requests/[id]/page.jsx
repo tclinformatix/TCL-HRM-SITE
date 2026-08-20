@@ -322,11 +322,7 @@ const AssetRequestDetailsPage = () => {
           onWorkflowSuccess={loadRequest}
           canUpdate={can.update && request?.can_edit}
           canDelete={can.delete && request?.status?.toUpperCase() === 'DRAFT'}
-          subTitle={
-            <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
-              {request?.status_display || toStatusLabel(request?.status)}
-            </Badge>
-          }
+          subTitle={request?.sub_category ? `Category: ${request?.sub_category?.category?.name} | Sub-Category: ${request?.sub_category?.name}` : ''}
           extraActions={
             request?.asset_assignment?.status?.toUpperCase() === 'ASSIGNED' && canCreateReturn && (
               <AppButton

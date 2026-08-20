@@ -774,7 +774,7 @@ const UniversalSearchableDropdown = ({
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className={`position-relative w-100 ${className}`} ref={dropdownRef}>
+    <div className={`position-relative w-100 ${className}`} style={{ minWidth: 0 }} ref={dropdownRef}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -788,8 +788,9 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+        className={`form-control w-100 d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
         style={{
+          minWidth: 0,
           cursor: disabled ? 'not-allowed' : 'pointer',
           minHeight: size === 'sm' ? '31px' : compact ? '38px' : '42px',
           paddingTop: size === 'sm' ? '4px' : compact ? '6px' : '8px',
@@ -836,6 +837,7 @@ const UniversalSearchableDropdown = ({
               className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}
               style={{
+                minWidth: 0,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -844,17 +846,20 @@ const UniversalSearchableDropdown = ({
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block me-1" style={{ verticalAlign: 'middle' }} />}
               {selected.variant && (
                 <span
-                  className={`bg-${selected.variant} rounded-circle me-1.5`}
+                  className={`bg-${selected.variant} rounded-circle`}
                   style={{
                     width: '8px',
                     height: '8px',
                     display: 'inline-block',
                     verticalAlign: 'middle',
                     flexShrink: 0,
+                    marginRight: '6px',
                   }}
                 />
               )}
               <span style={{
+                display: 'inline-block',
+                maxWidth: '100%',
                 verticalAlign: 'middle',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',

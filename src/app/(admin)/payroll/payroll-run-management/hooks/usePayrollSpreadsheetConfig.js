@@ -79,6 +79,16 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 renderCell: (r) => r.employee_designation || '—'
             },
             {
+                key: 'employee_working_location',
+                header: 'Location',
+                category: 'info',
+                isStatic: true,
+                minWidth: 180,
+                alignClass: 'static-cell text-muted text-wrap',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_working_location || '—'
+            },
+            {
                 key: 'employee_joining_date',
                 header: 'Joining Date',
                 category: 'info',

@@ -60,3 +60,10 @@ $value in $theme-colors {
 .hover-underline:hover {
     text-decoration: underline !important;
 }
+
+// Responsive width utilities
+@media (min-width: 576px) {
+    .w-sm-auto {
+        width: auto !important;
+    }
+}

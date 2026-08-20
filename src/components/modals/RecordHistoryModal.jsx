@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button, Row, Col } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
@@ -90,11 +90,11 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const totalChanges = historyData?.total_changes ?? records.length
   const entityTitle = historyData?.work_type || historyData?.model_name || modelName || 'Record'
   const modalTitle = (
-    <div className="d-flex align-items-center gap-2">
-      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
-      <span>Record History</span>
+    <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
+      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
+      <span className="text-nowrap">Record History</span>
       {(modelName || historyData?.model_name) && (
-        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
           {modelName || historyData?.model_name}
         </Badge>
       )}
@@ -121,75 +121,41 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       onSubmit={handleSubmitRefresh}
       bodyClassName="history-modal-body bg-light-subtle"
     >
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .history-modal-body {
-            max-height: 65vh;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            padding: 16px 20px 16px 16px !important;
-        }
-        .history-modal-body::-webkit-scrollbar {
-            width: 6px;
-        }
-        .history-modal-body::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb {
-            background: var(--bs-border-color, #cbd5e1);
-            border-radius: 4px;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb:hover {
-            background: var(--bs-text-muted, #94a3b8);
-        }
-        .history-card {
-            background-color: var(--bs-card-bg) !important;
-            border: 1px solid var(--bs-border-color) !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary {
-            border-color: #475569 !important;
-            color: #cbd5e1 !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary:hover {
-            border-color: #64748b !important;
-            background-color: rgba(255, 255, 255, 0.05) !important;
-            color: #f8fafc !important;
-        }
-      `
-        }}
-      />
 
       {/* ── KPI Summary Banner ── */}
       {historyData && !loading && (
         <div className="card shadow-sm rounded-3 p-3 mb-3 history-card">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div className="d-flex align-items-center gap-3">
-              <div>
-                <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
-                <span className="text-body fs-15">
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div className="flex-grow-1 min-w-0" style={{ flexBasis: '280px' }}>
+              {/* Target Entity Block */}
+              <div className="mb-3">
+                <small className="text-muted d-block fs-11 text-uppercase mb-1">Target Entity</small>
+                <span className="text-body fs-14 fw-medium text-wrap">
                   {entityTitle}
                 </span>
               </div>
 
-              <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
-                  {totalChanges}
-                </span>
-              </div>
-
-              {historyData.created_by && (
-                <div className="border-start ps-3 ms-1">
-                  <small className="text-muted d-block fs-11 text-uppercase">Created By</small>
-                  <span className="badge bg-secondary-subtle text-secondary border fs-12 fw-normal py-1 px-2">
-                    {historyData.created_by}
+              {/* Stats & Metadata Row */}
+              <div className="d-flex flex-wrap align-items-center gap-3 gap-sm-4">
+                <div>
+                  <small className="text-muted d-block fs-11 text-uppercase mb-1">Total Changes</small>
+                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-12 fw-normal py-1 px-2.5">
+                    {totalChanges}
                   </span>
                 </div>
-              )}
+
+                {historyData.created_by && (
+                  <div className="border-sm-start ps-0 ps-sm-3 ms-0 ms-sm-1">
+                    <small className="text-muted d-block fs-11 text-uppercase mb-1">Created By</small>
+                    <span className="badge bg-secondary-subtle text-secondary border fs-11 fw-normal py-1 px-2 text-truncate d-inline-block mw-100">
+                      {historyData.created_by}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
             {records.length > 0 && (
-              <div className="d-flex align-items-center gap-2">
+              <div className="d-flex align-items-center gap-2 mt-auto">
                 <Button
                   variant="outline-secondary"
                   size="sm"

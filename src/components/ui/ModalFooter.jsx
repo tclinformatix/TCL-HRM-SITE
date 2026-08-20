@@ -17,13 +17,15 @@ const ModalFooter = ({
   className = '',
   align = 'end',
   showSubmit = true,
+  showCancel = true,
+  extraRight = null,
   children,
 }) => {
   return (
     <Modal.Footer className={`gap-2 ${className}`}>
       <div className={`d-flex align-items-center gap-2 w-100 justify-content-${align === 'between' ? 'between' : align === 'start' ? 'start' : 'end'}`}>
         {children && <div className="me-auto">{children}</div>}
-        {onCancel && (
+        {onCancel && showCancel && (
           <AppButton
             variant={cancelVariant}
             onClick={onCancel}
@@ -34,6 +36,7 @@ const ModalFooter = ({
             {cancelLabel}
           </AppButton>
         )}
+        {extraRight}
         {showSubmit && (
           <AppButton
             variant={submitVariant}
@@ -52,3 +55,4 @@ const ModalFooter = ({
 }
 
 export default ModalFooter
+
