@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { Card, CardBody, Form, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -18,11 +18,15 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
+import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
 import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
+import AddEmployeesModal from '../../modals/AddEmployeesModal';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
+import PayrollSummaryBreakdown from '../../components/PayrollSummaryBreakdown';
+import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 
@@ -42,6 +46,7 @@ const PayrollRunRecordsPage = () => {
     ]);
 
     const breakdownModal = useModal();
+    const addEmployeesModal = useModal();
     const discardModal = useModal();
     const deleteConfirmModal = useModal();
 
@@ -76,6 +81,7 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [locationFilter, setLocationFilter] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -193,15 +199,23 @@ const PayrollRunRecordsPage = () => {
         });
     };
 
+    // Selects across what is currently *visible*, not the whole run — so filtering by
+    // location and pressing this is how a whole location gets disbursed in one batch.
+    // mark_as_paid already accepts a subset of employee_ids and posts one ERP voucher for
+    // exactly that batch, so no backend change is needed to pay a location at a time.
     const handleSelectAllUnpaidForDisbursement = () => {
-        const unpaidEmployees = excelData
+        const unpaidEmployees = filteredRecords
             .filter(r => {
                 const empId = r.employee_id_display || r.employee;
                 return empId && r.is_paid !== true && employeeDisbursementStatus[empId] !== true;
             })
             .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
-        showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
+        const scope = locationFilter ? ` in ${locationFilter}` : '';
+        showToast(
+            `Selected ${unpaidEmployees.length} unpaid employee(s)${scope} for disbursement`,
+            'success'
+        );
     };
 
     const handleDeselectAllForDisbursement = () => {
@@ -596,6 +610,13 @@ const PayrollRunRecordsPage = () => {
         return runDetails?.status?.toUpperCase() === 'PROCESSING';
     }, [runDetails]);
 
+    // Employees may only be added while the run is still DRAFT or CALCULATED — the backend
+    // refuses otherwise, and the button should not offer what will be refused.
+    const canAddEmployees = useMemo(() => {
+        const status = runDetails?.status?.toUpperCase();
+        return can.update && !isCalculating && (status === 'DRAFT' || status === 'CALCULATED');
+    }, [runDetails, can.update, isCalculating]);
+
     const isReadOnly = useMemo(() => {
         if (isCalculating) return true;
         // Respect explicit can_update flag from details API if present
@@ -686,17 +707,35 @@ const PayrollRunRecordsPage = () => {
         return isNaN(num) ? val : num.toFixed(2);
     };
 
+    // The locations actually present in this run, for the toolbar filter. Built from the
+    // loaded records rather than fetched, so it can never offer a location that has nobody
+    // on this sheet.
+    const locationOptions = useMemo(() => {
+        const seen = new Set();
+        excelData.forEach(r => {
+            if (r.employee_location_short) seen.add(r.employee_location_short);
+        });
+        return Array.from(seen).sort((a, b) => a.localeCompare(b));
+    }, [excelData]);
+
     const filteredRecords = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return excelData;
-        return excelData.filter(r => 
+        let rows = excelData;
+
+        if (locationFilter) {
+            rows = rows.filter(r => r.employee_location_short === locationFilter);
+        }
+        if (!query) return rows;
+
+        return rows.filter(r =>
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
             (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
             (r.employee_designation && r.employee_designation.toLowerCase().includes(query)) ||
+            (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery]);
+    }, [excelData, searchQuery, locationFilter]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -738,19 +777,26 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
         });
 
+        // The deduction columns are ordered by what the backend reports, not by the order
+        // the keys came out of the JSON. Postgres stores those blobs as jsonb, which sorts
+        // keys by length and then bytes — so without this the deduction columns appear in
+        // an order nobody chose and which can differ between records. See
+        // utils/deductionOrder.js.
+        const order = mergeDeductionOrder(records);
+
         return {
             allowances: Array.from(allowanceKeys),
             overtime: Array.from(overtimeKeys),
             bonuses: Array.from(bonusKeys),
-            attendanceDeductions: Array.from(attendanceDeductionKeys),
-            taxDeductions: Array.from(taxKeys),
-            loanDeductions: Array.from(loanKeys),
-            advanceDeductions: Array.from(advanceKeys),
-            outstandingDeductionsCurrentMonth: Array.from(outstandingKeys),
+            attendanceDeductions: orderWithinFamily(Array.from(attendanceDeductionKeys), order.attendance_deductions),
+            taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
+            loanDeductions: orderWithinFamily(Array.from(loanKeys), order.loan_deductions),
+            advanceDeductions: orderWithinFamily(Array.from(advanceKeys), order.advance_deductions),
+            outstandingDeductionsCurrentMonth: orderCarriedForward(Array.from(outstandingKeys), order),
             leave: Array.from(leaveKeys),
             remainingTax: Array.from(remainingTaxKeys),
-            regularDeductions: Array.from(regularDeductionKeys),
-            outstandingDeductions: Array.from(outstandingDeductionKeys)
+            regularDeductions: orderWithinFamily(Array.from(regularDeductionKeys), order.regular_deductions),
+            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions)
         };
     }, [records]);
 
@@ -846,6 +892,13 @@ const PayrollRunRecordsPage = () => {
             totalNetWages
         };
     }, [filteredRecords, isCalculating]);
+
+    // The dynamic breakdown beneath the headline tiles. Same source rows as summaryTotals,
+    // so the two can never disagree.
+    const summaryBreakdown = useMemo(
+        () => (isCalculating ? null : buildSummaryBreakdown(filteredRecords)),
+        [filteredRecords, isCalculating]
+    );
 
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
@@ -2369,6 +2422,35 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
+                        {locationOptions.length > 1 && (
+                            <Form.Select
+                                size="sm"
+                                value={locationFilter}
+                                onChange={(e) => setLocationFilter(e.target.value)}
+                                disabled={isCalculating}
+                                aria-label="Filter by employee location"
+                                style={{ width: 'auto', minWidth: '150px' }}
+                            >
+                                <option value="">All Locations</option>
+                                {locationOptions.map(loc => (
+                                    <option key={loc} value={loc}>{loc}</option>
+                                ))}
+                            </Form.Select>
+                        )}
+
+                        {canAddEmployees && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={addEmployeesModal.show}
+                                icon="solar:user-plus-broken"
+                                disabled={isCalculating}
+                                className="responsive-action-btn"
+                            >
+                                Add Employees
+                            </AppButton>
+                        )}
+
                         {runDetails?.can_edit && can.bulkUpload ? (
                             <AppButton
                                 variant="primary"
@@ -2403,7 +2485,7 @@ const PayrollRunRecordsPage = () => {
                                     disabled={isDisbursing}
                                     className="responsive-action-btn"
                                 >
-                                    Select All Unpaid
+                                    {locationFilter ? `Select All Unpaid in ${locationFilter}` : 'Select All Unpaid'}
                                 </AppButton>
                                 {selectedEmployeesForDisbursement.length > 0 && (
                                     <>
@@ -2667,6 +2749,24 @@ const PayrollRunRecordsPage = () => {
                     isCalculating={isCalculating}
                     isSyncing={saving}
                     hasChanges={pendingChanges.length > 0}
+                />
+
+                {/* What those totals are made of — derived from the records on screen, so
+                    it follows the location filter the same way the tiles above it do. */}
+                <PayrollSummaryBreakdown
+                    breakdown={summaryBreakdown}
+                    formatCurrency={formatCurrency}
+                    scopeLabel={locationFilter || null}
+                />
+
+                {/* Add employees to an already-calculated run — only the new people are
+                    calculated, so the sheet's manual edits survive. */}
+                <AddEmployeesModal
+                    show={addEmployeesModal.open}
+                    onHide={addEmployeesModal.hide}
+                    payrollRunId={requestId}
+                    locations={runDetails?.locations || []}
+                    onAdded={loadData}
                 />
 
                 {/* Breakdown dialog portal */}

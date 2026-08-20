@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -26,6 +26,7 @@ import ViewPayPeriodModal from './modals/ViewPayPeriodModal'
 
 const PayPeriodPage = () => {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -149,6 +150,14 @@ const PayPeriodPage = () => {
   const [editingRecord, setEditingRecord] = useState(null)
   const [viewingRecordId, setViewingRecordId] = useState(null)
 
+  // Clicking a period opens its detail page — the period is payroll's entry point, and the
+  // dashboard there shows the runs, totals and disbursement state the modal never could.
+  const handleOpenDetail = (record) => {
+    router.push(`/payroll/pay-period/${record.id}`)
+  }
+
+  // The modal stays, reachable from the row's View action, for a quick look at the
+  // period's own fields without leaving the list.
   const handleOpenView = (record) => {
     setViewingRecordId(record.id)
     viewModal.show()
@@ -312,7 +321,7 @@ const PayPeriodPage = () => {
               onPageSizeChange={handlePageSizeChange}
               onPageChange={handlePageChange}
               company={company}
-              onRowClick={handleOpenView}
+              onRowClick={handleOpenDetail}
               emptyText="No Pay Period Records Found."
               selectCompanyText="Select A Company To Load Pay Period Records."
             />

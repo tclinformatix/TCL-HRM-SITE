@@ -447,6 +447,12 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
       },
       {
+        key: 'payroll-reports',
+        label: 'Payroll Reports',
+        url: '/payroll/payroll-reports',
+        parentKey: 'payroll',
+      },
+      {
         key: 'tax-management',
         label: 'Tax Management',
         url: '/payroll/tax-management',

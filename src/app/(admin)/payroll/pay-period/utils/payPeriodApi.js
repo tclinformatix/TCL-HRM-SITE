@@ -92,6 +92,19 @@ export const payPeriodApi = {
     return handleApiError(response)
   },
 
+  /**
+   * Everything the pay-period detail page shows, in one call.
+   *
+   * Its figures come from the same modules the payroll and recovery reports are built on,
+   * so the dashboard and the report cannot disagree about the same period.
+   */
+  getDashboard: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/${pk}/dashboard/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
   getHistory: async (pk) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/${pk}/history/`, {
       headers: getHeaders(),
