@@ -33,6 +33,17 @@ export const MODULE_CONFIG = {
     noun: 'Loan',
     historyBlock: 'loan_history',
     icon: 'solar:hand-money-broken',
+    // Loan-only switches. The advance module has no interest, so this is why
+    // the extra fields are configured per module rather than shared.
+    extraFields: [
+      {
+        key: 'enable_interest',
+        label: 'Charge interest on loans',
+        help: 'Off, loans are repaid as pure principal and every amount stays exactly as it is today. On, each loan gets an amortization schedule at disbursement and payroll recovers principal and interest separately.',
+        icon: 'solar:chart-2-broken',
+        warn: 'This changes payroll arithmetic. Loans disbursed from now on will be recovered from their amortization schedule, and the ledger will book interest as income.',
+      },
+    ],
   },
   [MODULE_ADVANCE]: {
     module: MODULE_ADVANCE,

@@ -3,6 +3,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert, Card } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { employeeLoanApi } from '../utils/employeeLoanApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -33,6 +34,7 @@ const EditEmployeeLoanModal = ({
 
     const [selectedLoanTypeInfo, setSelectedLoanTypeInfo] = useState(null);
     const [showValidationErrors, setShowValidationErrors] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     const constraintErrors = useMemo(() => {
         const errors = {};
@@ -160,20 +162,26 @@ const EditEmployeeLoanModal = ({
         return '0.00';
     };
 
+    const buildPayload = () => ({
+        loan_type: Number(formData.loan_type),
+        loan_amount: String(formData.loan_amount),
+        loan_date: formData.loan_date,
+        total_installments: Number(formData.total_installments),
+        remarks: formData.remarks,
+        repayment_start_date: formData.repayment_start_date || null
+    });
+
+    // Validation first, confirmation second — see CreateEmployeeLoanModal.
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
+        setConfirming(true);
+    };
 
-        const payload = {
-            loan_type: Number(formData.loan_type),
-            loan_amount: String(formData.loan_amount),
-            loan_date: formData.loan_date,
-            total_installments: Number(formData.total_installments),
-            remarks: formData.remarks,
-            repayment_start_date: formData.repayment_start_date || null
-        };
-        onSubmit(payload);
+    const handleConfirmedSubmit = () => {
+        setConfirming(false);
+        onSubmit(buildPayload());
     };
 
     const isSubmitDisabled = submitting;
@@ -183,6 +191,7 @@ const EditEmployeeLoanModal = ({
     const repaymentStartDateError = constraintErrors.repayment_start_date || (showValidationErrors ? requiredErrors.repayment_start_date : null);
 
     return (
+        <>
         <AppModal
             show={show}
             onHide={onHide}
@@ -192,6 +201,8 @@ const EditEmployeeLoanModal = ({
             submitLabel={submitting ? "Saving..." : "Save Changes"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
+            dialogClassName={confirming ? 'd-none' : ''}
+            backdrop={confirming ? false : 'static'}
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
@@ -405,6 +416,21 @@ const EditEmployeeLoanModal = ({
                 </Row>
             </Form>
         </AppModal>
+
+        <ActionConfirmModal
+            show={confirming}
+            onHide={() => setConfirming(false)}
+            onConfirm={handleConfirmedSubmit}
+            actionName="Save Changes"
+            actionTimeName="Saving..."
+            variant="primary"
+            icon="solar:diskette-broken"
+            submitting={submitting}
+            // Still a draft after saving, so it stays editable.
+            irreversible={false}
+            message={`Save this loan request at ${formatCurrency(formData.loan_amount || 0)} over ${formData.total_installments || 0} installments?`}
+        />
+        </>
     );
 };
 

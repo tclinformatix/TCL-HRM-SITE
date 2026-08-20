@@ -3,6 +3,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { showToast } from '@/utils/toast';
@@ -28,6 +29,7 @@ const EditAdvanceRequestModal = ({
         reason: '',
         remarks: ''
     });
+    const [confirming, setConfirming] = useState(false);
 
     const {
         fields,
@@ -136,16 +138,20 @@ const EditAdvanceRequestModal = ({
             return;
         }
 
-        const payload = {
+        setConfirming(true);
+    };
+
+    // Validation first, confirmation second — see CreateEmployeeLoanModal.
+    const handleConfirmedSubmit = () => {
+        setConfirming(false);
+        onSubmit(record.id, {
             advance_amount: parseFloat(formData.advance_amount),
             advance_date: formData.advance_date,
             recovery_installments: parseInt(formData.recovery_installments),
             recovery_start_period: String(formData.recovery_start_period),
             reason: formData.reason,
             remarks: formData.remarks || ''
-        };
-
-        onSubmit(record.id, payload);
+        });
     };
 
     const isSubmitDisabled = submitting || 
@@ -156,6 +162,7 @@ const EditAdvanceRequestModal = ({
         !formData.reason.trim();
 
     return (
+        <>
         <AppModal
             show={show}
             onHide={onHide}
@@ -165,6 +172,8 @@ const EditAdvanceRequestModal = ({
             submitLabel={submitting ? "Updating..." : "Update Request"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
+            dialogClassName={confirming ? 'd-none' : ''}
+            backdrop={confirming ? false : 'static'}
         >
             <Form onSubmit={handleSubmit}>
 
@@ -330,6 +339,21 @@ const EditAdvanceRequestModal = ({
                 </Row>
             </Form>
         </AppModal>
+
+        <ActionConfirmModal
+            show={confirming}
+            onHide={() => setConfirming(false)}
+            onConfirm={handleConfirmedSubmit}
+            actionName="Update Request"
+            actionTimeName="Updating..."
+            variant="primary"
+            icon="solar:diskette-broken"
+            submitting={submitting}
+            // Still a draft after saving, so it stays editable.
+            irreversible={false}
+            message={`Save this advance request at ${formatCurrency(formData.advance_amount || 0)} over ${formData.recovery_installments || 0} installments?`}
+        />
+        </>
     );
 };
 

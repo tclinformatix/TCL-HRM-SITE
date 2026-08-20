@@ -1,0 +1,333 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Alert, Badge, Form, Table } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import { showToast } from '@/utils/toast'
+import { payrollComponentMapApi, hrmComponentCatalogueApi } from '../utils/payrollMapApi'
+
+/**
+ * ComponentAccountMapTab — send an allowance or deduction to its own GL account.
+ *
+ * Without a mapping every allowance posts to `allowance_expense_default` and
+ * every deduction to `other_deductions_payable_default`. That is a working
+ * configuration, not a broken one, so an empty table here says so rather than
+ * warning about it: this screen buys a granular chart of accounts, it is never a
+ * prerequisite for posting payroll.
+ *
+ * Only ALLOWANCE and DEDUCTION are offered even though PayrollComponentKind also
+ * has TAX, BONUS and OVERTIME. Those three are sent to ERP as scalar totals with
+ * no component id and post to their own dedicated config accounts — the accrual
+ * service never looks up a component mapping for them, so rows created against
+ * them could never take effect. Offering them would be offering a setting that
+ * silently does nothing.
+ */
+
+const KINDS = [
+  {
+    value: 'ALLOWANCE',
+    label: 'Allowances',
+    icon: 'solar:card-recive-broken',
+    fallbackField: 'allowance_expense_default',
+    fallbackLabel: 'Allowance expense default',
+    nameKey: 'allowance_name',
+    fetch: hrmComponentCatalogueApi.getAllowanceTypes,
+  },
+  {
+    value: 'DEDUCTION',
+    label: 'Deductions',
+    icon: 'solar:card-send-broken',
+    fallbackField: 'other_deductions_payable_default',
+    fallbackLabel: 'Other deductions payable default',
+    nameKey: 'deduction_name',
+    fetch: hrmComponentCatalogueApi.getDeductionTypes,
+  },
+]
+
+const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, config, canUpdate }) => {
+  const [kind, setKind] = useState('ALLOWANCE')
+  const [catalogue, setCatalogue] = useState([])
+  const [mappings, setMappings] = useState([])
+  const [draft, setDraft] = useState({})
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const activeKind = KINDS.find((k) => k.value === kind)
+
+  const load = useCallback(async () => {
+    if (!companyId) return
+    setLoading(true)
+    try {
+      const [catalogueRows, mappingRows] = await Promise.all([
+        // Without an HRM company id there is nothing to map *from*; the existing
+        // mappings still render so nothing already configured disappears.
+        hrmCompanyId ? activeKind.fetch(hrmCompanyId).catch(() => []) : Promise.resolve([]),
+        payrollComponentMapApi.getMappings(companyId, kind).catch(() => []),
+      ])
+      const list = Array.isArray(catalogueRows)
+        ? catalogueRows
+        : catalogueRows?.results || []
+      setCatalogue(list)
+      setMappings(Array.isArray(mappingRows) ? mappingRows : [])
+      setDraft({})
+    } catch (err) {
+      showToast(err.message || 'Failed to load component mappings.', 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId, hrmCompanyId, kind, activeKind])
+
+  useEffect(() => { load() }, [load])
+
+  const mappingByRef = useMemo(() => {
+    const map = {}
+    mappings.filter((row) => row.is_active).forEach((row) => {
+      map[String(row.component_ref_id)] = row
+    })
+    return map
+  }, [mappings])
+
+  /**
+   * One row per catalogue entry, plus any active mapping whose component is no
+   * longer in the catalogue — a deleted allowance still posting somewhere is
+   * exactly the thing an admin needs to see in order to clear it.
+   */
+  const rows = useMemo(() => {
+    const seen = new Set()
+    const fromCatalogue = catalogue.map((item) => {
+      const ref = String(item.id)
+      seen.add(ref)
+      return {
+        ref,
+        label: item[activeKind.nameKey] || item.name || `Component ${ref}`,
+        mapping: mappingByRef[ref] || null,
+        orphaned: false,
+      }
+    })
+    const orphans = Object.values(mappingByRef)
+      .filter((row) => !seen.has(String(row.component_ref_id)))
+      .map((row) => ({
+        ref: String(row.component_ref_id),
+        label: row.component_label || `Component ${row.component_ref_id}`,
+        mapping: row,
+        orphaned: true,
+      }))
+    return [...fromCatalogue, ...orphans]
+  }, [catalogue, mappingByRef, activeKind])
+
+  const fallbackAccountId = config?.[activeKind.fallbackField]
+  const fallbackAccount = accountOptions.find(
+    (option) => String(option.value) === String(fallbackAccountId),
+  )
+
+  const currentValue = (row) => {
+    if (Object.prototype.hasOwnProperty.call(draft, row.ref)) return draft[row.ref]
+    return row.mapping?.account ? String(row.mapping.account) : ''
+  }
+
+  const dirtyRefs = Object.keys(draft).filter((ref) => {
+    const row = rows.find((r) => r.ref === ref)
+    const original = row?.mapping?.account ? String(row.mapping.account) : ''
+    return draft[ref] !== original
+  })
+
+  const save = async () => {
+    // Rows cleared back to the default are a deactivation, not a mapping to
+    // "no account" — the API has no such thing, and sending a null account
+    // would be rejected.
+    const toUpsert = []
+    const toDeactivate = []
+
+    dirtyRefs.forEach((ref) => {
+      const row = rows.find((r) => r.ref === ref)
+      const value = draft[ref]
+      if (!value) {
+        if (row?.mapping?.id) toDeactivate.push(row.mapping.id)
+        return
+      }
+      toUpsert.push({
+        component_kind: kind,
+        component_ref_id: ref,
+        component_label: row?.label || '',
+        account: value,
+        is_active: true,
+      })
+    })
+
+    setSaving(true)
+    try {
+      if (toUpsert.length) await payrollComponentMapApi.bulkSet(companyId, toUpsert)
+      for (const id of toDeactivate) {
+        await payrollComponentMapApi.deactivate(id)
+      }
+      showToast(
+        `${toUpsert.length + toDeactivate.length} component mapping`
+        + `${toUpsert.length + toDeactivate.length === 1 ? '' : 's'} saved.`,
+        'success',
+      )
+      await load()
+    } catch (err) {
+      showToast(err.message || 'Failed to save the component mappings.', 'danger')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const confirmSave = () => {
+    triggerConfirm({
+      actionName: 'Save Mappings',
+      variant: 'primary',
+      message: `Apply ${dirtyRefs.length} change${dirtyRefs.length === 1 ? '' : 's'} to how `
+        + `${activeKind.label.toLowerCase()} post to the ledger? This affects payroll runs `
+        + 'posted from now on; vouchers already posted are not changed.',
+      onConfirm: save,
+    })
+  }
+
+  return (
+    <>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <h6 className="fw-bold mb-0">Component Accounts</h6>
+          <span className="text-muted fs-12">
+            Post an individual allowance or deduction to its own GL account instead of the
+            catch-all default.
+          </span>
+        </div>
+        <div className="d-flex align-items-center gap-2">
+          <Form.Select
+            size="sm"
+            style={{ width: 'auto' }}
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}>
+            {KINDS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </Form.Select>
+          {canUpdate && (
+            <AppButton
+              variant="primary"
+              size="sm"
+              icon="solar:diskette-broken"
+              loading={saving}
+              disabled={dirtyRefs.length === 0}
+              onClick={confirmSave}>
+              Save Changes
+            </AppButton>
+          )}
+        </div>
+      </div>
+
+      {/* The point that stops this screen reading as a list of misconfigurations. */}
+      <Alert variant="light" className="border fs-12 d-flex align-items-start gap-2">
+        <IconifyIcon icon="solar:info-circle-broken" className="fs-16 flex-shrink-0 mt-1" />
+        <div>
+          Mapping is optional. Anything left unmapped posts to{' '}
+          <span className="fw-semibold">
+            {fallbackAccount ? fallbackAccount.label : activeKind.fallbackLabel}
+          </span>
+          {!fallbackAccountId && ' — which is not set for this company yet, on the Accounts tab'}.
+          Changes apply to payroll posted from now on; vouchers already in the ledger are
+          untouched.
+        </div>
+      </Alert>
+
+      {!hrmCompanyId && (
+        <Alert variant="warning" className="fs-12 d-flex align-items-start gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0 mt-1" />
+          This company has no HRM reference on its ERP record, so its allowance and deduction
+          catalogue cannot be listed. Any mappings already saved are still shown below.
+        </Alert>
+      )}
+
+      {loading ? (
+        <div className="text-center py-5 text-muted">
+          <span className="spinner-border spinner-border-sm me-2" /> Loading components…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="text-center py-5 text-muted fs-13">
+          <IconifyIcon
+            icon="solar:checklist-minimalistic-broken"
+            className="fs-32 d-block mx-auto mb-2"
+          />
+          This company has no {activeKind.label.toLowerCase()} defined in HRM, so there is nothing
+          to map. Everything posts to the default account.
+        </div>
+      ) : (
+        <div className="border rounded overflow-hidden">
+          <div className="table-responsive">
+            <Table hover className="mb-0 align-middle fs-13">
+              <thead className="table-light">
+                <tr>
+                  <th style={{ width: '56px' }}>#</th>
+                  <th>Component</th>
+                  <th style={{ minWidth: '320px' }}>GL Account</th>
+                  <th style={{ width: '140px' }}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => {
+                  const value = currentValue(row)
+                  const changed = dirtyRefs.includes(row.ref)
+                  return (
+                    <tr key={`${kind}-${row.ref}`}>
+                      <td className="text-muted">{index + 1}</td>
+                      <td className="fw-medium">
+                        {row.label}
+                        {row.orphaned && (
+                          <Badge bg="warning-subtle" className="text-warning fs-10 ms-2">
+                            No longer in HRM
+                          </Badge>
+                        )}
+                        <small className="d-block text-muted font-monospace fs-11">
+                          ref {row.ref}
+                        </small>
+                      </td>
+                      <td>
+                        <Form.Select
+                          size="sm"
+                          value={value}
+                          disabled={!canUpdate}
+                          onChange={(event) =>
+                            setDraft({ ...draft, [row.ref]: event.target.value })}>
+                          <option value="">
+                            {fallbackAccount
+                              ? `Default — ${fallbackAccount.label}`
+                              : 'Default account'}
+                          </option>
+                          {accountOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </td>
+                      <td>
+                        {changed ? (
+                          <Badge bg="info-subtle" className="text-info fs-11">Unsaved</Badge>
+                        ) : value ? (
+                          <Badge bg="success-subtle" className="text-success fs-11">Mapped</Badge>
+                        ) : (
+                          <span className="text-muted fs-12">Default</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      <ActionConfirmModal {...confirmModalProps} irreversible={false} />
+    </>
+  )
+}
+
+export default ComponentAccountMapTab
