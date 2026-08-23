@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Card, CardBody, Col, Row, Modal, Form, Alert, Spinner } from 'react-bootstrap';
+import { Modal, Form, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -13,6 +13,7 @@ import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import { useEffect } from 'react';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const EmployeeProfileCard = ({
     employee,
@@ -26,6 +27,9 @@ const EmployeeProfileCard = ({
         'employee-personal-information': ['update']
     });
     const canUpdate = subPermissionsLoading ? false : hasSubPermission('employee-personal-information', 'update');
+
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
 
     const fileInputRef = useRef(null);
     const [isHovered, setIsHovered] = useState(false);
@@ -354,7 +358,7 @@ const EmployeeProfileCard = ({
 
             await updateEmployee(employeeId, basicData, file);
             showToast('Profile picture updated successfully', 'success');
-            
+
             if (onRefresh) {
                 await onRefresh();
             } else {
@@ -452,7 +456,7 @@ const EmployeeProfileCard = ({
             await updateEmployee(employeeId, basicData, null);
             showToast('Employee profile updated successfully', 'success');
             setShowEditModal(false);
-            
+
             if (onRefresh) {
                 await onRefresh();
             } else {
@@ -472,230 +476,290 @@ const EmployeeProfileCard = ({
     const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
     const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }));
 
-    const fields = [
-        { label: 'Company', value: getCompanyName(), icon: 'solar:square-academic-cap-broken' },
-        { label: 'Department', value: getDepartmentName(), icon: 'solar:structure-broken' },
-        { label: 'Designation', value: getDesignationName(), icon: 'solar:user-speak-broken' },
-        { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-broken' },
-        { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-broken' },
-        { label: 'Working Location', value: getWorkingLocation(), icon: 'solar:map-point-broken' },
-        { label: 'Appointment Location', value: getAppointmentLocation(), icon: 'solar:routing-broken' },
-        { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-broken' }
-    ];
-
     return (
         <>
-            <Card 
-                className="mb-4 shadow-sm rounded-3 overflow-hidden"
+            <div
+                className="mb-4 overflow-hidden"
                 style={{
-                    background: 'rgba(255, 255, 255, 0.75)',
-                    backdropFilter: 'blur(16px)',
-                    WebkitBackdropFilter: 'blur(16px)',
-                    borderColor: 'rgba(226, 232, 240, 0.8)',
-                    borderWidth: '1px',
-                    borderStyle: 'solid'
+                    borderRadius: '18px',
+                    boxShadow: isDark
+                        ? '0 8px 32px rgba(15, 23, 42, 0.25)'
+                        : '0 8px 24px rgba(30, 58, 138, 0.15)',
+                    border: isDark ? '1px solid #1e293b' : '1px solid #93c5fd',
+                    background: isDark ? '#0f172a' : '#1e3a8a'
                 }}
             >
-                {/* Decorative Mesh Gradient Cover Banner */}
-                <div 
-                    className="w-100" 
-                    style={{ 
-                        height: '85px', 
-                        background: 'linear-gradient(135deg, #3e60d5 0%, #6889ff 100%)' 
+                {/* ── HEADER ── */}
+                <div
+                    className="position-relative"
+                    style={{
+                        padding: '32px 20px 52px',
+                        background: isDark
+                            ? 'linear-gradient(160deg, #0b1120 0%, #111827 55%, #0f172a 100%)'
+                            : 'linear-gradient(160deg, #1a2f56 0%, #1e3a8a 50%, #2d5299 100%)',
+                        overflow: 'hidden'
                     }}
-                />
+                >
+                    {/* Grid texture */}
+                    <div style={{
+                        position: 'absolute', inset: 0,
+                        opacity: isDark ? 0.035 : 0.06,
+                        backgroundImage: 'repeating-linear-gradient(0deg, #fff 0px, #fff 1px, transparent 1px, transparent 28px), repeating-linear-gradient(90deg, #fff 0px, #fff 1px, transparent 1px, transparent 28px)'
+                    }} />
+                    {/* Glow orbs */}
+                    <div style={{
+                        position: 'absolute', top: -60, right: -60, width: 200, height: 200,
+                        borderRadius: '50%',
+                        background: isDark
+                            ? 'radial-gradient(circle, rgba(99,102,241,0.22) 0%, transparent 65%)'
+                            : 'radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 65%)'
+                    }} />
+                    <div style={{
+                        position: 'absolute', bottom: -40, left: -40, width: 160, height: 160,
+                        borderRadius: '50%',
+                        background: isDark
+                            ? 'radial-gradient(circle, rgba(59,130,246,0.14) 0%, transparent 70%)'
+                            : 'radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%)'
+                    }} />
 
-                <CardBody className="p-4 pt-0">
-                    {/* Profile Header Banner (Vertical for Sidebar) */}
-                    <div className="d-flex flex-column align-items-center text-center pb-3.5 mb-2 border-bottom border-light-subtle">
-                        
-                        {/* Profile Picture Container (Overlapping the Banner) */}
-                        <div 
-                            className="position-relative cursor-pointer mb-2.5 shadow-sm rounded-circle"
-                            style={{ 
-                                width: 100, 
-                                height: 100,
-                                marginTop: '-50px',
-                                zIndex: 4
+                    {/* Edit icon-button top-right */}
+                    {canUpdate && (
+                        <button
+                            type="button"
+                            onClick={handleOpenEditModal}
+                            title="Edit Profile"
+                            style={{
+                                position: 'absolute', top: 12, right: 12, zIndex: 10,
+                                width: 30, height: 30, borderRadius: '8px',
+                                background: 'rgba(255,255,255,0.07)',
+                                border: '1px solid rgba(255,255,255,0.11)',
+                                color: 'rgba(255,255,255,0.6)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                cursor: 'pointer', transition: 'all 0.18s ease'
                             }}
+                            onMouseEnter={e => {
+                                e.currentTarget.style.background = 'rgba(99,102,241,0.45)';
+                                e.currentTarget.style.borderColor = 'rgba(129,140,248,0.5)';
+                                e.currentTarget.style.color = '#fff';
+                            }}
+                            onMouseLeave={e => {
+                                e.currentTarget.style.background = 'rgba(255,255,255,0.07)';
+                                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.11)';
+                                e.currentTarget.style.color = 'rgba(255,255,255,0.6)';
+                            }}
+                        >
+                            <IconifyIcon icon="solar:pen-2-bold" style={{ fontSize: '0.8rem' }} />
+                        </button>
+                    )}
+
+                    {/* Centered Avatar */}
+                    <div className="d-flex flex-column align-items-center position-relative" style={{ zIndex: 2 }}>
+                        {/* Avatar ring wrapper */}
+                        <div
+                            className="position-relative cursor-pointer"
+                            style={{ marginBottom: 16 }}
                             onClick={handleAvatarClick}
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
                         >
-                            {employee.employee_photo ? (
-                                <Image
-                                    src={employee.employee_photo}
-                                    alt="employee"
-                                    className="rounded-circle border border-4 border-white shadow"
-                                    width={100}
-                                    height={100}
-                                    style={{ 
-                                        objectFit: 'cover',
-                                        boxShadow: getStatusGlowColor(employee.employee_status)
-                                    }}
-                                />
-                            ) : (
-                                <div 
-                                    className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center shadow border border-4 border-white" 
-                                    style={{ 
-                                        width: 100, 
-                                        height: 100,
-                                        boxShadow: getStatusGlowColor(employee.employee_status)
-                                    }}
-                                >
-                                    <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '2.8rem' }} />
-                                </div>
-                            )}
-
-                             {/* Camera overlay on Hover */}
-                            {canUpdate && (
-                                <div 
-                                    className="position-absolute d-flex flex-column align-items-center justify-content-center rounded-circle"
-                                    style={{
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        height: '100%',
-                                        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-                                        opacity: isHovered ? 1 : 0,
-                                        transition: 'all 0.2s ease-in-out',
-                                        zIndex: 5
-                                    }}
-                                >
-                                    <IconifyIcon icon="solar:camera-add-broken" className="text-white mb-1" style={{ fontSize: '1.2rem' }} />
-                                    <span className="text-white fs-10 fw-bold">Update Photo</span>
-                                </div>
-                            )}
-
-                            {/* Floating white minimalist camera badge */}
-                            {canUpdate && (
-                                <div 
-                                    className="position-absolute bg-white text-dark rounded-circle d-flex align-items-center justify-content-center shadow-sm border"
-                                    style={{ 
-                                        bottom: 2, 
-                                        right: 2, 
-                                        width: 28, 
-                                        height: 28, 
-                                        zIndex: 6
-                                    }}
-                                >
-                                    {isUploadingPhoto ? (
-                                        <Spinner animation="border" variant="secondary" style={{ width: 10, height: 10 }} />
+                            <div style={{
+                                width: 96, height: 96, borderRadius: '50%',
+                                padding: 3,
+                                background: `conic-gradient(${getStatusBorderColor(employee.employee_status)} 0%, ${getStatusBorderColor(employee.employee_status)} 75%, rgba(255,255,255,0.12) 100%)`,
+                                boxShadow: getStatusGlowColor(employee.employee_status)
+                            }}>
+                                <div style={{ width: '100%', height: '100%', borderRadius: '50%', padding: 3, background: isDark ? '#0f172a' : '#1e3a8a' }}>
+                                    {employee.employee_photo ? (
+                                        <Image
+                                            src={employee.employee_photo} alt="employee"
+                                            width={84} height={84}
+                                            style={{ objectFit: 'cover', borderRadius: '50%', width: '100%', height: '100%', display: 'block' }}
+                                        />
                                     ) : (
-                                        <IconifyIcon icon="solar:camera-bold" style={{ fontSize: '0.95rem', color: '#555' }} />
+                                        <div className="d-flex align-items-center justify-content-center"
+                                            style={{ width: '100%', height: '100%', borderRadius: '50%', background: 'linear-gradient(135deg, #1e3a8a, #4f46e5)' }}>
+                                            <IconifyIcon icon="solar:user-bold-duotone" style={{ fontSize: '2.2rem', color: 'rgba(255,255,255,0.88)' }} />
+                                        </div>
                                     )}
                                 </div>
+                            </div>
+                            {/* Camera overlay */}
+                            {canUpdate && (
+                                <div style={{
+                                    position: 'absolute', top: 3, left: 3,
+                                    width: 'calc(100% - 6px)', height: 'calc(100% - 6px)',
+                                    borderRadius: '50%', background: 'rgba(0,0,0,0.52)',
+                                    opacity: isHovered ? 1 : 0, transition: 'opacity 0.2s ease',
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 5
+                                }}>
+                                    <IconifyIcon icon="solar:camera-add-bold" style={{ fontSize: '1rem', color: '#fff' }} />
+                                    <span style={{ fontSize: '0.55rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
+                                </div>
                             )}
-
-                            {/* Hidden file input */}
-                            <input 
-                                type="file" 
-                                ref={fileInputRef} 
-                                onChange={handleFileChange} 
-                                accept="image/*" 
-                                style={{ display: 'none' }} 
-                            />
+                            {/* Camera badge */}
+                            {canUpdate && (
+                                <div style={{
+                                    position: 'absolute', bottom: 4, right: 4, width: 22, height: 22,
+                                    borderRadius: '50%', background: '#fff',
+                                    border: isDark ? '2px solid #0f172a' : '2px solid #1e3a8a',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    zIndex: 6, boxShadow: '0 2px 6px rgba(0,0,0,0.35)'
+                                }}>
+                                    {isUploadingPhoto
+                                        ? <Spinner animation="border" style={{ width: 9, height: 9, borderWidth: '2px' }} />
+                                        : <IconifyIcon icon="solar:camera-bold" style={{ fontSize: '0.65rem', color: '#334155' }} />
+                                    }
+                                </div>
+                            )}
+                            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: 'none' }} />
                         </div>
 
-                        {/* Employee Name Details */}
-                        <div className="d-flex flex-column align-items-center w-100">
-                            <h3 className="fw-bold mb-1 text-dark fs-16">{getEmployeeName()}</h3>
-                            <div className="d-flex align-items-center justify-content-center gap-1.5 mb-2.5">
-                                <span className={`badge rounded-pill ${getStatusBadgeClass(employee.employee_status)} fs-9 px-2.5 py-0.5 select-none`}>
-                                    {employee.employee_status}
-                                </span>
-                                <span className="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-10 fs-9 px-2.5 py-0.5 select-none font-mono">
-                                    ID: {employee.employee_id}
-                                </span>
-                            </div>
-                            <span className="text-primary fw-bold mb-0.5 fs-12">
-                                {getDesignationName()}
+                        {/* Name */}
+                        <h4 style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.1rem', marginBottom: 4, textAlign: 'center', letterSpacing: '-0.3px', lineHeight: 1.3 }}>
+                            {getEmployeeName()}
+                        </h4>
+
+                        {/* Role · Department */}
+                        <p style={{ color: '#b8cfe8', fontSize: '0.75rem', fontWeight: 500, marginBottom: 12, textAlign: 'center' }}>
+                            {getDesignationName()}
+                            {getDepartmentName() !== 'Not Assigned' && (
+                                <span style={{ color: '#7aa0c4' }}> &middot; {getDepartmentName()}</span>
+                            )}
+                        </p>
+
+                        {/* Status + ID pills */}
+                        <div className="d-flex align-items-center gap-2">
+                            <span
+                                className="d-inline-flex align-items-center gap-1"
+                                style={{
+                                    fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.35px',
+                                    padding: '3px 10px', borderRadius: '20px',
+                                    ...(() => {
+                                        const s = employee.employee_status;
+                                        if (s === 'Active') return { background: 'rgba(34,197,94,0.14)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.28)' };
+                                        if (s === 'Inactive') return { background: 'rgba(148,163,184,0.1)', color: '#94a3b8', border: '1px solid rgba(148,163,184,0.18)' };
+                                        if (s === 'On Leave') return { background: 'rgba(251,191,36,0.14)', color: '#fbbf24', border: '1px solid rgba(251,191,36,0.28)' };
+                                        if (s === 'Resigned') return { background: 'rgba(56,189,248,0.12)', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.22)' };
+                                        if (s === 'Terminated') return { background: 'rgba(248,113,113,0.14)', color: '#f87171', border: '1px solid rgba(248,113,113,0.28)' };
+                                        if (s === 'Retired') return { background: 'rgba(100,116,139,0.1)', color: '#64748b', border: '1px solid rgba(100,116,139,0.18)' };
+                                        return {};
+                                    })()
+                                }}
+                            >
+                                <span style={{
+                                    width: 5, height: 5, borderRadius: '50%', display: 'inline-block', flexShrink: 0,
+                                    background: (() => {
+                                        const s = employee.employee_status;
+                                        if (s === 'Active') return '#4ade80';
+                                        if (s === 'On Leave') return '#fbbf24';
+                                        if (s === 'Resigned') return '#38bdf8';
+                                        if (s === 'Terminated') return '#f87171';
+                                        return '#94a3b8';
+                                    })(),
+                                    boxShadow: employee.employee_status === 'Active' ? '0 0 5px #4ade80' : 'none'
+                                }} />
+                                {employee.employee_status}
                             </span>
-                            <span className="text-muted fs-11">
-                                {getDepartmentName()}
+                            <span style={{
+                                fontSize: '0.66rem', fontWeight: 600, padding: '3px 10px',
+                                borderRadius: '20px', fontFamily: 'monospace',
+                                background: 'rgba(255,255,255,0.08)',
+                                color: '#94b8d4', border: '1px solid rgba(255,255,255,0.14)'
+                            }}>
+                                #{employee.employee_id}
                             </span>
                         </div>
+                    </div>
+                </div>
 
-                        {/* Edit Button (Premium Soft to Solid Hover style) */}
-                        {canUpdate && (
-                            <div className="mt-3.5 w-100">
-                                <button 
-                                    type="button"
-                                    className="d-flex align-items-center justify-content-center gap-1.5 w-100 py-2 fs-12 fw-bold"
-                                    style={{
-                                        borderRadius: '8px',
-                                        backgroundColor: 'rgba(62, 96, 213, 0.07)',
-                                        color: '#3e60d5',
-                                        border: '1px solid rgba(62, 96, 213, 0.15)',
-                                        boxShadow: '0 1px 2px rgba(62, 96, 213, 0.05)',
-                                        transition: 'all 0.15s ease-in-out',
-                                        cursor: 'pointer'
-                                    }}
-                                    onClick={handleOpenEditModal}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.backgroundColor = '#3e60d5';
-                                        e.currentTarget.style.color = '#ffffff';
-                                        e.currentTarget.style.borderColor = '#3e60d5';
-                                        e.currentTarget.style.boxShadow = '0 4px 6px rgba(62, 96, 213, 0.15)';
-                                        e.currentTarget.querySelector('svg').style.color = '#ffffff';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.backgroundColor = 'rgba(62, 96, 213, 0.07)';
-                                        e.currentTarget.style.color = '#3e60d5';
-                                        e.currentTarget.style.borderColor = 'rgba(62, 96, 213, 0.15)';
-                                        e.currentTarget.style.boxShadow = '0 1px 2px rgba(62, 96, 213, 0.05)';
-                                        e.currentTarget.querySelector('svg').style.color = '#3e60d5';
-                                    }}
-                                >
-                                    <IconifyIcon icon="solar:pen-2-broken" width={14} height={14} style={{ color: '#3e60d5', transition: 'color 0.15s ease-in-out' }} />
-                                    Edit Profile
-                                </button>
+                {/* ── INFO BODY ── */}
+                <div style={{ background: isDark ? '#1a2236' : '#ffffff', borderTop: isDark ? '1px solid #2a3550' : 'none' }}>
+
+                    {/* Company banner row */}
+                    <div style={{
+                        padding: '13px 18px',
+                        background: isDark
+                            ? 'linear-gradient(90deg, #1e1b4b44 0%, #1e3a5f44 100%)'
+                            : 'linear-gradient(90deg, #faf5ff 0%, #f0f9ff 100%)',
+                        borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e9d5ff',
+                        display: 'flex', alignItems: 'center', gap: 10
+                    }}>
+                        <div style={{
+                            width: 32, height: 32, borderRadius: '9px', flexShrink: 0,
+                            background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}>
+                            <IconifyIcon icon="solar:buildings-3-bold-duotone" style={{ fontSize: '0.95rem', color: '#fff' }} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '0.58rem', fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Company</div>
+                            <div className="text-truncate" style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e1b4b' }} title={getCompanyName()}>
+                                {getCompanyName()}
                             </div>
-                        )}
+                        </div>
                     </div>
 
-                    {/* Key Work Info (Premium Glass-on-Glass Interactive Cards Grid) */}
-                    <Row className="g-3 mt-4">
-                        {fields.map((field, index) => (
-                            <Col key={index} xs={6}>
-                                <div 
-                                    className="rounded-3 d-flex flex-column h-100 text-start shadow-sm"
-                                    style={{
-                                        padding: '14px 16px',
-                                        backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                                        backdropFilter: 'blur(8px)',
-                                        WebkitBackdropFilter: 'blur(8px)',
-                                        border: '1px solid rgba(226, 232, 240, 0.65)',
-                                        transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                                        cursor: 'default'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.9)';
-                                        e.currentTarget.style.borderColor = '#3e60d5';
-                                        e.currentTarget.style.transform = 'translateY(-2px)';
-                                        e.currentTarget.style.boxShadow = '0 8px 24px rgba(62, 96, 213, 0.08)';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.6)';
-                                        e.currentTarget.style.borderColor = 'rgba(226, 232, 240, 0.65)';
-                                        e.currentTarget.style.transform = 'none';
-                                        e.currentTarget.style.boxShadow = ''; // restore shadow-sm
-                                    }}
-                                >
-                                    <span className="fs-9 fw-bold text-uppercase tracking-wider" style={{ color: '#64748b', letterSpacing: '0.6px' }}>{field.label}</span>
-                                    <span 
-                                        className="mb-0 fw-bold fs-12 mt-1 text-truncate text-dark"
-                                        style={{ color: '#0f172a' }}
-                                        title={field.value}
-                                    >
-                                        {field.value || '—'}
+                    {/* 2-col stats grid */}
+                    <div style={{ padding: '14px 14px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                        {[
+                            { label: 'Department', value: getDepartmentName(), icon: 'solar:structure-bold-duotone', accent: '#3b82f6' },
+                            { label: 'Designation', value: getDesignationName(), icon: 'solar:user-speak-bold-duotone', accent: '#8b5cf6' },
+                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-bold-duotone', accent: '#10b981' },
+                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-bold-duotone', accent: '#f59e0b' },
+                            { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-bold-duotone', accent: '#ef4444' },
+                            { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-bold-duotone', accent: '#06b6d4' },
+                            { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-bold-duotone', accent: '#f97316' }
+                        ].map((field, i) => (
+                            <div
+                                key={i}
+                                style={{
+                                    borderRadius: '10px',
+                                    border: isDark ? `1px solid #2a3550` : '1px solid #e8edf5',
+                                    borderLeft: `3px solid ${field.accent}`,
+                                    background: isDark ? '#1e2d47' : '#ffffff',
+                                    padding: '11px 12px',
+                                    transition: 'all 0.18s ease',
+                                    cursor: 'default'
+                                }}
+                                onMouseEnter={e => {
+                                    e.currentTarget.style.background = isDark ? '#243557' : '#f8faff';
+                                    e.currentTarget.style.borderTopColor = `${field.accent}40`;
+                                    e.currentTarget.style.borderRightColor = `${field.accent}40`;
+                                    e.currentTarget.style.borderBottomColor = `${field.accent}40`;
+                                    e.currentTarget.style.transform = 'translateY(-1px)';
+                                    e.currentTarget.style.boxShadow = `0 4px 14px ${field.accent}1e`;
+                                }}
+                                onMouseLeave={e => {
+                                    e.currentTarget.style.background = isDark ? '#1e2d47' : '#ffffff';
+                                    e.currentTarget.style.borderTopColor = isDark ? '#2a3550' : '#e8edf5';
+                                    e.currentTarget.style.borderRightColor = isDark ? '#2a3550' : '#e8edf5';
+                                    e.currentTarget.style.borderBottomColor = isDark ? '#2a3550' : '#e8edf5';
+                                    e.currentTarget.style.transform = 'none';
+                                    e.currentTarget.style.boxShadow = 'none';
+                                }}
+                            >
+                                <div className="d-flex align-items-center gap-1 mb-1">
+                                    <IconifyIcon icon={field.icon} style={{ fontSize: '0.82rem', color: field.accent, flexShrink: 0 }} />
+                                    <span style={{
+                                        fontSize: '0.65rem', fontWeight: 700,
+                                        color: isDark ? `${field.accent}bb` : `${field.accent}cc`,
+                                        textTransform: 'uppercase', letterSpacing: '0.4px'
+                                    }}>
+                                        {field.label}
                                     </span>
                                 </div>
-                            </Col>
+                                <div
+                                    className="text-truncate"
+                                    style={{ fontSize: '0.82rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b', lineHeight: 1.35 }}
+                                    title={field.value}
+                                >
+                                    {field.value || '—'}
+                                </div>
+                            </div>
                         ))}
-                    </Row>
-                </CardBody>
-            </Card>
+                    </div>
+                </div>
+            </div>
 
             {/* Edit Profile Modal */}
             <Modal show={showEditModal} onHide={() => !isSubmitting && setShowEditModal(false)} size="lg" centered>
@@ -712,7 +776,7 @@ const EmployeeProfileCard = ({
                                 {errorMsg}
                             </Alert>
                         )}
-                        
+
                         <Row className="gy-3">
                             <Col md={4}>
                                 <Form.Group>
@@ -727,7 +791,7 @@ const EmployeeProfileCard = ({
                                     />
                                 </Form.Group>
                             </Col>
-                            
+
                             <Col md={4}>
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
