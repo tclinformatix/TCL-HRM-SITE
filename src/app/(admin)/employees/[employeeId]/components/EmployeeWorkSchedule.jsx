@@ -11,6 +11,7 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 const EmployeeWorkSchedule = ({
     employeeId,
     employeeBasicId,
+    employee,
     scheduleData,
     hasSchedule,
     onRefresh,
@@ -102,6 +103,7 @@ const EmployeeWorkSchedule = ({
             }
 
             const body = {
+                employee: employeeBasicId || employee?.id,
                 workshift: parseInt(scheduleForm.workshift),
                 effective_from: scheduleForm.effective_from,
                 effective_to: scheduleForm.effective_to || null,
@@ -111,7 +113,6 @@ const EmployeeWorkSchedule = ({
             if (hasSchedule && scheduleData?.id) {
                 await employeeDetailAPI.updateWorkSchedule(scheduleData.id, body);
             } else {
-                body.employee = employeeBasicId;
                 await employeeDetailAPI.createWorkSchedule(body);
             }
 
