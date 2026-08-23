@@ -53,23 +53,33 @@ const EmployeeProfileCard = ({
     const [designationsList, setDesignationsList] = useState([]);
     const [locationsList, setLocationsList] = useState([]);
     const [loadingUtils, setLoadingUtils] = useState(false);
+    const [hasFetchedUtils, setHasFetchedUtils] = useState(false);
+
+    // Reset hasFetchedUtils when edit modal is closed
+    useEffect(() => {
+        if (!showEditModal) {
+            setHasFetchedUtils(false);
+        }
+    }, [showEditModal]);
 
     // Fetch companies list (static) once when edit modal is shown
     useEffect(() => {
-        if (showEditModal && companiesList.length === 0 && !loadingUtils) {
+        if (showEditModal && !hasFetchedUtils && !loadingUtils) {
             (async () => {
                 setLoadingUtils(true);
                 try {
                     const utils = await employeeApi.getUtils({ static: 'true' });
                     setCompaniesList(utils.companies || []);
+                    setHasFetchedUtils(true);
                 } catch (err) {
                     console.error('[EmployeeProfileCard] Failed to fetch companies:', err);
+                    setHasFetchedUtils(true);
                 } finally {
                     setLoadingUtils(false);
                 }
             })();
         }
-    }, [showEditModal, companiesList.length, loadingUtils]);
+    }, [showEditModal, hasFetchedUtils, loadingUtils]);
 
     // Fetch filtered locations based on selected company
     useEffect(() => {

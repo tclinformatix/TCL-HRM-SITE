@@ -12,6 +12,9 @@ import { DetailsField } from '@/components/details/DetailsCard';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const BasicInfoTab = ({
     employee,
@@ -23,6 +26,9 @@ const BasicInfoTab = ({
     const [error, setError] = useState('');
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingUtils, setLoadingUtils] = useState(false);
+    const [hasFetchedUtils, setHasFetchedUtils] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     // Form states
     const [basicForm, setBasicForm] = useState({
@@ -61,22 +67,31 @@ const BasicInfoTab = ({
     const [locationsList, setLocationsList] = useState([]);
     const [loadingBasicUtils, setLoadingBasicUtils] = useState(false);
 
+    // Reset hasFetchedUtils when editing is toggled off
+    useEffect(() => {
+        if (!isEditing) {
+            setHasFetchedUtils(false);
+        }
+    }, [isEditing]);
+
     // Fetch companies list (static) once when editing starts
     useEffect(() => {
-        if (isEditing && companiesList.length === 0 && !loadingBasicUtils) {
+        if (isEditing && !hasFetchedUtils && !loadingBasicUtils) {
             (async () => {
                 setLoadingBasicUtils(true);
                 try {
                     const utils = await employeeApi.getUtils({ static: 'true' });
                     setCompaniesList(utils.companies || []);
+                    setHasFetchedUtils(true);
                 } catch (err) {
                     console.error('[BasicInfoTab] Failed to fetch companies:', err);
+                    setHasFetchedUtils(true);
                 } finally {
                     setLoadingBasicUtils(false);
                 }
             })();
         }
-    }, [isEditing, companiesList.length, loadingBasicUtils]);
+    }, [isEditing, hasFetchedUtils, loadingBasicUtils]);
 
     // Fetch filtered locations based on selected company
     useEffect(() => {
@@ -373,8 +388,26 @@ const BasicInfoTab = ({
                 <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
                     Basic & Personal Information
                 </h5>
-                {uiPermissions.canUpdate && (
-                    isEditing ? (
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditing && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Personal Information History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditing && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {isEditing ? (
                         <div className="d-flex gap-2">
                             <AppButton
                                 variant="light"
@@ -396,16 +429,19 @@ const BasicInfoTab = ({
                             </AppButton>
                         </div>
                     ) : (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEdit}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Info
-                        </AppButton>
-                    )
-                )}
+                        uiPermissions.canUpdate && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="xs"
+                                onClick={handleStartEdit}
+                                icon="solar:pen-2-broken"
+                                type="button"
+                            >
+                                Edit Info
+                            </AppButton>
+                        )
+                    )}
+                </div>
             </div>
             <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
@@ -861,6 +897,25 @@ const BasicInfoTab = ({
                         </Col>
                     </Row>
                 </div>
+            )}
+            {/* Employee Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeApi.getPersonalInfoHistory(employee.employee_id)}
+                    modelName="Personal Information"
+                />
+            )}
+
+            {/* Global Employee History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeApi.getPersonalInfoHistory()}
+                    modelName="Employee"
+                />
             )}
         </Form>
     );

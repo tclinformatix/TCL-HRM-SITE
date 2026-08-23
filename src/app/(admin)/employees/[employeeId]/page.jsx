@@ -29,6 +29,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useModulePermissions from '@/hooks/useModulePermissions';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -115,6 +116,81 @@ const EmployeeDetailsPage = () => {
         isSuperUser: false
     }), [can]);
 
+    // ✅ PERMISSIONS: Hook for sub-module permissions using bulk check
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model'],
+        'employee-contact-information': ['view', 'update'],
+        'employee-educational-information': ['view', 'create', 'update', 'delete'],
+        'employee-work-experience': ['view', 'create', 'update', 'delete'],
+        'employee-nationality-information': ['view', 'update'],
+        'employee-medical-history': ['view', 'create', 'update', 'delete'],
+        'employee-police-case-information': ['view', 'create', 'update', 'delete'],
+        'employee-bank-information': ['view', 'create', 'update', 'delete'],
+        'employee-work-schedule': ['view', 'create', 'update', 'delete'],
+        'employee-salary-structure': ['view', 'create', 'update', 'delete']
+    });
+
+    const subPermissions = useMemo(() => {
+        return {
+            personalInfo: {
+                canView: hasSubPermission('employee-personal-information', 'view'),
+                canUpdate: hasSubPermission('employee-personal-information', 'update'),
+                canAuditView: hasSubPermission('employee-personal-information', 'audit-view'),
+                canAuditViewModel: hasSubPermission('employee-personal-information', 'audit-view-model')
+            },
+            contactInfo: {
+                canView: hasSubPermission('employee-contact-information', 'view'),
+                canUpdate: hasSubPermission('employee-contact-information', 'update')
+            },
+            educationalInfo: {
+                canView: hasSubPermission('employee-educational-information', 'view'),
+                canCreate: hasSubPermission('employee-educational-information', 'create'),
+                canUpdate: hasSubPermission('employee-educational-information', 'update'),
+                canDelete: hasSubPermission('employee-educational-information', 'delete')
+            },
+            workExperience: {
+                canView: hasSubPermission('employee-work-experience', 'view'),
+                canCreate: hasSubPermission('employee-work-experience', 'create'),
+                canUpdate: hasSubPermission('employee-work-experience', 'update'),
+                canDelete: hasSubPermission('employee-work-experience', 'delete')
+            },
+            nationalityInfo: {
+                canView: hasSubPermission('employee-nationality-information', 'view'),
+                canUpdate: hasSubPermission('employee-nationality-information', 'update')
+            },
+            medicalHistory: {
+                canView: hasSubPermission('employee-medical-history', 'view'),
+                canCreate: hasSubPermission('employee-medical-history', 'create'),
+                canUpdate: hasSubPermission('employee-medical-history', 'update'),
+                canDelete: hasSubPermission('employee-medical-history', 'delete')
+            },
+            policeCase: {
+                canView: hasSubPermission('employee-police-case-information', 'view'),
+                canCreate: hasSubPermission('employee-police-case-information', 'create'),
+                canUpdate: hasSubPermission('employee-police-case-information', 'update'),
+                canDelete: hasSubPermission('employee-police-case-information', 'delete')
+            },
+            bankInfo: {
+                canView: hasSubPermission('employee-bank-information', 'view'),
+                canCreate: hasSubPermission('employee-bank-information', 'create'),
+                canUpdate: hasSubPermission('employee-bank-information', 'update'),
+                canDelete: hasSubPermission('employee-bank-information', 'delete')
+            },
+            workSchedule: {
+                canView: hasSubPermission('employee-work-schedule', 'view'),
+                canCreate: hasSubPermission('employee-work-schedule', 'create'),
+                canUpdate: hasSubPermission('employee-work-schedule', 'update'),
+                canDelete: hasSubPermission('employee-work-schedule', 'delete')
+            },
+            salaryStructure: {
+                canView: hasSubPermission('employee-salary-structure', 'view'),
+                canCreate: hasSubPermission('employee-salary-structure', 'create'),
+                canUpdate: hasSubPermission('employee-salary-structure', 'update'),
+                canDelete: hasSubPermission('employee-salary-structure', 'delete')
+            }
+        };
+    }, [hasSubPermission]);
+
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
     const employeeDataRef = useRef(null);
@@ -147,8 +223,6 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
-    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
 
@@ -990,12 +1064,12 @@ const EmployeeDetailsPage = () => {
 
     useEffect(() => {
 
-        if (employeeId && !permissionsLoading && uiPermissions.canView) {
+        if (employeeId && !(permissionsLoading || subPermissionsLoading) && uiPermissions.canView) {
             fetchEmployeeDetails();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
+        } else if (!(permissionsLoading || subPermissionsLoading) && !uiPermissions.canView) {
             setLoading(false);
         }
-    }, [employeeId, permissionsLoading, uiPermissions.canView, fetchEmployeeDetails]);
+    }, [employeeId, permissionsLoading, subPermissionsLoading, uiPermissions.canView, fetchEmployeeDetails]);
 
     const handleRetry = () => {
         fetchEmployeeDetails();
@@ -1049,7 +1123,7 @@ const EmployeeDetailsPage = () => {
     };
 
     // ✅ PERMISSIONS: Permission loading check
-    if (permissionsLoading) {
+    if (permissionsLoading || subPermissionsLoading) {
         return (
             <>
                 <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
@@ -1188,20 +1262,6 @@ const EmployeeDetailsPage = () => {
                                     iconVariant: 'info',
                                     visible: uiPermissions.canExport,
                                     onClick: () => handleAttendanceReportClick(employeeId)
-                                },
-                                {
-                                    label: 'Employee History',
-                                    icon: 'solar:history-broken',
-                                    iconVariant: 'secondary',
-                                    visible: uiPermissions.canAuditView,
-                                    onClick: () => setShowRecordHistoryModal(true)
-                                },
-                                {
-                                    label: 'Global History',
-                                    icon: 'solar:history-bold',
-                                    iconVariant: 'secondary',
-                                    visible: uiPermissions.canAuditViewModel,
-                                    onClick: () => setShowModelHistoryModal(true)
                                 }
                             ]}
                         />
@@ -1227,7 +1287,10 @@ const EmployeeDetailsPage = () => {
                     <Col lg={4} className="align-self-start">
                         <EmployeeProfileCard
                             employee={employeeData}
-                            uiPermissions={uiPermissions}
+                            uiPermissions={{
+                                ...uiPermissions,
+                                canUpdate: subPermissions.personalInfo.canUpdate
+                            }}
                             onRefresh={() => fetchEmployeeDetails(true)}
                         />
                     </Col>
@@ -1242,6 +1305,7 @@ const EmployeeDetailsPage = () => {
                             hasSchedule={dataAvailability.work_schedule}
                             onRefresh={() => fetchEmployeeDetails(true)}
                             uiPermissions={uiPermissions}
+                            subPermissions={subPermissions}
                         />
 
 
@@ -1323,26 +1387,6 @@ const EmployeeDetailsPage = () => {
                     onSubmit={handlePayrollExportDownload}
                     submitting={payrollExportLoading}
                 />
-
-                {/* Employee Record History Modal */}
-                {showRecordHistoryModal && (
-                    <RecordHistoryModal
-                        show={showRecordHistoryModal}
-                        onHide={() => setShowRecordHistoryModal(false)}
-                        fetchData={() => employeeApi.getHistory(employeeId)}
-                        modelName="Employee"
-                    />
-                )}
-
-                {/* Global Employee History Modal */}
-                {showModelHistoryModal && (
-                    <HistoryViewModal
-                        show={showModelHistoryModal}
-                        onHide={() => setShowModelHistoryModal(false)}
-                        fetchData={() => employeeApi.getHistory()}
-                        modelName="Employee"
-                    />
-                )}
             </>
         </PageAccessGuard>
     );
