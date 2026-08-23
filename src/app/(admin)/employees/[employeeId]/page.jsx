@@ -39,6 +39,7 @@ import {
     PointElement,
 } from 'chart.js';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { showToast } from '@/utils/toast';
 
 // Register Chart.js components
 ChartJS.register(
@@ -251,6 +252,20 @@ const EmployeeDetailsPage = () => {
             }
 
             setDataAvailability(availability);
+
+            // Trigger profile incomplete toast notification on load if incomplete
+            const totalSections = 11;
+            const completedSections = Object.values(availability).filter(Boolean).length;
+            const completionPercentage = Math.round((completedSections / totalSections) * 100);
+            if (completionPercentage < 100) {
+                const missingSections = Object.entries(availability)
+                    .filter(([key, value]) => !value && key !== 'work_schedule')
+                    .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()));
+                const missingText = missingSections.length > 0 
+                    ? ` Missing: ${missingSections.join(', ')}`
+                    : '';
+                showToast(`Profile Incomplete: This employee's profile is ${completionPercentage}% complete.${missingText}`, 'warning');
+            }
 
         } catch (error) {
             console.error('Error fetching employee details:', error);
@@ -1213,33 +1228,11 @@ const EmployeeDetailsPage = () => {
                     </Row>
                 )}
 
-                {/* Data Completion Alert - Enhanced with permission context */}
-                {completionStats.completionPercentage < 100 && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="warning" className="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                    <strong>Profile Incomplete:</strong> This employee&apos;s profile is {completionStats.completionPercentage}% complete.
-                                    {completionStats.missingSections.length > 0 && (
-                                        <span> Missing: {completionStats.missingSections.join(', ')}</span>
-                                    )}
-                                </div>
-                                {/* ✅ PERMISSIONS: Complete Profile button with permission check */}
-                                {uiPermissions.canUpdate && (
-                                    <AppButton variant="outline-warning" size="sm" onClick={handleEditEmployee}>
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Complete Profile
-                                    </AppButton>
-                                )}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
 
-                <Row>
-                    <Col xl={12}>
-                        {/* Employee Profile Section with lookup data - Pass permissions, delete handler and loading */}
+
+                <Row className="gy-4">
+                    {/* Left Column: Sidebar Profile */}
+                    <Col lg={4} className="align-self-start">
                         <EmployeeProfileCard
                             employee={employeeData}
                             companies={companies}
@@ -1249,14 +1242,10 @@ const EmployeeDetailsPage = () => {
                             uiPermissions={uiPermissions}
                             onRefresh={fetchEmployeeDetails}
                         />
+                    </Col>
 
-                        {/* Stats Cards - Pass completion stats */}
-                        <EmployeeStatsCards
-                            employee={employeeData}
-                            completionStats={completionStats}
-                        />
-
-                        {/* Detailed Information Tabs */}
+                    {/* Right Column: Information & Statistics */}
+                    <Col lg={8}>
                         <EmployeeInformationTabs
                             employee={employeeData}
                             salaryStructureData={salaryStructureData}
@@ -1266,6 +1255,13 @@ const EmployeeDetailsPage = () => {
                             onRefresh={fetchEmployeeDetails}
                             uiPermissions={uiPermissions}
                         />
+
+                        <div className="mt-4">
+                            <EmployeeStatsCards
+                                employee={employeeData}
+                                completionStats={completionStats}
+                            />
+                        </div>
                     </Col>
                 </Row>
 

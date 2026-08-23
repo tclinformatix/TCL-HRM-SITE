@@ -53,19 +53,19 @@ const EmployeeProfileCard = ({
     const getStatusBadgeClass = (status) => {
         switch (status) {
             case 'Active':
-                return 'bg-success text-white';
+                return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25';
             case 'Inactive':
-                return 'bg-secondary text-white';
+                return 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25';
             case 'On Leave':
-                return 'bg-warning text-dark';
+                return 'bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25';
             case 'Resigned':
-                return 'bg-info text-white';
+                return 'bg-info bg-opacity-10 text-info border border-info border-opacity-25';
             case 'Terminated':
-                return 'bg-danger text-white';
+                return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
             case 'Retired':
-                return 'bg-dark text-white';
+                return 'bg-dark bg-opacity-10 text-dark border border-dark border-opacity-25';
             default:
-                return 'bg-light text-dark';
+                return 'bg-light text-dark border';
         }
     };
 
@@ -380,15 +380,39 @@ const EmployeeProfileCard = ({
 
     return (
         <>
-            <Card className="mb-4 border shadow-sm rounded-3">
-                <CardBody className="p-4">
-                    {/* Profile Header Banner */}
-                    <div className="d-flex flex-column flex-md-row align-items-center gap-4 pb-4 border-bottom">
+            <Card 
+                className="mb-4 shadow-sm rounded-3 overflow-hidden"
+                style={{
+                    background: 'rgba(255, 255, 255, 0.75)',
+                    backdropFilter: 'blur(16px)',
+                    WebkitBackdropFilter: 'blur(16px)',
+                    borderColor: 'rgba(226, 232, 240, 0.8)',
+                    borderWidth: '1px',
+                    borderStyle: 'solid'
+                }}
+            >
+                {/* Decorative Mesh Gradient Cover Banner */}
+                <div 
+                    className="w-100" 
+                    style={{ 
+                        height: '85px', 
+                        background: 'linear-gradient(135deg, #3e60d5 0%, #6889ff 100%)' 
+                    }}
+                />
+
+                <CardBody className="p-4 pt-0">
+                    {/* Profile Header Banner (Vertical for Sidebar) */}
+                    <div className="d-flex flex-column align-items-center text-center pb-3.5 mb-2 border-bottom border-light-subtle">
                         
-                        {/* Profile Picture Container with Glow Border and Plus Icon */}
+                        {/* Profile Picture Container (Overlapping the Banner) */}
                         <div 
-                            className="position-relative cursor-pointer"
-                            style={{ width: 110, height: 110 }}
+                            className="position-relative cursor-pointer mb-2.5 shadow-sm rounded-circle"
+                            style={{ 
+                                width: 100, 
+                                height: 100,
+                                marginTop: '-50px',
+                                zIndex: 4
+                            }}
                             onClick={handleAvatarClick}
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
@@ -397,26 +421,24 @@ const EmployeeProfileCard = ({
                                 <Image
                                     src={employee.employee_photo}
                                     alt="employee"
-                                    className="rounded-circle border border-3 shadow-sm"
-                                    width={110}
-                                    height={110}
+                                    className="rounded-circle border border-4 border-white shadow"
+                                    width={100}
+                                    height={100}
                                     style={{ 
                                         objectFit: 'cover',
-                                        boxShadow: getStatusGlowColor(employee.employee_status),
-                                        borderColor: getStatusBorderColor(employee.employee_status)
+                                        boxShadow: getStatusGlowColor(employee.employee_status)
                                     }}
                                 />
                             ) : (
                                 <div 
-                                    className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center shadow-sm border border-3" 
+                                    className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center shadow border border-4 border-white" 
                                     style={{ 
-                                        width: 110, 
-                                        height: 110,
-                                        boxShadow: getStatusGlowColor(employee.employee_status),
-                                        borderColor: getStatusBorderColor(employee.employee_status)
+                                        width: 100, 
+                                        height: 100,
+                                        boxShadow: getStatusGlowColor(employee.employee_status)
                                     }}
                                 >
-                                    <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '3.5rem' }} />
+                                    <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '2.8rem' }} />
                                 </div>
                             )}
 
@@ -432,31 +454,30 @@ const EmployeeProfileCard = ({
                                         backgroundColor: 'rgba(0, 0, 0, 0.45)',
                                         opacity: isHovered ? 1 : 0,
                                         transition: 'all 0.2s ease-in-out',
-                                        zIndex: 2
+                                        zIndex: 5
                                     }}
                                 >
-                                    <IconifyIcon icon="solar:camera-add-broken" className="text-white mb-1" style={{ fontSize: '1.5rem' }} />
+                                    <IconifyIcon icon="solar:camera-add-broken" className="text-white mb-1" style={{ fontSize: '1.2rem' }} />
                                     <span className="text-white fs-10 fw-bold">Update Photo</span>
                                 </div>
                             )}
 
-                            {/* Floating camera/plus badge */}
+                            {/* Floating white minimalist camera badge */}
                             {uiPermissions.canUpdate && (
                                 <div 
-                                    className="position-absolute bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow"
+                                    className="position-absolute bg-white text-dark rounded-circle d-flex align-items-center justify-content-center shadow-sm border"
                                     style={{ 
                                         bottom: 2, 
                                         right: 2, 
                                         width: 28, 
                                         height: 28, 
-                                        border: '2px solid white',
-                                        zIndex: 3
+                                        zIndex: 6
                                     }}
                                 >
                                     {isUploadingPhoto ? (
-                                        <Spinner animation="border" variant="light" style={{ width: 12, height: 12 }} />
+                                        <Spinner animation="border" variant="secondary" style={{ width: 10, height: 10 }} />
                                     ) : (
-                                        <IconifyIcon icon="solar:camera-add-bold" style={{ fontSize: '0.95rem' }} />
+                                        <IconifyIcon icon="solar:camera-bold" style={{ fontSize: '0.95rem', color: '#555' }} />
                                     )}
                                 </div>
                             )}
@@ -472,66 +493,98 @@ const EmployeeProfileCard = ({
                         </div>
 
                         {/* Employee Name Details */}
-                        <div className="flex-grow-1 text-center text-md-start">
-                            <div className="d-flex flex-column flex-md-row align-items-center gap-2 mb-1">
-                                <h3 className="fw-bold mb-0 text-dark fs-22">{getEmployeeName()}</h3>
-                                <span className={`badge rounded-pill border border-2 border-white px-2.5 py-1 ${getStatusBadgeClass(employee.employee_status)} fs-10 select-none`}>
+                        <div className="d-flex flex-column align-items-center w-100">
+                            <h3 className="fw-bold mb-1 text-dark fs-16">{getEmployeeName()}</h3>
+                            <div className="d-flex align-items-center justify-content-center gap-1.5 mb-2.5">
+                                <span className={`badge rounded-pill ${getStatusBadgeClass(employee.employee_status)} fs-9 px-2.5 py-0.5 select-none`}>
                                     {employee.employee_status}
                                 </span>
-                                <span className="badge bg-secondary bg-opacity-10 text-secondary fs-11 px-2.5 py-1 select-none font-mono">
+                                <span className="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-10 fs-9 px-2.5 py-0.5 select-none font-mono">
                                     ID: {employee.employee_id}
                                 </span>
                             </div>
-                            <p className="text-muted mb-0 fs-13 fw-semibold">
-                                {getDesignationName()} • {getDepartmentName()}
-                            </p>
+                            <span className="text-primary fw-bold mb-0.5 fs-12">
+                                {getDesignationName()}
+                            </span>
+                            <span className="text-muted fs-11">
+                                {getDepartmentName()}
+                            </span>
                         </div>
 
-                        {/* Edit Button directly on Profile Card */}
+                        {/* Edit Button (Premium Soft to Solid Hover style) */}
                         {uiPermissions.canUpdate && (
-                            <div className="ms-md-auto mt-3 mt-md-0">
-                                <AppButton 
-                                    variant="soft-primary" 
-                                    size="sm" 
-                                    className="d-flex align-items-center gap-1.5 px-3 py-2"
+                            <div className="mt-3.5 w-100">
+                                <button 
+                                    type="button"
+                                    className="d-flex align-items-center justify-content-center gap-1.5 w-100 py-2 fs-12 fw-bold"
+                                    style={{
+                                        borderRadius: '8px',
+                                        backgroundColor: 'rgba(62, 96, 213, 0.07)',
+                                        color: '#3e60d5',
+                                        border: '1px solid rgba(62, 96, 213, 0.15)',
+                                        boxShadow: '0 1px 2px rgba(62, 96, 213, 0.05)',
+                                        transition: 'all 0.15s ease-in-out',
+                                        cursor: 'pointer'
+                                    }}
                                     onClick={handleOpenEditModal}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.backgroundColor = '#3e60d5';
+                                        e.currentTarget.style.color = '#ffffff';
+                                        e.currentTarget.style.borderColor = '#3e60d5';
+                                        e.currentTarget.style.boxShadow = '0 4px 6px rgba(62, 96, 213, 0.15)';
+                                        e.currentTarget.querySelector('svg').style.color = '#ffffff';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.backgroundColor = 'rgba(62, 96, 213, 0.07)';
+                                        e.currentTarget.style.color = '#3e60d5';
+                                        e.currentTarget.style.borderColor = 'rgba(62, 96, 213, 0.15)';
+                                        e.currentTarget.style.boxShadow = '0 1px 2px rgba(62, 96, 213, 0.05)';
+                                        e.currentTarget.querySelector('svg').style.color = '#3e60d5';
+                                    }}
                                 >
-                                    <IconifyIcon icon="solar:pen-2-broken" width={16} height={16} />
+                                    <IconifyIcon icon="solar:pen-2-broken" width={14} height={14} style={{ color: '#3e60d5', transition: 'color 0.15s ease-in-out' }} />
                                     Edit Profile
-                                </AppButton>
+                                </button>
                             </div>
                         )}
                     </div>
 
-                    {/* Key Work Info Grid */}
-                    <Row className="gy-4 mt-2">
+                    {/* Key Work Info (Premium Glass-on-Glass Interactive Cards Grid) */}
+                    <Row className="g-3 mt-4">
                         {fields.map((field, index) => (
-                            <Col key={index} xs={12} sm={6} md={4} lg={3}>
+                            <Col key={index} xs={6}>
                                 <div 
-                                    className="d-flex gap-3 align-items-center p-3 rounded-3 bg-light bg-opacity-40 border border-light-subtle"
+                                    className="rounded-3 d-flex flex-column h-100 text-start shadow-sm"
                                     style={{
-                                        transition: 'all 0.2s ease-in-out',
+                                        padding: '14px 16px',
+                                        backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                                        backdropFilter: 'blur(8px)',
+                                        WebkitBackdropFilter: 'blur(8px)',
+                                        border: '1px solid rgba(226, 232, 240, 0.65)',
+                                        transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                                         cursor: 'default'
                                     }}
                                     onMouseEnter={(e) => {
+                                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.9)';
+                                        e.currentTarget.style.borderColor = '#3e60d5';
                                         e.currentTarget.style.transform = 'translateY(-2px)';
-                                        e.currentTarget.style.boxShadow = '0 4px 6px rgba(0, 0, 0, 0.04)';
+                                        e.currentTarget.style.boxShadow = '0 8px 24px rgba(62, 96, 213, 0.08)';
                                     }}
                                     onMouseLeave={(e) => {
+                                        e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.6)';
+                                        e.currentTarget.style.borderColor = 'rgba(226, 232, 240, 0.65)';
                                         e.currentTarget.style.transform = 'none';
-                                        e.currentTarget.style.boxShadow = 'none';
+                                        e.currentTarget.style.boxShadow = ''; // restore shadow-sm
                                     }}
                                 >
-                                    <div 
-                                        className="d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary"
-                                        style={{ width: 40, height: 40, flexShrink: 0 }}
+                                    <span className="fs-9 fw-bold text-uppercase tracking-wider" style={{ color: '#64748b', letterSpacing: '0.6px' }}>{field.label}</span>
+                                    <span 
+                                        className="mb-0 fw-bold fs-12 mt-1 text-truncate text-dark"
+                                        style={{ color: '#0f172a' }}
+                                        title={field.value}
                                     >
-                                        <IconifyIcon icon={field.icon} width={20} height={20} />
-                                    </div>
-                                    <div className="text-truncate">
-                                        <span className="text-muted fs-11 fw-bold text-uppercase tracking-wider d-block">{field.label}</span>
-                                        <p className="mb-0 text-dark fw-semibold fs-14 mt-0.5 text-truncate" title={field.value}>{field.value || '—'}</p>
-                                    </div>
+                                        {field.value || '—'}
+                                    </span>
                                 </div>
                             </Col>
                         ))}

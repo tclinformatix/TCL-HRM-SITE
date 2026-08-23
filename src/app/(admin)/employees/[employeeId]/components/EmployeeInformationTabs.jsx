@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, CardBody } from 'react-bootstrap';
-import CardTabs from '@/components/ui/CardTabs';
+import { Card, CardBody, Dropdown } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
 
 // Import subcomponents
 import PersonalInfoTab from './PersonalInfoTab';
@@ -116,19 +117,49 @@ const EmployeeInformationTabs = ({
         }
     ];
 
+    const activeTabObj = tabs.find(tab => tab.key === activeTab) || tabs[0];
+
     return (
-        <Card className="mb-3 border-0 shadow-sm">
-            <CardTabs
-                tabs={tabs.map(tab => ({
-                    eventKey: tab.key,
-                    label: tab.label,
-                    icon: tab.icon
-                }))}
-                activeKey={activeTab}
-                onSelect={setActiveTab}
-            />
-            <CardBody>
-                {tabs.find(tab => tab.key === activeTab)?.content()}
+        <Card className="mb-3 border shadow-sm rounded-3">
+            <Card.Header className="d-flex justify-content-between align-items-center bg-transparent py-3 border-bottom border-light-subtle">
+                <div className="d-flex align-items-center gap-2">
+                    <div 
+                        className="d-flex align-items-center justify-content-center rounded bg-primary bg-opacity-10 text-primary"
+                        style={{ width: 28, height: 28 }}
+                    >
+                        <IconifyIcon icon={activeTabObj.icon} width={16} height={16} />
+                    </div>
+                    <span className="text-dark fw-bold fs-14 text-uppercase tracking-wider">{activeTabObj.label}</span>
+                </div>
+
+                {/* Tab Selector Dropdown */}
+                <Dropdown onSelect={setActiveTab} align="end">
+                    <Dropdown.Toggle as={AppButton} variant="soft-primary" size="sm" className="d-flex align-items-center gap-1.5 fw-semibold px-3 py-2">
+                        <IconifyIcon icon="solar:menu-dots-bold" width={16} height={16} />
+                        Select Tab
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu className="shadow border-0 py-1" style={{ zIndex: 1050, minWidth: '220px' }}>
+                        {tabs.map(tab => (
+                            <Dropdown.Item 
+                                key={tab.key} 
+                                eventKey={tab.key}
+                                active={activeTab === tab.key}
+                                className="fs-13 py-2 d-flex align-items-center gap-2.5"
+                            >
+                                <IconifyIcon 
+                                    icon={tab.icon} 
+                                    className={activeTab === tab.key ? 'text-white' : 'text-primary'} 
+                                    width={16} 
+                                    height={16} 
+                                />
+                                {tab.label}
+                            </Dropdown.Item>
+                        ))}
+                    </Dropdown.Menu>
+                </Dropdown>
+            </Card.Header>
+            <CardBody className="p-4">
+                {activeTabObj.content()}
             </CardBody>
         </Card>
     );
