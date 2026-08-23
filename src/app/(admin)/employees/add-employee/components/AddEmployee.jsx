@@ -46,11 +46,6 @@ const AddEmployee = ({
   setCompletedTabs,
   companies = [],
   company = '', // Accept active company filter value
-  departments = [],
-  designations = [],
-  locations = [],
-  allSalaryStructures = [], // Accept the full list
-  workShifts = [], // Add this prop
   uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
 }) => {
   const [activeTab, setActiveTab] = useState('basic');
@@ -64,10 +59,31 @@ const AddEmployee = ({
   const [idGenerationError, setIdGenerationError] = useState('');
   const [isIdManuallyChanged, setIsIdManuallyChanged] = useState(false);
 
-  const [salaryStructures, setSalaryStructures] = useState([]);
-  const [filteredSalaryStructures, setFilteredSalaryStructures] = useState([]);
+  const [workShifts, setWorkShifts] = useState([]);
   const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
   const [emergencyContacts, setEmergencyContacts] = useState([]);
+
+  // Fetch work shifts on mount
+  useEffect(() => {
+    const fetchWorkShifts = async () => {
+      try {
+        const token = secureTokenManager.getToken('access_token');
+        if (!token) return;
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        };
+        const res = await fetch(`${BaseURL}/api/service_attendance/workshifts/get-workshifts/`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          setWorkShifts(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        console.error('[AddEmployee] Failed to fetch work shifts:', err);
+      }
+    };
+    fetchWorkShifts();
+  }, []);
 
   // Photo and file states
   const [localPhotoPreview, setLocalPhotoPreview] = useState('');
@@ -609,7 +625,7 @@ const AddEmployee = ({
   // Track previous company to detect actual changes
   const prevCompanyRef = useRef(null);
 
-  // Company selection handler - resets fields and filters work shifts/salary structures
+  // Company selection handler - resets fields and filters work shifts
   useEffect(() => {
     // Filter work shifts based on selected company
     let newShifts = workShifts;
@@ -623,18 +639,6 @@ const AddEmployee = ({
     setFilteredWorkShifts(prev => {
       if (JSON.stringify(prev) === JSON.stringify(newShifts)) return prev;
       return newShifts;
-    });
-
-    // Filter salary structures based on selected company
-    let newStructures = allSalaryStructures;
-    if (selectedCompany && allSalaryStructures.length > 0) {
-      newStructures = allSalaryStructures.filter(structure =>
-        structure.company && structure.company.toString() === selectedCompany.toString()
-      );
-    }
-    setFilteredSalaryStructures(prev => {
-      if (JSON.stringify(prev) === JSON.stringify(newStructures)) return prev;
-      return newStructures;
     });
 
     // Only reset fields if company has ACTUALLY changed (not just re-render)
@@ -660,7 +664,7 @@ const AddEmployee = ({
 
     // Update the previous company reference
     prevCompanyRef.current = selectedCompany;
-  }, [selectedCompany, allSalaryStructures, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
+  }, [selectedCompany, workShifts, setValue, uiPermissions.isReadOnly, filterWorkShiftsByContext, selectedDepartment, selectedWorkingLocation]);
 
   useEffect(() => {
     setFilteredWorkShifts(prev => {

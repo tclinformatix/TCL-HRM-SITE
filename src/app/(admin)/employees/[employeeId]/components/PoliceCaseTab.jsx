@@ -1,17 +1,36 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
-const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-police-case-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-police-case-information', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'audit-view-model')
+    };
+
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);
-    const [policeError, setPoliceError] = useState('');
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [policeForm, setPoliceForm] = useState({
         police_case_history: false,
@@ -26,7 +45,6 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             police_case_history: !!info.police_case_history,
             police_case_description: info.police_case_description || ''
         });
-        setPoliceError('');
         setIsEditingPolice(true);
     };
 
@@ -37,12 +55,10 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const handleSavePolice = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setSubmittingPolice(true);
-        setPoliceError('');
 
         try {
             const hasPoliceInfo = !!employee.police_case_information;
 
-            // Conditional validation: min 10 chars for description if history is true
             if (policeForm.police_case_history) {
                 const desc = policeForm.police_case_description?.trim() || '';
                 if (desc.length < 10) {
@@ -58,7 +74,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             if (hasPoliceInfo) {
                 await employeeDetailAPI.updatePoliceCase(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createPoliceCase(body);
             }
 
@@ -69,7 +85,6 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             }
         } catch (err) {
             console.error('Error saving police case info:', err);
-            setPoliceError(err.message || 'Failed to save.');
             showToast(err.message || 'Failed to save police case information', 'danger');
         } finally {
             setSubmittingPolice(false);
@@ -77,14 +92,24 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderPoliceHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasPoliceInfo = !!employee.police_case_information;
+        const canAction = hasPoliceInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditingPolice) {
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEditPolice}
+                        disabled={submittingPolice}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSavePolice}
                         disabled={submittingPolice}
                         loading={submittingPolice}
@@ -92,26 +117,18 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     >
                         Save
                     </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditPolice}
-                        disabled={submittingPolice}
-                    >
-                        Cancel
-                    </AppButton>
                 </div>
             );
         }
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEditPolice}
-                icon="solar:pen-2-broken"
+                icon={hasPoliceInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit
+                {hasPoliceInfo ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };
@@ -119,14 +136,9 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderPoliceEditForm = () => {
         return (
             <Form onSubmit={handleSavePolice}>
-                {policeError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {policeError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={12}>
-                        <Form.Group className="border rounded p-3 bg-light">
+                        <Form.Group className="border rounded p-3 bg-light bg-opacity-50">
                             <Form.Check
                                 type="switch"
                                 id="police_case_history"
@@ -135,10 +147,10 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 onChange={(e) => setPoliceForm(prev => ({
                                     ...prev,
                                     police_case_history: e.target.checked,
-                                    // Clear description if toggled off
                                     police_case_description: e.target.checked ? prev.police_case_description : ''
                                 }))}
                                 className="fs-13 text-dark fw-semibold"
+                                disabled={submittingPolice}
                             />
                         </Form.Group>
                     </Col>
@@ -154,6 +166,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                     value={policeForm.police_case_description}
                                     onChange={(e) => setPoliceForm(prev => ({ ...prev, police_case_description: e.target.value }))}
                                     required={policeForm.police_case_history}
+                                    disabled={submittingPolice}
                                 />
                             </Form.Group>
                         </Col>
@@ -165,49 +178,102 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
     const info = employee.police_case_information || {};
 
-    return (
-        <>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Police Case Information
-                </h5>
-                {renderPoliceHeaderActions()}
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view police case information.
+            </Alert>
+        );
+    }
 
-            {isEditingPolice ? (
-                renderPoliceEditForm()
-            ) : (
-                employee.police_case_information ? (
-                    <Row className="gy-3">
-                        <Col md={6}>
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Police Case History</label>
-                                <p className="mb-0">
-                                    <span className={`badge fs-12 px-2 py-1 select-none ${info.police_case_history ?
-                                        'bg-warning text-dark' : 'bg-success text-white'
-                                        }`}>
-                                        {info.police_case_history ? 'Yes' : 'No'}
-                                    </span>
-                                </p>
-                            </div>
-                        </Col>
-                        {info.police_case_history && (
-                            <DetailsField
-                                label="Case Description"
-                                value={info.police_case_description}
-                                lg={12}
+    return (
+        <Card className="shadow-none border mb-0">
+            <CardBody className="p-3">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:shield-broken" className="me-2" />
+                        Police Case Information
+                    </h6>
+                    <div className="d-flex gap-2 align-items-center">
+                        {!isEditingPolice && uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Police Case History"
+                                type="button"
                             />
                         )}
-                    </Row>
+                        {!isEditingPolice && uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                        {renderPoliceHeaderActions()}
+                    </div>
+                </div>
+                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+
+                {isEditingPolice ? (
+                    renderPoliceEditForm()
                 ) : (
-                    <Alert variant="info" className="mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        Police case information has not been provided for this employee.
-                    </Alert>
-                )
+                    employee.police_case_information ? (
+                        <Row className="gy-3">
+                            <Col md={6}>
+                                <div className="mb-2">
+                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Police Case History</label>
+                                    <p className="mb-0">
+                                        <span className={`badge fs-11 px-2.5 py-1 select-none border d-flex align-items-center w-fit-content ${info.police_case_history ?
+                                            'bg-danger bg-opacity-10 text-danger border-danger border-opacity-10' : 
+                                            'bg-success bg-opacity-10 text-success border-success border-opacity-10'
+                                            }`}>
+                                            {info.police_case_history ? 'Yes' : 'No'}
+                                        </span>
+                                    </p>
+                                </div>
+                            </Col>
+                            {info.police_case_history && (
+                                <DetailsField
+                                    label="Case Description"
+                                    value={info.police_case_description}
+                                    lg={12}
+                                />
+                            )}
+                        </Row>
+                    ) : (
+                        <Alert variant="info" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Police case information has not been provided for this employee.
+                        </Alert>
+                    )
+                )}
+            </CardBody>
+
+            {/* Employee Police Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseHistory(employee.employee_id)}
+                    modelName="Police Case Details"
+                />
             )}
-        </>
+
+            {/* Global Police Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseModelHistory()}
+                    modelName="Police Case Details"
+                />
+            )}
+        </Card>
     );
 };
 

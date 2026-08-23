@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 // Helper to extract the core history root from response data
 const getHistoryRoot = (data) => {
@@ -30,6 +31,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [currentPage, setCurrentPage] = useState(1)
   const [isExpandedMode, setIsExpandedMode] = useState(false)
 
+  const { hasPermission, loading: permissionLoading } = usePagePermissions(
+    modelName === 'Employee' ? 'employee-personal-information' : null,
+    ['audit-view-model']
+  )
+
   const isInitialMount = useRef(true)
 
   // Lazy loading states
@@ -51,76 +57,82 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
     return !!(root && (root.level === 'year' || 'years' in root))
   }, [historyData, isExpandedMode])
 
-  const loadHistoryData = useCallback(
-    async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
-      setLoading(true)
-      setError('')
-
-      const targetStart = fsStart !== undefined ? fsStart : startDate
-      const targetEnd = fsEnd !== undefined ? fsEnd : endDate
-      const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
-      const targetPage = fsPage !== undefined ? fsPage : currentPage
-      const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
-
-      const originalFetch = window.fetch
-      window.fetch = async (input, init) => {
-        let url = typeof input === 'string' ? input : input?.url
-        const isHistoryUrl = url && (
-          url.toLowerCase().includes('history') ||
-          url.toLowerCase().includes('audit')
-        )
-        if (isHistoryUrl) {
-          const urlObj = new URL(url, window.location.origin)
-          if (targetStart) {
-            urlObj.searchParams.set('start_date', targetStart)
-          }
-          if (targetEnd) {
-            urlObj.searchParams.set('end_date', targetEnd)
-          }
-          if (targetSearch) {
-            urlObj.searchParams.set('search', targetSearch)
-          }
-          if (targetPage) {
-            urlObj.searchParams.set('page', String(targetPage))
-          }
-          if (targetExpand) {
-            urlObj.searchParams.set('expand_all', 'true')
-          }
-          url = urlObj.toString()
-          if (typeof input === 'string') {
-            input = url
-          } else if (input) {
-            input = new Request(url, input)
-          }
+  const loadHistoryData =
+    useCallback(
+      async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
+        if (modelName === 'Employee' && !hasPermission('audit-view-model')) {
+          setError('Permission Denied: You do not have permission to view employee model history.')
+          return
         }
-        return originalFetch(input, init)
-      }
 
-      try {
-        const data = await fetchData()
-        setHistoryData(data)
-        const root = getHistoryRoot(data)
-        if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
-          setLazyTreeData({
-            years: root.years || [],
-            months: {},
-            dates: {},
-            audits: {},
-          })
-          setLazyMetrics({
-            totalChanges: null,
-            totalInstancesAffected: null,
-          })
+        setLoading(true)
+        setError('')
+
+        const targetStart = fsStart !== undefined ? fsStart : startDate
+        const targetEnd = fsEnd !== undefined ? fsEnd : endDate
+        const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
+        const targetPage = fsPage !== undefined ? fsPage : currentPage
+        const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
+
+        const originalFetch = window.fetch
+        window.fetch = async (input, init) => {
+          let url = typeof input === 'string' ? input : input?.url
+          const isHistoryUrl = url && (
+            url.toLowerCase().includes('history') ||
+            url.toLowerCase().includes('audit')
+          )
+          if (isHistoryUrl) {
+            const urlObj = new URL(url, window.location.origin)
+            if (targetStart) {
+              urlObj.searchParams.set('start_date', targetStart)
+            }
+            if (targetEnd) {
+              urlObj.searchParams.set('end_date', targetEnd)
+            }
+            if (targetSearch) {
+              urlObj.searchParams.set('search', targetSearch)
+            }
+            if (targetPage) {
+              urlObj.searchParams.set('page', String(targetPage))
+            }
+            if (targetExpand) {
+              urlObj.searchParams.set('expand_all', 'true')
+            }
+            url = urlObj.toString()
+            if (typeof input === 'string') {
+              input = url
+            } else if (input) {
+              input = new Request(url, input)
+            }
+          }
+          return originalFetch(input, init)
         }
-      } catch (err) {
-        setError(err.message || 'Failed to load history data')
-      } finally {
-        window.fetch = originalFetch
-        setLoading(false)
-      }
-    },
-    [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode]
-  )
+
+        try {
+          const data = await fetchData()
+          setHistoryData(data)
+          const root = getHistoryRoot(data)
+          if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
+            setLazyTreeData({
+              years: root.years || [],
+              months: {},
+              dates: {},
+              audits: {},
+            })
+            setLazyMetrics({
+              totalChanges: null,
+              totalInstancesAffected: null,
+            })
+          }
+        } catch (err) {
+          setError(err.message || 'Failed to load history data')
+        } finally {
+          window.fetch = originalFetch
+          setLoading(false)
+        }
+      },
+      [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode, modelName, hasPermission]
+    )
 
   // Sub-data fetch helper with dynamic url parameters interception
   const fetchHistorySubData = useCallback(
@@ -426,7 +438,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
 
   // Trigger backend fetch when active filters change (only if show is true)
   useEffect(() => {
-    if (show) {
+    if (show && !permissionLoading) {
       const delay = isInitialMount.current ? 0 : 500
       isInitialMount.current = false
 
@@ -435,11 +447,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
         loadHistoryData(startDate, endDate, searchQuery, 1)
       }, delay)
       return () => clearTimeout(timer)
-    } else {
+    } else if (!show) {
       isInitialMount.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, startDate, endDate, searchQuery])
+  }, [show, startDate, endDate, searchQuery, permissionLoading])
 
   useEffect(() => {
     // Reset state when modal closes
@@ -572,10 +584,12 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       />
 
       {/* Loading State */}
-      {loading && (
+      {(loading || permissionLoading) && (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
-          <p className="mt-3 text-muted">Loading audit history logs...</p>
+          <p className="mt-3 text-muted">
+            {permissionLoading ? 'Verifying permissions...' : 'Loading audit history logs...'}
+          </p>
         </div>
       )}
 
@@ -588,7 +602,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       )}
 
       {/* History Tree */}
-      {!loading && !error && (
+      {!loading && !permissionLoading && !error && (
         <>
           <HistoryTree
             isLazy={isLazy}

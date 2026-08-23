@@ -1,27 +1,25 @@
+'use client';
+
+import React from 'react';
+import { Card, CardBody, Col, Row, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, Col, ProgressBar, Row } from 'react-bootstrap';
 
 const EmployeeStatsCards = ({ employee, completionStats }) => {
     if (!employee) return null;
 
-    // Calculate years of service
     const calculateYearsOfService = () => {
         if (!employee.employee_joining_date) return 0;
         const joiningDate = new Date(employee.employee_joining_date);
         const today = new Date();
-        const yearsDiff = today.getFullYear() - joiningDate.getFullYear();
+        let years = today.getFullYear() - joiningDate.getFullYear();
         const monthsDiff = today.getMonth() - joiningDate.getMonth();
         const daysDiff = today.getDate() - joiningDate.getDate();
-
-        let years = yearsDiff;
         if (monthsDiff < 0 || (monthsDiff === 0 && daysDiff < 0)) {
             years--;
         }
-
         return Math.max(0, years);
     };
 
-    // Calculate months of service for more precise calculation
     const calculateMonthsOfService = () => {
         if (!employee.employee_joining_date) return 0;
         const joiningDate = new Date(employee.employee_joining_date);
@@ -29,20 +27,15 @@ const EmployeeStatsCards = ({ employee, completionStats }) => {
         const yearsDiff = today.getFullYear() - joiningDate.getFullYear();
         const monthsDiff = today.getMonth() - joiningDate.getMonth();
         const daysDiff = today.getDate() - joiningDate.getDate();
-
         let totalMonths = yearsDiff * 12 + monthsDiff;
         if (daysDiff < 0) {
             totalMonths--;
         }
-
         return Math.max(0, totalMonths);
     };
 
-    // Calculate total documents available
     const calculateDocumentsCount = () => {
         let count = 0;
-
-        // Educational certificates
         if (employee.educational_information) {
             const eduInfo = employee.educational_information;
             [
@@ -58,8 +51,6 @@ const EmployeeStatsCards = ({ employee, completionStats }) => {
                 if (eduInfo[cert]) count++;
             });
         }
-
-        // Nationality documents
         if (employee.nationality_information) {
             const natInfo = employee.nationality_information;
             [
@@ -70,134 +61,90 @@ const EmployeeStatsCards = ({ employee, completionStats }) => {
                 if (natInfo[doc]) count++;
             });
         }
-
-        // Work experience certificate
         if (employee.work_experience?.employee_previous_organization_experience_certificate) {
             count++;
         }
-
         return count;
     };
 
     const yearsOfService = calculateYearsOfService();
     const monthsOfService = calculateMonthsOfService();
     const documentsCount = calculateDocumentsCount();
-
-    // ✅ FIXED: Use completion stats passed from parent instead of calculating here
-    // This ensures both places show the same percentage (78% in this case)
     const profileCompletion = completionStats?.completionPercentage || 0;
 
-    // Format service display
     const getServiceDisplay = () => {
         if (yearsOfService >= 1) {
             return `${yearsOfService} Year${yearsOfService !== 1 ? 's' : ''}`;
-        } else {
-            return `${monthsOfService} Month${monthsOfService !== 1 ? 's' : ''}`;
         }
+        return `${monthsOfService} Month${monthsOfService !== 1 ? 's' : ''}`;
     };
 
-    const statsData = [
+    const stats = [
         {
             title: 'Years of Service',
-            value: yearsOfService,
+            label: 'Experience',
+            value: getServiceDisplay(),
+            subtitle: employee.employee_joining_date ? `Joined: ${new Date(employee.employee_joining_date).toLocaleDateString()}` : 'No joining date set',
             icon: 'solar:calendar-broken',
-            count: getServiceDisplay(),
-            variant: 'success'
-        },
-        {
-            title: 'Documents Available',
-            value: documentsCount,
-            icon: 'solar:documents-broken',
-            count: `${documentsCount} Document${documentsCount !== 1 ? 's' : ''}`,
-            variant: 'warning'
+            theme: 'primary'
         },
         {
             title: 'Profile Completion',
-            value: profileCompletion,
+            label: 'Completion Progress',
+            value: `${profileCompletion}%`,
+            subtitle: profileCompletion >= 80 ? 'Profile Complete' : 'Profile Incomplete',
             icon: 'solar:user-check-broken',
-            count: `${profileCompletion}%`,
             progress: profileCompletion,
-            variant: profileCompletion >= 80 ? 'success' : profileCompletion >= 60 ? 'warning' : 'danger'
+            theme: 'success'
+        },
+        {
+            title: 'Uploaded Documents',
+            label: 'Active Verification Docs',
+            value: `${documentsCount} File${documentsCount !== 1 ? 's' : ''}`,
+            subtitle: documentsCount > 0 ? 'Verified and active' : 'No uploads found',
+            icon: 'solar:documents-broken',
+            theme: 'warning'
         }
     ];
 
     return (
-        <Card className="mb-3">
-            <CardBody>
-                <Row>
-                    {statsData.map((stat, idx) => (
-                        <Col lg={4} key={idx}>
-                            <div className="border p-3 rounded">
-                                <div className="d-flex gap-3 align-items-center">
-                                    <div className={`avatar bg-${stat.variant} bg-opacity-10 rounded flex-centered`}>
-                                        <IconifyIcon
-                                            icon={stat.icon}
-                                            width={28}
-                                            height={28}
-                                            className={`fs-28 text-${stat.variant}`}
-                                        />
-                                    </div>
-                                    <div>
-                                        <p className="text-dark fw-semibold fs-16 mb-0">{stat.title}</p>
-                                        <p className="mb-0 text-muted">
-                                            {stat.title.includes('Service') ? 'Experience' :
-                                                stat.title.includes('Documents') ? 'Available' : 'Progress'}
-                                        </p>
-                                    </div>
+        <Row className="mb-4">
+            {stats.map((stat, idx) => (
+                <Col lg={4} key={idx}>
+                    <Card className="border shadow-sm h-100 rounded-3 mb-0">
+                        <CardBody className="p-3">
+                            <div className="d-flex align-items-center justify-content-between mb-3">
+                                <div>
+                                    <span className="text-muted fs-11 fw-bold text-uppercase tracking-wider">{stat.label}</span>
+                                    <h4 className="mb-0 fw-bold mt-1 text-dark fs-20">{stat.value}</h4>
                                 </div>
-                                <div className="d-flex justify-content-between mt-4">
-                                    <p className="mb-1 text-dark fw-medium fs-15">{stat.title}</p>
-                                    <div>
-                                        <p className="mb-0 text-dark fw-semibold fs-15">{stat.count}</p>
-                                    </div>
-                                </div>
-                                {stat.progress !== undefined ? (
-                                    <ProgressBar
-                                        style={{ height: 10 }}
-                                        striped
-                                        animated
-                                        variant={stat.variant}
-                                        className="mt-2"
-                                        now={stat.progress}
-                                    />
-                                ) :
-                                    <div className="mt-2" style={{ height: 10 }}>
-
-                                    </div>
-                                }
-
-                                {/* Additional info for each stat */}
-                                <div className="mt-2">
-                                    {stat.title.includes('Service') && (
-                                        <small className="text-muted">
-                                            {employee.employee_joining_date ?
-                                                `Joined: ${new Date(employee.employee_joining_date).toLocaleDateString()}` :
-                                                'No joining date set'
-                                            }
-                                        </small>
-                                    )}
-                                    {stat.title.includes('Documents') && (
-                                        <small className="text-muted">
-                                            {documentsCount > 0 ?
-                                                'Including photo, certificates & ID docs' :
-                                                'No documents uploaded'
-                                            }
-                                        </small>
-                                    )}
-                                    {stat.title.includes('Profile') && (
-                                        <small className={`text-${stat.variant}`}>
-                                            {profileCompletion >= 80 ? 'Profile Complete' :
-                                                profileCompletion >= 60 ? 'Almost Complete' :
-                                                    'Needs Completion'}
-                                        </small>
-                                    )}
+                                <div className="avatar rounded-circle flex-centered" style={{ width: 42, height: 42, backgroundColor: stat.theme === 'primary' ? 'rgba(59, 130, 246, 0.1)' : stat.theme === 'success' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(234, 179, 8, 0.1)' }}>
+                                    <IconifyIcon icon={stat.icon} width={22} height={22} className={`text-${stat.theme}`} />
                                 </div>
                             </div>
-                        </Col>
-                    ))}
-                </Row>
-            </CardBody>
-        </Card>
+
+                            {stat.progress !== undefined ? (
+                                <ProgressBar
+                                    style={{ height: 6 }}
+                                    variant="success"
+                                    className="mb-2"
+                                    now={stat.progress}
+                                />
+                            ) : (
+                                <div style={{ height: 6 }} className="mb-2" />
+                            )}
+
+                            <div className="d-flex justify-content-between align-items-center">
+                                <small className="text-muted fs-11">{stat.title}</small>
+                                <span className={`badge bg-${stat.theme} bg-opacity-10 text-${stat.theme} fs-10 px-2 py-0.5 rounded`}>
+                                    {stat.subtitle}
+                                </span>
+                            </div>
+                        </CardBody>
+                    </Card>
+                </Col>
+            ))}
+        </Row>
     );
 };
 

@@ -259,7 +259,7 @@ const EmployeeSalaryStructurePage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-salary-structures', [
+    } = usePagePermissions('employee-salary-structure', [
         'view', 'create', 'update', 'delete'
     ]);
 
@@ -922,7 +922,7 @@ const EmployeeSalaryStructurePage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="employee-salary-structures" requiredAction="view">
+        <PageAccessGuard featureName="employee-salary-structure" requiredAction="view">
             <>
                 <PageTitle title="Employee Salary Structure Assignment" />
 

@@ -5,21 +5,42 @@ import { Card, CardBody, CardHeader, CardTitle, Form, Alert, Spinner } from 'rea
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const EmployeeWorkSchedule = ({
     employeeId,
-    employeeBasicId,
     scheduleData,
     hasSchedule,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions: parentPermissions = {}
 }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-work-schedule': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-work-schedule', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'audit-view-model')
+    };
+
     const [isEditing, setIsEditing] = useState(false);
     const [shifts, setShifts] = useState([]);
     const [loadingShifts, setLoadingShifts] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [scheduleError, setScheduleError] = useState('');
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [scheduleForm, setScheduleForm] = useState({
         workshift: '',
@@ -101,6 +122,7 @@ const EmployeeWorkSchedule = ({
             }
 
             const body = {
+                employee: employeeId,
                 workshift: parseInt(scheduleForm.workshift),
                 effective_from: scheduleForm.effective_from,
                 effective_to: scheduleForm.effective_to || null,
@@ -110,7 +132,6 @@ const EmployeeWorkSchedule = ({
             if (hasSchedule && scheduleData?.id) {
                 await employeeDetailAPI.updateWorkSchedule(scheduleData.id, body);
             } else {
-                body.employee = employeeBasicId;
                 await employeeDetailAPI.createWorkSchedule(body);
             }
 
@@ -180,32 +201,25 @@ const EmployeeWorkSchedule = ({
 
         return (
             <Form onSubmit={handleSave}>
-                {scheduleError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {scheduleError}
-                    </Alert>
-                )}
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                        options={shifts.map(shift => ({ value: shift.id?.toString(), label: `${shift.name} (${formatTime(shift.start_time)} - ${formatTime(shift.end_time)})` }))}
                         value={scheduleForm.workshift}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, workshift: e.target.value }))}
-                        className="form-control"
-                        required
-                    >
-                        <option value="">-- Select Work Shift --</option>
-                        {shifts.map(shift => (
-                            <option key={shift.id} value={shift.id}>
-                                {shift.name} ({formatTime(shift.start_time)} - {formatTime(shift.end_time)})
-                            </option>
-                        ))}
-                    </Form.Select>
+                        valueKey="value"
+                        labelKey="label"
+                        placeholder="Select Work Shift"
+                        isClearable={false}
+                    />
                 </Form.Group>
 
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                         type="date"
+                        name="effective_from"
+                        placement="top"
                         value={scheduleForm.effective_from}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_from: e.target.value }))}
                         required
@@ -214,8 +228,10 @@ const EmployeeWorkSchedule = ({
 
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                         type="date"
+                        name="effective_to"
+                        placement="top"
                         value={scheduleForm.effective_to}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_to: e.target.value }))}
                     />
@@ -235,13 +251,42 @@ const EmployeeWorkSchedule = ({
         );
     };
 
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view work schedule.
+            </Alert>
+        );
+    }
+
     return (
         <Card className="mb-3">
             <CardHeader className="d-flex align-items-center justify-content-between py-2 bg-light">
                 <CardTitle as={'h5'} className="mb-0 fs-13 text-uppercase tracking-wider fw-bold text-muted">
                     Work Schedule
                 </CardTitle>
-                {renderHeaderActions()}
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditing && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Schedule History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditing && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderHeaderActions()}
+                </div>
             </CardHeader>
             <CardBody>
                 {isEditing ? (
@@ -306,6 +351,26 @@ const EmployeeWorkSchedule = ({
                     )
                 )}
             </CardBody>
+
+            {/* Employee Work Schedule Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getWorkScheduleHistory(scheduleData?.id)}
+                    modelName="Work Schedule Assignment"
+                />
+            )}
+
+            {/* Global Work Schedule Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getWorkScheduleModelHistory()}
+                    modelName="Work Schedule Assignment"
+                />
+            )}
         </Card>
     );
 };

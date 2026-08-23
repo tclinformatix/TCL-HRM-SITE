@@ -3,6 +3,7 @@ import { Alert, Spinner, Badge, Button, Row, Col } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [historyData, setHistoryData] = useState(null)
@@ -10,7 +11,17 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [error, setError] = useState('')
   const [expandedIds, setExpandedIds] = useState(new Set())
 
+  const { hasPermission, loading: permissionLoading } = usePagePermissions(
+    modelName === 'Employee' ? 'employee-personal-information' : null,
+    ['audit-view']
+  )
+
   const loadHistory = useCallback(async () => {
+    if (modelName === 'Employee' && !hasPermission('audit-view')) {
+      setError('Permission Denied: You do not have permission to view employee history.')
+      return
+    }
+
     setLoading(true)
     setError('')
     try {
@@ -21,18 +32,20 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
     } finally {
       setLoading(false)
     }
-  }, [fetchData])
+  }, [fetchData, modelName, hasPermission])
 
   // Load when modal opens; reset when it closes
   useEffect(() => {
     if (show) {
-      loadHistory()
+      if (!permissionLoading) {
+        loadHistory()
+      }
     } else {
       setHistoryData(null)
       setError('')
       setExpandedIds(new Set())
     }
-  }, [show, loadHistory])
+  }, [show, loadHistory, permissionLoading])
 
   // Flatten and process history records
   const records = useMemo(() => {
@@ -179,10 +192,12 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       )}
 
       {/* Loading State */}
-      {loading && (
+      {(loading || permissionLoading) && (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
-          <p className="mt-3 text-muted">Loading record history logs...</p>
+          <p className="mt-3 text-muted">
+            {permissionLoading ? 'Verifying permissions...' : 'Loading record history logs...'}
+          </p>
         </div>
       )}
 
@@ -195,7 +210,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       )}
 
       {/* ── History List using Shared HistoryRecordCard ── */}
-      {!loading && !error && (
+      {!loading && !permissionLoading && !error && (
         <>
           {records.length === 0 ? (
             <Alert variant="info" className="border-0 shadow-sm mb-0">

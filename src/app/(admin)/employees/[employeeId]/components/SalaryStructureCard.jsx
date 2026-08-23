@@ -5,21 +5,44 @@ import { Row, Col, Alert, Form, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const SalaryStructureCard = ({
     employee,
     salaryStructureData,
     loading,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions: parentPermissions = {}
 }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-salary-structure': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-salary-structure', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view-model')
+    };
+
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);
     const [loadingChoices, setLoadingChoices] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [salaryError, setSalaryError] = useState('');
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [salaryForm, setSalaryForm] = useState({
         salary_structure: '',
@@ -131,7 +154,7 @@ const SalaryStructureCard = ({
                 await employeeDetailAPI.updateSalaryStructureAssignment(employee.employee_id, body);
             } else {
                 // Create utilizes the integer primary key
-                body.employee = employee.id;
+                body.employee = employee.employee_id || employee.id;
                 await employeeDetailAPI.createSalaryStructureAssignment(body);
             }
 
@@ -150,7 +173,9 @@ const SalaryStructureCard = ({
     };
 
     const renderHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasSalaryAssignment = !!salaryStructureData;
+        const canAction = hasSalaryAssignment ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditing) {
             return (
@@ -182,9 +207,9 @@ const SalaryStructureCard = ({
                 variant="soft-warning"
                 size="sm"
                 onClick={handleStartEdit}
-                icon="solar:pen-2-broken"
+                icon={hasSalaryAssignment ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit
+                {hasSalaryAssignment ? 'Edit' : 'Add'}
             </AppButton>
         );
     };
@@ -201,16 +226,20 @@ const SalaryStructureCard = ({
 
         return (
             <Form onSubmit={handleSave} className="w-100 px-2">
-                {salaryError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {salaryError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Salary Structure *</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={structures.map(struct => {
+                                    const details = [];
+                                    if (struct.base_salary) details.push(`Base: ৳${parseFloat(struct.base_salary).toLocaleString()}`);
+                                    if (struct.hourly_rate) details.push(`Hourly: ৳${parseFloat(struct.hourly_rate).toLocaleString()}`);
+                                    return {
+                                        value: struct.id?.toString(),
+                                        label: `${struct.structure_name} (${details.join(', ') || 'No base value'})`
+                                    };
+                                })}
                                 value={salaryForm.salary_structure}
                                 onChange={(e) => setSalaryForm(prev => ({
                                     ...prev,
@@ -218,21 +247,11 @@ const SalaryStructureCard = ({
                                     custom_base_salary: '',
                                     custom_hourly_rate: ''
                                 }))}
-                                className="form-control"
-                                required
-                            >
-                                <option value="">-- Select Salary Structure --</option>
-                                {structures.map(struct => {
-                                    const details = [];
-                                    if (struct.base_salary) details.push(`Base: ৳${parseFloat(struct.base_salary).toLocaleString()}`);
-                                    if (struct.hourly_rate) details.push(`Hourly: ৳${parseFloat(struct.hourly_rate).toLocaleString()}`);
-                                    return (
-                                        <option key={struct.id} value={struct.id}>
-                                            {struct.structure_name} ({details.join(', ') || 'No base value'})
-                                        </option>
-                                    );
-                                })}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Salary Structure"
+                                isClearable={false}
+                            />
                         </Form.Group>
                     </Col>
 
@@ -265,8 +284,9 @@ const SalaryStructureCard = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="effective_from"
                                 value={salaryForm.effective_from}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, effective_from: e.target.value }))}
                                 required
@@ -277,8 +297,9 @@ const SalaryStructureCard = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="effective_to"
                                 value={salaryForm.effective_to}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, effective_to: e.target.value }))}
                             />
@@ -315,6 +336,15 @@ const SalaryStructureCard = ({
         );
     };
 
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view salary structure.
+            </Alert>
+        );
+    }
+
     return (
         <DetailsCard
             title={
@@ -323,7 +353,29 @@ const SalaryStructureCard = ({
                     Salary Structure Assignment
                 </span>
             }
-            extra={renderHeaderActions()}
+            titleTrailing={
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditing && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Salary Assignment History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditing && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderHeaderActions()}
+                </div>
+            }
         >
             {isEditing ? (
                 renderEditForm()
@@ -382,6 +434,26 @@ const SalaryStructureCard = ({
                         </Alert>
                     </Col>
                 )
+            )}
+            
+            {/* Employee Salary Structure Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getSalaryStructureAssignmentHistory(employee.employee_id)}
+                    modelName="Salary Structure Assignment"
+                />
+            )}
+
+            {/* Global Salary Structure Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getSalaryStructureAssignmentModelHistory()}
+                    modelName="Salary Structure Assignment"
+                />
             )}
         </DetailsCard>
     );

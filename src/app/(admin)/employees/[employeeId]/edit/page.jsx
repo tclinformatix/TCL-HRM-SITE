@@ -7,10 +7,11 @@ import { Col, Row, Alert } from 'react-bootstrap';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import {
-    getEmployeeDetailById,
     getEmployeeCurrentSalaryStructure,  // ✅ Fixed import
     getSalaryStructureRelatedData       // ✅ Fixed import
 } from '@/helpers/employeeData';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -74,9 +75,42 @@ const EmployeeEditPage = () => {
                 'Authorization': `Bearer ${API_TOKEN}`
             };
 
-            // Fetch employee data and dropdown data concurrently
-            const [employeeRes, companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([
-                getEmployeeDetailById(employeeId),
+            // Fetch basic profile data first, then all tab details in parallel using tab-specific detail endpoints
+            const basicDetails = await employeeApi.getById(employeeId);
+            const [
+                personalRes,
+                contactRes,
+                educationRes,
+                experienceRes,
+                nationalityRes,
+                medicalRes,
+                policeRes,
+                bankRes
+            ] = await Promise.allSettled([
+                employeeDetailAPI.getPersonalDetails(employeeId),
+                employeeDetailAPI.getContactDetails(employeeId),
+                employeeDetailAPI.getEducationalDetails(employeeId),
+                employeeDetailAPI.getWorkExperience(employeeId),
+                employeeDetailAPI.getNationalityDetails(employeeId),
+                employeeDetailAPI.getMedicalHistory(employeeId),
+                employeeDetailAPI.getPoliceCase(employeeId),
+                employeeDetailAPI.getBankInfo(employeeId)
+            ]);
+
+            const employeeRes = {
+                ...basicDetails,
+                personal_information: personalRes.status === 'fulfilled' ? personalRes.value : null,
+                contact_information: contactRes.status === 'fulfilled' ? contactRes.value : null,
+                educational_information: educationRes.status === 'fulfilled' ? educationRes.value : null,
+                work_experience: experienceRes.status === 'fulfilled' ? experienceRes.value : null,
+                nationality_information: nationalityRes.status === 'fulfilled' ? nationalityRes.value : null,
+                medical_history: medicalRes.status === 'fulfilled' ? medicalRes.value : null,
+                police_case_information: policeRes.status === 'fulfilled' ? policeRes.value : null,
+                bank_information: bankRes.status === 'fulfilled' ? bankRes.value : null,
+            };
+
+            // Fetch dropdown data concurrently
+            const [companiesRes, departmentsRes, designationsRes, locationsRes, salaryStructuresRes, workShiftsRes] = await Promise.all([
                 fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, { headers }),
                 fetch(`${API_BASE_URL}/api/business_company/company-designation/fetch-all/`, { headers }),

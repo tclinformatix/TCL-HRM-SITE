@@ -35,6 +35,7 @@ import {
 import { yupResolver } from '@hookform/resolvers/yup'
 import { Card, CardBody, CardHeader, CardTitle, Col, Row, Nav, Tab, Alert, Form, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import Image from 'next/image'
 import * as yup from 'yup'
 import BaseURL from '@/components/utils/BaseURL'
@@ -1670,25 +1671,29 @@ const EditEmployee = ({
             name="employee_status"
             control={control}
             render={({ field }) => (
-              <Form.Select
-                {...field}
-                className="form-control"
-                id="employee_status"
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'Active', label: 'Active' },
+                  { value: 'Inactive', label: 'Inactive' },
+                  { value: 'On Leave', label: 'On Leave' },
+                  { value: 'Resigned', label: 'Resigned' },
+                  { value: 'Terminated', label: 'Terminated' },
+                  { value: 'Retired', label: 'Retired' }
+                ]}
+                value={field.value}
                 onChange={(e) => {
-                  field.onChange(e)
+                  field.onChange(e.target.value)
 
                   // reset all three dates
                   setValue('employee_resigned_date', null)
                   setValue('employee_termination_date', null)
                   setValue('employee_retired_date', null)
-                }}>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Resigned">Resigned</option>
-                <option value="Terminated">Terminated</option>
-                <option value="Retired">Retired</option>
-              </Form.Select>
+                }}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Status"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2025,12 +2030,20 @@ const EditEmployee = ({
             name="employee_gender"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_gender">
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-                <option value="prefer_not_to_say">Prefer Not to Say</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'male', label: 'Male' },
+                  { value: 'female', label: 'Female' },
+                  { value: 'other', label: 'Other' },
+                  { value: 'prefer_not_to_say', label: 'Prefer Not to Say' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Gender"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2077,12 +2090,20 @@ const EditEmployee = ({
             name="employee_religion"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_religion">
-                <option value="Islam">Islam</option>
-                <option value="Hinduism">Hinduism</option>
-                <option value="Christian">Christian</option>
-                <option value="Buddhism">Buddhism</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'Islam', label: 'Islam' },
+                  { value: 'Hinduism', label: 'Hinduism' },
+                  { value: 'Christian', label: 'Christian' },
+                  { value: 'Buddhism', label: 'Buddhism' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Religion"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2096,13 +2117,21 @@ const EditEmployee = ({
             name="employee_marital_status"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_marital_status">
-                <option value="Single">Single</option>
-                <option value="Married">Married</option>
-                <option value="Divorced">Divorced</option>
-                <option value="Widowed">Widowed</option>
-                <option value="Widower">Widower</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'Single', label: 'Single' },
+                  { value: 'Married', label: 'Married' },
+                  { value: 'Divorced', label: 'Divorced' },
+                  { value: 'Widowed', label: 'Widowed' },
+                  { value: 'Widower', label: 'Widower' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Marital Status"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2121,16 +2150,24 @@ const EditEmployee = ({
             name="employee_blood_group"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_blood_group">
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'A+', label: 'A+' },
+                  { value: 'A-', label: 'A-' },
+                  { value: 'B+', label: 'B+' },
+                  { value: 'B-', label: 'B-' },
+                  { value: 'AB+', label: 'AB+' },
+                  { value: 'AB-', label: 'AB-' },
+                  { value: 'O+', label: 'O+' },
+                  { value: 'O-', label: 'O-' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Blood Group"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2292,18 +2329,24 @@ const EditEmployee = ({
                     <Col md={6}>
                       <div className="mb-3">
                         <label className="form-label">Relationship *</label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                          options={[
+                            { value: 'Father', label: 'Father' },
+                            { value: 'Mother', label: 'Mother' },
+                            { value: 'Brother', label: 'Brother' },
+                            { value: 'Sister', label: 'Sister' },
+                            { value: 'Spouse', label: 'Spouse' },
+                            { value: 'Friend', label: 'Friend' },
+                            { value: 'Others', label: 'Others' }
+                          ]}
                           value={contact.employee_emergency_contact_relationship || 'Others'}
                           onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
-                          disabled={uiPermissions.isReadOnly}>
-                          <option value="Father">Father</option>
-                          <option value="Mother">Mother</option>
-                          <option value="Brother">Brother</option>
-                          <option value="Sister">Sister</option>
-                          <option value="Spouse">Spouse</option>
-                          <option value="Friend">Friend</option>
-                          <option value="Others">Others</option>
-                        </Form.Select>
+                          valueKey="value"
+                          labelKey="label"
+                          placeholder="Select Relationship"
+                          isClearable={false}
+                          disabled={uiPermissions.isReadOnly}
+                        />
                       </div>
                     </Col>
                     <Col md={6}>
@@ -2352,16 +2395,24 @@ const EditEmployee = ({
             name="employee_highest_achieved_degree"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_highest_achieved_degree">
-                <option value="PSC">PSC</option>
-                <option value="JSC">JSC</option>
-                <option value="SSC">SSC</option>
-                <option value="HSC">HSC</option>
-                <option value="Diploma">Diploma</option>
-                <option value="Bachelor">Bachelor</option>
-                <option value="Master">Master</option>
-                <option value="PhD">PhD</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'PSC', label: 'PSC' },
+                  { value: 'JSC', label: 'JSC' },
+                  { value: 'SSC', label: 'SSC' },
+                  { value: 'HSC', label: 'HSC' },
+                  { value: 'Diploma', label: 'Diploma' },
+                  { value: 'Bachelor', label: 'Bachelor' },
+                  { value: 'Master', label: 'Master' },
+                  { value: 'PhD', label: 'PhD' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Highest Degree"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -2688,17 +2739,25 @@ const EditEmployee = ({
             name="employee_nationality"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_nationality">
-                <option value="Bangladeshi">Bangladeshi</option>
-                <option value="Indian">Indian</option>
-                <option value="Emirati">Emirati</option>
-                <option value="Nepali">Nepali</option>
-                <option value="Bhutanese">Bhutanese</option>
-                <option value="Sri Lankan">Sri Lankan</option>
-                <option value="Pakistani">Pakistani</option>
-                <option value="Afghani">Afghani</option>
-                <option value="Other">Other</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'Bangladeshi', label: 'Bangladeshi' },
+                  { value: 'Indian', label: 'Indian' },
+                  { value: 'Emirati', label: 'Emirati' },
+                  { value: 'Nepali', label: 'Nepali' },
+                  { value: 'Bhutanese', label: 'Bhutanese' },
+                  { value: 'Sri Lankan', label: 'Sri Lankan' },
+                  { value: 'Pakistani', label: 'Pakistani' },
+                  { value: 'Afghani', label: 'Afghani' },
+                  { value: 'Other', label: 'Other' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Nationality"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -3023,19 +3082,27 @@ const EditEmployee = ({
             name="account_type"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="account_type">
-                <option value="Savings">Savings</option>
-                <option value="Salary">Salary</option>
-                <option value="Current">Current</option>
-                <option value="Joint">Joint</option>
-                <option value="Business">Business</option>
-                <option value="Corporate">Corporate</option>
-                <option value="NRI">NRI</option>
-                <option value="Student">Student</option>
-                <option value="Zero Balance">Zero Balance</option>
-                <option value="Fixed Deposit">Fixed Deposit</option>
-                <option value="Recurring Deposit">Recurring Deposit</option>
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={[
+                  { value: 'Savings', label: 'Savings' },
+                  { value: 'Salary', label: 'Salary' },
+                  { value: 'Current', label: 'Current' },
+                  { value: 'Joint', label: 'Joint' },
+                  { value: 'Business', label: 'Business' },
+                  { value: 'Corporate', label: 'Corporate' },
+                  { value: 'NRI', label: 'NRI' },
+                  { value: 'Student', label: 'Student' },
+                  { value: 'Zero Balance', label: 'Zero Balance' },
+                  { value: 'Fixed Deposit', label: 'Fixed Deposit' },
+                  { value: 'Recurring Deposit', label: 'Recurring Deposit' }
+                ]}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Account Type"
+                isClearable={false}
+              />
             )}
           />
         </div>
@@ -3104,20 +3171,27 @@ const EditEmployee = ({
             name="salary_structure"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="salary_structure" disabled={uiPermissions.isReadOnly}>
-                <option value="">Select Salary Structure</option>
-                {filteredSalaryStructures.map((structure) => (
-                  <option key={structure.id} value={structure.id}>
-                    {structure.structure_name} - {structure.company_name}
-                    {structure.base_salary
-                      ? ` (Base: ${new Intl.NumberFormat('en-US', {
-                          style: 'currency',
-                          currency: 'BDT',
-                        }).format(structure.base_salary)})`
-                      : ''}
-                  </option>
-                ))}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={filteredSalaryStructures.map((structure) => {
+                  const baseValStr = structure.base_salary
+                    ? ` (Base: ${new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'BDT',
+                      }).format(structure.base_salary)})`
+                    : '';
+                  return {
+                    value: structure.id?.toString(),
+                    label: `${structure.structure_name} - ${structure.company_name}${baseValStr}`
+                  };
+                })}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Salary Structure"
+                isClearable={false}
+                disabled={uiPermissions.isReadOnly}
+              />
             )}
           />
           {errors.salary_structure && <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>}
@@ -3254,16 +3328,23 @@ const EditEmployee = ({
             name="employee_workshift"
             control={control}
             render={({ field }) => (
-              <Form.Select {...field} className="form-control" id="employee_workshift" disabled={uiPermissions.isReadOnly}>
-                <option value="">Select Work Shift</option>
-                {/* ✅ UPDATED: Use filteredWorkShifts instead of workShifts */}
-                {filteredWorkShifts.map((shift) => (
-                  <option key={shift.id} value={shift.id}>
-                    {shift.name} ({shift.start_time} - {shift.end_time}){shift.flexible_hours && ' - Flexible Hours'}
-                    {shift.is_night_shift && ' - Night Shift'}
-                  </option>
-                ))}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                options={filteredWorkShifts.map((shift) => {
+                  const flexStr = shift.flexible_hours ? ' - Flexible Hours' : '';
+                  const nightStr = shift.is_night_shift ? ' - Night Shift' : '';
+                  return {
+                    value: shift.id?.toString(),
+                    label: `${shift.name} (${shift.start_time} - ${shift.end_time})${flexStr}${nightStr}`
+                  };
+                })}
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                valueKey="value"
+                labelKey="label"
+                placeholder="Select Work Shift"
+                isClearable={false}
+                disabled={uiPermissions.isReadOnly}
+              />
             )}
           />
           {errors.employee_workshift && <div className="invalid-feedback d-block">{errors.employee_workshift.message}</div>}

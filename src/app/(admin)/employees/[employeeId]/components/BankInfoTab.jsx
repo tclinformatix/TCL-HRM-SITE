@@ -1,17 +1,37 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
-const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-bank-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-bank-information', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'audit-view-model')
+    };
+
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);
-    const [bankError, setBankError] = useState('');
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [bankForm, setBankForm] = useState({
         bank_name: '',
@@ -48,7 +68,6 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             account_number: info.account_number || '',
             account_type: info.account_type || 'Salary'
         });
-        setBankError('');
         setIsEditingBank(true);
     };
 
@@ -59,13 +78,10 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const handleSaveBank = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setSubmittingBank(true);
-        setBankError('');
 
         try {
             const hasBankInfo = !!employee.bank_information;
 
-            // Conditional validation logic:
-            // "if ANY of these 4 is set, all 4 become required: bank_name, branch_name, account_holder_name, account_number"
             const hasAny = bankForm.bank_name?.trim() ||
                             bankForm.branch_name?.trim() ||
                             bankForm.account_holder_name?.trim() ||
@@ -107,7 +123,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             if (hasBankInfo) {
                 await employeeDetailAPI.updateBankInfo(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createBankInfo(body);
             }
 
@@ -118,7 +134,6 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             }
         } catch (err) {
             console.error('Error saving bank info:', err);
-            setBankError(err.message || 'Failed to save.');
             showToast(err.message || 'Failed to save bank information', 'danger');
         } finally {
             setSubmittingBank(false);
@@ -126,14 +141,24 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderBankHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasBankInfo = !!employee.bank_information;
+        const canAction = hasBankInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditingBank) {
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEditBank}
+                        disabled={submittingBank}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSaveBank}
                         disabled={submittingBank}
                         loading={submittingBank}
@@ -141,26 +166,18 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     >
                         Save
                     </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditBank}
-                        disabled={submittingBank}
-                    >
-                        Cancel
-                    </AppButton>
                 </div>
             );
         }
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEditBank}
-                icon="solar:pen-2-broken"
+                icon={hasBankInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit
+                {hasBankInfo ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };
@@ -168,11 +185,6 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderBankEditForm = () => {
         return (
             <Form onSubmit={handleSaveBank}>
-                {bankError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {bankError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
@@ -182,6 +194,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Bank Name"
                                 value={bankForm.bank_name}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, bank_name: e.target.value }))}
+                                disabled={submittingBank}
                             />
                         </Form.Group>
                     </Col>
@@ -194,6 +207,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Branch Name"
                                 value={bankForm.branch_name}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, branch_name: e.target.value }))}
+                                disabled={submittingBank}
                             />
                         </Form.Group>
                     </Col>
@@ -206,6 +220,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Account Number"
                                 value={bankForm.account_number}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, account_number: e.target.value }))}
+                                disabled={submittingBank}
                             />
                         </Form.Group>
                     </Col>
@@ -213,17 +228,16 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Account Type</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={accountTypeChoices.map(type => ({ value: type, label: type }))}
                                 value={bankForm.account_type}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, account_type: e.target.value }))}
-                                className="form-control"
-                            >
-                                {accountTypeChoices.map(type => (
-                                    <option key={type} value={type}>
-                                        {type}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Account Type"
+                                isClearable={false}
+                                disabled={submittingBank}
+                            />
                         </Form.Group>
                     </Col>
 
@@ -235,6 +249,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Account Holder Name"
                                 value={bankForm.account_holder_name}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, account_holder_name: e.target.value }))}
+                                disabled={submittingBank}
                             />
                         </Form.Group>
                     </Col>
@@ -248,6 +263,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Bank Address"
                                 value={bankForm.bank_address}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, bank_address: e.target.value }))}
+                                disabled={submittingBank}
                             />
                         </Form.Group>
                     </Col>
@@ -256,70 +272,114 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
         );
     };
 
-    const info = employee.bank_information || {};
+    const bankInfo = employee.bank_information || {};
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view bank information.
+            </Alert>
+        );
+    }
 
     return (
-        <>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Bank Information
-                </h5>
-                {renderBankHeaderActions()}
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+        <Card className="shadow-none border mb-0">
+            <CardBody className="p-3">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:card-broken" className="me-2" />
+                        Bank Account Details
+                    </h6>
+                    <div className="d-flex gap-2 align-items-center">
+                        {!isEditingBank && uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Bank Information History"
+                                type="button"
+                            />
+                        )}
+                        {!isEditingBank && uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                        {renderBankHeaderActions()}
+                    </div>
+                </div>
+                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
-            {isEditingBank ? (
-                renderBankEditForm()
-            ) : (
-                employee.bank_information ? (
-                    <Row className="gy-3">
-                        <DetailsField
-                            label="Bank Name"
-                            value={info.bank_name}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Branch Name"
-                            value={info.branch_name}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Account Number"
-                            value={info.account_number ? (
-                                <code className="bg-light text-dark p-1 rounded select-all font-mono">
-                                    {info.account_number}
-                                </code>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Account Type"
-                            value={info.account_type_display || info.account_type ? (
-                                <span className="badge bg-primary text-white fs-12 px-2 py-1 select-none">
-                                    {info.account_type_display || info.account_type}
-                                </span>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Account Holder"
-                            value={info.account_holder_name}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Bank Address"
-                            value={info.bank_address}
-                            lg={12}
-                        />
-                    </Row>
+                {isEditingBank ? (
+                    renderBankEditForm()
                 ) : (
-                    <Alert variant="info" className="mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        Bank information has not been provided for this employee.
-                    </Alert>
-                )
+                    employee.bank_information ? (
+                        <Row className="gy-3">
+                            <DetailsField
+                                label="Bank Name"
+                                value={bankInfo.bank_name || '—'}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Branch Name"
+                                value={bankInfo.branch_name || '—'}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Account Number"
+                                value={bankInfo.account_number || '—'}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Account Type"
+                                value={bankInfo.account_type || '—'}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Account Holder Name"
+                                value={bankInfo.account_holder_name || '—'}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Bank Address"
+                                value={bankInfo.bank_address || '—'}
+                                lg={12}
+                            />
+                        </Row>
+                    ) : (
+                        <Alert variant="info" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Bank information has not been provided for this employee.
+                        </Alert>
+                    )
+                )}
+            </CardBody>
+
+            {/* Employee Bank Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getBankInfoHistory(employee.employee_id)}
+                    modelName="Bank Information"
+                />
             )}
-        </>
+
+            {/* Global Bank Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getBankInfoModelHistory()}
+                    modelName="Bank Information"
+                />
+            )}
+        </Card>
     );
 };
 
