@@ -5,13 +5,12 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import {
-    getEmployeeDetailById,
-    getEmployeeWorkSchedule,
     getEmployeeCurrentSalaryStructure,
     deleteEmployeeSalaryStructureAssignment
 } from '@/helpers/employeeData';
 import EmployeeProfileCard from './components/EmployeeProfileCard';
 import { employeeApi } from '../employee-list/utils/employeeApi';
+import { employeeDetailAPI } from './utils/employeeDetailApi';
 
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
@@ -243,20 +242,7 @@ const EmployeeDetailsPage = () => {
     const [attendanceExportLoading, setAttendanceExportLoading] = useState(false);
 
 
-    // Data availability states
-    const [dataAvailability, setDataAvailability] = useState({
-        basic: false,
-        personal: false,
-        contact: false,
-        educational: false,
-        work_experience: false,
-        nationality: false,
-        medical: false,
-        police_case: false,
-        bank: false,
-        work_schedule: false,
-        salary_structure: false
-    });
+
 
     // API Configuration
     const API_BASE_URL = BaseURL;
@@ -283,96 +269,103 @@ const EmployeeDetailsPage = () => {
             // 1. Fetch main employee details if not loaded or forceRefetch is true
             let employeeResponse = employeeDataRef.current;
             if (!employeeResponse || forceRefetch) {
-                employeeResponse = await getEmployeeDetailById(employeeId);
-                setEmployeeData(employeeResponse);
+                // Fetch the basic profile data from `/api/employee/employee/{employeeId}/detail/`
+                employeeResponse = await employeeApi.getById(employeeId);
+                
+                // Initialize placeholders for all tab structures if they don't exist
+                if (!employeeResponse.personal_information) employeeResponse.personal_information = null;
+                if (!employeeResponse.contact_information) employeeResponse.contact_information = null;
+                if (!employeeResponse.educational_information) employeeResponse.educational_information = null;
+                if (!employeeResponse.work_experience) employeeResponse.work_experience = null;
+                if (!employeeResponse.nationality_information) employeeResponse.nationality_information = null;
+                if (!employeeResponse.medical_history) employeeResponse.medical_history = null;
+                if (!employeeResponse.police_case_information) employeeResponse.police_case_information = null;
+                if (!employeeResponse.bank_information) employeeResponse.bank_information = null;
             }
 
-            // 2. Prepare availability object
-            const availability = {
-                basic: !!employeeResponse,
-                personal: !!employeeResponse?.personal_information,
-                contact: !!employeeResponse?.contact_information,
-                educational: !!employeeResponse?.educational_information,
-                work_experience: !!employeeResponse?.work_experience,
-                nationality: !!employeeResponse?.nationality_information,
-                medical: !!employeeResponse?.medical_history,
-                police_case: !!employeeResponse?.police_case_information,
-                bank: !!employeeResponse?.bank_information,
-                work_schedule: !!workScheduleDataRef.current,
-                salary_structure: !!salaryStructureDataRef.current
-            };
+            // 2. Fetch specific tab data only when needed (lazy tab fetching)
+            if (activeTab === 'personal_info' && !employeeResponse.personal_information) {
+                try {
+                    employeeResponse.personal_information = await employeeDetailAPI.getPersonalDetails(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Personal details not found / failed:', e.message);
+                }
+            } else if (activeTab === 'nationality' && !employeeResponse.nationality_information) {
+                try {
+                    employeeResponse.nationality_information = await employeeDetailAPI.getNationalityDetails(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Nationality details not found / failed:', e.message);
+                }
+            } else if (activeTab === 'contact' && !employeeResponse.contact_information) {
+                try {
+                    employeeResponse.contact_information = await employeeDetailAPI.getContactDetails(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Contact details not found / failed:', e.message);
+                }
+            } else if (activeTab === 'education_career') {
+                if (!employeeResponse.educational_information) {
+                    try {
+                        employeeResponse.educational_information = await employeeDetailAPI.getEducationalDetails(employeeId);
+                    } catch (e) {
+                        console.warn('[fetchEmployeeDetails] Educational details not found / failed:', e.message);
+                    }
+                }
+                if (!employeeResponse.work_experience) {
+                    try {
+                        employeeResponse.work_experience = await employeeDetailAPI.getWorkExperience(employeeId);
+                    } catch (e) {
+                        console.warn('[fetchEmployeeDetails] Work experience not found / failed:', e.message);
+                    }
+                }
+            } else if (activeTab === 'bank' && !employeeResponse.bank_information) {
+                try {
+                    employeeResponse.bank_information = await employeeDetailAPI.getBankInfo(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Bank info not found / failed:', e.message);
+                }
+            } else if (activeTab === 'medical' && !employeeResponse.medical_history) {
+                try {
+                    employeeResponse.medical_history = await employeeDetailAPI.getMedicalHistory(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Medical history not found / failed:', e.message);
+                }
+            } else if (activeTab === 'police_case' && !employeeResponse.police_case_information) {
+                try {
+                    employeeResponse.police_case_information = await employeeDetailAPI.getPoliceCase(employeeId);
+                } catch (e) {
+                    console.warn('[fetchEmployeeDetails] Police case not found / failed:', e.message);
+                }
+            }
 
-
-
-            // 4. Fetch work schedule dynamically for schedule tab
+            // 3. Fetch work schedule dynamically for schedule tab
             if (activeTab === 'schedule') {
                 if (!workScheduleDataRef.current || forceRefetch) {
                     try {
-                        const scheduleResponse = await getEmployeeWorkSchedule(employeeId);
+                        const scheduleResponse = await employeeDetailAPI.getWorkSchedule(employeeId);
                         setWorkScheduleData(scheduleResponse);
-                        availability.work_schedule = !!scheduleResponse;
                     } catch (scheduleError) {
                         setWorkScheduleData(null);
-                        availability.work_schedule = false;
                     }
                 }
             }
 
-            // 5. Fetch salary structure dynamically for salary tab
+            // 4. Fetch salary structure dynamically for salary tab
             if (activeTab === 'salary') {
                 if (!salaryStructureDataRef.current || forceRefetch) {
                     try {
                         setSalaryStructureLoading(true);
                         const salaryResponse = await getEmployeeCurrentSalaryStructure(employeeId);
                         setSalaryStructureData(salaryResponse);
-                        availability.salary_structure = !!salaryResponse;
                     } catch (salaryError) {
                         console.log('No salary structure found for employee:', salaryError.message);
                         setSalaryStructureData(null);
-                        availability.salary_structure = false;
                     } finally {
                         setSalaryStructureLoading(false);
                     }
                 }
             }
 
-            setDataAvailability(prev => ({
-                ...prev,
-                ...availability,
-                // Ensure we don't overwrite already known true values with false when switching tabs
-                work_schedule: availability.work_schedule || prev.work_schedule,
-                salary_structure: availability.salary_structure || prev.salary_structure
-            }));
-
-            // 6. Trigger profile incomplete toast notification on load if incomplete
-            if (!hasShownToastRef.current && employeeResponse) {
-                const totalSections = 11;
-                const tempAvailability = {
-                    basic: !!employeeResponse,
-                    personal: !!employeeResponse?.personal_information,
-                    contact: !!employeeResponse?.contact_information,
-                    educational: !!employeeResponse?.educational_information,
-                    work_experience: !!employeeResponse?.work_experience,
-                    nationality: !!employeeResponse?.nationality_information,
-                    medical: !!employeeResponse?.medical_history,
-                    police_case: !!employeeResponse?.police_case_information,
-                    bank: !!employeeResponse?.bank_information,
-                    work_schedule: availability.work_schedule || workScheduleDataRef.current,
-                    salary_structure: availability.salary_structure || salaryStructureDataRef.current
-                };
-                const completedSections = Object.values(tempAvailability).filter(Boolean).length;
-                const completionPercentage = Math.round((completedSections / totalSections) * 100);
-                if (completionPercentage < 100) {
-                    hasShownToastRef.current = true;
-                    const missingSections = Object.entries(tempAvailability)
-                        .filter(([key, value]) => !value && key !== 'work_schedule')
-                        .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()));
-                    const missingText = missingSections.length > 0 
-                        ? ` Missing: ${missingSections.join(', ')}`
-                        : '';
-                    showToast(`Profile Incomplete: This employee's profile is ${completionPercentage}% complete.${missingText}`, 'warning');
-                }
-            }
+            setEmployeeData({ ...employeeResponse });
 
         } catch (error) {
             console.error('Error fetching employee details:', error);
@@ -1087,21 +1080,7 @@ const EmployeeDetailsPage = () => {
         router.push('/employees/employee-list');
     };
 
-    // Calculate completion statistics
-    const calculateCompletionStats = () => {
-        const totalSections = 11; // Updated to include salary_structure
-        const completedSections = Object.values(dataAvailability).filter(Boolean).length;
-        const completionPercentage = Math.round((completedSections / totalSections) * 100);
 
-        return {
-            totalSections,
-            completedSections,
-            completionPercentage,
-            missingSections: Object.entries(dataAvailability)
-                .filter(([key, value]) => !value && key !== 'work_schedule') // work_schedule is optional
-                .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()))
-        };
-    };
 
     // Add status badge helper
     const getStatusBadgeClass = useCallback((status) => {
@@ -1310,7 +1289,7 @@ const EmployeeDetailsPage = () => {
                             salaryStructureData={salaryStructureData}
                             salaryStructureLoading={salaryStructureLoading}
                             workScheduleData={workScheduleData}
-                            hasSchedule={dataAvailability.work_schedule}
+                            hasSchedule={!!workScheduleData}
                             onRefresh={() => fetchEmployeeDetails(true)}
                             uiPermissions={uiPermissions}
                             subPermissions={subPermissions}
