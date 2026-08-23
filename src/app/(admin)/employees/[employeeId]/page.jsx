@@ -16,8 +16,7 @@ import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
-import SalaryStructureCard from './components/SalaryStructureCard';
-import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge, Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -1173,38 +1172,32 @@ const EmployeeDetailsPage = () => {
                     onDelete={handleHeaderDelete}
                     deleteMessage="Are you sure you want to permanently delete this employee?"
                     extraActions={
-                        <>
-                            {uiPermissions.canUpdate && (
-                                <Link href={`/employees/${employeeId}/edit`}>
-                                    <AppButton variant="soft-warning" size="sm" className="me-1">
-                                        <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                        Edit Employee
-                                    </AppButton>
-                                </Link>
-                            )}
-                            {uiPermissions.canExport && (
-                                <AppButton
-                                    variant="soft-primary"
-                                    size="sm"
-                                    onClick={handlePayrollExportModalOpen}
-                                    className="me-1"
-                                >
-                                    <IconifyIcon icon="solar:document-broken" className="me-1" />
-                                    Export Payroll Statement
-                                </AppButton>
-                            )}
-                            {uiPermissions.canExport && (
-                                <AppButton
-                                    variant="soft-info"
-                                    size="sm"
-                                    onClick={() => handleAttendanceReportClick(employeeId)}
-                                    className="me-1"
-                                >
-                                    <IconifyIcon icon="solar:chart-broken" className="me-1" />
-                                    Attendance Reports
-                                </AppButton>
-                            )}
-                        </>
+                        <Dropdown align="end">
+                            <Dropdown.Toggle as={AppButton} variant="soft-primary" size="sm" className="d-flex align-items-center gap-1">
+                                <IconifyIcon icon="solar:menu-dots-bold" />
+                                Actions
+                            </Dropdown.Toggle>
+                            <Dropdown.Menu className="shadow border-0 py-1" style={{ zIndex: 1050 }}>
+                                {uiPermissions.canUpdate && (
+                                    <Dropdown.Item as={Link} href={`/employees/${employeeId}/edit`} className="fs-13 py-2 d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:pen-2-broken" className="text-warning" />
+                                        Edit Profile
+                                    </Dropdown.Item>
+                                )}
+                                {uiPermissions.canExport && (
+                                    <Dropdown.Item onClick={handlePayrollExportModalOpen} className="fs-13 py-2 d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:document-broken" className="text-primary" />
+                                        Export Payroll
+                                    </Dropdown.Item>
+                                )}
+                                {uiPermissions.canExport && (
+                                    <Dropdown.Item onClick={() => handleAttendanceReportClick(employeeId)} className="fs-13 py-2 d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:chart-broken" className="text-info" />
+                                        Attendance Reports
+                                    </Dropdown.Item>
+                                )}
+                            </Dropdown.Menu>
+                        </Dropdown>
                     }
                 />
 
@@ -1245,7 +1238,7 @@ const EmployeeDetailsPage = () => {
                 )}
 
                 <Row>
-                    <Col xl={8} lg={12}>
+                    <Col xl={12}>
                         {/* Employee Profile Section with lookup data - Pass permissions, delete handler and loading */}
                         <EmployeeProfileCard
                             employee={employeeData}
@@ -1254,6 +1247,7 @@ const EmployeeDetailsPage = () => {
                             designations={designations}
                             locations={locations}
                             uiPermissions={uiPermissions}
+                            onRefresh={fetchEmployeeDetails}
                         />
 
                         {/* Stats Cards - Pass completion stats */}
@@ -1262,109 +1256,16 @@ const EmployeeDetailsPage = () => {
                             completionStats={completionStats}
                         />
 
-                        {/* Salary Structure Information Card */}
-                        <SalaryStructureCard
-                            employee={employeeData}
-                            salaryStructureData={salaryStructureData}
-                            loading={salaryStructureLoading}
-                            onRefresh={fetchEmployeeDetails}
-                            uiPermissions={uiPermissions}
-                        />
-
                         {/* Detailed Information Tabs */}
                         <EmployeeInformationTabs
                             employee={employeeData}
-                            onRefresh={fetchEmployeeDetails}
-                            uiPermissions={uiPermissions}
-                        />
-                    </Col>
-
-                    <Col xl={4} lg={12}>
-                        {/* Work Schedule Widget - Only show if we have data or if it's expected */}
-                        <EmployeeWorkSchedule
-                            employeeId={employeeId}
-                            employeeBasicId={employeeData?.id}
-                            scheduleData={workScheduleData}
+                            salaryStructureData={salaryStructureData}
+                            salaryStructureLoading={salaryStructureLoading}
+                            workScheduleData={workScheduleData}
                             hasSchedule={dataAvailability.work_schedule}
                             onRefresh={fetchEmployeeDetails}
                             uiPermissions={uiPermissions}
                         />
-
-                        {/* Documents */}
-                        <EmployeeDocuments employee={employeeData} />
-
-                        {/* Data Summary Card - Enhanced with permissions */}
-                        <Card>
-                            <CardBody>
-                                <h5 className="mb-3">
-                                    <IconifyIcon icon="solar:database-broken" className="me-2" />
-                                    Data Summary
-                                </h5>
-
-                                <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <span>Total Profile Completion</span>
-                                    <span className="badge bg-primary">{completionStats.completionPercentage}%</span>
-                                </div>
-
-                                {/* <div className="d-flex justify-content-between align-items-center mb-3">
-                                    <span>Completed Sections</span>
-                                    <span>{completionStats.completedSections}/{completionStats.totalSections}</span>
-                                </div> */}
-
-                                <h6 className="mt-4 mb-2">Available Information:</h6>
-                                <div className="d-flex flex-wrap gap-2">
-                                    {Object.entries(dataAvailability).map(([key, available]) => {
-                                        const label = key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-                                        return (
-                                            <span
-                                                key={key}
-                                                className={`badge fs-11 ${available ? 'bg-success' : 'bg-secondary'} ${key === 'work_schedule' ? 'opacity-75' : ''
-                                                    }`}
-                                            >
-                                                {label} {key === 'work_schedule' && !available ? '(Optional)' : ''}
-                                            </span>
-                                        );
-                                    })}
-                                </div>
-
-                                {/* Action buttons remain the same */}
-                                <div className="mt-4 d-grid gap-2">
-                                    {uiPermissions.canUpdate && (
-                                        <AppButton variant="outline-primary" onClick={handleEditEmployee}>
-                                            <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                            Edit Employee
-                                        </AppButton>
-                                    )}
-
-                                    {uiPermissions.canDelete && (
-                                        <AppButton
-                                            variant="outline-danger"
-                                            onClick={handleSidebarDeleteClick}
-                                            disabled={deleteLoading}
-                                        >
-                                            <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
-                                            {deleteLoading ? 'Deleting...' : 'Delete Employee'}
-                                        </AppButton>
-                                    )}
-
-                                    {uiPermissions.canExport && (
-                                        <AppButton
-                                            variant="outline-info"
-                                            onClick={handlePayrollExportModalOpen}
-                                            disabled={payrollExportLoading}
-                                        >
-                                            <IconifyIcon icon="solar:document-broken" className="me-1" />
-                                            {payrollExportLoading ? 'Exporting...' : 'Export Payroll Statement'}
-                                        </AppButton>
-                                    )}
-
-                                    <AppButton variant="outline-secondary" onClick={handleBackToList}>
-                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                        Back to List
-                                    </AppButton>
-                                </div>
-                            </CardBody>
-                        </Card>
                     </Col>
                 </Row>
 
