@@ -261,7 +261,7 @@ const PayrollRunRecordsPage = () => {
             })
             .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
-        const scope = locationFilter ? ` in ${locationFilter}` : '';
+        const scope = selectedLocation ? ` in ${selectedLocation}` : '';
         showToast(
             `Selected ${unpaidEmployees.length} unpaid employee(s)${scope} for disbursement`,
             'success'
@@ -2665,17 +2665,17 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {locationOptions.length > 1 && (
+                        {uniqueLocations.length > 1 && (
                             <Form.Select
                                 size="sm"
-                                value={locationFilter}
-                                onChange={(e) => setLocationFilter(e.target.value)}
+                                value={selectedLocation}
+                                onChange={(e) => setSelectedLocation(e.target.value)}
                                 disabled={isCalculating}
                                 aria-label="Filter by employee location"
                                 style={{ width: 'auto', minWidth: '150px' }}
                             >
                                 <option value="">All Locations</option>
-                                {locationOptions.map(loc => (
+                                {uniqueLocations.map(loc => (
                                     <option key={loc} value={loc}>{loc}</option>
                                 ))}
                             </Form.Select>
@@ -2728,7 +2728,7 @@ const PayrollRunRecordsPage = () => {
                                     disabled={isDisbursing}
                                     className="responsive-action-btn"
                                 >
-                                    {locationFilter ? `Select All Unpaid in ${locationFilter}` : 'Select All Unpaid'}
+                                    {selectedLocation ? `Select All Unpaid in ${selectedLocation}` : 'Select All Unpaid'}
                                 </AppButton>
                                 {selectedEmployeesForDisbursement.length > 0 && (
                                     <>
@@ -3053,7 +3053,7 @@ const PayrollRunRecordsPage = () => {
                 <PayrollSummaryBreakdown
                     breakdown={summaryBreakdown}
                     formatCurrency={formatCurrency}
-                    scopeLabel={locationFilter || null}
+                    scopeLabel={selectedLocation || null}
                 />
 
                 {/* Add employees to an already-calculated run — only the new people are
