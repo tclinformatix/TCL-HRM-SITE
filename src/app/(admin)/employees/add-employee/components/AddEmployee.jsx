@@ -1234,16 +1234,16 @@ const AddEmployee = ({
           }
         }
 
-        /* Smooth focus transitions and brand purple glows for all inputs and dropdown selectors */
+        /* Focus transitions — blue-indigo accent matching profile page */
         .form-control, .form-select, .form-check-input, .universal-dropdown-control {
           transition: border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
         }
         .form-control:focus, .form-select:focus, .form-check-input:focus, .universal-dropdown-control:focus {
-          border-color: #a855f7 !important;
-          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.12) !important;
+          border-color: var(--bs-primary, #604ae3) !important;
+          box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12) !important;
         }
         .form-control:hover:not(:disabled), .form-select:hover:not(:disabled) {
-          border-color: rgba(147, 51, 234, 0.25) !important;
+          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25) !important;
         }
 
         /* Liquid Shimmer Progress Bar Animation */
@@ -1253,14 +1253,12 @@ const AddEmployee = ({
           100% { background-position: 0% 50%; }
         }
         .progress-bar-shimmer {
-          background: linear-gradient(-45deg, #9333ea, #c084fc, #9333ea, #a855f7) !important;
+          background: linear-gradient(-45deg, var(--bs-primary, #604ae3), #818cf8, var(--bs-primary, #604ae3), #6366f1) !important;
           background-size: 300% 300% !important;
           animation: shimmer-bar 3.5s ease infinite !important;
         }
 
         /* Staggered Row & Column Slide-In Animations for step switches */
-        /* Animating the inner div instead of the Col element directly prevents stacking context z-index overlap issues! */
-        /* Using animation-fill-mode: backwards (instead of forwards) removes the stacking context after transition completes! */
         .step-fade-in .col-lg-6 > div, .step-fade-in .col-lg-12 > div, .step-fade-in .col-md-6 > div {
           animation: columnSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
@@ -1284,86 +1282,143 @@ const AddEmployee = ({
           }
         }
 
+        /* Main wizard card — clean, structured, professional */
         .responsive-card {
           height: calc(100vh - 210px);
           min-height: 550px;
-          background: rgba(255, 255, 255, 0.45) !important;
-          backdrop-filter: blur(20px);
-          -webkit-backdrop-filter: blur(20px);
-          border: 1px solid rgba(255, 255, 255, 0.5) !important;
-          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04) !important;
+          background: #fff !important;
+          border: 1px solid rgba(0, 0, 0, 0.08) !important;
+          border-radius: 14px !important;
+          box-shadow:
+            0 1px 3px rgba(0, 0, 0, 0.04),
+            0 6px 24px rgba(0, 0, 0, 0.06) !important;
         }
         [data-bs-theme="dark"] .responsive-card {
-          background: rgba(15, 23, 42, 0.45) !important;
-          border: 1px solid rgba(255, 255, 255, 0.05) !important;
-          box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25) !important;
+          background: #1e293b !important;
+          border: 1px solid rgba(255, 255, 255, 0.06) !important;
+          box-shadow:
+            0 1px 3px rgba(0, 0, 0, 0.15),
+            0 8px 32px rgba(0, 0, 0, 0.3) !important;
         }
 
         .responsive-row {
           height: 100%;
         }
-        
+
         .responsive-content-col {
           height: 100%;
-          background: rgba(255, 255, 255, 0.2) !important;
+          background: #fafbfc !important;
         }
         [data-bs-theme="dark"] .responsive-content-col {
-          background: rgba(15, 23, 42, 0.15) !important;
+          background: rgba(15, 23, 42, 0.4) !important;
         }
 
+        /* Footer */
         .glassy-footer {
-          background: rgba(255, 255, 255, 0.6) !important;
-          border-top: 1px solid rgba(120, 120, 120, 0.12) !important;
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          box-shadow: 0 -4px 20px -10px rgba(0, 0, 0, 0.05);
+          background: #fff !important;
+          border-top: 1px solid rgba(0, 0, 0, 0.07) !important;
+          box-shadow: 0 -2px 12px -6px rgba(0, 0, 0, 0.04);
         }
         [data-bs-theme="dark"] .glassy-footer {
-          background: rgba(15, 23, 42, 0.65) !important;
-          border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+          background: #1e293b !important;
+          border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
         }
 
-        /* Glassy Form Inputs & Selects */
-        .form-control, 
-        .form-select, 
+        /* Form Inputs & Selects — clean, no glass */
+        .form-control,
+        .form-select,
         .universal-dropdown-control {
-          background-color: rgba(255, 255, 255, 0.5) !important;
-          border: 1px solid rgba(120, 120, 120, 0.18) !important;
+          background-color: #fff !important;
+          border: 1px solid rgba(0, 0, 0, 0.12) !important;
           border-radius: 8px !important;
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
           color: var(--bs-body-color, #1e293b) !important;
         }
 
-        .form-control:disabled, 
-        .form-select:disabled, 
+        .form-control:disabled,
+        .form-select:disabled,
         .universal-dropdown-control.disabled {
-          background-color: rgba(120, 120, 120, 0.08) !important;
+          background-color: #f8fafc !important;
           opacity: 0.7;
         }
 
-        .form-control:focus, 
-        .form-select:focus, 
+        .form-control:focus,
+        .form-select:focus,
         .universal-dropdown-control:focus {
-          background-color: rgba(255, 255, 255, 0.8) !important;
-          border-color: #a855f7 !important;
-          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15) !important;
+          background-color: #fff !important;
+          border-color: var(--bs-primary, #604ae3) !important;
+          box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12) !important;
         }
 
-        /* Dark mode glassy input overrides */
-        [data-bs-theme="dark"] .form-control, 
-        [data-bs-theme="dark"] .form-select, 
+        /* Dark mode input overrides */
+        [data-bs-theme="dark"] .form-control,
+        [data-bs-theme="dark"] .form-select,
         [data-bs-theme="dark"] .universal-dropdown-control {
-          background-color: rgba(15, 23, 42, 0.35) !important;
+          background-color: rgba(15, 23, 42, 0.5) !important;
           border: 1px solid rgba(255, 255, 255, 0.08) !important;
         }
 
-        [data-bs-theme="dark"] .form-control:focus, 
-        [data-bs-theme="dark"] .form-select:focus, 
+        [data-bs-theme="dark"] .form-control:focus,
+        [data-bs-theme="dark"] .form-select:focus,
         [data-bs-theme="dark"] .universal-dropdown-control:focus {
-          background-color: rgba(15, 23, 42, 0.55) !important;
-          border-color: #c084fc !important;
-          box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25) !important;
+          background-color: rgba(15, 23, 42, 0.65) !important;
+          border-color: #818cf8 !important;
+          box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+        }
+
+        /* Content header section label */
+        .onb-header-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(135deg, var(--bs-primary, #604ae3), #4f46e5);
+          color: #fff;
+          box-shadow: 0 4px 12px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25);
+          flex-shrink: 0;
+        }
+
+        .onb-id-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 3px 10px;
+          font-size: 11px;
+          font-weight: 700;
+          font-family: var(--bs-font-monospace);
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          color: var(--bs-primary, #604ae3);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08);
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          border-radius: 8px;
+          line-height: 1.3;
+        }
+        [data-bs-theme="dark"] .onb-id-badge {
+          color: #a5b4fc;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25);
+        }
+
+        .onb-step-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 14px;
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: var(--bs-primary, #604ae3);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06);
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          border-radius: 20px;
+          white-space: nowrap;
+        }
+        [data-bs-theme="dark"] .onb-step-pill {
+          color: #a5b4fc;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2);
         }
 
         @media (max-width: 767.98px) {
@@ -1396,14 +1451,14 @@ const AddEmployee = ({
         </Alert>
       )}
 
-      {/* Decorative Page Background Blur Spheres */}
+      {/* Decorative Page Background Blur Spheres — blue-indigo tinted */}
       <div 
         className="position-absolute w-100 h-100 pointer-events-none d-none d-md-block" 
         style={{ 
           top: 0, 
           left: 0, 
           zIndex: 0, 
-          opacity: 0.55
+          opacity: 0.4
         }}
       >
         <div 
@@ -1413,7 +1468,7 @@ const AddEmployee = ({
             right: '15%',
             width: '280px',
             height: '280px',
-            background: 'radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0) 70%)',
+            background: 'radial-gradient(circle, rgba(96, 74, 227, 0.1) 0%, rgba(96, 74, 227, 0) 70%)',
             filter: 'blur(45px)'
           }}
         />
@@ -1424,7 +1479,7 @@ const AddEmployee = ({
             left: '-10%',
             width: '320px',
             height: '320px',
-            background: 'radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(59, 130, 246, 0) 70%)',
+            background: 'radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, rgba(79, 70, 229, 0) 70%)',
             filter: 'blur(50px)'
           }}
         />
@@ -1450,45 +1505,31 @@ const AddEmployee = ({
                 <div className="p-4 pb-0 flex-shrink-0">
                   <div 
                     className="d-flex align-items-center justify-content-between mb-2 pb-3"
-                    style={{ borderBottom: '1px solid rgba(120, 120, 120, 0.15)' }}
+                    style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
                   >
-                    <div>
-                      <h4 className="m-0 d-flex align-items-center gap-2 flex-wrap">
-                        <IconifyIcon icon={tabs[currentStepIndex].icon} className="text-primary" />
-                        {tabs[currentStepIndex].label}
-                        {watchedFields?.employee_id && (
-                          <span 
-                            className="rounded fs-11 font-monospace ms-3 fw-bold text-uppercase tracking-wider shadow-sm"
-                            style={{ 
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              padding: '3px 10px',
-                              backgroundColor: '#9333ea', 
-                              color: '#ffffff',
-                              border: '1px solid rgba(168, 85, 247, 0.4)',
-                              boxShadow: '0 0 10px rgba(147, 51, 234, 0.25)',
-                              verticalAlign: 'middle',
-                              lineHeight: '1.2'
-                            }}
-                          >
-                            ID: {watchedFields.employee_id}
-                          </span>
-                        )}
-                      </h4>
-                      <p className="text-muted fs-12 m-0 mt-1">
-                        Fill in the section details below.
-                      </p>
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="onb-header-icon">
+                        <IconifyIcon icon={tabs[currentStepIndex].icon} className="fs-16" />
+                      </div>
+                      <div>
+                        <h4 className="m-0 d-flex align-items-center gap-2 flex-wrap fw-bold" style={{ fontSize: '17px', letterSpacing: '-0.01em' }}>
+                          {tabs[currentStepIndex].label}
+                          {watchedFields?.employee_id && (
+                            <span className="onb-id-badge ms-1">
+                              ID: {watchedFields.employee_id}
+                            </span>
+                          )}
+                        </h4>
+                        <p className="text-muted fs-12 m-0 mt-0.5">
+                          {tabs[currentStepIndex].description}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Step Indicator Badge */}
-                    <span 
-                      className="px-3 py-1.5 rounded-pill fs-11 fw-bold text-uppercase tracking-wider text-muted"
-                      style={{ 
-                        backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
-                        border: '1px solid rgba(120, 120, 120, 0.15)' 
-                      }}
-                    >
-                      Step {currentStepIndex + 1} of {tabs.length}
+                    {/* Step Indicator Pill */}
+                    <span className="onb-step-pill d-none d-sm-inline-flex">
+                      <IconifyIcon icon="ri:footprint-line" style={{ fontSize: '13px' }} />
+                      Step {currentStepIndex + 1} / {tabs.length}
                     </span>
                   </div>
                 </div>
