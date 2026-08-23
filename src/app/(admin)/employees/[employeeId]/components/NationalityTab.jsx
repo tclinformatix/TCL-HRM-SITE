@@ -146,7 +146,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
             if (hasNatInfo) {
                 await employeeDetailAPI.updateNationalityDetails(employee.employee_id, formData);
             } else {
-                formData.append('employee_id', employee.id);
+                formData.append('employee_id', employee.employee_id || employee.id);
                 await employeeDetailAPI.createNationalityDetails(formData);
             }
 
@@ -219,16 +219,20 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                         </AppButton>
                     </div>
                 ) : (
-                    uiPermissions.canUpdate && (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEditNationality}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Info
-                        </AppButton>
-                    )
+                    (() => {
+                        const hasNatInfo = !!employee.nationality_information;
+                        const canAction = hasNatInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
+                        return canAction && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="xs"
+                                onClick={handleStartEditNationality}
+                                icon={hasNatInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
+                            >
+                                {hasNatInfo ? 'Edit Info' : 'Add Info'}
+                            </AppButton>
+                        );
+                    })()
                 )}
             </div>
         );

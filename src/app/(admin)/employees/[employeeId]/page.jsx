@@ -241,17 +241,20 @@ const EmployeeDetailsPage = () => {
                 } catch (e) {
                     console.warn('[fetchEmployeeDetails] Bank info not found / failed:', e.message);
                 }
-            } else if (activeTab === 'medical' && !employeeResponse.medical_history) {
-                try {
-                    employeeResponse.medical_history = await employeeDetailAPI.getMedicalHistory(employeeId);
-                } catch (e) {
-                    console.warn('[fetchEmployeeDetails] Medical history not found / failed:', e.message);
+            } else if (activeTab === 'compliance_health') {
+                if (!employeeResponse.medical_history) {
+                    try {
+                        employeeResponse.medical_history = await employeeDetailAPI.getMedicalHistory(employeeId);
+                    } catch (e) {
+                        console.warn('[fetchEmployeeDetails] Medical history not found / failed:', e.message);
+                    }
                 }
-            } else if (activeTab === 'police_case' && !employeeResponse.police_case_information) {
-                try {
-                    employeeResponse.police_case_information = await employeeDetailAPI.getPoliceCase(employeeId);
-                } catch (e) {
-                    console.warn('[fetchEmployeeDetails] Police case not found / failed:', e.message);
+                if (!employeeResponse.police_case_information) {
+                    try {
+                        employeeResponse.police_case_information = await employeeDetailAPI.getPoliceCase(employeeId);
+                    } catch (e) {
+                        console.warn('[fetchEmployeeDetails] Police case not found / failed:', e.message);
+                    }
                 }
             }
 

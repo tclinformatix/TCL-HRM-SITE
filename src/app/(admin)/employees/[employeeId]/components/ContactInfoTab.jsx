@@ -134,7 +134,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
             if (hasContactInfo) {
                 await employeeDetailAPI.updateContactDetails(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createContactDetails(body);
             }
 
@@ -194,16 +194,20 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                         </AppButton>
                     </div>
                 ) : (
-                    uiPermissions.canUpdate && (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEditContact}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Info
-                        </AppButton>
-                    )
+                    (() => {
+                        const hasContactInfo = !!employee.contact_information;
+                        const canAction = hasContactInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
+                        return canAction && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="xs"
+                                onClick={handleStartEditContact}
+                                icon={hasContactInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
+                            >
+                                {hasContactInfo ? 'Edit Info' : 'Add Info'}
+                            </AppButton>
+                        );
+                    })()
                 )}
             </div>
         );

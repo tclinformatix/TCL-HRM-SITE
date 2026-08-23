@@ -154,7 +154,7 @@ const SalaryStructureCard = ({
                 await employeeDetailAPI.updateSalaryStructureAssignment(employee.employee_id, body);
             } else {
                 // Create utilizes the integer primary key
-                body.employee = employee.id;
+                body.employee = employee.employee_id || employee.id;
                 await employeeDetailAPI.createSalaryStructureAssignment(body);
             }
 
@@ -173,7 +173,9 @@ const SalaryStructureCard = ({
     };
 
     const renderHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasSalaryAssignment = !!salaryStructureData;
+        const canAction = hasSalaryAssignment ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditing) {
             return (
@@ -205,9 +207,9 @@ const SalaryStructureCard = ({
                 variant="soft-warning"
                 size="sm"
                 onClick={handleStartEdit}
-                icon="solar:pen-2-broken"
+                icon={hasSalaryAssignment ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit
+                {hasSalaryAssignment ? 'Edit' : 'Add'}
             </AppButton>
         );
     };

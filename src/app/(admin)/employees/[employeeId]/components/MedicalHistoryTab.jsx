@@ -98,7 +98,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
             if (hasMedInfo) {
                 await employeeDetailAPI.updateMedicalHistory(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createMedicalHistory(body);
             }
 
@@ -116,7 +116,9 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
     };
 
     const renderMedicalHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasMedInfo = !!employee.medical_history;
+        const canAction = hasMedInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditingMedical) {
             return (
@@ -148,9 +150,9 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                 variant="outline-primary"
                 size="xs"
                 onClick={handleStartEditMedical}
-                icon="solar:pen-2-broken"
+                icon={hasMedInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit Info
+                {hasMedInfo ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };

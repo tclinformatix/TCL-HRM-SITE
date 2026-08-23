@@ -333,7 +333,7 @@ const BasicInfoTab = ({
             if (hasPersonalInfo) {
                 await employeeDetailAPI.updatePersonalDetails(employee.employee_id, personalData);
             } else {
-                personalData.employee_id = employee.id;
+                personalData.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createPersonalDetails(personalData);
             }
 

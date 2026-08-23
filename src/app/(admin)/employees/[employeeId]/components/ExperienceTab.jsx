@@ -179,16 +179,20 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                         </AppButton>
                     </div>
                 ) : (
-                    uiPermissions.canUpdate && (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEditExperience}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Info
-                        </AppButton>
-                    )
+                    (() => {
+                        const hasExpInfo = !!employee.work_experience;
+                        const canAction = hasExpInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+                        return canAction && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="xs"
+                                onClick={handleStartEditExperience}
+                                icon={hasExpInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
+                            >
+                                {hasExpInfo ? 'Edit Info' : 'Add Info'}
+                            </AppButton>
+                        );
+                    })()
                 )}
             </div>
         );

@@ -74,7 +74,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
             if (hasPoliceInfo) {
                 await employeeDetailAPI.updatePoliceCase(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createPoliceCase(body);
             }
 
@@ -92,7 +92,9 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
     };
 
     const renderPoliceHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasPoliceInfo = !!employee.police_case_information;
+        const canAction = hasPoliceInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditingPolice) {
             return (
@@ -124,9 +126,9 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                 variant="outline-primary"
                 size="xs"
                 onClick={handleStartEditPolice}
-                icon="solar:pen-2-broken"
+                icon={hasPoliceInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit Info
+                {hasPoliceInfo ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };

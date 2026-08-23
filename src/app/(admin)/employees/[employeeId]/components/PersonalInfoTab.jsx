@@ -96,7 +96,7 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             if (hasPersonalInfo) {
                 await employeeDetailAPI.updatePersonalDetails(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createPersonalDetails(body);
             }
 

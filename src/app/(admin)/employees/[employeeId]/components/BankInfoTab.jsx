@@ -123,7 +123,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
             if (hasBankInfo) {
                 await employeeDetailAPI.updateBankInfo(employee.employee_id, body);
             } else {
-                body.employee_id = employee.id;
+                body.employee_id = employee.employee_id || employee.id;
                 await employeeDetailAPI.createBankInfo(body);
             }
 
@@ -141,7 +141,9 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
     };
 
     const renderBankHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        const hasBankInfo = !!employee.bank_information;
+        const canAction = hasBankInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
+        if (!canAction) return null;
 
         if (isEditingBank) {
             return (
@@ -173,9 +175,9 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                 variant="outline-primary"
                 size="xs"
                 onClick={handleStartEditBank}
-                icon="solar:pen-2-broken"
+                icon={hasBankInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
             >
-                Edit Info
+                {hasBankInfo ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };

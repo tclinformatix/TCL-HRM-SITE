@@ -121,7 +121,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
             if (hasEduInfo) {
                 await employeeDetailAPI.updateEducationalDetails(employee.employee_id, formData);
             } else {
-                formData.append('employee_id', employee.id);
+                formData.append('employee_id', employee.employee_id || employee.id);
                 await employeeDetailAPI.createEducationalDetails(formData);
             }
 
@@ -194,16 +194,20 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                         </AppButton>
                     </div>
                 ) : (
-                    uiPermissions.canUpdate && (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEditEducation}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Info
-                        </AppButton>
-                    )
+                    (() => {
+                        const hasEduInfo = !!employee.educational_information;
+                        const canAction = hasEduInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
+                        return canAction && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="xs"
+                                onClick={handleStartEditEducation}
+                                icon={hasEduInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
+                            >
+                                {hasEduInfo ? 'Edit Info' : 'Add Info'}
+                            </AppButton>
+                        );
+                    })()
                 )}
             </div>
         );
