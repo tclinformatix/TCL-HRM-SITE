@@ -8,10 +8,16 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingNationality, setIsEditingNationality] = useState(false);
     const [submittingNationality, setSubmittingNationality] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [nationalityForm, setNationalityForm] = useState({
         employee_nationality: 'Bangladeshi',
@@ -157,42 +163,60 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderNationalityHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
-
-        if (isEditingNationality) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditNationality}
-                        disabled={submittingNationality}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveNationality}
-                        disabled={submittingNationality}
-                        loading={submittingNationality}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditNationality}
-                icon="solar:pen-2-broken"
-            >
-                Edit Info
-            </AppButton>
+            <div className="d-flex gap-2 align-items-center">
+                {!isEditingNationality && uiPermissions.canAuditView && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowRecordHistoryModal(true)}
+                        label="Nationality & ID History"
+                        type="button"
+                    />
+                )}
+                {!isEditingNationality && uiPermissions.canAuditViewModel && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowModelHistoryModal(true)}
+                        label="Audit History"
+                        type="button"
+                    />
+                )}
+                {isEditingNationality ? (
+                    <div className="d-flex gap-2">
+                        <AppButton
+                            variant="light"
+                            size="xs"
+                            onClick={handleCancelEditNationality}
+                            disabled={submittingNationality}
+                        >
+                            Cancel
+                        </AppButton>
+                        <AppButton
+                            variant="primary"
+                            size="xs"
+                            onClick={handleSaveNationality}
+                            disabled={submittingNationality}
+                            loading={submittingNationality}
+                            icon="solar:diskette-broken"
+                        >
+                            Save
+                        </AppButton>
+                    </div>
+                ) : (
+                    uiPermissions.canUpdate && (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEditNationality}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Info
+                        </AppButton>
+                    )
+                )}
+            </div>
         );
     };
 
@@ -409,6 +433,25 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     )
                 )}
             </CardBody>
+            {/* Nationality Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeApi.getNationalityInfoHistory(employee.employee_id)}
+                    modelName="Nationality & ID"
+                />
+            )}
+
+            {/* Global Nationality History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeApi.getNationalityInfoHistory()}
+                    modelName="Employee"
+                />
+            )}
         </Card>
     );
 };

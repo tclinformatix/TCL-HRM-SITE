@@ -122,7 +122,7 @@ const EmployeeDetailsPage = () => {
         'employee-contact-information': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employee-educational-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
         'employee-work-experience': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-        'employee-nationality-information': ['view', 'update'],
+        'employee-nationality-information': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employee-medical-history': ['view', 'create', 'update', 'delete'],
         'employee-police-case-information': ['view', 'create', 'update', 'delete'],
         'employee-bank-information': ['view', 'create', 'update', 'delete'],
@@ -162,7 +162,9 @@ const EmployeeDetailsPage = () => {
             },
             nationalityInfo: {
                 canView: hasSubPermission('employee-nationality-information', 'view'),
-                canUpdate: hasSubPermission('employee-nationality-information', 'update')
+                canUpdate: hasSubPermission('employee-nationality-information', 'update'),
+                canAuditView: hasSubPermission('employee-nationality-information', 'audit-view'),
+                canAuditViewModel: hasSubPermission('employee-nationality-information', 'audit-view-model')
             },
             medicalHistory: {
                 canView: hasSubPermission('employee-medical-history', 'view'),
