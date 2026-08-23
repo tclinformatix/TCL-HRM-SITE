@@ -18,6 +18,7 @@ import EmployeeDocuments from './components/EmployeeDocuments';
 import DeleteConfirmationModal from './components/DeleteConfirmationModal';
 import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge, Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -1197,32 +1198,30 @@ const EmployeeDetailsPage = () => {
                     onDelete={handleHeaderDelete}
                     deleteMessage="Are you sure you want to permanently delete this employee?"
                     extraActions={
-                        <Dropdown align="end">
-                            <Dropdown.Toggle as={AppButton} variant="soft-primary" size="sm" className="d-flex align-items-center gap-1">
-                                <IconifyIcon icon="solar:menu-dots-bold" />
-                                Actions
-                            </Dropdown.Toggle>
-                            <Dropdown.Menu className="shadow border-0 py-1" style={{ zIndex: 1050 }}>
-                                {uiPermissions.canUpdate && (
-                                    <Dropdown.Item as={Link} href={`/employees/${employeeId}/edit`} className="fs-13 py-2 d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:pen-2-broken" className="text-warning" />
-                                        Edit Profile
-                                    </Dropdown.Item>
-                                )}
-                                {uiPermissions.canExport && (
-                                    <Dropdown.Item onClick={handlePayrollExportModalOpen} className="fs-13 py-2 d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:document-broken" className="text-primary" />
-                                        Export Payroll
-                                    </Dropdown.Item>
-                                )}
-                                {uiPermissions.canExport && (
-                                    <Dropdown.Item onClick={() => handleAttendanceReportClick(employeeId)} className="fs-13 py-2 d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:chart-broken" className="text-info" />
-                                        Attendance Reports
-                                    </Dropdown.Item>
-                                )}
-                            </Dropdown.Menu>
-                        </Dropdown>
+                        <RichActionDropdown
+                            label="Actions"
+                            icon="solar:menu-dots-bold"
+                            variant="soft-primary"
+                            size="sm"
+                            align="end"
+                            menuWidth="200px"
+                            items={[
+                                {
+                                    label: 'Export Payroll',
+                                    icon: 'solar:document-broken',
+                                    iconVariant: 'primary',
+                                    visible: uiPermissions.canExport,
+                                    onClick: handlePayrollExportModalOpen
+                                },
+                                {
+                                    label: 'Attendance Reports',
+                                    icon: 'solar:chart-broken',
+                                    iconVariant: 'info',
+                                    visible: uiPermissions.canExport,
+                                    onClick: () => handleAttendanceReportClick(employeeId)
+                                }
+                            ]}
+                        />
                     }
                 />
 
