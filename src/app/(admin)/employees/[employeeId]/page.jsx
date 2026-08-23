@@ -982,15 +982,6 @@ const EmployeeDetailsPage = () => {
         fetchEmployeeDetails();
     };
 
-    const handleEditEmployee = () => {
-        if (!uiPermissions.canUpdate) {
-            setError('You do not have permission to edit employees');
-            setTimeout(() => setError(''), 3000);
-            return;
-        }
-        router.push(`/employees/${employeeId}/edit`);
-    };
-
     const handleBackToList = () => {
         router.push('/employees/employee-list');
     };
