@@ -12,10 +12,24 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-nationality-information': ['view', 'update', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-nationality-information', 'view'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'update'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'audit-view-model')
+    };
+
     const [isEditingNationality, setIsEditingNationality] = useState(false);
     const [submittingNationality, setSubmittingNationality] = useState(false);
+
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
@@ -348,6 +362,15 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const natInfo = employee.nationality_information || {};
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view nationality information.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="shadow-none border mb-0">

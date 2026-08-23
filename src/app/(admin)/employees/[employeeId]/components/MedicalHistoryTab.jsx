@@ -7,8 +7,21 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-medical-history': ['view', 'create', 'update', 'delete']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-medical-history', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'delete')
+    };
+
     const [isEditingMedical, setIsEditingMedical] = useState(false);
     const [submittingMedical, setSubmittingMedical] = useState(false);
 
@@ -179,6 +192,15 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const medInfo = employee.medical_history || {};
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view medical history.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="shadow-none border mb-0">

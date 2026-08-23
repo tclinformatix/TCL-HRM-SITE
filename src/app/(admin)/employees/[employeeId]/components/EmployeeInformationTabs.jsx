@@ -27,44 +27,23 @@ const EmployeeInformationTabs = ({
     workScheduleData,
     hasSchedule,
     onRefresh,
-    uiPermissions = {},
-    subPermissions = {}
+    uiPermissions = {}
 }) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const tabParam = searchParams.get('tab');
 
-    // Default empty maps to prevent crashes if subPermissions is undefined/partially filled
-    const safeSubPerms = {
-        personalInfo: subPermissions?.personalInfo || { canView: true, canUpdate: true },
-        contactInfo: subPermissions?.contactInfo || { canView: true, canUpdate: true },
-        educationalInfo: subPermissions?.educationalInfo || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        workExperience: subPermissions?.workExperience || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        nationalityInfo: subPermissions?.nationalityInfo || { canView: true, canUpdate: true },
-        medicalHistory: subPermissions?.medicalHistory || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        policeCase: subPermissions?.policeCase || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        bankInfo: subPermissions?.bankInfo || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        workSchedule: subPermissions?.workSchedule || { canView: true, canCreate: true, canUpdate: true, canDelete: true },
-        salaryStructure: subPermissions?.salaryStructure || { canView: true, canCreate: true, canUpdate: true, canDelete: true }
-    };
-
     const tabs = [
         {
             key: 'personal_info',
             label: 'Basic Info',
             icon: 'solar:user-id-broken',
-            visible: safeSubPerms.personalInfo.canView,
+            visible: true,
             content: () => (
                 <BasicInfoTab
                     employee={employee}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canUpdate: safeSubPerms.personalInfo.canUpdate,
-                        canAuditView: safeSubPerms.personalInfo.canAuditView,
-                        canAuditViewModel: safeSubPerms.personalInfo.canAuditViewModel
-                    }}
                 />
             )
         },
@@ -72,17 +51,11 @@ const EmployeeInformationTabs = ({
             key: 'nationality',
             label: 'Nationality & ID',
             icon: 'solar:global-broken',
-            visible: safeSubPerms.nationalityInfo.canView,
+            visible: true,
             content: () => (
                 <NationalityTab
                     employee={employee}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canUpdate: safeSubPerms.nationalityInfo.canUpdate,
-                        canAuditView: safeSubPerms.nationalityInfo.canAuditView,
-                        canAuditViewModel: safeSubPerms.nationalityInfo.canAuditViewModel
-                    }}
                 />
             )
         },
@@ -90,17 +63,11 @@ const EmployeeInformationTabs = ({
             key: 'contact',
             label: 'Contact & Address',
             icon: 'solar:phone-broken',
-            visible: safeSubPerms.contactInfo.canView,
+            visible: true,
             content: () => (
                 <ContactInfoTab
                     employee={employee}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canUpdate: safeSubPerms.contactInfo.canUpdate,
-                        canAuditView: safeSubPerms.contactInfo.canAuditView,
-                        canAuditViewModel: safeSubPerms.contactInfo.canAuditViewModel
-                    }}
                 />
             )
         },
@@ -108,39 +75,17 @@ const EmployeeInformationTabs = ({
             key: 'education_career',
             label: 'Education & Career',
             icon: 'solar:case-broken',
-            visible: safeSubPerms.educationalInfo.canView || safeSubPerms.workExperience.canView,
+            visible: true,
             content: () => (
                 <div className="d-flex flex-column gap-3">
-                    {safeSubPerms.educationalInfo.canView && (
-                        <EducationTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                            uiPermissions={{
-                                ...uiPermissions,
-                                canView: safeSubPerms.educationalInfo.canView,
-                                canCreate: safeSubPerms.educationalInfo.canCreate,
-                                canUpdate: safeSubPerms.educationalInfo.canUpdate,
-                                canDelete: safeSubPerms.educationalInfo.canDelete,
-                                canAuditView: safeSubPerms.educationalInfo.canAuditView,
-                                canAuditViewModel: safeSubPerms.educationalInfo.canAuditViewModel
-                            }}
-                        />
-                    )}
-                    {safeSubPerms.workExperience.canView && (
-                        <ExperienceTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                            uiPermissions={{
-                                ...uiPermissions,
-                                canView: safeSubPerms.workExperience.canView,
-                                canCreate: safeSubPerms.workExperience.canCreate,
-                                canUpdate: safeSubPerms.workExperience.canUpdate,
-                                canDelete: safeSubPerms.workExperience.canDelete,
-                                canAuditView: safeSubPerms.workExperience.canAuditView,
-                                canAuditViewModel: safeSubPerms.workExperience.canAuditViewModel
-                            }}
-                        />
-                    )}
+                    <EducationTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
+                    <ExperienceTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
                 </div>
             )
         },
@@ -148,18 +93,11 @@ const EmployeeInformationTabs = ({
             key: 'bank',
             label: 'Bank Details',
             icon: 'solar:card-broken',
-            visible: safeSubPerms.bankInfo.canView,
+            visible: true,
             content: () => (
                 <BankInfoTab
                     employee={employee}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canView: safeSubPerms.bankInfo.canView,
-                        canCreate: safeSubPerms.bankInfo.canCreate,
-                        canUpdate: safeSubPerms.bankInfo.canUpdate,
-                        canDelete: safeSubPerms.bankInfo.canDelete
-                    }}
                 />
             )
         },
@@ -167,20 +105,13 @@ const EmployeeInformationTabs = ({
             key: 'salary',
             label: 'Salary Structure',
             icon: 'solar:dollar-broken',
-            visible: safeSubPerms.salaryStructure.canView,
+            visible: true,
             content: () => (
                 <SalaryStructureCard
                     employee={employee}
                     salaryStructureData={salaryStructureData}
                     loading={salaryStructureLoading}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canView: safeSubPerms.salaryStructure.canView,
-                        canCreate: safeSubPerms.salaryStructure.canCreate,
-                        canUpdate: safeSubPerms.salaryStructure.canUpdate,
-                        canDelete: safeSubPerms.salaryStructure.canDelete
-                    }}
                 />
             )
         },
@@ -188,20 +119,13 @@ const EmployeeInformationTabs = ({
             key: 'schedule',
             label: 'Work Schedule',
             icon: 'solar:clock-circle-broken',
-            visible: safeSubPerms.workSchedule.canView,
+            visible: true,
             content: () => (
                 <EmployeeWorkSchedule
                     employeeId={employee.employee_id}
                     scheduleData={workScheduleData}
                     hasSchedule={hasSchedule}
                     onRefresh={onRefresh}
-                    uiPermissions={{
-                        ...uiPermissions,
-                        canView: safeSubPerms.workSchedule.canView,
-                        canCreate: safeSubPerms.workSchedule.canCreate,
-                        canUpdate: safeSubPerms.workSchedule.canUpdate,
-                        canDelete: safeSubPerms.workSchedule.canDelete
-                    }}
                 />
             )
         },
@@ -216,35 +140,17 @@ const EmployeeInformationTabs = ({
             key: 'compliance_health',
             label: 'Compliance & Health',
             icon: 'solar:shield-broken',
-            visible: safeSubPerms.medicalHistory.canView || safeSubPerms.policeCase.canView,
+            visible: true,
             content: () => (
                 <div className="d-flex flex-column gap-3">
-                    {safeSubPerms.medicalHistory.canView && (
-                        <MedicalHistoryTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                            uiPermissions={{
-                                ...uiPermissions,
-                                canView: safeSubPerms.medicalHistory.canView,
-                                canCreate: safeSubPerms.medicalHistory.canCreate,
-                                canUpdate: safeSubPerms.medicalHistory.canUpdate,
-                                canDelete: safeSubPerms.medicalHistory.canDelete
-                            }}
-                        />
-                    )}
-                    {safeSubPerms.policeCase.canView && (
-                        <PoliceCaseTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                            uiPermissions={{
-                                ...uiPermissions,
-                                canView: safeSubPerms.policeCase.canView,
-                                canCreate: safeSubPerms.policeCase.canCreate,
-                                canUpdate: safeSubPerms.policeCase.canUpdate,
-                                canDelete: safeSubPerms.policeCase.canDelete
-                            }}
-                        />
-                    )}
+                    <MedicalHistoryTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
+                    <PoliceCaseTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
                 </div>
             )
         }

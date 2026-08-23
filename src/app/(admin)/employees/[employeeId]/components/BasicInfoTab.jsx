@@ -15,14 +15,27 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
 const BasicInfoTab = ({
     employee,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions: parentPermissions = {}
 }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-personal-information', 'view'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-personal-information', 'update'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-personal-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-personal-information', 'audit-view-model')
+    };
     const [isEditing, setIsEditing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+
     const [error, setError] = useState('');
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingUtils, setLoadingUtils] = useState(false);
@@ -381,6 +394,15 @@ const BasicInfoTab = ({
     const maritalOptions = getOptions(marital_choice);
     const religionOptions = getOptions(religion_choice);
     const bloodGroupOptions = getOptions(blood_group_choice);
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view personal information.
+            </Alert>
+        );
+    }
 
     return (
         <Form onSubmit={handleSave}>

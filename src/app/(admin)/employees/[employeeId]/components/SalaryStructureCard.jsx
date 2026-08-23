@@ -10,13 +10,27 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+
 const SalaryStructureCard = ({
     employee,
     salaryStructureData,
     loading,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions: parentPermissions = {}
 }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-salary-structure': ['view', 'create', 'update', 'delete']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-salary-structure', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'delete')
+    };
+
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);
     const [loadingChoices, setLoadingChoices] = useState(false);
@@ -312,6 +326,15 @@ const SalaryStructureCard = ({
             </Form>
         );
     };
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view salary structure.
+            </Alert>
+        );
+    }
 
     return (
         <DetailsCard

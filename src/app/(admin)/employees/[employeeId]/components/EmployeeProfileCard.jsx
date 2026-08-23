@@ -12,6 +12,7 @@ import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import { useEffect } from 'react';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
 const EmployeeProfileCard = ({
     employee,
@@ -20,6 +21,11 @@ const EmployeeProfileCard = ({
 }) => {
     const params = useParams();
     const employeeId = params.employeeId;
+
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-personal-information': ['update']
+    });
+    const canUpdate = subPermissionsLoading ? false : hasSubPermission('employee-personal-information', 'update');
 
     const fileInputRef = useRef(null);
     const [isHovered, setIsHovered] = useState(false);
@@ -541,8 +547,8 @@ const EmployeeProfileCard = ({
                                 </div>
                             )}
 
-                            {/* Camera overlay on Hover */}
-                            {uiPermissions.canUpdate && (
+                             {/* Camera overlay on Hover */}
+                            {canUpdate && (
                                 <div 
                                     className="position-absolute d-flex flex-column align-items-center justify-content-center rounded-circle"
                                     style={{
@@ -562,7 +568,7 @@ const EmployeeProfileCard = ({
                             )}
 
                             {/* Floating white minimalist camera badge */}
-                            {uiPermissions.canUpdate && (
+                            {canUpdate && (
                                 <div 
                                     className="position-absolute bg-white text-dark rounded-circle d-flex align-items-center justify-content-center shadow-sm border"
                                     style={{ 
@@ -611,7 +617,7 @@ const EmployeeProfileCard = ({
                         </div>
 
                         {/* Edit Button (Premium Soft to Solid Hover style) */}
-                        {uiPermissions.canUpdate && (
+                        {canUpdate && (
                             <div className="mt-3.5 w-100">
                                 <button 
                                     type="button"

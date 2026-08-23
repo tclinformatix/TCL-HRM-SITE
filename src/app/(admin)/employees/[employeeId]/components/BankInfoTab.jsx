@@ -8,8 +8,21 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-bank-information': ['view', 'create', 'update', 'delete']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-bank-information', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'delete')
+    };
+
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);
 
@@ -251,6 +264,15 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const bankInfo = employee.bank_information || {};
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view bank information.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="shadow-none border mb-0">

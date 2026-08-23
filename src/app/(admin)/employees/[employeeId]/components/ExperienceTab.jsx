@@ -12,10 +12,26 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-work-experience': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-work-experience', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'audit-view-model')
+    };
+
     const [isEditingExperience, setIsEditingExperience] = useState(false);
     const [submittingExperience, setSubmittingExperience] = useState(false);
+
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
@@ -251,6 +267,15 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             </Form>
         );
     };
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view work experience details.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="shadow-none border mb-0">

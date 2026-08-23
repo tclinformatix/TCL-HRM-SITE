@@ -12,13 +12,27 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-contact-information': ['view', 'update', 'audit-view', 'audit-view-model']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-contact-information', 'view'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-contact-information', 'update'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-contact-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-contact-information', 'audit-view-model')
+    };
+
     const [emergencyContacts, setEmergencyContacts] = useState([]);
     const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false);
 
     const [isEditingContact, setIsEditingContact] = useState(false);
     const [submittingContact, setSubmittingContact] = useState(false);
+
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
@@ -328,6 +342,15 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             </Form>
         );
     };
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view contact information.
+            </Alert>
+        );
+    }
 
     return (
         <>

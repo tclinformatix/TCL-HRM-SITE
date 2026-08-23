@@ -7,8 +7,21 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 
-const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
+const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-police-case-information': ['view', 'create', 'update', 'delete']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-police-case-information', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'delete')
+    };
+
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);
 
@@ -155,6 +168,15 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const info = employee.police_case_information || {};
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view police case information.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="shadow-none border mb-0">

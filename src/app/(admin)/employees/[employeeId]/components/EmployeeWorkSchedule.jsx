@@ -9,13 +9,27 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+
 const EmployeeWorkSchedule = ({
     employeeId,
     scheduleData,
     hasSchedule,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions: parentPermissions = {}
 }) => {
+    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee-work-schedule': ['view', 'create', 'update', 'delete']
+    });
+
+    const uiPermissions = {
+        ...parentPermissions,
+        canView: subPermissionsLoading ? true : hasSubPermission('employee-work-schedule', 'view'),
+        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'create'),
+        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'update'),
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'delete')
+    };
+
     const [isEditing, setIsEditing] = useState(false);
     const [shifts, setShifts] = useState([]);
     const [loadingShifts, setLoadingShifts] = useState(false);
@@ -230,6 +244,15 @@ const EmployeeWorkSchedule = ({
             </Form>
         );
     };
+
+    if (!subPermissionsLoading && !uiPermissions.canView) {
+        return (
+            <Alert variant="danger" className="mb-0">
+                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                You do not have permission to view work schedule.
+            </Alert>
+        );
+    }
 
     return (
         <Card className="mb-3">
