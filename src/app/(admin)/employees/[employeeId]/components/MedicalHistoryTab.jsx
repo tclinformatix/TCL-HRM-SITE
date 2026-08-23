@@ -8,10 +8,13 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-medical-history': ['view', 'create', 'update', 'delete']
+        'employee-medical-history': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
@@ -19,11 +22,15 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
         canView: subPermissionsLoading ? true : hasSubPermission('employee-medical-history', 'view'),
         canCreate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'create'),
         canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'delete')
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'audit-view-model')
     };
 
     const [isEditingMedical, setIsEditingMedical] = useState(false);
     const [submittingMedical, setSubmittingMedical] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [medicalForm, setMedicalForm] = useState({
         asthma_history: false,
@@ -210,7 +217,27 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                         <IconifyIcon icon="solar:pulse-broken" className="me-2" />
                         Medical History
                     </h6>
-                    {renderMedicalHeaderActions()}
+                    <div className="d-flex gap-2 align-items-center">
+                        {!isEditingMedical && uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Medical History History"
+                                type="button"
+                            />
+                        )}
+                        {!isEditingMedical && uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                        {renderMedicalHeaderActions()}
+                    </div>
                 </div>
                 <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
@@ -252,6 +279,26 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                     )
                 )}
             </CardBody>
+
+            {/* Employee Medical Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getMedicalHistoryHistory(employee.employee_id)}
+                    modelName="Medical History"
+                />
+            )}
+
+            {/* Global Medical Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getMedicalHistoryModelHistory()}
+                    modelName="Medical History"
+                />
+            )}
         </Card>
     );
 };

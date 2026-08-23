@@ -8,10 +8,13 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-police-case-information': ['view', 'create', 'update', 'delete']
+        'employee-police-case-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
@@ -19,11 +22,15 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
         canView: subPermissionsLoading ? true : hasSubPermission('employee-police-case-information', 'view'),
         canCreate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'create'),
         canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'delete')
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-police-case-information', 'audit-view-model')
     };
 
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [policeForm, setPoliceForm] = useState({
         police_case_history: false,
@@ -186,7 +193,27 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                         <IconifyIcon icon="solar:shield-broken" className="me-2" />
                         Police Case Information
                     </h6>
-                    {renderPoliceHeaderActions()}
+                    <div className="d-flex gap-2 align-items-center">
+                        {!isEditingPolice && uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Police Case History"
+                                type="button"
+                            />
+                        )}
+                        {!isEditingPolice && uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                        {renderPoliceHeaderActions()}
+                    </div>
                 </div>
                 <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
@@ -224,6 +251,26 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                     )
                 )}
             </CardBody>
+
+            {/* Employee Police Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseHistory(employee.employee_id)}
+                    modelName="Police Case Details"
+                />
+            )}
+
+            {/* Global Police Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseModelHistory()}
+                    modelName="Police Case Details"
+                />
+            )}
         </Card>
     );
 };

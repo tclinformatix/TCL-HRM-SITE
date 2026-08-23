@@ -11,6 +11,9 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const SalaryStructureCard = ({
     employee,
@@ -20,7 +23,7 @@ const SalaryStructureCard = ({
     uiPermissions: parentPermissions = {}
 }) => {
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-salary-structure': ['view', 'create', 'update', 'delete']
+        'employee-salary-structure': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
@@ -28,7 +31,9 @@ const SalaryStructureCard = ({
         canView: subPermissionsLoading ? true : hasSubPermission('employee-salary-structure', 'view'),
         canCreate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'create'),
         canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'delete')
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view-model')
     };
 
     const [isEditing, setIsEditing] = useState(false);
@@ -36,6 +41,8 @@ const SalaryStructureCard = ({
     const [loadingChoices, setLoadingChoices] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [salaryError, setSalaryError] = useState('');
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [salaryForm, setSalaryForm] = useState({
         salary_structure: '',
@@ -344,7 +351,29 @@ const SalaryStructureCard = ({
                     Salary Structure Assignment
                 </span>
             }
-            extra={renderHeaderActions()}
+            titleTrailing={
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditing && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Salary Assignment History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditing && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderHeaderActions()}
+                </div>
+            }
         >
             {isEditing ? (
                 renderEditForm()
@@ -403,6 +432,26 @@ const SalaryStructureCard = ({
                         </Alert>
                     </Col>
                 )
+            )}
+            
+            {/* Employee Salary Structure Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getSalaryStructureAssignmentHistory(employee.employee_id)}
+                    modelName="Salary Structure Assignment"
+                />
+            )}
+
+            {/* Global Salary Structure Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getSalaryStructureAssignmentModelHistory()}
+                    modelName="Salary Structure Assignment"
+                />
             )}
         </DetailsCard>
     );

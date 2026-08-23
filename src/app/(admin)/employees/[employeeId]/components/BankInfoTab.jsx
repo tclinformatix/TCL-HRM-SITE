@@ -9,10 +9,13 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-bank-information': ['view', 'create', 'update', 'delete']
+        'employee-bank-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
@@ -20,11 +23,15 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
         canView: subPermissionsLoading ? true : hasSubPermission('employee-bank-information', 'view'),
         canCreate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'create'),
         canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'delete')
+        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'delete'),
+        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'audit-view'),
+        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-bank-information', 'audit-view-model')
     };
 
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [bankForm, setBankForm] = useState({
         bank_name: '',
@@ -282,7 +289,27 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                         <IconifyIcon icon="solar:card-broken" className="me-2" />
                         Bank Account Details
                     </h6>
-                    {renderBankHeaderActions()}
+                    <div className="d-flex gap-2 align-items-center">
+                        {!isEditingBank && uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Bank Information History"
+                                type="button"
+                            />
+                        )}
+                        {!isEditingBank && uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                        {renderBankHeaderActions()}
+                    </div>
                 </div>
                 <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
@@ -330,6 +357,26 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                     )
                 )}
             </CardBody>
+
+            {/* Employee Bank Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getBankInfoHistory(employee.employee_id)}
+                    modelName="Bank Information"
+                />
+            )}
+
+            {/* Global Bank Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getBankInfoModelHistory()}
+                    modelName="Bank Information"
+                />
+            )}
         </Card>
     );
 };
