@@ -46,9 +46,6 @@ const AddEmployee = ({
   setCompletedTabs,
   companies = [],
   company = '', // Accept active company filter value
-  departments = [],
-  designations = [],
-  locations = [],
   uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
 }) => {
   const [activeTab, setActiveTab] = useState('basic');

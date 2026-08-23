@@ -10,13 +10,11 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { useEffect } from 'react';
 
 const EmployeeProfileCard = ({
     employee,
-    companies = [],
-    departments = [],
-    designations = [],
-    locations = [],
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
     onRefresh
 }) => {
@@ -31,6 +29,7 @@ const EmployeeProfileCard = ({
     const [showEditModal, setShowEditModal] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+
     const [form, setForm] = useState({
         employee_first_name: '',
         employee_middle_name: '',
@@ -48,6 +47,95 @@ const EmployeeProfileCard = ({
         employee_termination_date: '',
         employee_retired_date: ''
     });
+
+    const [companiesList, setCompaniesList] = useState([]);
+    const [departmentsList, setDepartmentsList] = useState([]);
+    const [designationsList, setDesignationsList] = useState([]);
+    const [locationsList, setLocationsList] = useState([]);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    // Fetch companies list (static) once when edit modal is shown
+    useEffect(() => {
+        if (showEditModal && companiesList.length === 0 && !loadingUtils) {
+            (async () => {
+                setLoadingUtils(true);
+                try {
+                    const utils = await employeeApi.getUtils({ static: 'true' });
+                    setCompaniesList(utils.companies || []);
+                } catch (err) {
+                    console.error('[EmployeeProfileCard] Failed to fetch companies:', err);
+                } finally {
+                    setLoadingUtils(false);
+                }
+            })();
+        }
+    }, [showEditModal, companiesList.length, loadingUtils]);
+
+    // Fetch filtered locations based on selected company
+    useEffect(() => {
+        if (!showEditModal || !form.employee_company) {
+            setLocationsList([]);
+            return;
+        }
+        employeeApi.getUtils({ location: 'true', company_id: form.employee_company })
+            .then(res => {
+                const list = res?.locations?.results || res?.locations || [];
+                setLocationsList(list);
+            })
+            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch locations:', err));
+    }, [showEditModal, form.employee_company]);
+
+    // Fetch filtered designations based on selected company
+    useEffect(() => {
+        if (!showEditModal || !form.employee_company) {
+            setDesignationsList([]);
+            return;
+        }
+        employeeApi.getUtils({ designation: 'true', company_id: form.employee_company })
+            .then(res => {
+                const list = res?.designations?.results || res?.designations || [];
+                setDesignationsList(list);
+            })
+            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch designations:', err));
+    }, [showEditModal, form.employee_company]);
+
+    // Fetch filtered departments based on selected company & working location
+    useEffect(() => {
+        if (!showEditModal || !form.employee_company) {
+            setDepartmentsList([]);
+            return;
+        }
+        const params = { department: 'true', company_id: form.employee_company };
+        if (form.employee_working_location) {
+            params.location_id = form.employee_working_location;
+        }
+        employeeApi.getUtils(params)
+            .then(res => {
+                const list = res?.departments?.results || res?.departments || [];
+                setDepartmentsList(list);
+            })
+            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch departments:', err));
+    }, [showEditModal, form.employee_company, form.employee_working_location]);
+
+    // Track previous company to detect changes and reset dependent fields
+    const prevCompanyRef = useRef(null);
+    useEffect(() => {
+        if (showEditModal) {
+            if (prevCompanyRef.current !== null && prevCompanyRef.current !== form.employee_company) {
+                setForm(p => ({
+                    ...p,
+                    employee_department: '',
+                    employee_designation: '',
+                    employee_appointment_location: '',
+                    employee_working_location: '',
+                    employee_salary_location: ''
+                }));
+            }
+            prevCompanyRef.current = form.employee_company;
+        } else {
+            prevCompanyRef.current = null;
+        }
+    }, [showEditModal, form.employee_company]);
 
     if (!employee) return null;
 
@@ -136,8 +224,8 @@ const EmployeeProfileCard = ({
 
     const getCompanyName = () => {
         if (employee.employee_company_name) return employee.employee_company_name;
-        if (employee.employee_company && Array.isArray(companies)) {
-            const company = companies.find(c => c.id && c.id.toString() === employee.employee_company.toString());
+        if (employee.employee_company && Array.isArray(companiesList)) {
+            const company = companiesList.find(c => c.id && c.id.toString() === employee.employee_company.toString());
             return company?.name || 'Company Not Found';
         }
         return 'Not Assigned';
@@ -145,8 +233,8 @@ const EmployeeProfileCard = ({
 
     const getDepartmentName = () => {
         if (employee.employee_department_name) return employee.employee_department_name;
-        if (employee.employee_department && Array.isArray(departments)) {
-            const department = departments.find(d => d.id && d.id.toString() === employee.employee_department.toString());
+        if (employee.employee_department && Array.isArray(departmentsList)) {
+            const department = departmentsList.find(d => d.id && d.id.toString() === employee.employee_department.toString());
             return department?.name || 'Department Not Found';
         }
         return 'Not Assigned';
@@ -154,8 +242,8 @@ const EmployeeProfileCard = ({
 
     const getDesignationName = () => {
         if (employee.employee_designation_name) return employee.employee_designation_name;
-        if (employee.employee_designation && Array.isArray(designations)) {
-            const designation = designations.find(d => d.id && d.id.toString() === employee.employee_designation.toString());
+        if (employee.employee_designation && Array.isArray(designationsList)) {
+            const designation = designationsList.find(d => d.id && d.id.toString() === employee.employee_designation.toString());
             return designation?.title || 'Designation Not Found';
         }
         return 'Not Assigned';
@@ -163,8 +251,8 @@ const EmployeeProfileCard = ({
 
     const getWorkingLocation = () => {
         if (employee.employee_working_location_name) return employee.employee_working_location_name;
-        if (employee.employee_working_location && Array.isArray(locations)) {
-            const location = locations.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
+        if (employee.employee_working_location && Array.isArray(locationsList)) {
+            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
             return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
         }
         return 'Not Set';
@@ -172,8 +260,8 @@ const EmployeeProfileCard = ({
 
     const getSalaryLocation = () => {
         if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
-        if (employee.employee_salary_location && Array.isArray(locations)) {
-            const location = locations.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
+        if (employee.employee_salary_location && Array.isArray(locationsList)) {
+            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
             return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
         }
         return 'Not Set';
@@ -181,8 +269,8 @@ const EmployeeProfileCard = ({
 
     const getAppointmentLocation = () => {
         if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
-        if (employee.employee_appointment_location && Array.isArray(locations)) {
-            const location = locations.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
+        if (employee.employee_appointment_location && Array.isArray(locationsList)) {
+            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
             return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
         }
         return 'Not Set';
@@ -363,10 +451,10 @@ const EmployeeProfileCard = ({
         }
     };
 
-    const getCompanyOptions = () => companies.map(c => ({ value: c.id?.toString(), label: c.name }));
-    const getDepartmentOptions = () => departments.map(d => ({ value: d.id?.toString(), label: d.name }));
-    const getDesignationOptions = () => designations.map(d => ({ value: d.id?.toString(), label: d.title }));
-    const getLocationOptions = () => locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }));
+    const getCompanyOptions = () => companiesList.map(c => ({ value: c.id?.toString(), label: c.name }));
+    const getDepartmentOptions = () => departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }));
+    const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
+    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }));
 
     const fields = [
         { label: 'Company', value: getCompanyName(), icon: 'solar:square-academic-cap-broken' },

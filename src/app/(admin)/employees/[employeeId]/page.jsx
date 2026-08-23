@@ -143,15 +143,7 @@ const EmployeeDetailsPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
-    // Lookup data states
-    const [companies, setCompanies] = useState([]);
-    const companiesRef = useRef([]);
-    useEffect(() => {
-        companiesRef.current = companies;
-    }, [companies]);
-    const [departments, setDepartments] = useState([]);
-    const [designations, setDesignations] = useState([]);
-    const [locations, setLocations] = useState([]);
+
 
     const [showAttendanceReportSelectionModal, setShowAttendanceReportSelectionModal] = useState(false);
     const [showEmployeeAttendanceReportModal, setShowEmployeeAttendanceReportModal] = useState(false);
@@ -220,20 +212,7 @@ const EmployeeDetailsPage = () => {
                 salary_structure: !!salaryStructureDataRef.current
             };
 
-            // 3. Fetch lookup data dynamically for personal_info tab
-            if (activeTab === 'personal_info') {
-                if (companiesRef.current.length === 0 || forceRefetch) {
-                    try {
-                        const utils = await employeeApi.getUtils({ static: 'true' });
-                        setCompanies(utils.companies || []);
-                        setDepartments(utils.departments || []);
-                        setDesignations(utils.designations || []);
-                        setLocations(utils.locations || []);
-                    } catch (utilsError) {
-                        console.error('Failed to fetch lookup utils:', utilsError.message);
-                    }
-                }
-            }
+
 
             // 4. Fetch work schedule dynamically for schedule tab
             if (activeTab === 'schedule') {
@@ -1226,10 +1205,6 @@ const EmployeeDetailsPage = () => {
                     <Col lg={4} className="align-self-start">
                         <EmployeeProfileCard
                             employee={employeeData}
-                            companies={companies}
-                            departments={departments}
-                            designations={designations}
-                            locations={locations}
                             uiPermissions={uiPermissions}
                             onRefresh={() => fetchEmployeeDetails(true)}
                         />
@@ -1245,10 +1220,6 @@ const EmployeeDetailsPage = () => {
                             hasSchedule={dataAvailability.work_schedule}
                             onRefresh={() => fetchEmployeeDetails(true)}
                             uiPermissions={uiPermissions}
-                            companies={companies}
-                            departments={departments}
-                            designations={designations}
-                            locations={locations}
                         />
 
 

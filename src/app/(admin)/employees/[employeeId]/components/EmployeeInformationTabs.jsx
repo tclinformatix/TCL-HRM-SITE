@@ -27,11 +27,7 @@ const EmployeeInformationTabs = ({
     workScheduleData,
     hasSchedule,
     onRefresh,
-    uiPermissions = {},
-    companies = [],
-    departments = [],
-    designations = [],
-    locations = []
+    uiPermissions = {}
 }) => {
     const router = useRouter();
     const pathname = usePathname();
@@ -65,10 +61,6 @@ const EmployeeInformationTabs = ({
                     employee={employee}
                     onRefresh={onRefresh}
                     uiPermissions={uiPermissions}
-                    companies={companies}
-                    departments={departments}
-                    designations={designations}
-                    locations={locations}
                 />
             )
         },

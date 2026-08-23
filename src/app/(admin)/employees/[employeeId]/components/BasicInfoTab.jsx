@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -11,13 +11,10 @@ import { updateEmployee } from '@/helpers/employeeData';
 import { DetailsField } from '@/components/details/DetailsCard';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
 
 const BasicInfoTab = ({
     employee,
-    companies = [],
-    departments = [],
-    designations = [],
-    locations = [],
     onRefresh,
     uiPermissions = {}
 }) => {
@@ -56,6 +53,96 @@ const BasicInfoTab = ({
         employee_spouse_name: '',
         employee_blood_group: ''
     });
+
+    // Lookup data states
+    const [companiesList, setCompaniesList] = useState([]);
+    const [departmentsList, setDepartmentsList] = useState([]);
+    const [designationsList, setDesignationsList] = useState([]);
+    const [locationsList, setLocationsList] = useState([]);
+    const [loadingBasicUtils, setLoadingBasicUtils] = useState(false);
+
+    // Fetch companies list (static) once when editing starts
+    useEffect(() => {
+        if (isEditing && companiesList.length === 0 && !loadingBasicUtils) {
+            (async () => {
+                setLoadingBasicUtils(true);
+                try {
+                    const utils = await employeeApi.getUtils({ static: 'true' });
+                    setCompaniesList(utils.companies || []);
+                } catch (err) {
+                    console.error('[BasicInfoTab] Failed to fetch companies:', err);
+                } finally {
+                    setLoadingBasicUtils(false);
+                }
+            })();
+        }
+    }, [isEditing, companiesList.length, loadingBasicUtils]);
+
+    // Fetch filtered locations based on selected company
+    useEffect(() => {
+        if (!isEditing || !basicForm.employee_company) {
+            setLocationsList([]);
+            return;
+        }
+        employeeApi.getUtils({ location: 'true', company_id: basicForm.employee_company })
+            .then(res => {
+                const list = res?.locations?.results || res?.locations || [];
+                setLocationsList(list);
+            })
+            .catch(err => console.error('[BasicInfoTab] Failed to fetch locations:', err));
+    }, [isEditing, basicForm.employee_company]);
+
+    // Fetch filtered designations based on selected company
+    useEffect(() => {
+        if (!isEditing || !basicForm.employee_company) {
+            setDesignationsList([]);
+            return;
+        }
+        employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company })
+            .then(res => {
+                const list = res?.designations?.results || res?.designations || [];
+                setDesignationsList(list);
+            })
+            .catch(err => console.error('[BasicInfoTab] Failed to fetch designations:', err));
+    }, [isEditing, basicForm.employee_company]);
+
+    // Fetch filtered departments based on selected company & working location
+    useEffect(() => {
+        if (!isEditing || !basicForm.employee_company) {
+            setDepartmentsList([]);
+            return;
+        }
+        const params = { department: 'true', company_id: basicForm.employee_company };
+        if (basicForm.employee_working_location) {
+            params.location_id = basicForm.employee_working_location;
+        }
+        employeeApi.getUtils(params)
+            .then(res => {
+                const list = res?.departments?.results || res?.departments || [];
+                setDepartmentsList(list);
+            })
+            .catch(err => console.error('[BasicInfoTab] Failed to fetch departments:', err));
+    }, [isEditing, basicForm.employee_company, basicForm.employee_working_location]);
+
+    // Track previous company to detect changes and reset dependent fields
+    const prevCompanyRef = useRef(null);
+    useEffect(() => {
+        if (isEditing) {
+            if (prevCompanyRef.current !== null && prevCompanyRef.current !== basicForm.employee_company) {
+                setBasicForm(p => ({
+                    ...p,
+                    employee_department: '',
+                    employee_designation: '',
+                    employee_appointment_location: '',
+                    employee_working_location: '',
+                    employee_salary_location: ''
+                }));
+            }
+            prevCompanyRef.current = basicForm.employee_company;
+        } else {
+            prevCompanyRef.current = null;
+        }
+    }, [isEditing, basicForm.employee_company]);
 
     // Load static utils (religions, blood groups, genders, marital statuses)
     useEffect(() => {
@@ -246,25 +333,25 @@ const BasicInfoTab = ({
 
     const getCompanyName = () => {
         if (employee.employee_company_name) return employee.employee_company_name;
-        const c = companies.find(comp => comp.id?.toString() === employee.employee_company?.toString());
+        const c = companiesList.find(comp => comp.id?.toString() === employee.employee_company?.toString());
         return c ? c.name : 'Not Assigned';
     };
 
     const getDepartmentName = () => {
         if (employee.employee_department_name) return employee.employee_department_name;
-        const d = departments.find(dept => dept.id?.toString() === employee.employee_department?.toString());
+        const d = departmentsList.find(dept => dept.id?.toString() === employee.employee_department?.toString());
         return d ? d.name : 'Not Assigned';
     };
 
     const getDesignationName = () => {
         if (employee.employee_designation_name) return employee.employee_designation_name;
-        const d = designations.find(desg => desg.id?.toString() === employee.employee_designation?.toString());
+        const d = designationsList.find(desg => desg.id?.toString() === employee.employee_designation?.toString());
         return d ? d.title : 'Not Assigned';
     };
 
     const getLocationName = (id) => {
         if (!id) return 'Not Assigned';
-        const l = locations.find(loc => loc.id?.toString() === id.toString());
+        const l = locationsList.find(loc => loc.id?.toString() === id.toString());
         return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
     };
 
@@ -369,7 +456,7 @@ const BasicInfoTab = ({
                         {/* Row 2: Company, Department, Designation */}
                         <Col md={4}>
                             <CompanyFilter
-                                options={companies.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
                                 value={basicForm.employee_company}
                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
                                 disabled={submitting}
@@ -384,7 +471,7 @@ const BasicInfoTab = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={departments.map(d => ({ value: d.id?.toString(), label: d.name }))}
+                                    options={departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={basicForm.employee_department}
@@ -399,7 +486,7 @@ const BasicInfoTab = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={designations.map(d => ({ value: d.id?.toString(), label: d.title }))}
+                                    options={designationsList.map(d => ({ value: d.id?.toString(), label: d.title }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={basicForm.employee_designation}
@@ -416,7 +503,7 @@ const BasicInfoTab = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={basicForm.employee_appointment_location}
@@ -431,7 +518,7 @@ const BasicInfoTab = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={basicForm.employee_working_location}
@@ -446,7 +533,7 @@ const BasicInfoTab = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={basicForm.employee_salary_location}
