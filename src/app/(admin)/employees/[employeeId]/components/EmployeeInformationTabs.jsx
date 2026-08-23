@@ -281,7 +281,7 @@ const EmployeeInformationTabs = ({
                 {/* Tab Selector Rich Action Dropdown */}
                 {filteredTabs.length > 1 && activeTabObj && (
                     <RichActionDropdown
-                        label={activeTabObj.label}
+                        label={`Section: ${activeTabObj.label}`}
                         icon={activeTabObj.icon}
                         variant="soft-primary"
                         size="sm"
