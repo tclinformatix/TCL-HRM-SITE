@@ -29,6 +29,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useModulePermissions from '@/hooks/useModulePermissions';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import Link from 'next/link';
 import BaseURL from '@/components/utils/BaseURL';
@@ -95,7 +97,9 @@ const EmployeeDetailsPage = () => {
         'update',
         'delete',
         'export',
-        'excel_export'
+        'excel_export',
+        'audit-view',
+        'audit-view-model'
     ]);
 
     // ✅ PERMISSIONS: UI permissions object (mapped for backwards compatibility)
@@ -105,6 +109,8 @@ const EmployeeDetailsPage = () => {
         canDelete: can.delete,
         canExport: can.export,
         canExportExcel: can.excelExport || can.excel_export,
+        canAuditView: can.auditView,
+        canAuditViewModel: can.auditViewModel,
         isReadOnly: can.view && !can.update && !can.delete,
         isSuperUser: false
     }), [can]);
@@ -141,6 +147,8 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
 
@@ -1180,6 +1188,20 @@ const EmployeeDetailsPage = () => {
                                     iconVariant: 'info',
                                     visible: uiPermissions.canExport,
                                     onClick: () => handleAttendanceReportClick(employeeId)
+                                },
+                                {
+                                    label: 'Employee History',
+                                    icon: 'solar:history-broken',
+                                    iconVariant: 'secondary',
+                                    visible: uiPermissions.canAuditView,
+                                    onClick: () => setShowRecordHistoryModal(true)
+                                },
+                                {
+                                    label: 'Global History',
+                                    icon: 'solar:history-bold',
+                                    iconVariant: 'secondary',
+                                    visible: uiPermissions.canAuditViewModel,
+                                    onClick: () => setShowModelHistoryModal(true)
                                 }
                             ]}
                         />
@@ -1301,6 +1323,26 @@ const EmployeeDetailsPage = () => {
                     onSubmit={handlePayrollExportDownload}
                     submitting={payrollExportLoading}
                 />
+
+                {/* Employee Record History Modal */}
+                {showRecordHistoryModal && (
+                    <RecordHistoryModal
+                        show={showRecordHistoryModal}
+                        onHide={() => setShowRecordHistoryModal(false)}
+                        fetchData={() => employeeApi.getHistory(employeeId)}
+                        modelName="Employee"
+                    />
+                )}
+
+                {/* Global Employee History Modal */}
+                {showModelHistoryModal && (
+                    <HistoryViewModal
+                        show={showModelHistoryModal}
+                        onHide={() => setShowModelHistoryModal(false)}
+                        fetchData={() => employeeApi.getHistory()}
+                        modelName="Employee"
+                    />
+                )}
             </>
         </PageAccessGuard>
     );
