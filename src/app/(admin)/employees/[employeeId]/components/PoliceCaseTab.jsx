@@ -8,11 +8,15 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-police-case-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -188,71 +192,115 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
     }
 
     return (
-        <Card className="shadow-none border mb-0">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
-                        <IconifyIcon icon="solar:shield-broken" className="me-2" />
-                        Police Case Information
-                    </h6>
-                    <div className="d-flex gap-2 align-items-center">
-                        {!isEditingPolice && uiPermissions.canAuditView && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowRecordHistoryModal(true)}
-                                label="Police Case History"
-                                type="button"
-                            />
-                        )}
-                        {!isEditingPolice && uiPermissions.canAuditViewModel && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowModelHistoryModal(true)}
-                                label="Audit History"
-                                type="button"
-                            />
-                        )}
-                        {renderPoliceHeaderActions()}
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #d97706',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(217,119,6,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #2b1f11 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #fffbeb 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #d97706, #f59e0b)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:shield-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
                     </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#fcd34d' : '#92400e', letterSpacing: '-0.1px' }}>
+                        Police Case Information
+                    </span>
                 </div>
-                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditingPolice && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Police Case History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditingPolice && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderPoliceHeaderActions()}
+                </div>
+            </div>
 
-                {isEditingPolice ? (
-                    renderPoliceEditForm()
-                ) : (
-                    employee.police_case_information ? (
-                        <Row className="gy-3">
-                            <Col md={6}>
-                                <div className="mb-2">
-                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Police Case History</label>
-                                    <p className="mb-0">
-                                        <span className={`badge fs-11 px-2.5 py-1 select-none border d-flex align-items-center w-fit-content ${info.police_case_history ?
-                                            'bg-danger bg-opacity-10 text-danger border-danger border-opacity-10' : 
-                                            'bg-success bg-opacity-10 text-success border-success border-opacity-10'
-                                            }`}>
-                                            {info.police_case_history ? 'Yes' : 'No'}
-                                        </span>
-                                    </p>
+            {isEditingPolice ? (
+                <div className="p-3">
+                    {renderPoliceEditForm()}
+                </div>
+            ) : (
+                employee.police_case_information ? (
+                    <div style={{ padding: '16px 18px' }}>
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                            gap: '16px 20px'
+                        }}>
+                            <div>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    Police Case History
                                 </div>
-                            </Col>
+                                <span style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                                    padding: '4px 10px', borderRadius: '8px',
+                                    fontSize: '0.75rem', fontWeight: 700,
+                                    background: info.police_case_history
+                                        ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2')
+                                        : (isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5'),
+                                    color: info.police_case_history ? '#ef4444' : '#10b981',
+                                    border: info.police_case_history
+                                        ? (isDark ? '1px solid rgba(239,68,68,0.3)' : '1px solid #fecaca')
+                                        : (isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0')
+                                }}>
+                                    <IconifyIcon
+                                        icon={info.police_case_history ? "solar:danger-circle-bold" : "solar:check-circle-bold"}
+                                        style={{ fontSize: '0.85rem' }}
+                                    />
+                                    <span>{info.police_case_history ? 'Yes, Case Record Exists' : 'No Record (Clean)'}</span>
+                                </span>
+                            </div>
+
                             {info.police_case_history && (
-                                <DetailsField
-                                    label="Case Description"
-                                    value={info.police_case_description}
-                                    lg={12}
-                                />
+                                <div style={{ gridColumn: 'span 2' }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                        Case Description
+                                    </div>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                        {info.police_case_description || '—'}
+                                    </div>
+                                </div>
                             )}
-                        </Row>
-                    ) : (
+                        </div>
+                    </div>
+                ) : (
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             Police case information has not been provided for this employee.
                         </Alert>
-                    )
-                )}
-            </CardBody>
+                    </div>
+                )
+            )}
 
             {/* Employee Police Record History Modal */}
             {showRecordHistoryModal && (
@@ -273,7 +321,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                     modelName="Police Case Details"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

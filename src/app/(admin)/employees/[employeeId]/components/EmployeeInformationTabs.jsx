@@ -7,6 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 // Import subcomponents
 import BasicInfoTab from './BasicInfoTab';
@@ -194,19 +195,57 @@ const EmployeeInformationTabs = ({
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     };
 
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const activeTabObj = filteredTabs.find(tab => tab.key === activeTab);
 
     return (
-        <Card className="mb-3 border shadow-sm rounded-3">
-            <Card.Header className="d-flex justify-content-between align-items-center bg-transparent py-3 border-bottom border-light-subtle">
-                <div className="d-flex align-items-center gap-2">
+        <div
+            className="mb-3"
+            style={{
+                borderRadius: '16px',
+                border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+                background: isDark ? '#0f172a' : '#ffffff',
+                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.25)' : '0 4px 20px rgba(15,23,42,0.05)',
+                position: 'relative'
+            }}
+        >
+            <div
+                className="d-flex justify-content-between align-items-center py-3 px-4"
+                style={{
+                    background: isDark ? '#111827' : '#f8fafc',
+                    borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
+                    borderTopLeftRadius: '15px',
+                    borderTopRightRadius: '15px'
+                }}
+            >
+                <div className="d-flex align-items-center" style={{ gap: '14px' }}>
                     <div 
-                        className="d-flex align-items-center justify-content-center rounded bg-primary bg-opacity-10 text-primary"
-                        style={{ width: 28, height: 28 }}
+                        className="d-flex align-items-center justify-content-center"
+                        style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: '9px',
+                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
+                            color: '#ffffff',
+                            boxShadow: '0 2px 6px rgba(30,58,138,0.25)',
+                            flexShrink: 0
+                        }}
                     >
-                        <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} width={16} height={16} />
+                        <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} width={18} height={18} />
                     </div>
-                    <span className="text-dark fw-bold fs-14 text-uppercase tracking-wider">{activeTabObj?.label || 'Information'}</span>
+                    <span
+                        style={{
+                            fontSize: '0.9rem',
+                            fontWeight: 800,
+                            letterSpacing: '0.4px',
+                            color: isDark ? '#f1f5f9' : '#0f172a',
+                            textTransform: 'uppercase'
+                        }}
+                    >
+                        {activeTabObj?.label || 'Information'}
+                    </span>
                 </div>
 
                 {/* Tab Selector Rich Action Dropdown */}
@@ -226,17 +265,17 @@ const EmployeeInformationTabs = ({
                         }))}
                     />
                 )}
-            </Card.Header>
-            <CardBody className="p-4">
-                <div style={{ maxHeight: '550px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '6px' }}>
+            </div>
+            <div className="p-3 p-md-4">
+                <div style={{ maxHeight: '600px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
                     {activeTabObj ? activeTabObj.content() : (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.
                         </Alert>
                     )}
                 </div>
-            </CardBody>
-        </Card>
+            </div>
+        </div>
     );
 };
 

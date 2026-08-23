@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -20,6 +21,9 @@ const EmployeeWorkSchedule = ({
     onRefresh,
     uiPermissions: parentPermissions = {}
 }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-work-schedule': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -261,11 +265,35 @@ const EmployeeWorkSchedule = ({
     }
 
     return (
-        <Card className="mb-3">
-            <CardHeader className="d-flex align-items-center justify-content-between py-2 bg-light">
-                <CardTitle as={'h5'} className="mb-0 fs-13 text-uppercase tracking-wider fw-bold text-muted">
-                    Work Schedule
-                </CardTitle>
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #7c3aed',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(124,58,237,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #231b3d 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #faf5ff 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #7c3aed, #9333ea)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:clock-circle-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                    </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#c4b5fd' : '#6d28d9', letterSpacing: '-0.1px' }}>
+                        Work Schedule
+                    </span>
+                </div>
                 <div className="d-flex gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
@@ -287,56 +315,90 @@ const EmployeeWorkSchedule = ({
                     )}
                     {renderHeaderActions()}
                 </div>
-            </CardHeader>
-            <CardBody>
+            </div>
+
+            <div className="p-3 p-md-4">
                 {isEditing ? (
                     renderEditForm()
                 ) : (
                     hasSchedule && scheduleData ? (
                         <div>
-                            {/* Current Schedule */}
-                            <div className="d-flex align-items-center gap-3 mb-4">
-                                <div className="avatar bg-primary bg-opacity-10 rounded flex-centered" style={{ width: 44, height: 44 }}>
-                                    <IconifyIcon icon="solar:clock-circle-broken" width={24} height={24} className="text-primary" />
-                                </div>
-                                <div>
-                                    <h6 className="mb-1 fw-bold text-dark fs-14">
-                                        {scheduleData.workshift_name || scheduleData.workshift_details?.name || 'Assigned Shift'}
-                                    </h6>
-                                    <div className="d-flex align-items-center gap-2">
-                                        <p className="text-muted mb-0 fs-12 font-mono">
+                            {/* Current Schedule Info Box */}
+                            <div
+                                className="d-flex align-items-center justify-content-between p-3 mb-3"
+                                style={{
+                                    borderRadius: '12px',
+                                    border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                                    background: isDark ? '#172033' : '#f8fafc'
+                                }}
+                            >
+                                <div className="d-flex align-items-center gap-3">
+                                    <div style={{
+                                        width: 44, height: 44, borderRadius: '10px',
+                                        background: isDark ? 'rgba(124,58,237,0.2)' : '#ede9fe',
+                                        color: '#7c3aed',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                    }}>
+                                        <IconifyIcon icon="solar:clock-circle-bold-duotone" style={{ fontSize: '1.4rem' }} />
+                                    </div>
+                                    <div>
+                                        <div style={{ fontWeight: 700, fontSize: '0.95rem', color: isDark ? '#f1f5f9' : '#0f172a', marginBottom: 2 }}>
+                                            {scheduleData.workshift_name || scheduleData.workshift_details?.name || 'Assigned Shift'}
+                                        </div>
+                                        <div style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', fontFamily: 'monospace' }}>
                                             {formatTime(scheduleData.workshift_details?.start_time)} - {formatTime(scheduleData.workshift_details?.end_time)}
-                                        </p>
-                                        {scheduleData.is_current ? (
-                                            <span className="badge bg-success text-white fs-10 px-2 py-0.5 select-none rounded">Current</span>
-                                        ) : (
-                                            <span className="badge bg-secondary text-white fs-10 px-2 py-0.5 select-none rounded">Inactive</span>
-                                        )}
+                                        </div>
                                     </div>
                                 </div>
+                                <span style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                                    fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
+                                    borderRadius: '20px',
+                                    background: scheduleData.is_current
+                                        ? (isDark ? 'rgba(34,197,94,0.15)' : '#ecfdf5')
+                                        : (isDark ? 'rgba(100,116,139,0.15)' : '#f1f5f9'),
+                                    color: scheduleData.is_current ? '#10b981' : '#64748b',
+                                    border: scheduleData.is_current
+                                        ? (isDark ? '1px solid rgba(34,197,94,0.3)' : '1px solid #a7f3d0')
+                                        : (isDark ? '1px solid #334155' : '1px solid #e2e8f0')
+                                }}>
+                                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                                    {scheduleData.is_current ? 'Current Shift' : 'Inactive'}
+                                </span>
                             </div>
 
-                            {/* Effective Period */}
-                            <div className="bg-light rounded p-3">
-                                <h6 className="mb-2 fs-12 fw-bold text-muted text-uppercase tracking-wider">Effective Period</h6>
+                            {/* Effective Period timeline */}
+                            <div style={{
+                                padding: '14px 16px',
+                                borderRadius: '12px',
+                                border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                                background: isDark ? '#172033' : '#f8fafc'
+                            }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+                                    Effective Period
+                                </div>
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <p className="text-muted mb-0 fs-11">From</p>
-                                        <p className="mb-0 fw-semibold text-dark fs-12">{formatDate(scheduleData.effective_from)}</p>
+                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>From</div>
+                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                            {formatDate(scheduleData.effective_from)}
+                                        </div>
                                     </div>
-                                    <IconifyIcon icon="solar:arrow-right-broken" className="text-muted fs-18" />
+                                    <IconifyIcon icon="solar:arrow-right-broken" style={{ color: isDark ? '#475569' : '#94a3b8', fontSize: '1.1rem' }} />
                                     <div>
-                                        <p className="text-muted mb-0 fs-11">To</p>
-                                        <p className="mb-0 fw-semibold text-dark fs-12">{formatDate(scheduleData.effective_to)}</p>
+                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>To</div>
+                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                            {formatDate(scheduleData.effective_to)}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     ) : (
                         <div className="text-center py-4">
-                            <IconifyIcon icon="solar:calendar-broken" className="fs-48 text-muted mb-3" />
-                            <h6 className="text-muted fs-14 fw-bold">No Schedule Assigned</h6>
-                            <p className="text-muted mb-3 fs-12">This employee doesn&apos;t have a work schedule assigned.</p>
+                            <IconifyIcon icon="solar:calendar-broken" style={{ fontSize: '2.5rem', color: isDark ? '#475569' : '#94a3b8', marginBottom: 12 }} />
+                            <h6 style={{ fontWeight: 700, color: isDark ? '#cbd5e1' : '#475569', fontSize: '0.9rem' }}>No Schedule Assigned</h6>
+                            <p style={{ color: isDark ? '#64748b' : '#94a3b8', fontSize: '0.8rem', marginBottom: 16 }}>This employee doesn&apos;t have a work schedule assigned.</p>
                             {uiPermissions.canUpdate && (
                                 <AppButton
                                     variant="primary"
@@ -350,7 +412,7 @@ const EmployeeWorkSchedule = ({
                         </div>
                     )
                 )}
-            </CardBody>
+            </div>
 
             {/* Employee Work Schedule Record History Modal */}
             {showRecordHistoryModal && (
@@ -371,7 +433,7 @@ const EmployeeWorkSchedule = ({
                     modelName="Work Schedule Assignment"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

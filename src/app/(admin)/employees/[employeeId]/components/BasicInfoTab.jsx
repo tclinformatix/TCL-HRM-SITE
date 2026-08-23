@@ -16,12 +16,16 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const BasicInfoTab = ({
     employee,
     onRefresh,
     uiPermissions: parentPermissions = {}
 }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model']
     });
@@ -814,110 +818,177 @@ const BasicInfoTab = ({
                 </div>
             ) : (
                 <div className="w-100">
-                    <Row className="gy-4">
-                        <Col md={12}>
-                            <Card className="shadow-none border mb-0">
-                                <CardBody className="p-3">
-                                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
-                                        <IconifyIcon icon="solar:case-broken" className="me-2" />
-                                        Employment Details
-                                    </h6>
-                                    <Row className="gy-3">
-                                        <DetailsField label="Employee ID" value={employee.employee_id} lg={6} />
-                                        <DetailsField label="Employment Status" lg={6}>
-                                            <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-11 px-2.5 py-0.5 select-none">
-                                                {employee.employee_status}
-                                            </span>
-                                        </DetailsField>
-                                        <DetailsField label="Company" value={getCompanyName()} lg={6} />
-                                        <DetailsField label="Department" value={getDepartmentName()} lg={6} />
-                                        <DetailsField label="Designation" value={getDesignationName()} lg={6} />
-                                        <DetailsField label="Appointment Location" value={getLocationName(employee.employee_appointment_location)} lg={6} />
-                                        <DetailsField label="Working Location" value={getLocationName(employee.employee_working_location)} lg={6} />
-                                        <DetailsField label="Salary Location" value={getLocationName(employee.employee_salary_location)} lg={6} />
-                                        <DetailsField label="Hiring Date" value={formatDate(employee.employee_hiring_date)} lg={6} />
-                                        <DetailsField label="Joining Date" value={formatDate(employee.employee_joining_date)} lg={6} />
-                                        {employee.employee_status === 'Resigned' && (
-                                            <DetailsField label="Resigned Date" value={formatDate(employee.employee_resigned_date)} lg={6} />
-                                        )}
-                                        {employee.employee_status === 'Terminated' && (
-                                            <DetailsField label="Termination Date" value={formatDate(employee.employee_termination_date)} lg={6} />
-                                        )}
-                                        {employee.employee_status === 'Retired' && (
-                                            <DetailsField label="Retired Date" value={formatDate(employee.employee_retired_date)} lg={6} />
-                                        )}
-                                    </Row>
-                                </CardBody>
-                            </Card>
-                        </Col>
+                    <div className="d-flex flex-column gap-3">
 
-                        <Col md={12}>
-                            <Card className="shadow-none border mb-0">
-                                <CardBody className="p-3">
-                                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
-                                        <IconifyIcon icon="solar:user-circle-broken" className="me-2" />
-                                        Personal Details
-                                    </h6>
-                                    {employee.personal_information ? (
-                                        <Row className="gy-3">
-                                            <DetailsField
-                                                label="Gender"
-                                                value={employee.personal_information.employee_gender_display || employee.personal_information.employee_gender}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Date of Birth"
-                                                value={employee.personal_information.employee_date_of_birth ? formatDate(employee.personal_information.employee_date_of_birth) : ''}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Father's Name"
-                                                value={employee.personal_information.employee_fathers_name}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Mother's Name"
-                                                value={employee.personal_information.employee_mothers_name}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Marital Status"
-                                                value={employee.personal_information.employee_marital_status_display || employee.personal_information.employee_marital_status}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Spouse Name"
-                                                value={employee.personal_information.employee_marital_status === 'Married' ? employee.personal_information.employee_spouse_name : 'Not Applicable'}
-                                                lg={6}
-                                            />
-                                            <DetailsField
-                                                label="Blood Group"
-                                                lg={6}
-                                            >
-                                                {employee.personal_information.employee_blood_group ? (
-                                                    <span className="badge bg-danger text-white fs-12 px-2 py-1 select-none">
-                                                        {employee.personal_information.employee_blood_group}
-                                                    </span>
-                                                ) : (
-                                                    <span>—</span>
-                                                )}
-                                            </DetailsField>
-                                            <DetailsField
-                                                label="Religion"
-                                                value={employee.personal_information.employee_religion_display || employee.personal_information.employee_religion}
-                                                lg={6}
-                                            />
-                                        </Row>
-                                    ) : (
-                                        <Alert variant="info" className="mb-0">
-                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                            Personal information has not been provided for this employee.
-                                        </Alert>
-                                    )}
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
+                        {/* ── Employment Details ── */}
+                        <div style={{
+                            borderRadius: '14px',
+                            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                            borderLeft: '4px solid #1e3a8a',
+                            background: isDark ? '#1a2236' : '#ffffff',
+                            overflow: 'hidden',
+                            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(30,58,138,0.06)'
+                        }}>
+                            {/* Section header */}
+                            <div style={{
+                                padding: '12px 18px',
+                                background: isDark
+                                    ? 'linear-gradient(90deg, #1e293b 0%, #172033 100%)'
+                                    : 'linear-gradient(90deg, #f0f4ff 0%, #f8faff 100%)',
+                                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                                display: 'flex', alignItems: 'center', gap: 10
+                            }}>
+                                <div style={{
+                                    width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                                    background: 'linear-gradient(135deg, #1e3a8a, #3b5bdb)',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                }}>
+                                    <IconifyIcon icon="solar:case-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                                </div>
+                                <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#93c5fd' : '#1e3a8a', letterSpacing: '-0.1px' }}>
+                                    Employment Details
+                                </span>
+                            </div>
+                            {/* Fields grid */}
+                            <div style={{
+                                padding: '16px 18px',
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                                gap: '16px 20px'
+                            }}>
+                                {[
+                                    { label: 'Employee ID', value: employee.employee_id, mono: true },
+                                    { label: 'Employment Status', custom: (
+                                        <span style={{
+                                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                                            fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
+                                            borderRadius: '20px',
+                                            ...(() => {
+                                                const s = employee.employee_status;
+                                                if (s === 'Active') return { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' };
+                                                if (s === 'Inactive') return { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
+                                                if (s === 'On Leave') return { background: '#fef9c3', color: '#a16207', border: '1px solid #fde68a' };
+                                                if (s === 'Resigned') return { background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd' };
+                                                if (s === 'Terminated') return { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' };
+                                                return { background: '#f1f5f9', color: '#64748b' };
+                                            })()
+                                        }}>
+                                            <span style={{ width: 5, height: 5, borderRadius: '50%', display: 'inline-block', background: 'currentColor' }} />
+                                            {employee.employee_status}
+                                        </span>
+                                    )},
+                                    { label: 'Company', value: getCompanyName() },
+                                    { label: 'Department', value: getDepartmentName() },
+                                    { label: 'Designation', value: getDesignationName() },
+                                    { label: 'Appointment Location', value: getLocationName(employee.employee_appointment_location) },
+                                    { label: 'Working Location', value: getLocationName(employee.employee_working_location) },
+                                    { label: 'Salary Location', value: getLocationName(employee.employee_salary_location) },
+                                    { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
+                                    { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
+                                    ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
+                                    ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
+                                    ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
+                                ].map((f, i) => (
+                                    <div key={i}>
+                                        <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                            {f.label}
+                                        </div>
+                                        {f.custom || (
+                                            <div style={{
+                                                fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                                fontFamily: f.mono ? 'monospace' : 'inherit'
+                                            }}>
+                                                {f.value || '—'}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* ── Personal Details ── */}
+                        <div style={{
+                            borderRadius: '14px',
+                            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                            borderLeft: '4px solid #7c3aed',
+                            background: isDark ? '#1a2236' : '#ffffff',
+                            overflow: 'hidden',
+                            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(124,58,237,0.06)'
+                        }}>
+                            {/* Section header */}
+                            <div style={{
+                                padding: '12px 18px',
+                                background: isDark
+                                    ? 'linear-gradient(90deg, #231b3d 0%, #1a2236 100%)'
+                                    : 'linear-gradient(90deg, #faf5ff 0%, #f8faff 100%)',
+                                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                                display: 'flex', alignItems: 'center', gap: 10
+                            }}>
+                                <div style={{
+                                    width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                                    background: 'linear-gradient(135deg, #7c3aed, #9333ea)',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                }}>
+                                    <IconifyIcon icon="solar:user-circle-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                                </div>
+                                <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#c4b5fd' : '#6d28d9', letterSpacing: '-0.1px' }}>
+                                    Personal Details
+                                </span>
+                            </div>
+                            {/* Fields */}
+                            {employee.personal_information ? (
+                                <div style={{
+                                    padding: '16px 18px',
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                                    gap: '16px 20px'
+                                }}>
+                                    {[
+                                        { label: 'Gender', value: employee.personal_information.employee_gender_display || employee.personal_information.employee_gender },
+                                        { label: 'Date of Birth', value: employee.personal_information.employee_date_of_birth ? formatDate(employee.personal_information.employee_date_of_birth) : '—' },
+                                        { label: "Father's Name", value: employee.personal_information.employee_fathers_name },
+                                        { label: "Mother's Name", value: employee.personal_information.employee_mothers_name },
+                                        { label: 'Marital Status', value: employee.personal_information.employee_marital_status_display || employee.personal_information.employee_marital_status },
+                                        { label: 'Spouse Name', value: employee.personal_information.employee_marital_status === 'Married' ? employee.personal_information.employee_spouse_name : 'Not Applicable' },
+                                        { label: 'Religion', value: employee.personal_information.employee_religion_display || employee.personal_information.employee_religion },
+                                    ].map((f, i) => (
+                                        <div key={i}>
+                                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                                {f.label}
+                                            </div>
+                                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                                {f.value || '—'}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {/* Blood Group special badge */}
+                                    <div>
+                                        <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                            Blood Group
+                                        </div>
+                                        {employee.personal_information.employee_blood_group ? (
+                                            <span style={{
+                                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                                minWidth: 36, padding: '2px 10px', borderRadius: '6px',
+                                                background: '#fee2e2', color: '#dc2626',
+                                                border: '1px solid #fecaca',
+                                                fontSize: '0.78rem', fontWeight: 800
+                                            }}>
+                                                {employee.personal_information.employee_blood_group}
+                                            </span>
+                                        ) : <span style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div style={{ padding: '20px 18px' }}>
+                                    <Alert variant="info" className="mb-0">
+                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                        Personal information has not been provided for this employee.
+                                    </Alert>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
             {/* Employee Record History Modal */}
