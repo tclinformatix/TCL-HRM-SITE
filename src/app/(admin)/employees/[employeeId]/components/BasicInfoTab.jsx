@@ -322,8 +322,7 @@ const BasicInfoTab = ({
             </div>
             <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
-            <div style={{ maxHeight: '550px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '6px' }}>
-                {isEditing ? (
+            {isEditing ? (
                 <div className="w-100">
                     <h6 className="text-primary fw-bold mb-3 fs-13">Employment Information</h6>
                     <Row className="gy-3 mb-4">
@@ -776,7 +775,6 @@ const BasicInfoTab = ({
                     </Row>
                 </div>
             )}
-            </div>
         </Form>
     );
 };

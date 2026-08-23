@@ -1,17 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 
 const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingExperience, setIsEditingExperience] = useState(false);
     const [submittingExperience, setSubmittingExperience] = useState(false);
-    const [experienceError, setExperienceError] = useState('');
 
     const [experienceForm, setExperienceForm] = useState({
         employee_previous_organization_name: '',
@@ -25,7 +25,6 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     if (!employee) return null;
 
     const exp = employee.work_experience || {};
-    // Check both lowercase and PascalCase keys for backward compatibility
     const orgName = exp.employee_previous_organization_name || exp.Employee_Previous_Organization_Name || '';
     const designation = exp.employee_previous_organization_designation || exp.employee_previous_organization_designation || '';
     const joiningDate = exp.employee_previous_organization_joining_date || exp.employee_previous_organization_joining_date || '';
@@ -46,11 +45,10 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
         setExperienceForm({
             employee_previous_organization_name: orgName,
             employee_previous_organization_designation: designation,
-            employee_previous_organization_joining_date: joiningDate,
-            employee_previous_organization_leaving_date: leavingDate
+            employee_previous_organization_joining_date: joiningDate ? joiningDate.substring(0, 10) : '',
+            employee_previous_organization_leaving_date: leavingDate ? leavingDate.substring(0, 10) : ''
         });
         setCertificateFile(null);
-        setExperienceError('');
         setIsEditingExperience(true);
     };
 
@@ -61,12 +59,10 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const handleSaveExperience = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setSubmittingExperience(true);
-        setExperienceError('');
 
         try {
             const hasExpInfo = !!employee.work_experience;
 
-            // Acme Corp name validation check
             const hasAnyField = experienceForm.employee_previous_organization_designation?.trim() ||
                                experienceForm.employee_previous_organization_joining_date ||
                                experienceForm.employee_previous_organization_leaving_date ||
@@ -79,8 +75,8 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             const formData = new FormData();
             formData.append('employee_previous_organization_name', experienceForm.employee_previous_organization_name);
             formData.append('employee_previous_organization_designation', experienceForm.employee_previous_organization_designation);
-            formData.append('employee_previous_organization_joining_date', experienceForm.employee_previous_organization_joining_date);
-            formData.append('employee_previous_organization_leaving_date', experienceForm.employee_previous_organization_leaving_date);
+            formData.append('employee_previous_organization_joining_date', experienceForm.employee_previous_organization_joining_date || '');
+            formData.append('employee_previous_organization_leaving_date', experienceForm.employee_previous_organization_leaving_date || '');
 
             if (certificateFile) {
                 formData.append('employee_previous_organization_experience_certificate', certificateFile);
@@ -100,7 +96,6 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             }
         } catch (err) {
             console.error('Error saving experience info:', err);
-            setExperienceError(err.message || 'Failed to save.');
             showToast(err.message || 'Failed to save work experience', 'danger');
         } finally {
             setSubmittingExperience(false);
@@ -111,8 +106,8 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
         const url = experienceCertificateUrl || experienceCertificate;
         if (url) {
             return (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="ms-2 small text-success text-decoration-underline">
-                    View Current File
+                <a href={url} target="_blank" rel="noopener noreferrer" className="ms-2 small text-success text-decoration-underline fw-medium">
+                    View Current
                 </a>
             );
         }
@@ -126,8 +121,16 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEditExperience}
+                        disabled={submittingExperience}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSaveExperience}
                         disabled={submittingExperience}
                         loading={submittingExperience}
@@ -135,26 +138,18 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     >
                         Save
                     </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditExperience}
-                        disabled={submittingExperience}
-                    >
-                        Cancel
-                    </AppButton>
                 </div>
             );
         }
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEditExperience}
                 icon="solar:pen-2-broken"
             >
-                Edit
+                Edit Info
             </AppButton>
         );
     };
@@ -171,6 +166,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Organization Name"
                                 value={experienceForm.employee_previous_organization_name}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_name: e.target.value }))}
+                                disabled={submittingExperience}
                             />
                         </Form.Group>
                     </Col>
@@ -183,6 +179,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter Designation"
                                 value={experienceForm.employee_previous_organization_designation}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_designation: e.target.value }))}
+                                disabled={submittingExperience}
                             />
                         </Form.Group>
                     </Col>
@@ -190,10 +187,10 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_joining_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_joining_date: e.target.value }))}
+                                disabled={submittingExperience}
                             />
                         </Form.Group>
                     </Col>
@@ -201,16 +198,16 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Leaving Date</Form.Label>
-                            <Form.Control
-                                type="date"
+                            <UniversalDatePicker
                                 value={experienceForm.employee_previous_organization_leaving_date}
                                 onChange={(e) => setExperienceForm(prev => ({ ...prev, employee_previous_organization_leaving_date: e.target.value }))}
+                                disabled={submittingExperience}
                             />
                         </Form.Group>
                     </Col>
 
                     <Col md={12}>
-                        <Form.Group className="border rounded p-2 bg-light">
+                        <div className="border rounded p-2 bg-light bg-opacity-50">
                             <div className="d-flex justify-content-between align-items-center mb-1">
                                 <Form.Label className="fw-semibold text-dark fs-13 mb-0">
                                     Experience Certificate
@@ -222,8 +219,9 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 size="sm"
                                 accept=".pdf,.jpg,.jpeg,.png"
                                 onChange={(e) => setCertificateFile(e.target.files[0] || null)}
+                                disabled={submittingExperience}
                             />
-                        </Form.Group>
+                        </div>
                     </Col>
                 </Row>
             </Form>
@@ -231,67 +229,72 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     return (
-        <>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Work Experience
-                </h5>
-                {renderExperienceHeaderActions()}
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+        <Card className="shadow-none border mb-0">
+            <CardBody className="p-3">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:case-round-minimalistic-broken" className="me-2" />
+                        Work Experience
+                    </h6>
+                    {renderExperienceHeaderActions()}
+                </div>
+                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
-            {isEditingExperience ? (
-                renderExperienceEditForm()
-            ) : (
-                employee.work_experience ? (
-                    <Row className="gy-3">
-                        <DetailsField
-                            label="Previous Organization"
-                            value={orgName}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Previous Designation"
-                            value={designation}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Joining Date"
-                            value={joiningDate ? formatDate(joiningDate) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Leaving Date"
-                            value={leavingDate ? formatDate(leavingDate) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Experience Certificate"
-                            lg={12}
-                        >
-                            {experienceCertificateUrl || experienceCertificate ? (
-                                <a
-                                    href={experienceCertificateUrl || experienceCertificate}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="badge bg-success text-white fs-12 px-2 py-1 text-decoration-none select-none"
-                                >
-                                    <IconifyIcon icon="solar:document-broken" className="me-1" />
-                                    Available
-                                </a>
-                            ) : (
-                                <span className="text-muted">Not Available</span>
-                            )}
-                        </DetailsField>
-                    </Row>
+                {isEditingExperience ? (
+                    renderExperienceEditForm()
                 ) : (
-                    <Alert variant="info" className="mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        Work experience information has not been provided for this employee.
-                    </Alert>
-                )
-            )}
-        </>
+                    employee.work_experience ? (
+                        <Row className="gy-3">
+                            <DetailsField
+                                label="Previous Organization"
+                                value={orgName}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Previous Designation"
+                                value={designation}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Joining Date"
+                                value={joiningDate ? formatDate(joiningDate) : ''}
+                                lg={6}
+                            />
+                            <DetailsField
+                                label="Leaving Date"
+                                value={leavingDate ? formatDate(leavingDate) : ''}
+                                lg={6}
+                            />
+                            <Col md={12}>
+                                <div className="mb-2">
+                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Experience Certificate</label>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {experienceCertificateUrl || experienceCertificate ? (
+                                            <a
+                                                href={experienceCertificateUrl || experienceCertificate}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-15 fs-11 px-2.5 py-1 text-decoration-none select-none d-flex align-items-center"
+                                            >
+                                                <IconifyIcon icon="solar:document-broken" className="me-1.5" />
+                                                Available
+                                            </a>
+                                        ) : (
+                                            <span className="text-muted fs-12 small">Not Available</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </Col>
+                        </Row>
+                    ) : (
+                        <Alert variant="info" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Work experience information has not been provided for this employee.
+                        </Alert>
+                    )
+                )}
+            </CardBody>
+        </Card>
     );
 };
 

@@ -70,9 +70,8 @@ const EmployeeInformationTabs = ({
             label: 'Education & Career',
             icon: 'solar:case-broken',
             content: () => (
-                <div className="d-flex flex-column gap-4">
+                <div className="d-flex flex-column gap-3">
                     <EducationTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />
-                    <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
                     <ExperienceTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />
                 </div>
             )
@@ -123,9 +122,8 @@ const EmployeeInformationTabs = ({
             label: 'Compliance & Health',
             icon: 'solar:shield-broken',
             content: () => (
-                <div className="d-flex flex-column gap-4">
+                <div className="d-flex flex-column gap-3">
                     <MedicalHistoryTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />
-                    <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
                     <PoliceCaseTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />
                 </div>
             )
@@ -164,7 +162,9 @@ const EmployeeInformationTabs = ({
                 />
             </Card.Header>
             <CardBody className="p-4">
-                {activeTabObj.content()}
+                <div style={{ maxHeight: '550px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '6px' }}>
+                    {activeTabObj.content()}
+                </div>
             </CardBody>
         </Card>
     );

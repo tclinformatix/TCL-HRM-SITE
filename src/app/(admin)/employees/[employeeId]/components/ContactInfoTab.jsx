@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { getEmployeeEmergencyContacts } from '@/helpers/employeeData';
 import AppButton from '@/components/ui/AppButton';
@@ -15,7 +15,6 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
     const [isEditingContact, setIsEditingContact] = useState(false);
     const [submittingContact, setSubmittingContact] = useState(false);
-    const [contactError, setContactError] = useState('');
 
     const [contactForm, setContactForm] = useState({
         employee_personal_contact_no: '',
@@ -61,7 +60,6 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             employee_permanent_address: info.employee_permanent_address || '',
             same_as_present_address: false
         });
-        setContactError('');
         setIsEditingContact(true);
     };
 
@@ -94,7 +92,6 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const handleSaveContact = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setSubmittingContact(true);
-        setContactError('');
 
         try {
             const hasContactInfo = !!employee.contact_information;
@@ -121,16 +118,13 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                 await employeeDetailAPI.createContactDetails(body);
             }
 
-            if (true) {
-                showToast('Contact information updated successfully', 'success');
-                setIsEditingContact(false);
-                if (onRefresh) {
-                    await onRefresh();
-                }
+            showToast('Contact information updated successfully', 'success');
+            setIsEditingContact(false);
+            if (onRefresh) {
+                await onRefresh();
             }
         } catch (err) {
             console.error('Error saving contact info:', err);
-            setContactError(err.message || 'Failed to save.');
             showToast(err.message || 'Failed to save contact information', 'danger');
         } finally {
             setSubmittingContact(false);
@@ -144,8 +138,16 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEditContact}
+                        disabled={submittingContact}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSaveContact}
                         disabled={submittingContact}
                         loading={submittingContact}
@@ -153,26 +155,18 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     >
                         Save
                     </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditContact}
-                        disabled={submittingContact}
-                    >
-                        Cancel
-                    </AppButton>
                 </div>
             );
         }
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEditContact}
                 icon="solar:pen-2-broken"
             >
-                Edit
+                Edit Info
             </AppButton>
         );
     };
@@ -180,108 +174,133 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderContactEditForm = () => {
         return (
             <Form onSubmit={handleSaveContact}>
-                <Row className="gy-3">
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Personal Contact *</Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="Enter Personal Contact"
-                                value={contactForm.employee_personal_contact_no}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_personal_contact_no: e.target.value }))}
-                                required
-                            />
-                        </Form.Group>
-                    </Col>
-                    
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Alternative Contact</Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="Enter Alternative Contact"
-                                value={contactForm.employee_alternative_contact_no}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_alternative_contact_no: e.target.value }))}
-                            />
-                        </Form.Group>
-                    </Col>
+                <div className="w-100">
+                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+                        Contact Numbers
+                    </h6>
+                    <Row className="gy-3 mb-4">
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Personal Contact *</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Personal Contact"
+                                    value={contactForm.employee_personal_contact_no}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_personal_contact_no: e.target.value }))}
+                                    required
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
+                        
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Alternative Contact</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Alternative Contact"
+                                    value={contactForm.employee_alternative_contact_no}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_alternative_contact_no: e.target.value }))}
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
 
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Office Contact</Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="Enter Office Contact"
-                                value={contactForm.employee_office_contact_no}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_office_contact_no: e.target.value }))}
-                            />
-                        </Form.Group>
-                    </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Office Contact</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Office Contact"
+                                    value={contactForm.employee_office_contact_no}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_office_contact_no: e.target.value }))}
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
 
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Personal Email *</Form.Label>
-                            <Form.Control
-                                type="email"
-                                placeholder="Enter Personal Email"
-                                value={contactForm.employee_personal_email}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_personal_email: e.target.value }))}
-                                required
-                            />
-                        </Form.Group>
-                    </Col>
+                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:letter-broken" className="me-2" />
+                        Email Addresses
+                    </h6>
+                    <Row className="gy-3 mb-4">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Personal Email *</Form.Label>
+                                <Form.Control
+                                    type="email"
+                                    placeholder="Enter Personal Email"
+                                    value={contactForm.employee_personal_email}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_personal_email: e.target.value }))}
+                                    required
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
 
-                    <Col md={6}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Office Email</Form.Label>
-                            <Form.Control
-                                type="email"
-                                placeholder="Enter Office Email"
-                                value={contactForm.employee_office_email}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_office_email: e.target.value }))}
-                            />
-                        </Form.Group>
-                    </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Office Email</Form.Label>
+                                <Form.Control
+                                    type="email"
+                                    placeholder="Enter Office Email"
+                                    value={contactForm.employee_office_email}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_office_email: e.target.value }))}
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
 
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Present Address *</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                placeholder="Enter Present Address"
-                                value={contactForm.employee_present_address}
-                                onChange={handlePresentAddressChange}
-                                required
-                            />
-                        </Form.Group>
-                    </Col>
+                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:map-point-wave-broken" className="me-2" />
+                        Address Details
+                    </h6>
+                    <Row className="gy-3">
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Present Address *</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={2}
+                                    placeholder="Enter Present Address"
+                                    value={contactForm.employee_present_address}
+                                    onChange={handlePresentAddressChange}
+                                    required
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
 
-                    <Col md={12}>
-                        <Form.Group className="mb-2">
-                            <Form.Check
-                                type="checkbox"
-                                id="same_as_present_address"
-                                label="Permanent Address same as Present Address"
-                                checked={contactForm.same_as_present_address}
-                                onChange={handleSameAddressToggle}
-                                className="fs-13 text-muted"
-                            />
-                        </Form.Group>
-                        <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Permanent Address *</Form.Label>
-                            <Form.Control
-                                as="textarea"
-                                rows={2}
-                                placeholder="Enter Permanent Address"
-                                value={contactForm.employee_permanent_address}
-                                onChange={(e) => setContactForm(prev => ({ ...prev, employee_permanent_address: e.target.value }))}
-                                required
-                                disabled={contactForm.same_as_present_address}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
+                        <Col md={12}>
+                            <Form.Group className="mb-2">
+                                <Form.Check
+                                    type="checkbox"
+                                    id="same_as_present_address"
+                                    label="Permanent Address same as Present Address"
+                                    checked={contactForm.same_as_present_address}
+                                    onChange={handleSameAddressToggle}
+                                    className="fs-13 text-muted"
+                                    disabled={submittingContact}
+                                />
+                            </Form.Group>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Permanent Address *</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={2}
+                                    placeholder="Enter Permanent Address"
+                                    value={contactForm.employee_permanent_address}
+                                    onChange={(e) => setContactForm(prev => ({ ...prev, employee_permanent_address: e.target.value }))}
+                                    required
+                                    disabled={contactForm.same_as_present_address || submittingContact}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                </div>
             </Form>
         );
     };
@@ -290,127 +309,147 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
         <>
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Contact Information
+                    Contact & Address Details
                 </h5>
                 {renderContactHeaderActions()}
             </div>
             <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
             {isEditingContact ? (
-                renderContactEditForm()
-            ) : (
-                employee.contact_information ? (
-                    <Row className="gy-3">
-                        <DetailsField
-                            label="Personal Contact"
-                            value={employee.contact_information.employee_personal_contact_no ? (
-                                <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary">
-                                    {employee.contact_information.employee_personal_contact_no}
-                                </a>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Alternative Contact"
-                            value={employee.contact_information.employee_alternative_contact_no ? (
-                                <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} className="text-primary">
-                                    {employee.contact_information.employee_alternative_contact_no}
-                                </a>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Office Contact"
-                            value={employee.contact_information.employee_office_contact_no ? (
-                                <a href={`tel:${employee.contact_information.employee_office_contact_no}`} className="text-primary">
-                                    {employee.contact_information.employee_office_contact_no}
-                                </a>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Personal Email"
-                            value={employee.contact_information.employee_personal_email ? (
-                                <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary">
-                                    {employee.contact_information.employee_personal_email}
-                                </a>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Office Email"
-                            value={employee.contact_information.employee_office_email ? (
-                                <a href={`mailto:${employee.contact_information.employee_office_email}`} className="text-primary">
-                                    {employee.contact_information.employee_office_email}
-                                </a>
-                            ) : ''}
-                            lg={6}
-                        />
-                        <DetailsField
-                            label="Present Address"
-                            value={employee.contact_information.employee_present_address}
-                            lg={12}
-                        />
-                        <DetailsField
-                            label="Permanent Address"
-                            value={employee.contact_information.employee_permanent_address}
-                            lg={12}
-                        />
-
-                        {/* Emergency Contacts Section */}
-                        <Col md={12}>
-                            <div className="mb-3 mt-4">
-                                <h6 className="fw-semibold text-primary">
-                                    <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
-                                    Emergency Contacts
-                                </h6>
-                                {emergencyContactsLoading ? (
-                                    <div className="text-center py-3">
-                                        <div className="spinner-border spinner-border-sm me-2" />
-                                        Loading emergency contacts...
-                                    </div>
-                                ) : emergencyContacts && emergencyContacts.length > 0 ? (
-                                    <Row>
-                                        {emergencyContacts.map((contact, index) => (
-                                            <Col md={6} key={contact.id || index} className="mb-3">
-                                                <div className="border rounded p-3 bg-light">
-                                                    <div className="d-flex justify-content-between align-items-start mb-2">
-                                                        <h6 className="mb-0 text-dark">{contact.employee_emergency_contact_name}</h6>
-                                                        <span className="badge bg-info text-white fs-11">
-                                                            {contact.employee_emergency_contact_relationship}
-                                                        </span>
-                                                    </div>
-                                                    <p className="mb-1">
-                                                        <strong>Phone:</strong>{' '}
-                                                        <a href={`tel:${contact.employee_emergency_contact_no}`} className="text-primary">
-                                                            {contact.employee_emergency_contact_no}
-                                                        </a>
-                                                    </p>
-                                                    {contact.employee_emergency_contact_address && (
-                                                        <p className="mb-0 text-muted small">
-                                                            <strong>Address:</strong> {contact.employee_emergency_contact_address}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </Col>
-                                        ))}
-                                    </Row>
-                                ) : (
-                                    <Alert variant="info" className="py-2">
-                                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                        No emergency contacts have been provided for this employee.
-                                    </Alert>
-                                )}
-                            </div>
-                        </Col>
-                    </Row>
+                    renderContactEditForm()
                 ) : (
-                    <Alert variant="info" className="mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        Contact information has not been provided for this employee.
-                    </Alert>
-                )
-            )}
+                    <div className="w-100">
+                        <Row className="gy-4">
+                            <Col md={12}>
+                                <Card className="shadow-none border mb-0">
+                                    <CardBody className="p-3">
+                                        <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                                            <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
+                                            Contact & Address Information
+                                        </h6>
+                                        {employee.contact_information ? (
+                                            <Row className="gy-3">
+                                                <DetailsField
+                                                    label="Personal Contact"
+                                                    value={employee.contact_information.employee_personal_contact_no ? (
+                                                        <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary fw-medium">
+                                                            {employee.contact_information.employee_personal_contact_no}
+                                                        </a>
+                                                    ) : '—'}
+                                                    lg={6}
+                                                />
+                                                <DetailsField
+                                                    label="Alternative Contact"
+                                                    value={employee.contact_information.employee_alternative_contact_no ? (
+                                                        <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} className="text-primary fw-medium">
+                                                            {employee.contact_information.employee_alternative_contact_no}
+                                                        </a>
+                                                    ) : '—'}
+                                                    lg={6}
+                                                />
+                                                <DetailsField
+                                                    label="Office Contact"
+                                                    value={employee.contact_information.employee_office_contact_no ? (
+                                                        <a href={`tel:${employee.contact_information.employee_office_contact_no}`} className="text-primary fw-medium">
+                                                            {employee.contact_information.employee_office_contact_no}
+                                                        </a>
+                                                    ) : '—'}
+                                                    lg={6}
+                                                />
+                                                <DetailsField
+                                                    label="Personal Email"
+                                                    value={employee.contact_information.employee_personal_email ? (
+                                                        <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary fw-medium">
+                                                            {employee.contact_information.employee_personal_email}
+                                                        </a>
+                                                    ) : '—'}
+                                                    lg={6}
+                                                />
+                                                <DetailsField
+                                                    label="Office Email"
+                                                    value={employee.contact_information.employee_office_email ? (
+                                                        <a href={`mailto:${employee.contact_information.employee_office_email}`} className="text-primary fw-medium">
+                                                            {employee.contact_information.employee_office_email}
+                                                        </a>
+                                                    ) : '—'}
+                                                    lg={6}
+                                                />
+                                                <DetailsField
+                                                    label="Present Address"
+                                                    value={employee.contact_information.employee_present_address || '—'}
+                                                    lg={12}
+                                                />
+                                                <DetailsField
+                                                    label="Permanent Address"
+                                                    value={employee.contact_information.employee_permanent_address || '—'}
+                                                    lg={12}
+                                                />
+                                            </Row>
+                                        ) : (
+                                            <Alert variant="info" className="mb-0">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                Contact information has not been provided for this employee.
+                                            </Alert>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+
+                            <Col md={12}>
+                                <Card className="shadow-none border mb-0">
+                                    <CardBody className="p-3">
+                                        <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                                            <IconifyIcon icon="solar:shield-warning-broken" className="me-2" />
+                                            Emergency Contacts
+                                        </h6>
+                                        {emergencyContactsLoading ? (
+                                            <div className="text-center py-3">
+                                                <div className="spinner-border spinner-border-sm me-2 text-primary" />
+                                                Loading emergency contacts...
+                                            </div>
+                                        ) : emergencyContacts && emergencyContacts.length > 0 ? (
+                                            <Row className="gy-3">
+                                                {emergencyContacts.map((contact, index) => (
+                                                    <Col md={6} key={contact.id || index}>
+                                                        <div className="border rounded p-3 bg-light bg-opacity-50">
+                                                            <div className="d-flex justify-content-between align-items-start mb-2">
+                                                                <h6 className="mb-0 text-dark fw-bold">{contact.employee_emergency_contact_name}</h6>
+                                                                <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 fs-10 px-2 py-0.5 select-none">
+                                                                    {contact.employee_emergency_contact_relationship}
+                                                                </span>
+                                                            </div>
+                                                            <hr className="my-1.5 opacity-5" />
+                                                            <p className="mb-1.5 fs-12 text-muted">
+                                                                <IconifyIcon icon="solar:phone-calling-linear" className="me-1.5 text-primary" />
+                                                                <strong>Phone:</strong>{' '}
+                                                                <a href={`tel:${contact.employee_emergency_contact_no}`} className="text-primary">
+                                                                    {contact.employee_emergency_contact_no}
+                                                                </a>
+                                                            </p>
+                                                            {contact.employee_emergency_contact_address && (
+                                                                <p className="mb-0 fs-12 text-muted d-flex align-items-start">
+                                                                    <IconifyIcon icon="solar:map-point-linear" className="me-1.5 mt-0.5 text-primary flex-shrink-0" />
+                                                                    <span>
+                                                                        <strong>Address:</strong> {contact.employee_emergency_contact_address}
+                                                                    </span>
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    </Col>
+                                                ))}
+                                            </Row>
+                                        ) : (
+                                            <Alert variant="info" className="mb-0 py-2">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                                No emergency contacts have been provided for this employee.
+                                            </Alert>
+                                        )}
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </div>
+                )}
         </>
     );
 };

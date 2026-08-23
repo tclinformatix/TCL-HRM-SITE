@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Row, Col, Alert, Form } from 'react-bootstrap';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
@@ -11,7 +11,6 @@ import { DetailsField } from '@/components/details/DetailsCard';
 const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingMedical, setIsEditingMedical] = useState(false);
     const [submittingMedical, setSubmittingMedical] = useState(false);
-    const [medicalError, setMedicalError] = useState('');
 
     const [medicalForm, setMedicalForm] = useState({
         asthma_history: false,
@@ -45,7 +44,6 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             blood_pressure_history: !!info.blood_pressure_history,
             allergy_history: info.allergy_history || ''
         });
-        setMedicalError('');
         setIsEditingMedical(true);
     };
 
@@ -56,12 +54,10 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const handleSaveMedical = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setSubmittingMedical(true);
-        setMedicalError('');
 
         try {
             const hasMedInfo = !!employee.medical_history;
 
-            // Allergy history length validation
             if (medicalForm.allergy_history?.trim()) {
                 const len = medicalForm.allergy_history.trim().length;
                 if (len < 3) {
@@ -93,7 +89,6 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             }
         } catch (err) {
             console.error('Error saving medical history info:', err);
-            setMedicalError(err.message || 'Failed to save.');
             showToast(err.message || 'Failed to save medical history information', 'danger');
         } finally {
             setSubmittingMedical(false);
@@ -107,8 +102,16 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEditMedical}
+                        disabled={submittingMedical}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSaveMedical}
                         disabled={submittingMedical}
                         loading={submittingMedical}
@@ -116,26 +119,18 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     >
                         Save
                     </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditMedical}
-                        disabled={submittingMedical}
-                    >
-                        Cancel
-                    </AppButton>
                 </div>
             );
         }
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEditMedical}
                 icon="solar:pen-2-broken"
             >
-                Edit
+                Edit Info
             </AppButton>
         );
     };
@@ -147,7 +142,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={12}>
                         <div className="mb-2">
                             <Form.Label className="fw-semibold text-dark fs-13 mb-2">Medical Conditions</Form.Label>
-                            <Row className="g-3 border rounded p-3 bg-light">
+                            <Row className="g-3 border rounded p-3 bg-light bg-opacity-50">
                                 {conditionsList.map(condition => (
                                     <Col sm={6} md={4} key={condition.key}>
                                         <Form.Check
@@ -157,6 +152,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                             checked={medicalForm[condition.key]}
                                             onChange={(e) => setMedicalForm(prev => ({ ...prev, [condition.key]: e.target.checked }))}
                                             className="fs-13 text-dark fw-semibold"
+                                            disabled={submittingMedical}
                                         />
                                     </Col>
                                 ))}
@@ -173,6 +169,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                                 placeholder="Enter allergy history or details (minimum 3 characters)"
                                 value={medicalForm.allergy_history}
                                 onChange={(e) => setMedicalForm(prev => ({ ...prev, allergy_history: e.target.value }))}
+                                disabled={submittingMedical}
                             />
                         </Form.Group>
                     </Col>
@@ -184,52 +181,56 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const medInfo = employee.medical_history || {};
 
     return (
-        <>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Medical History
-                </h5>
-                {renderMedicalHeaderActions()}
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+        <Card className="shadow-none border mb-0">
+            <CardBody className="p-3">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
+                        <IconifyIcon icon="solar:pulse-broken" className="me-2" />
+                        Medical History
+                    </h6>
+                    {renderMedicalHeaderActions()}
+                </div>
+                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 
-            {isEditingMedical ? (
-                renderMedicalEditForm()
-            ) : (
-                employee.medical_history ? (
-                    <Row className="gy-3">
-                        <Col md={12}>
-                            <div className="mb-3">
-                                <label className="form-label fw-semibold">Medical Conditions</label>
-                                <div className="d-flex flex-wrap gap-2">
-                                    {conditionsList.map(condition => (
-                                        <span
-                                            key={condition.key}
-                                            className={`badge fs-12 px-2 py-1 select-none ${medInfo[condition.key] ?
-                                                'bg-warning text-dark' : 'bg-success text-white'
-                                                }`}
-                                        >
-                                            {condition.label}: {medInfo[condition.key] ? 'Yes' : 'No'}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        </Col>
-                        
-                        <DetailsField
-                            label="Allergy History"
-                            value={medInfo.allergy_history || 'No known allergies'}
-                            lg={12}
-                        />
-                    </Row>
+                {isEditingMedical ? (
+                    renderMedicalEditForm()
                 ) : (
-                    <Alert variant="info" className="mb-0">
-                        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                        Medical history has not been provided for this employee.
-                    </Alert>
-                )
-            )}
-        </>
+                    employee.medical_history ? (
+                        <Row className="gy-3">
+                            <Col md={12}>
+                                <div className="mb-2">
+                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Medical Conditions</label>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        {conditionsList.map(condition => (
+                                            <span
+                                                key={condition.key}
+                                                className={`badge fs-11 px-2.5 py-1 select-none border d-flex align-items-center ${medInfo[condition.key] ?
+                                                    'bg-danger bg-opacity-10 text-danger border-danger border-opacity-10' : 
+                                                    'bg-success bg-opacity-10 text-success border-success border-opacity-10'
+                                                    }`}
+                                            >
+                                                {condition.label}: {medInfo[condition.key] ? 'Yes' : 'No'}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            </Col>
+                            
+                            <DetailsField
+                                label="Allergy History"
+                                value={medInfo.allergy_history || 'No known allergies'}
+                                lg={12}
+                            />
+                        </Row>
+                    ) : (
+                        <Alert variant="info" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Medical history has not been provided for this employee.
+                        </Alert>
+                    )
+                )}
+            </CardBody>
+        </Card>
     );
 };
 
