@@ -3,6 +3,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
@@ -28,6 +29,7 @@ const CreateAdvanceRequestModal = ({
     });
 
     const [showValidationErrors, setShowValidationErrors] = useState(false);
+    const [confirming, setConfirming] = useState(false);
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -134,20 +136,26 @@ const CreateAdvanceRequestModal = ({
         return '0.00';
     };
 
+    const buildPayload = () => ({
+        advance_amount: parseFloat(formData.advance_amount),
+        advance_date: formData.advance_date,
+        recovery_installments: parseInt(formData.recovery_installments),
+        recovery_start_period: String(formData.recovery_start_period),
+        reason: formData.reason,
+        remarks: formData.remarks || ''
+    });
+
+    // Validation first, confirmation second — see CreateEmployeeLoanModal.
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
+        setConfirming(true);
+    };
 
-        const payload = {
-            advance_amount: parseFloat(formData.advance_amount),
-            advance_date: formData.advance_date,
-            recovery_installments: parseInt(formData.recovery_installments),
-            recovery_start_period: String(formData.recovery_start_period),
-            reason: formData.reason,
-            remarks: formData.remarks || ''
-        };
-        onSubmit(payload);
+    const handleConfirmedSubmit = () => {
+        setConfirming(false);
+        onSubmit(buildPayload());
     };
 
     const isSubmitDisabled = submitting;
@@ -157,6 +165,7 @@ const CreateAdvanceRequestModal = ({
     const advanceDateError = constraintErrors.advance_date || (showValidationErrors ? requiredErrors.advance_date : null);
 
     return (
+        <>
         <AppModal
             show={show}
             onHide={onHide}
@@ -166,6 +175,8 @@ const CreateAdvanceRequestModal = ({
             submitLabel={submitting ? "Submitting..." : "Submit Request"}
             submitting={submitting}
             submitDisabled={isSubmitDisabled}
+            dialogClassName={confirming ? 'd-none' : ''}
+            backdrop={confirming ? false : 'static'}
         >
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
@@ -353,6 +364,22 @@ const CreateAdvanceRequestModal = ({
                 </Row>
             </Form>
         </AppModal>
+
+        <ActionConfirmModal
+            show={confirming}
+            onHide={() => setConfirming(false)}
+            onConfirm={handleConfirmedSubmit}
+            actionName="Submit Request"
+            actionTimeName="Submitting..."
+            variant="primary"
+            icon="solar:wallet-money-broken"
+            submitting={submitting}
+            // Created as a DRAFT — editable and deletable until it is submitted
+            // for approval.
+            irreversible={false}
+            message={`Request a salary advance of ${formatCurrency(formData.advance_amount || 0)}, recovered over ${formData.recovery_installments || 0} installments? It is saved as a draft — you still have to submit it for approval.`}
+        />
+        </>
     );
 };
 

@@ -41,6 +41,7 @@ const LoanTypePage = () => {
         max_loan_amount: '',
         max_loan_percentage: '', // Add this
         interest_rate: '',
+        interest_method: 'FLAT',
         max_repayment_period_months: '',
         repayment_type: 'MONTHLY',
         is_active: true,
@@ -53,6 +54,14 @@ const LoanTypePage = () => {
     const [alert, setAlert] = useState({ show: false, message: '', type: '' });
 
     // Constants for choices
+    // Only consulted when the company has interest enabled in Loan Settings;
+    // FLAT with a 0% rate reproduces the pre-interest behaviour exactly, which
+    // is why it is the default.
+    const INTEREST_METHOD_CHOICES = [
+        { value: 'FLAT', label: 'Flat Rate' },
+        { value: 'REDUCING_BALANCE', label: 'Reducing Balance' }
+    ];
+
     const REPAYMENT_TYPE_CHOICES = [
         { value: 'MONTHLY', label: 'Monthly Installments' },
         { value: 'QUARTERLY', label: 'Quarterly Installments' },
@@ -209,6 +218,7 @@ const LoanTypePage = () => {
             max_loan_amount: '',
             max_loan_percentage: '', // Add this
             interest_rate: '',
+            interest_method: 'FLAT',
             max_repayment_period_months: '',
             repayment_type: 'MONTHLY',
             is_active: true,
@@ -280,6 +290,7 @@ const LoanTypePage = () => {
             max_loan_amount: loanType.max_loan_amount || '',
             max_loan_percentage: loanType.max_loan_percentage || '', // Add this
             interest_rate: loanType.interest_rate,
+            interest_method: loanType.interest_method || 'FLAT',
             max_repayment_period_months: loanType.max_repayment_period_months,
             repayment_type: loanType.repayment_type,
             is_active: loanType.is_active,
@@ -987,6 +998,32 @@ const LoanTypePage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
+                                    <Form.Label>Interest Method</Form.Label>
+                                    <Form.Select
+                                        name="interest_method"
+                                        value={formData.interest_method}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.interest_method}
+                                    >
+                                        {INTEREST_METHOD_CHOICES.map((choice) => (
+                                            <option key={choice.value} value={choice.value}>
+                                                {choice.label}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Text className="text-muted fs-12">
+                                        Only used once interest is enabled for the company in Loan
+                                        Settings. Flat charges interest on the original principal for
+                                        the whole term; reducing balance charges it on what is still
+                                        owed, so it falls as the loan is repaid.
+                                    </Form.Text>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.interest_method}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
                                     <Form.Label>Max Repayment Period (Months) <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
@@ -1235,6 +1272,32 @@ const LoanTypePage = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
+                                    <Form.Label>Interest Method</Form.Label>
+                                    <Form.Select
+                                        name="interest_method"
+                                        value={formData.interest_method}
+                                        onChange={handleInputChange}
+                                        isInvalid={!!formErrors.interest_method}
+                                    >
+                                        {INTEREST_METHOD_CHOICES.map((choice) => (
+                                            <option key={choice.value} value={choice.value}>
+                                                {choice.label}
+                                            </option>
+                                        ))}
+                                    </Form.Select>
+                                    <Form.Text className="text-muted fs-12">
+                                        Only used once interest is enabled for the company in Loan
+                                        Settings. Flat charges interest on the original principal for
+                                        the whole term; reducing balance charges it on what is still
+                                        owed, so it falls as the loan is repaid.
+                                    </Form.Text>
+                                    <Form.Control.Feedback type="invalid">
+                                        {formErrors.interest_method}
+                                    </Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-3">
                                     <Form.Label>Max Repayment Period (Months) <span className="text-danger">*</span></Form.Label>
                                     <Form.Control
                                         type="number"
@@ -1393,6 +1456,16 @@ const LoanTypePage = () => {
                                     <div className="mb-3">
                                         <label className="form-label text-muted">Interest Rate</label>
                                         <div className="fw-medium">{selectedLoanType.interest_rate}% per year</div>
+                                    </div>
+                                </Col>
+                                <Col md={6}>
+                                    <div className="mb-3">
+                                        <label className="form-label text-muted">Interest Method</label>
+                                        <div className="fw-medium">
+                                            {selectedLoanType.interest_method_display
+                                                || INTEREST_METHOD_CHOICES.find((c) => c.value === selectedLoanType.interest_method)?.label
+                                                || 'Flat Rate'}
+                                        </div>
                                     </div>
                                 </Col>
                                 <Col md={6}>

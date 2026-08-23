@@ -84,6 +84,19 @@ export const loanApi = {
         return handleApiError(response);
     },
 
+    /**
+     * The loan's amortization table, plus whether interest is actually in force
+     * for the company. Empty for any loan disbursed with interest switched off,
+     * which is the default.
+     */
+    getInstallmentSchedule: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/installment-schedule/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
     create: async (data) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/create/`,

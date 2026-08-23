@@ -447,6 +447,12 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
       },
       {
+        key: 'payroll-reports',
+        label: 'Payroll Reports',
+        url: '/payroll/payroll-reports',
+        parentKey: 'payroll',
+      },
+      {
         key: 'tax-management',
         label: 'Tax Management',
         url: '/payroll/tax-management',
@@ -712,6 +718,15 @@ export const MENU_ITEMS = [
         key: 'accounting-configuration',
         label: 'Accounting Configuration',
         url: '/accounting/accounting-configuration',
+        parentKey: 'accounting',
+      },
+      {
+        // `key` is the feature slug the page guards on, which is
+        // `payroll-accounting` — not the last URL segment. The two differ here,
+        // and the menu is matched on the key.
+        key: 'payroll-accounting',
+        label: 'Payroll Accounting',
+        url: '/accounting/payroll-accounting-config',
         parentKey: 'accounting',
       },
       {

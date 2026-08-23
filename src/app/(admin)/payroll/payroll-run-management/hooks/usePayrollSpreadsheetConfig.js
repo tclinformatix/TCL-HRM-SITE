@@ -69,6 +69,20 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 renderCell: (r) => r.employee_name
             },
             {
+                // The location the employee is *paid* against — the backend resolves it as
+                // salary location falling back to working location, which is the same rule
+                // that decides which run they belong to. Filtering and bulk disbursement
+                // key off this value.
+                key: 'employee_location_short',
+                header: 'Location',
+                category: 'info',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell static-cell fw-medium text-muted',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_location_short || '—'
+            },
+            {
                 key: 'employee_designation',
                 header: 'Designation',
                 category: 'info',

@@ -26,6 +26,7 @@ import { openPdfPreview } from '@/utils/openPdfPreview';
 import EditLoanModal from '../modals/EditLoanModal';
 import RepaymentScheduleTab from '../components/RepaymentScheduleTab';
 import EmployeeLoanHistoryTab from '../components/EmployeeLoanHistoryTab';
+import AmortizationScheduleTab from '../components/AmortizationScheduleTab';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 import DisburseModal from '@/components/accounting/DisburseModal';
 import AppButton from '@/components/ui/AppButton';
@@ -56,7 +57,10 @@ const LoanKpiTile = ({ label, value, icon, variant = 'primary', sub }) => (
   </div>
 )
 
-const SUB_TABS = [
+// The amortization tab is appended only when the loan actually has a schedule.
+// With interest off — the default — no schedule is written at disbursement, so
+// offering the tab would be offering an empty table on every loan in the system.
+const BASE_SUB_TABS = [
   {
     eventKey: 'current',
     label: 'Repayment Schedule',
@@ -68,6 +72,12 @@ const SUB_TABS = [
     icon: 'solar:history-broken'
   }
 ];
+
+const AMORTIZATION_TAB = {
+  eventKey: 'amortization',
+  label: 'Amortization Schedule',
+  icon: 'solar:chart-2-broken'
+};
 
 const LoanDetailsPage = () => {
   const params = useParams();
@@ -100,6 +110,11 @@ const LoanDetailsPage = () => {
   // What actually left the bank, and the ledger voucher it produced.
   const [disbursements, setDisbursements] = useState(null);
   const [disbursementsLoading, setDisbursementsLoading] = useState(false);
+
+  // The principal/interest split behind each installment. Empty on every loan
+  // whose company has never enabled interest.
+  const [amortization, setAmortization] = useState(null);
+  const [amortizationLoading, setAmortizationLoading] = useState(false);
 
   const editModal = useModal();
   const disburseModal = useModal();
@@ -146,6 +161,20 @@ const LoanDetailsPage = () => {
     }
   }, []);
 
+  const loadAmortization = useCallback(async () => {
+    if (!requestId) return;
+    setAmortizationLoading(true);
+    try {
+      setAmortization(await loanApi.getInstallmentSchedule(requestId));
+    } catch {
+      // Absent rather than broken: a loan with no schedule is the normal case,
+      // and the tab is not offered at all when this comes back empty.
+      setAmortization(null);
+    } finally {
+      setAmortizationLoading(false);
+    }
+  }, [requestId]);
+
   const loadDisbursements = useCallback(async () => {
     if (!requestId) return;
     setDisbursementsLoading(true);
@@ -168,7 +197,8 @@ const LoanDetailsPage = () => {
     loadStats(requestId);
     loadCompanies();
     loadDisbursements();
-  }, [loadRequest, loadStats, requestId, loadCompanies, loadDisbursements]);
+    loadAmortization();
+  }, [loadRequest, loadStats, requestId, loadCompanies, loadDisbursements, loadAmortization]);
 
   const handleUpdate = async (formData) => {
     setUpdating(true);
@@ -204,7 +234,11 @@ const LoanDetailsPage = () => {
         'success',
       );
       disburseModal.hide();
-      await Promise.all([loadRequest(), loadDisbursements(), loadStats(requestId)]);
+      // Disbursement is when the amortization schedule is written, so it is
+      // reloaded here rather than left until the next page visit.
+      await Promise.all([
+        loadRequest(), loadDisbursements(), loadStats(requestId), loadAmortization(),
+      ]);
     } catch (err) {
       // ERP's message names the account to set or the employee needing a cost centre, and
       // the loan is untouched, so it is worth showing in full.
@@ -252,6 +286,9 @@ const LoanDetailsPage = () => {
   const periodBreakdown = employeeStats?.current_loan?.period_breakdown || [];
   const otherLoans = employeeStats?.other_loans || [];
   const lifetimeSummary = employeeStats?.summary;
+
+  const hasAmortization = (amortization?.schedule?.length || 0) > 0;
+  const subTabs = hasAmortization ? [...BASE_SUB_TABS, AMORTIZATION_TAB] : BASE_SUB_TABS;
 
   return (
     <PageAccessGuard featureName="loan-management" requiredAction="view">
@@ -547,9 +584,11 @@ const LoanDetailsPage = () => {
         {/* Employee Loan Statistics Tabs */}
         <Col md={12} className="mt-3">
           <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
-            <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <CardTabs tabs={subTabs} activeKey={activeTab} onSelect={setActiveTab} />
             <CardBody className="p-3">
-              {activeTab === 'current' ? (
+              {activeTab === 'amortization' ? (
+                <AmortizationScheduleTab data={amortization} loading={amortizationLoading} />
+              ) : activeTab === 'current' ? (
                 <RepaymentScheduleTab
                   loan={currentLoan}
                   breakdown={periodBreakdown}
