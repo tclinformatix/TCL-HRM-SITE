@@ -5,7 +5,6 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import {
-    getEmployeeCurrentSalaryStructure,
     deleteEmployeeSalaryStructureAssignment
 } from '@/helpers/employeeData';
 import EmployeeProfileCard from './components/EmployeeProfileCard';
@@ -354,7 +353,7 @@ const EmployeeDetailsPage = () => {
                 if (!salaryStructureDataRef.current || forceRefetch) {
                     try {
                         setSalaryStructureLoading(true);
-                        const salaryResponse = await getEmployeeCurrentSalaryStructure(employeeId);
+                        const salaryResponse = await employeeDetailAPI.getSalaryStructureAssignment(employeeId);
                         setSalaryStructureData(salaryResponse);
                     } catch (salaryError) {
                         console.log('No salary structure found for employee:', salaryError.message);
