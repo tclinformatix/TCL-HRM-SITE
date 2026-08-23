@@ -10,8 +10,6 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 
 const EmployeeWorkSchedule = ({
     employeeId,
-    employeeBasicId,
-    employee,
     scheduleData,
     hasSchedule,
     onRefresh,
@@ -103,7 +101,7 @@ const EmployeeWorkSchedule = ({
             }
 
             const body = {
-                employee: employeeBasicId || employee?.id,
+                employee: employeeId,
                 workshift: parseInt(scheduleForm.workshift),
                 effective_from: scheduleForm.effective_from,
                 effective_to: scheduleForm.effective_to || null,

@@ -103,8 +103,6 @@ const EmployeeInformationTabs = ({
             content: () => (
                 <EmployeeWorkSchedule
                     employeeId={employee.employee_id}
-                    employeeBasicId={employee.id}
-                    employee={employee}
                     scheduleData={workScheduleData}
                     hasSchedule={hasSchedule}
                     onRefresh={onRefresh}
