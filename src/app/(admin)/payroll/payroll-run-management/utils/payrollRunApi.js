@@ -148,6 +148,38 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /**
+     * Who could still be added to an already-calculated run.
+     *
+     * The eligibility rules are the backend's — the same ones the create-time verification
+     * applies — so this is a preview of what add-employees would accept, not a second
+     * opinion computed here.
+     */
+    addableEmployees: async (id, { location_ids = [], search = '' } = {}) => {
+        const queryParams = new URLSearchParams();
+        location_ids.forEach((locationId) => queryParams.append('location_ids', locationId));
+        if (search) queryParams.append('search', search);
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/addable-employees/${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Add employees (or whole locations) to a run and calculate only them.
+     *
+     * Not the same as editing the employee list and pressing Calculate: that deletes and
+     * rebuilds every record, losing every manual edit on the sheet.
+     */
+    addEmployees: async (id, { employee_ids = [], location_ids = [] } = {}) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/add-employees/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify({ employee_ids, location_ids }),
+        });
+        return handleApiError(response);
+    },
+
     finalize: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/finalize/`;
         const response = await fetch(url, {

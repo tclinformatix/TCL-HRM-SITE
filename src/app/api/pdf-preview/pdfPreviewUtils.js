@@ -31,6 +31,9 @@ const SOURCE_PATHS = {
 const HRM_PATH_PREFIXES = [
   '/api/service_payroll/loan/reports/',
   '/api/service_payroll/salary-advances/reports/',
+  // Payroll's own report hub. Without this entry every payroll PDF preview is
+  // refused with a 400 by the proxy before it ever reaches HRM.
+  '/api/service_payroll/payroll/reports/',
   // Single-record application documents, rendered by report_engine's
   // document renderer rather than by a section report.
   '/api/service_payroll/application-templates/',
