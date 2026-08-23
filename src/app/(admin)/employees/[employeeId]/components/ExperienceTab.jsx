@@ -8,10 +8,16 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingExperience, setIsEditingExperience] = useState(false);
     const [submittingExperience, setSubmittingExperience] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [experienceForm, setExperienceForm] = useState({
         employee_previous_organization_name: '',
@@ -115,42 +121,60 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderExperienceHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
-
-        if (isEditingExperience) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditExperience}
-                        disabled={submittingExperience}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveExperience}
-                        disabled={submittingExperience}
-                        loading={submittingExperience}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditExperience}
-                icon="solar:pen-2-broken"
-            >
-                Edit Info
-            </AppButton>
+            <div className="d-flex gap-2 align-items-center">
+                {!isEditingExperience && uiPermissions.canAuditView && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowRecordHistoryModal(true)}
+                        label="Work Experience History"
+                        type="button"
+                    />
+                )}
+                {!isEditingExperience && uiPermissions.canAuditViewModel && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowModelHistoryModal(true)}
+                        label="Audit History"
+                        type="button"
+                    />
+                )}
+                {isEditingExperience ? (
+                    <div className="d-flex gap-2">
+                        <AppButton
+                            variant="light"
+                            size="xs"
+                            onClick={handleCancelEditExperience}
+                            disabled={submittingExperience}
+                        >
+                            Cancel
+                        </AppButton>
+                        <AppButton
+                            variant="primary"
+                            size="xs"
+                            onClick={handleSaveExperience}
+                            disabled={submittingExperience}
+                            loading={submittingExperience}
+                            icon="solar:diskette-broken"
+                        >
+                            Save
+                        </AppButton>
+                    </div>
+                ) : (
+                    uiPermissions.canUpdate && (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEditExperience}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Info
+                        </AppButton>
+                    )
+                )}
+            </div>
         );
     };
 
@@ -294,6 +318,25 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     )
                 )}
             </CardBody>
+            {/* Experience Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeApi.getWorkExperienceInfoHistory(employee.employee_id)}
+                    modelName="Work Experience"
+                />
+            )}
+
+            {/* Global Experience History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeApi.getWorkExperienceInfoHistory()}
+                    modelName="Employee"
+                />
+            )}
         </Card>
     );
 };

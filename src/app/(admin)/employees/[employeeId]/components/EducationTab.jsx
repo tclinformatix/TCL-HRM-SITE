@@ -8,10 +8,16 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [isEditingEducation, setIsEditingEducation] = useState(false);
     const [submittingEducation, setSubmittingEducation] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [educationForm, setEducationForm] = useState({
         employee_highest_achieved_degree: 'Bachelor',
@@ -130,42 +136,60 @@ const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderEducationHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
-
-        if (isEditingEducation) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditEducation}
-                        disabled={submittingEducation}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveEducation}
-                        disabled={submittingEducation}
-                        loading={submittingEducation}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditEducation}
-                icon="solar:pen-2-broken"
-            >
-                Edit Info
-            </AppButton>
+            <div className="d-flex gap-2 align-items-center">
+                {!isEditingEducation && uiPermissions.canAuditView && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowRecordHistoryModal(true)}
+                        label="Educational Information History"
+                        type="button"
+                    />
+                )}
+                {!isEditingEducation && uiPermissions.canAuditViewModel && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowModelHistoryModal(true)}
+                        label="Audit History"
+                        type="button"
+                    />
+                )}
+                {isEditingEducation ? (
+                    <div className="d-flex gap-2">
+                        <AppButton
+                            variant="light"
+                            size="xs"
+                            onClick={handleCancelEditEducation}
+                            disabled={submittingEducation}
+                        >
+                            Cancel
+                        </AppButton>
+                        <AppButton
+                            variant="primary"
+                            size="xs"
+                            onClick={handleSaveEducation}
+                            disabled={submittingEducation}
+                            loading={submittingEducation}
+                            icon="solar:diskette-broken"
+                        >
+                            Save
+                        </AppButton>
+                    </div>
+                ) : (
+                    uiPermissions.canUpdate && (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEditEducation}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Info
+                        </AppButton>
+                    )
+                )}
+            </div>
         );
     };
 
@@ -301,6 +325,25 @@ const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     )
                 )}
             </CardBody>
+            {/* Education Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeApi.getEducationalInfoHistory(employee.employee_id)}
+                    modelName="Educational Information"
+                />
+            )}
+
+            {/* Global Education History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeApi.getEducationalInfoHistory()}
+                    modelName="Employee"
+                />
+            )}
         </Card>
     );
 };

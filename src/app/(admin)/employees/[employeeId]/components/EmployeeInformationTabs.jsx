@@ -118,7 +118,9 @@ const EmployeeInformationTabs = ({
                                 canView: safeSubPerms.educationalInfo.canView,
                                 canCreate: safeSubPerms.educationalInfo.canCreate,
                                 canUpdate: safeSubPerms.educationalInfo.canUpdate,
-                                canDelete: safeSubPerms.educationalInfo.canDelete
+                                canDelete: safeSubPerms.educationalInfo.canDelete,
+                                canAuditView: safeSubPerms.educationalInfo.canAuditView,
+                                canAuditViewModel: safeSubPerms.educationalInfo.canAuditViewModel
                             }}
                         />
                     )}
@@ -131,7 +133,9 @@ const EmployeeInformationTabs = ({
                                 canView: safeSubPerms.workExperience.canView,
                                 canCreate: safeSubPerms.workExperience.canCreate,
                                 canUpdate: safeSubPerms.workExperience.canUpdate,
-                                canDelete: safeSubPerms.workExperience.canDelete
+                                canDelete: safeSubPerms.workExperience.canDelete,
+                                canAuditView: safeSubPerms.workExperience.canAuditView,
+                                canAuditViewModel: safeSubPerms.workExperience.canAuditViewModel
                             }}
                         />
                     )}

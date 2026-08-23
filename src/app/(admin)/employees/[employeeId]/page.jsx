@@ -120,8 +120,8 @@ const EmployeeDetailsPage = () => {
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employee-contact-information': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employee-educational-information': ['view', 'create', 'update', 'delete'],
-        'employee-work-experience': ['view', 'create', 'update', 'delete'],
+        'employee-educational-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+        'employee-work-experience': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
         'employee-nationality-information': ['view', 'update'],
         'employee-medical-history': ['view', 'create', 'update', 'delete'],
         'employee-police-case-information': ['view', 'create', 'update', 'delete'],
@@ -148,13 +148,17 @@ const EmployeeDetailsPage = () => {
                 canView: hasSubPermission('employee-educational-information', 'view'),
                 canCreate: hasSubPermission('employee-educational-information', 'create'),
                 canUpdate: hasSubPermission('employee-educational-information', 'update'),
-                canDelete: hasSubPermission('employee-educational-information', 'delete')
+                canDelete: hasSubPermission('employee-educational-information', 'delete'),
+                canAuditView: hasSubPermission('employee-educational-information', 'audit-view'),
+                canAuditViewModel: hasSubPermission('employee-educational-information', 'audit-view-model')
             },
             workExperience: {
                 canView: hasSubPermission('employee-work-experience', 'view'),
                 canCreate: hasSubPermission('employee-work-experience', 'create'),
                 canUpdate: hasSubPermission('employee-work-experience', 'update'),
-                canDelete: hasSubPermission('employee-work-experience', 'delete')
+                canDelete: hasSubPermission('employee-work-experience', 'delete'),
+                canAuditView: hasSubPermission('employee-work-experience', 'audit-view'),
+                canAuditViewModel: hasSubPermission('employee-work-experience', 'audit-view-model')
             },
             nationalityInfo: {
                 canView: hasSubPermission('employee-nationality-information', 'view'),
