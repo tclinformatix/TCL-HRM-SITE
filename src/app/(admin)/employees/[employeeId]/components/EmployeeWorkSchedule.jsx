@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader, CardTitle, Form, Alert, Spinner } from 'rea
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 
 const EmployeeWorkSchedule = ({
@@ -187,19 +188,15 @@ const EmployeeWorkSchedule = ({
                 )}
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
-                    <Form.Select
+                    <UniversalSearchableDropdown
+                        options={shifts.map(shift => ({ value: shift.id?.toString(), label: `${shift.name} (${formatTime(shift.start_time)} - ${formatTime(shift.end_time)})` }))}
                         value={scheduleForm.workshift}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, workshift: e.target.value }))}
-                        className="form-control"
-                        required
-                    >
-                        <option value="">-- Select Work Shift --</option>
-                        {shifts.map(shift => (
-                            <option key={shift.id} value={shift.id}>
-                                {shift.name} ({formatTime(shift.start_time)} - {formatTime(shift.end_time)})
-                            </option>
-                        ))}
-                    </Form.Select>
+                        valueKey="value"
+                        labelKey="label"
+                        placeholder="Select Work Shift"
+                        isClearable={false}
+                    />
                 </Form.Group>
 
                 <Form.Group className="mb-3">

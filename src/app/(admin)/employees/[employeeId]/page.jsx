@@ -102,6 +102,13 @@ const EmployeeDetailsPage = () => {
 
     // Main state
     const [employeeData, setEmployeeData] = useState(null);
+    const employeeDataRef = useRef(null);
+    const hasShownToastRef = useRef(false);
+
+    useEffect(() => {
+        employeeDataRef.current = employeeData;
+    }, [employeeData]);
+
     const [workScheduleData, setWorkScheduleData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -168,7 +175,9 @@ const EmployeeDetailsPage = () => {
 
     const fetchEmployeeDetails = useCallback(async () => {
         try {
-            setLoading(true);
+            if (!employeeDataRef.current) {
+                setLoading(true);
+            }
             setError(null);
 
             const headers = {
@@ -257,7 +266,8 @@ const EmployeeDetailsPage = () => {
             const totalSections = 11;
             const completedSections = Object.values(availability).filter(Boolean).length;
             const completionPercentage = Math.round((completedSections / totalSections) * 100);
-            if (completionPercentage < 100) {
+            if (!hasShownToastRef.current && completionPercentage < 100) {
+                hasShownToastRef.current = true;
                 const missingSections = Object.entries(availability)
                     .filter(([key, value]) => !value && key !== 'work_schedule')
                     .map(([key]) => key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()));

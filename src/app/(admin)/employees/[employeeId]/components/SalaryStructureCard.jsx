@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 
@@ -210,7 +211,16 @@ const SalaryStructureCard = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Salary Structure *</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={structures.map(struct => {
+                                    const details = [];
+                                    if (struct.base_salary) details.push(`Base: ৳${parseFloat(struct.base_salary).toLocaleString()}`);
+                                    if (struct.hourly_rate) details.push(`Hourly: ৳${parseFloat(struct.hourly_rate).toLocaleString()}`);
+                                    return {
+                                        value: struct.id?.toString(),
+                                        label: `${struct.structure_name} (${details.join(', ') || 'No base value'})`
+                                    };
+                                })}
                                 value={salaryForm.salary_structure}
                                 onChange={(e) => setSalaryForm(prev => ({
                                     ...prev,
@@ -218,21 +228,11 @@ const SalaryStructureCard = ({
                                     custom_base_salary: '',
                                     custom_hourly_rate: ''
                                 }))}
-                                className="form-control"
-                                required
-                            >
-                                <option value="">-- Select Salary Structure --</option>
-                                {structures.map(struct => {
-                                    const details = [];
-                                    if (struct.base_salary) details.push(`Base: ৳${parseFloat(struct.base_salary).toLocaleString()}`);
-                                    if (struct.hourly_rate) details.push(`Hourly: ৳${parseFloat(struct.hourly_rate).toLocaleString()}`);
-                                    return (
-                                        <option key={struct.id} value={struct.id}>
-                                            {struct.structure_name} ({details.join(', ') || 'No base value'})
-                                        </option>
-                                    );
-                                })}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Salary Structure"
+                                isClearable={false}
+                            />
                         </Form.Group>
                     </Col>
 

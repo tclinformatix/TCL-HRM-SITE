@@ -700,19 +700,23 @@ const EmployeeProfileCard = ({
                             <Col md={6}>
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
-                                    <Form.Select
+                                    <UniversalSearchableDropdown
+                                        options={[
+                                            { value: 'Active', label: 'Active' },
+                                            { value: 'Inactive', label: 'Inactive' },
+                                            { value: 'On Leave', label: 'On Leave' },
+                                            { value: 'Resigned', label: 'Resigned' },
+                                            { value: 'Terminated', label: 'Terminated' },
+                                            { value: 'Retired', label: 'Retired' }
+                                        ]}
                                         value={form.employee_status}
                                         onChange={(e) => setForm(p => ({ ...p, employee_status: e.target.value }))}
+                                        valueKey="value"
+                                        labelKey="label"
+                                        placeholder="Select Status"
+                                        isClearable={false}
                                         disabled={isSubmitting}
-                                        className="form-control"
-                                    >
-                                        <option value="Active">Active</option>
-                                        <option value="Inactive">Inactive</option>
-                                        <option value="On Leave">On Leave</option>
-                                        <option value="Resigned">Resigned</option>
-                                        <option value="Terminated">Terminated</option>
-                                        <option value="Retired">Retired</option>
-                                    </Form.Select>
+                                    />
                                 </Form.Group>
                             </Col>
 

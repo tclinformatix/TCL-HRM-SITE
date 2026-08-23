@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
@@ -211,17 +212,15 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Nationality *</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={nationalityChoices.map(nat => ({ value: nat, label: nat }))}
                                 value={nationalityForm.employee_nationality}
                                 onChange={(e) => setNationalityForm(prev => ({ ...prev, employee_nationality: e.target.value }))}
-                                className="form-control"
-                            >
-                                {nationalityChoices.map(nat => (
-                                    <option key={nat} value={nat}>
-                                        {nat}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Nationality"
+                                isClearable={false}
+                            />
                         </Form.Group>
                     </Col>
 

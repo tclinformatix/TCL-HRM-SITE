@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
@@ -184,17 +185,15 @@ const EducationTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Highest Degree *</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={degreeChoices.map(degree => ({ value: degree, label: degree }))}
                                 value={educationForm.employee_highest_achieved_degree}
                                 onChange={(e) => setEducationForm(prev => ({ ...prev, employee_highest_achieved_degree: e.target.value }))}
-                                className="form-control"
-                            >
-                                {degreeChoices.map(degree => (
-                                    <option key={degree} value={degree}>
-                                        {degree}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Highest Degree"
+                                isClearable={false}
+                            />
                         </Form.Group>
                     </Col>
 

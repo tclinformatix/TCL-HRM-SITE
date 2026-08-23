@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 
@@ -213,17 +214,15 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Account Type</Form.Label>
-                            <Form.Select
+                            <UniversalSearchableDropdown
+                                options={accountTypeChoices.map(type => ({ value: type, label: type }))}
                                 value={bankForm.account_type}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, account_type: e.target.value }))}
-                                className="form-control"
-                            >
-                                {accountTypeChoices.map(type => (
-                                    <option key={type} value={type}>
-                                        {type}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Account Type"
+                                isClearable={false}
+                            />
                         </Form.Group>
                     </Col>
 
