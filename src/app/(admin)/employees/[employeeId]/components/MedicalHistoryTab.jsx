@@ -143,11 +143,6 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderMedicalEditForm = () => {
         return (
             <Form onSubmit={handleSaveMedical}>
-                {medicalError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {medicalError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={12}>
                         <div className="mb-2">

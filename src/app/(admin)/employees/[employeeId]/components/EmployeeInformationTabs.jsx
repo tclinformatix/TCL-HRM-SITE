@@ -7,7 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 
 // Import subcomponents
-import PersonalInfoTab from './PersonalInfoTab';
+import BasicInfoTab from './BasicInfoTab';
 import ContactInfoTab from './ContactInfoTab';
 import EducationTab from './EducationTab';
 import ExperienceTab from './ExperienceTab';
@@ -26,7 +26,11 @@ const EmployeeInformationTabs = ({
     workScheduleData,
     hasSchedule,
     onRefresh,
-    uiPermissions = {}
+    uiPermissions = {},
+    companies = [],
+    departments = [],
+    designations = [],
+    locations = []
 }) => {
     const [activeTab, setActiveTab] = useState('personal_info');
 
@@ -35,9 +39,19 @@ const EmployeeInformationTabs = ({
     const tabs = [
         {
             key: 'personal_info',
-            label: 'Personal Details',
+            label: 'Basic Info',
             icon: 'solar:user-id-broken',
-            content: () => <PersonalInfoTab employee={employee} onRefresh={onRefresh} uiPermissions={uiPermissions} />
+            content: () => (
+                <BasicInfoTab
+                    employee={employee}
+                    onRefresh={onRefresh}
+                    uiPermissions={uiPermissions}
+                    companies={companies}
+                    departments={departments}
+                    designations={designations}
+                    locations={locations}
+                />
+            )
         },
         {
             key: 'nationality',

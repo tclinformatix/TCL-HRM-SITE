@@ -180,11 +180,6 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderContactEditForm = () => {
         return (
             <Form onSubmit={handleSaveContact}>
-                {contactError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {contactError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>

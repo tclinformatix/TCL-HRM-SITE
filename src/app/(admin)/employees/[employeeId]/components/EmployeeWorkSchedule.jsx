@@ -181,11 +181,6 @@ const EmployeeWorkSchedule = ({
 
         return (
             <Form onSubmit={handleSave}>
-                {scheduleError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {scheduleError}
-                    </Alert>
-                )}
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
                     <UniversalSearchableDropdown

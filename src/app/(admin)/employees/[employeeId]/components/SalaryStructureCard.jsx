@@ -202,11 +202,6 @@ const SalaryStructureCard = ({
 
         return (
             <Form onSubmit={handleSave} className="w-100 px-2">
-                {salaryError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {salaryError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>

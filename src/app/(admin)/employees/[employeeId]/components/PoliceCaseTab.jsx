@@ -119,11 +119,6 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const renderPoliceEditForm = () => {
         return (
             <Form onSubmit={handleSavePolice}>
-                {policeError && (
-                    <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                        {policeError}
-                    </Alert>
-                )}
                 <Row className="gy-3">
                     <Col md={12}>
                         <Form.Group className="border rounded p-3 bg-light">

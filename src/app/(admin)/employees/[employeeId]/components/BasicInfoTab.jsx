@@ -1,0 +1,784 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
+import { updateEmployee } from '@/helpers/employeeData';
+import { DetailsField } from '@/components/details/DetailsCard';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+
+const BasicInfoTab = ({
+    employee,
+    companies = [],
+    departments = [],
+    designations = [],
+    locations = [],
+    onRefresh,
+    uiPermissions = {}
+}) => {
+    const [isEditing, setIsEditing] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const [personalUtils, setPersonalUtils] = useState(null);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    // Form states
+    const [basicForm, setBasicForm] = useState({
+        employee_first_name: '',
+        employee_middle_name: '',
+        employee_last_name: '',
+        employee_company: '',
+        employee_department: '',
+        employee_designation: '',
+        employee_appointment_location: '',
+        employee_working_location: '',
+        employee_salary_location: '',
+        employee_status: 'Active',
+        employee_hiring_date: '',
+        employee_joining_date: '',
+        employee_resigned_date: '',
+        employee_termination_date: '',
+        employee_retired_date: ''
+    });
+
+    const [personalForm, setPersonalForm] = useState({
+        employee_gender: 'male',
+        employee_date_of_birth: '',
+        employee_fathers_name: '',
+        employee_mothers_name: '',
+        employee_religion: 'Islam',
+        employee_marital_status: 'Single',
+        employee_spouse_name: '',
+        employee_blood_group: ''
+    });
+
+    // Load static utils (religions, blood groups, genders, marital statuses)
+    useEffect(() => {
+        if (isEditing && !personalUtils && !loadingUtils) {
+            (async () => {
+                setLoadingUtils(true);
+                try {
+                    const data = await employeeDetailAPI.getPersonalDetailsUtils();
+                    setPersonalUtils(data || {});
+                } catch (err) {
+                    console.error('[BasicInfoTab] Failed to fetch utils:', err);
+                } finally {
+                    setLoadingUtils(false);
+                }
+            })();
+        }
+    }, [isEditing, personalUtils, loadingUtils]);
+
+    const formatDateForInput = (dateString) => {
+        if (!dateString) return '';
+        return dateString.substring(0, 10);
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Not Set';
+        return new Date(dateString).toLocaleDateString('en-US', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
+
+    const handleStartEdit = () => {
+        // Initialize basic form
+        setBasicForm({
+            employee_first_name: employee.employee_first_name || '',
+            employee_middle_name: employee.employee_middle_name || '',
+            employee_last_name: employee.employee_last_name || '',
+            employee_company: employee.employee_company?.toString() || '',
+            employee_department: employee.employee_department?.toString() || '',
+            employee_designation: employee.employee_designation?.toString() || '',
+            employee_appointment_location: employee.employee_appointment_location?.toString() || '',
+            employee_working_location: employee.employee_working_location?.toString() || '',
+            employee_salary_location: employee.employee_salary_location?.toString() || '',
+            employee_status: employee.employee_status || 'Active',
+            employee_hiring_date: formatDateForInput(employee.employee_hiring_date),
+            employee_joining_date: formatDateForInput(employee.employee_joining_date),
+            employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
+            employee_termination_date: formatDateForInput(employee.employee_termination_date),
+            employee_retired_date: formatDateForInput(employee.employee_retired_date)
+        });
+
+        // Initialize personal form
+        const info = employee.personal_information || {};
+        setPersonalForm({
+            employee_gender: info.employee_gender || 'male',
+            employee_date_of_birth: formatDateForInput(info.employee_date_of_birth),
+            employee_fathers_name: info.employee_fathers_name || '',
+            employee_mothers_name: info.employee_mothers_name || '',
+            employee_religion: info.employee_religion || 'Islam',
+            employee_marital_status: info.employee_marital_status || 'Single',
+            employee_spouse_name: info.employee_spouse_name || '',
+            employee_blood_group: info.employee_blood_group || ''
+        });
+
+        setError('');
+        setIsEditing(true);
+    };
+
+    const handleSave = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setSubmitting(true);
+        setError('');
+
+        try {
+            // Validations
+            if (!basicForm.employee_first_name.trim()) {
+                throw new Error('First Name is required.');
+            }
+            if (!basicForm.employee_last_name.trim()) {
+                throw new Error('Last Name is required.');
+            }
+
+            const hiringDate = basicForm.employee_hiring_date ? new Date(basicForm.employee_hiring_date) : null;
+            const joiningDate = basicForm.employee_joining_date ? new Date(basicForm.employee_joining_date) : null;
+
+            if (hiringDate && joiningDate && joiningDate < hiringDate) {
+                throw new Error('Joining date cannot be before hiring date.');
+            }
+
+            if (basicForm.employee_status === 'Resigned') {
+                if (!basicForm.employee_resigned_date) {
+                    throw new Error('Resigned date is required when status is Resigned.');
+                }
+                if (joiningDate && new Date(basicForm.employee_resigned_date) < joiningDate) {
+                    throw new Error('Resignation date cannot be before joining date.');
+                }
+            }
+
+            if (basicForm.employee_status === 'Terminated') {
+                if (!basicForm.employee_termination_date) {
+                    throw new Error('Termination date is required when status is Terminated.');
+                }
+                if (joiningDate && new Date(basicForm.employee_termination_date) < joiningDate) {
+                    throw new Error('Termination date cannot be before joining date.');
+                }
+            }
+
+            if (basicForm.employee_status === 'Retired') {
+                if (!basicForm.employee_retired_date) {
+                    throw new Error('Retirement date is required when status is Retired.');
+                }
+                if (joiningDate && new Date(basicForm.employee_retired_date) < joiningDate) {
+                    throw new Error('Retirement date cannot be before joining date.');
+                }
+            }
+
+            // Personal Validation
+            if (personalForm.employee_marital_status === 'Married' && !personalForm.employee_spouse_name?.trim()) {
+                throw new Error('Spouse name is required when marital status is Married.');
+            }
+
+            // Construct payload for Basic Info Update
+            const basicData = {
+                employee_id: employee.employee_id,
+                employee_first_name: basicForm.employee_first_name,
+                employee_middle_name: basicForm.employee_middle_name || '',
+                employee_last_name: basicForm.employee_last_name || '',
+                employee_company: basicForm.employee_company || '',
+                employee_department: basicForm.employee_department || '',
+                employee_designation: basicForm.employee_designation || '',
+                employee_appointment_location: basicForm.employee_appointment_location || '',
+                employee_working_location: basicForm.employee_working_location || '',
+                employee_salary_location: basicForm.employee_salary_location || '',
+                employee_status: basicForm.employee_status,
+                employee_hiring_date: basicForm.employee_hiring_date || null,
+                employee_joining_date: basicForm.employee_joining_date || null,
+                employee_resigned_date: basicForm.employee_status === 'Resigned' ? basicForm.employee_resigned_date || null : null,
+                employee_termination_date: basicForm.employee_status === 'Terminated' ? basicForm.employee_termination_date || null : null,
+                employee_retired_date: basicForm.employee_status === 'Retired' ? basicForm.employee_retired_date || null : null
+            };
+
+            // Call basic update API
+            await updateEmployee(employee.employee_id, basicData, null);
+
+            // Construct payload for Personal Info
+            const personalData = {
+                employee_gender: personalForm.employee_gender,
+                employee_date_of_birth: personalForm.employee_date_of_birth || null,
+                employee_fathers_name: personalForm.employee_fathers_name,
+                employee_mothers_name: personalForm.employee_mothers_name,
+                employee_religion: personalForm.employee_religion,
+                employee_marital_status: personalForm.employee_marital_status,
+                employee_spouse_name: personalForm.employee_marital_status === 'Married' ? personalForm.employee_spouse_name : '',
+                employee_blood_group: personalForm.employee_blood_group
+            };
+
+            // Call personal API (create or update)
+            const hasPersonalInfo = !!employee.personal_information;
+            if (hasPersonalInfo) {
+                await employeeDetailAPI.updatePersonalDetails(employee.employee_id, personalData);
+            } else {
+                personalData.employee_id = employee.id;
+                await employeeDetailAPI.createPersonalDetails(personalData);
+            }
+
+            showToast('Basic & Personal details updated successfully', 'success');
+            setIsEditing(false);
+            if (onRefresh) {
+                await onRefresh();
+            }
+        } catch (err) {
+            console.error('Error saving details:', err);
+            showToast(err.message || 'Failed to save details.', 'error');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const getOptions = (list) => {
+        if (!list) return [];
+        if (Array.isArray(list)) return list.map(item => ({ value: item, label: item }));
+        return Object.entries(list).map(([key, val]) => ({
+            value: key,
+            label: val
+        }));
+    };
+
+    const getCompanyName = () => {
+        if (employee.employee_company_name) return employee.employee_company_name;
+        const c = companies.find(comp => comp.id?.toString() === employee.employee_company?.toString());
+        return c ? c.name : 'Not Assigned';
+    };
+
+    const getDepartmentName = () => {
+        if (employee.employee_department_name) return employee.employee_department_name;
+        const d = departments.find(dept => dept.id?.toString() === employee.employee_department?.toString());
+        return d ? d.name : 'Not Assigned';
+    };
+
+    const getDesignationName = () => {
+        if (employee.employee_designation_name) return employee.employee_designation_name;
+        const d = designations.find(desg => desg.id?.toString() === employee.employee_designation?.toString());
+        return d ? d.title : 'Not Assigned';
+    };
+
+    const getLocationName = (id) => {
+        if (!id) return 'Not Assigned';
+        const l = locations.find(loc => loc.id?.toString() === id.toString());
+        return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
+    };
+
+    const {
+        gender_choice_list = {},
+        marital_choice = {},
+        religion_choice = {},
+        blood_group_choice = {}
+    } = personalUtils || {};
+
+    const genderOptions = getOptions(gender_choice_list);
+    const maritalOptions = getOptions(marital_choice);
+    const religionOptions = getOptions(religion_choice);
+    const bloodGroupOptions = getOptions(blood_group_choice);
+
+    return (
+        <Form onSubmit={handleSave}>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
+                    Basic & Personal Information
+                </h5>
+                {uiPermissions.canUpdate && (
+                    isEditing ? (
+                        <div className="d-flex gap-2">
+                            <AppButton
+                                variant="light"
+                                size="xs"
+                                onClick={() => setIsEditing(false)}
+                                disabled={submitting}
+                            >
+                                Cancel
+                            </AppButton>
+                            <AppButton
+                                variant="primary"
+                                size="xs"
+                                type="submit"
+                                disabled={submitting}
+                                loading={submitting}
+                                icon="solar:diskette-broken"
+                            >
+                                Save
+                            </AppButton>
+                        </div>
+                    ) : (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEdit}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Info
+                        </AppButton>
+                    )
+                )}
+            </div>
+            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+
+            <div style={{ maxHeight: '550px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '6px' }}>
+                {isEditing ? (
+                <div className="w-100">
+                    <h6 className="text-primary fw-bold mb-3 fs-13">Employment Information</h6>
+                    <Row className="gy-3 mb-4">
+                        {/* Row 1: Name Fields */}
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter first name"
+                                    value={basicForm.employee_first_name}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_first_name: e.target.value }))}
+                                    disabled={submitting}
+                                    required
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter middle name"
+                                    value={basicForm.employee_middle_name}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_middle_name: e.target.value }))}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Last Name *</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter last name"
+                                    value={basicForm.employee_last_name}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_last_name: e.target.value }))}
+                                    disabled={submitting}
+                                    required
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* Row 2: Company, Department, Designation */}
+                        <Col md={4}>
+                            <CompanyFilter
+                                options={companies.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                value={basicForm.employee_company}
+                                onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
+                                disabled={submitting}
+                                required={false}
+                                isClearable={true}
+                                label="Company"
+                                placeholder="Select Company"
+                                className="w-100"
+                            />
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={departments.map(d => ({ value: d.id?.toString(), label: d.name }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={basicForm.employee_department}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_department: e.target.value }))}
+                                    placeholder="Select Department"
+                                    name="employee_department"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={designations.map(d => ({ value: d.id?.toString(), label: d.title }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={basicForm.employee_designation}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_designation: e.target.value }))}
+                                    placeholder="Select Designation"
+                                    name="employee_designation"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* Row 3: Appointment, Working, Salary Locations */}
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={basicForm.employee_appointment_location}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
+                                    placeholder="Select Location"
+                                    name="employee_appointment_location"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={basicForm.employee_working_location}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_working_location: e.target.value }))}
+                                    placeholder="Select Location"
+                                    name="employee_working_location"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={4}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={basicForm.employee_salary_location}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_salary_location: e.target.value }))}
+                                    placeholder="Select Location"
+                                    name="employee_salary_location"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {/* Row 4: Status and Status Date */}
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={[
+                                        { value: 'Active', label: 'Active' },
+                                        { value: 'Inactive', label: 'Inactive' },
+                                        { value: 'On Leave', label: 'On Leave' },
+                                        { value: 'Resigned', label: 'Resigned' },
+                                        { value: 'Terminated', label: 'Terminated' },
+                                        { value: 'Retired', label: 'Retired' }
+                                    ]}
+                                    value={basicForm.employee_status}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_status: e.target.value }))}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    placeholder="Select Status"
+                                    isClearable={false}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        {basicForm.employee_status === 'Resigned' && (
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
+                                    <UniversalDatePicker
+                                        value={basicForm.employee_resigned_date}
+                                        onChange={(e) => setBasicForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
+                                        required
+                                        disabled={submitting}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        )}
+
+                        {basicForm.employee_status === 'Terminated' && (
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
+                                    <UniversalDatePicker
+                                        value={basicForm.employee_termination_date}
+                                        onChange={(e) => setBasicForm(p => ({ ...p, employee_termination_date: e.target.value }))}
+                                        required
+                                        disabled={submitting}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        )}
+
+                        {basicForm.employee_status === 'Retired' && (
+                            <Col md={6}>
+                                <Form.Group>
+                                    <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
+                                    <UniversalDatePicker
+                                        value={basicForm.employee_retired_date}
+                                        onChange={(e) => setBasicForm(p => ({ ...p, employee_retired_date: e.target.value }))}
+                                        required
+                                        disabled={submitting}
+                                    />
+                                </Form.Group>
+                            </Col>
+                        )}
+
+                        {/* Row 5: Hiring & Joining Dates */}
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
+                                <UniversalDatePicker
+                                    value={basicForm.employee_hiring_date}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                                <UniversalDatePicker
+                                    value={basicForm.employee_joining_date}
+                                    onChange={(e) => setBasicForm(p => ({ ...p, employee_joining_date: e.target.value }))}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
+
+                    <h6 className="text-primary fw-bold mb-3 fs-13">Personal Information</h6>
+                    <Row className="gy-3">
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Gender *</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={genderOptions}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={personalForm.employee_gender}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_gender: e.target.value }))}
+                                    placeholder="Select Gender"
+                                    name="employee_gender"
+                                    isClearable={false}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Date of Birth *</Form.Label>
+                                <UniversalDatePicker
+                                    value={personalForm.employee_date_of_birth}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_date_of_birth: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Father&apos;s Name *</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Father's Name"
+                                    value={personalForm.employee_fathers_name}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_fathers_name: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Mother&apos;s Name *</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Mother's Name"
+                                    value={personalForm.employee_mothers_name}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_mothers_name: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Religion *</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={religionOptions}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={personalForm.employee_religion}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_religion: e.target.value }))}
+                                    placeholder="Select Religion"
+                                    name="employee_religion"
+                                    isClearable={false}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Marital Status *</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={maritalOptions}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={personalForm.employee_marital_status}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_marital_status: e.target.value }))}
+                                    placeholder="Select Marital Status"
+                                    name="employee_marital_status"
+                                    isClearable={false}
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Spouse Name {personalForm.employee_marital_status === 'Married' && '*'}</Form.Label>
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Enter Spouse Name"
+                                    value={personalForm.employee_spouse_name}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_spouse_name: e.target.value }))}
+                                    required={personalForm.employee_marital_status === 'Married'}
+                                    disabled={personalForm.employee_marital_status !== 'Married' || submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Blood Group</Form.Label>
+                                <UniversalSearchableDropdown
+                                    options={bloodGroupOptions}
+                                    valueKey="value"
+                                    labelKey="label"
+                                    value={personalForm.employee_blood_group}
+                                    onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_blood_group: e.target.value }))}
+                                    placeholder="Select Blood Group"
+                                    name="employee_blood_group"
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    </Row>
+                </div>
+            ) : (
+                <div className="w-100">
+                    <Row className="gy-4">
+                        <Col md={12}>
+                            <Card className="shadow-none border mb-0">
+                                <CardBody className="p-3">
+                                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:case-broken" className="me-2" />
+                                        Employment Details
+                                    </h6>
+                                    <Row className="gy-3">
+                                        <DetailsField label="Employee ID" value={employee.employee_id} lg={6} />
+                                        <DetailsField label="Employment Status" lg={6}>
+                                            <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-11 px-2.5 py-0.5 select-none">
+                                                {employee.employee_status}
+                                            </span>
+                                        </DetailsField>
+                                        <DetailsField label="Company" value={getCompanyName()} lg={6} />
+                                        <DetailsField label="Department" value={getDepartmentName()} lg={6} />
+                                        <DetailsField label="Designation" value={getDesignationName()} lg={6} />
+                                        <DetailsField label="Appointment Location" value={getLocationName(employee.employee_appointment_location)} lg={6} />
+                                        <DetailsField label="Working Location" value={getLocationName(employee.employee_working_location)} lg={6} />
+                                        <DetailsField label="Salary Location" value={getLocationName(employee.employee_salary_location)} lg={6} />
+                                        <DetailsField label="Hiring Date" value={formatDate(employee.employee_hiring_date)} lg={6} />
+                                        <DetailsField label="Joining Date" value={formatDate(employee.employee_joining_date)} lg={6} />
+                                        {employee.employee_status === 'Resigned' && (
+                                            <DetailsField label="Resigned Date" value={formatDate(employee.employee_resigned_date)} lg={6} />
+                                        )}
+                                        {employee.employee_status === 'Terminated' && (
+                                            <DetailsField label="Termination Date" value={formatDate(employee.employee_termination_date)} lg={6} />
+                                        )}
+                                        {employee.employee_status === 'Retired' && (
+                                            <DetailsField label="Retired Date" value={formatDate(employee.employee_retired_date)} lg={6} />
+                                        )}
+                                    </Row>
+                                </CardBody>
+                            </Card>
+                        </Col>
+
+                        <Col md={12}>
+                            <Card className="shadow-none border mb-0">
+                                <CardBody className="p-3">
+                                    <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
+                                        <IconifyIcon icon="solar:user-circle-broken" className="me-2" />
+                                        Personal Details
+                                    </h6>
+                                    {employee.personal_information ? (
+                                        <Row className="gy-3">
+                                            <DetailsField
+                                                label="Gender"
+                                                value={employee.personal_information.employee_gender_display || employee.personal_information.employee_gender}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Date of Birth"
+                                                value={employee.personal_information.employee_date_of_birth ? formatDate(employee.personal_information.employee_date_of_birth) : ''}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Father's Name"
+                                                value={employee.personal_information.employee_fathers_name}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Mother's Name"
+                                                value={employee.personal_information.employee_mothers_name}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Marital Status"
+                                                value={employee.personal_information.employee_marital_status_display || employee.personal_information.employee_marital_status}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Spouse Name"
+                                                value={employee.personal_information.employee_marital_status === 'Married' ? employee.personal_information.employee_spouse_name : 'Not Applicable'}
+                                                lg={6}
+                                            />
+                                            <DetailsField
+                                                label="Blood Group"
+                                                lg={6}
+                                            >
+                                                {employee.personal_information.employee_blood_group ? (
+                                                    <span className="badge bg-danger text-white fs-12 px-2 py-1 select-none">
+                                                        {employee.personal_information.employee_blood_group}
+                                                    </span>
+                                                ) : (
+                                                    <span>—</span>
+                                                )}
+                                            </DetailsField>
+                                            <DetailsField
+                                                label="Religion"
+                                                value={employee.personal_information.employee_religion_display || employee.personal_information.employee_religion}
+                                                lg={6}
+                                            />
+                                        </Row>
+                                    ) : (
+                                        <Alert variant="info" className="mb-0">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                            Personal information has not been provided for this employee.
+                                        </Alert>
+                                    )}
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </div>
+            )}
+            </div>
+        </Form>
+    );
+};
+
+export default BasicInfoTab;

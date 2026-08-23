@@ -1,0 +1,501 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { showToast } from '@/utils/toast';
+import { updateEmployee } from '@/helpers/employeeData';
+import { DetailsField } from '@/components/details/DetailsCard';
+
+const EmploymentInfoTab = ({
+    employee,
+    companies = [],
+    departments = [],
+    designations = [],
+    locations = [],
+    onRefresh,
+    uiPermissions = {}
+}) => {
+    const [isEditing, setIsEditing] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    const [form, setForm] = useState({
+        employee_first_name: '',
+        employee_middle_name: '',
+        employee_last_name: '',
+        employee_company: '',
+        employee_department: '',
+        employee_designation: '',
+        employee_appointment_location: '',
+        employee_working_location: '',
+        employee_salary_location: '',
+        employee_status: 'Active',
+        employee_hiring_date: '',
+        employee_joining_date: '',
+        employee_resigned_date: '',
+        employee_termination_date: '',
+        employee_retired_date: ''
+    });
+
+    const formatDateForInput = (dateString) => {
+        if (!dateString) return '';
+        return dateString.substring(0, 10);
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Not Set';
+        return new Date(dateString).toLocaleDateString('en-US', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
+
+    const handleStartEdit = () => {
+        setForm({
+            employee_first_name: employee.employee_first_name || '',
+            employee_middle_name: employee.employee_middle_name || '',
+            employee_last_name: employee.employee_last_name || '',
+            employee_company: employee.employee_company?.toString() || '',
+            employee_department: employee.employee_department?.toString() || '',
+            employee_designation: employee.employee_designation?.toString() || '',
+            employee_appointment_location: employee.employee_appointment_location?.toString() || '',
+            employee_working_location: employee.employee_working_location?.toString() || '',
+            employee_salary_location: employee.employee_salary_location?.toString() || '',
+            employee_status: employee.employee_status || 'Active',
+            employee_hiring_date: formatDateForInput(employee.employee_hiring_date),
+            employee_joining_date: formatDateForInput(employee.employee_joining_date),
+            employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
+            employee_termination_date: formatDateForInput(employee.employee_termination_date),
+            employee_retired_date: formatDateForInput(employee.employee_retired_date)
+        });
+        setIsEditing(true);
+    };
+
+    const handleSave = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setSubmitting(true);
+
+        try {
+            if (!form.employee_first_name.trim()) {
+                throw new Error('First Name is required.');
+            }
+            if (!form.employee_last_name.trim()) {
+                throw new Error('Last Name is required.');
+            }
+
+            const hiringDate = form.employee_hiring_date ? new Date(form.employee_hiring_date) : null;
+            const joiningDate = form.employee_joining_date ? new Date(form.employee_joining_date) : null;
+
+            if (hiringDate && joiningDate && joiningDate < hiringDate) {
+                throw new Error('Joining date cannot be before hiring date.');
+            }
+
+            if (form.employee_status === 'Resigned') {
+                if (!form.employee_resigned_date) {
+                    throw new Error('Resigned date is required when status is Resigned.');
+                }
+                if (joiningDate && new Date(form.employee_resigned_date) < joiningDate) {
+                    throw new Error('Resignation date cannot be before joining date.');
+                }
+            }
+
+            if (form.employee_status === 'Terminated') {
+                if (!form.employee_termination_date) {
+                    throw new Error('Termination date is required when status is Terminated.');
+                }
+                if (joiningDate && new Date(form.employee_termination_date) < joiningDate) {
+                    throw new Error('Termination date cannot be before joining date.');
+                }
+            }
+
+            if (form.employee_status === 'Retired') {
+                if (!form.employee_retired_date) {
+                    throw new Error('Retirement date is required when status is Retired.');
+                }
+                if (joiningDate && new Date(form.employee_retired_date) < joiningDate) {
+                    throw new Error('Retirement date cannot be before joining date.');
+                }
+            }
+
+            const basicData = {
+                employee_id: employee.employee_id,
+                employee_first_name: form.employee_first_name,
+                employee_middle_name: form.employee_middle_name || '',
+                employee_last_name: form.employee_last_name || '',
+                employee_company: form.employee_company || '',
+                employee_department: form.employee_department || '',
+                employee_designation: form.employee_designation || '',
+                employee_appointment_location: form.employee_appointment_location || '',
+                employee_working_location: form.employee_working_location || '',
+                employee_salary_location: form.employee_salary_location || '',
+                employee_status: form.employee_status,
+                employee_hiring_date: form.employee_hiring_date || null,
+                employee_joining_date: form.employee_joining_date || null,
+                employee_resigned_date: form.employee_status === 'Resigned' ? form.employee_resigned_date || null : null,
+                employee_termination_date: form.employee_status === 'Terminated' ? form.employee_termination_date || null : null,
+                employee_retired_date: form.employee_status === 'Retired' ? form.employee_retired_date || null : null
+            };
+
+            await updateEmployee(employee.employee_id, basicData, null);
+            showToast('Employment details updated successfully', 'success');
+            setIsEditing(false);
+            if (onRefresh) {
+                await onRefresh();
+            }
+        } catch (err) {
+            console.error('Error saving employment details:', err);
+            showToast(err.message || 'Failed to save employment details.', 'error');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const getCompanyName = () => {
+        if (employee.employee_company_name) return employee.employee_company_name;
+        const c = companies.find(comp => comp.id?.toString() === employee.employee_company?.toString());
+        return c ? c.name : 'Not Assigned';
+    };
+
+    const getDepartmentName = () => {
+        if (employee.employee_department_name) return employee.employee_department_name;
+        const d = departments.find(dept => dept.id?.toString() === employee.employee_department?.toString());
+        return d ? d.name : 'Not Assigned';
+    };
+
+    const getDesignationName = () => {
+        if (employee.employee_designation_name) return employee.employee_designation_name;
+        const d = designations.find(desg => desg.id?.toString() === employee.employee_designation?.toString());
+        return d ? d.title : 'Not Assigned';
+    };
+
+    const getLocationName = (id) => {
+        if (!id) return 'Not Assigned';
+        const l = locations.find(loc => loc.id?.toString() === id.toString());
+        return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
+    };
+
+    const getFullName = () => {
+        return [employee.employee_first_name, employee.employee_middle_name, employee.employee_last_name].filter(Boolean).join(' ');
+    };
+
+    const getStatusBadgeClass = (status) => {
+        switch (status) {
+            case 'Active':
+                return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25';
+            case 'Inactive':
+                return 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25';
+            case 'On Leave':
+                return 'bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25';
+            case 'Resigned':
+                return 'bg-info bg-opacity-10 text-info border border-info border-opacity-25';
+            case 'Terminated':
+                return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25';
+            case 'Retired':
+                return 'bg-dark bg-opacity-10 text-dark border border-dark border-opacity-25';
+            default:
+                return 'bg-light text-dark border';
+        }
+    };
+
+    return (
+        <Form onSubmit={handleSave}>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
+                    Employment Details
+                </h5>
+                {uiPermissions.canUpdate && (
+                    isEditing ? (
+                        <div className="d-flex gap-2">
+                            <AppButton
+                                variant="light"
+                                size="xs"
+                                onClick={() => setIsEditing(false)}
+                                disabled={submitting}
+                            >
+                                Cancel
+                            </AppButton>
+                            <AppButton
+                                variant="primary"
+                                size="xs"
+                                type="submit"
+                                disabled={submitting}
+                                loading={submitting}
+                                icon="solar:diskette-broken"
+                            >
+                                Save
+                            </AppButton>
+                        </div>
+                    ) : (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEdit}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Employment Details
+                        </AppButton>
+                    )
+                )}
+            </div>
+            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+
+            {isEditing ? (
+                <Row className="gy-3">
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
+                            <Form.Control
+                                type="text"
+                                placeholder="Enter first name"
+                                value={form.employee_first_name}
+                                onChange={(e) => setForm(p => ({ ...p, employee_first_name: e.target.value }))}
+                                disabled={submitting}
+                                required
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
+                            <Form.Control
+                                type="text"
+                                placeholder="Enter middle name"
+                                value={form.employee_middle_name}
+                                onChange={(e) => setForm(p => ({ ...p, employee_middle_name: e.target.value }))}
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={4}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Last Name *</Form.Label>
+                            <Form.Control
+                                type="text"
+                                placeholder="Enter last name"
+                                value={form.employee_last_name}
+                                onChange={(e) => setForm(p => ({ ...p, employee_last_name: e.target.value }))}
+                                disabled={submitting}
+                                required
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={[
+                                    { value: 'Active', label: 'Active' },
+                                    { value: 'Inactive', label: 'Inactive' },
+                                    { value: 'On Leave', label: 'On Leave' },
+                                    { value: 'Resigned', label: 'Resigned' },
+                                    { value: 'Terminated', label: 'Terminated' },
+                                    { value: 'Retired', label: 'Retired' }
+                                ]}
+                                value={form.employee_status}
+                                onChange={(e) => setForm(p => ({ ...p, employee_status: e.target.value }))}
+                                valueKey="value"
+                                labelKey="label"
+                                placeholder="Select Status"
+                                isClearable={false}
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    {form.employee_status === 'Resigned' && (
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={form.employee_resigned_date}
+                                    onChange={(e) => setForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    )}
+
+                    {form.employee_status === 'Terminated' && (
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={form.employee_termination_date}
+                                    onChange={(e) => setForm(p => ({ ...p, employee_termination_date: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    )}
+
+                    {form.employee_status === 'Retired' && (
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
+                                <Form.Control
+                                    type="date"
+                                    value={form.employee_retired_date}
+                                    onChange={(e) => setForm(p => ({ ...p, employee_retired_date: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    )}
+
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={companies.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_company}
+                                onChange={(e) => setForm(p => ({ ...p, employee_company: e.target.value }))}
+                                placeholder="Select Company"
+                                name="employee_company"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={departments.map(d => ({ value: d.id?.toString(), label: d.name }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_department}
+                                onChange={(e) => setForm(p => ({ ...p, employee_department: e.target.value }))}
+                                placeholder="Select Department"
+                                name="employee_department"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={designations.map(d => ({ value: d.id?.toString(), label: d.title }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_designation}
+                                onChange={(e) => setForm(p => ({ ...p, employee_designation: e.target.value }))}
+                                placeholder="Select Designation"
+                                name="employee_designation"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_appointment_location}
+                                onChange={(e) => setForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
+                                placeholder="Select Location"
+                                name="employee_appointment_location"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_working_location}
+                                onChange={(e) => setForm(p => ({ ...p, employee_working_location: e.target.value }))}
+                                placeholder="Select Location"
+                                name="employee_working_location"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
+                            <UniversalSearchableDropdown
+                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                valueKey="value"
+                                labelKey="label"
+                                value={form.employee_salary_location}
+                                onChange={(e) => setForm(p => ({ ...p, employee_salary_location: e.target.value }))}
+                                placeholder="Select Location"
+                                name="employee_salary_location"
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
+                            <Form.Control
+                                type="date"
+                                value={form.employee_hiring_date}
+                                onChange={(e) => setForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col md={6}>
+                        <Form.Group>
+                            <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
+                            <Form.Control
+                                type="date"
+                                value={form.employee_joining_date}
+                                onChange={(e) => setForm(p => ({ ...p, employee_joining_date: e.target.value }))}
+                                disabled={submitting}
+                            />
+                        </Form.Group>
+                    </Col>
+                </Row>
+            ) : (
+                <Row className="gy-3">
+                    <DetailsField label="Full Name" value={getFullName()} lg={6} />
+                    <DetailsField label="Employee ID" value={employee.employee_id} lg={6} />
+                    <DetailsField label="Employment Status" lg={6}>
+                        <span className={`badge rounded-pill ${getStatusBadgeClass(employee.employee_status)} fs-11 px-2.5 py-0.5 select-none`}>
+                            {employee.employee_status}
+                        </span>
+                    </DetailsField>
+                    <DetailsField label="Company" value={getCompanyName()} lg={6} />
+                    <DetailsField label="Department" value={getDepartmentName()} lg={6} />
+                    <DetailsField label="Designation" value={getDesignationName()} lg={6} />
+                    <DetailsField label="Appointment Location" value={getLocationName(employee.employee_appointment_location)} lg={6} />
+                    <DetailsField label="Working Location" value={getLocationName(employee.employee_working_location)} lg={6} />
+                    <DetailsField label="Salary Location" value={getLocationName(employee.employee_salary_location)} lg={6} />
+                    <DetailsField label="Hiring Date" value={formatDate(employee.employee_hiring_date)} lg={6} />
+                    <DetailsField label="Joining Date" value={formatDate(employee.employee_joining_date)} lg={6} />
+                    {employee.employee_status === 'Resigned' && (
+                        <DetailsField label="Resigned Date" value={formatDate(employee.employee_resigned_date)} lg={6} />
+                    )}
+                    {employee.employee_status === 'Terminated' && (
+                        <DetailsField label="Termination Date" value={formatDate(employee.employee_termination_date)} lg={6} />
+                    )}
+                    {employee.employee_status === 'Retired' && (
+                        <DetailsField label="Retired Date" value={formatDate(employee.employee_retired_date)} lg={6} />
+                    )}
+                </Row>
+            )}
+        </Form>
+    );
+};
+
+export default EmploymentInfoTab;
