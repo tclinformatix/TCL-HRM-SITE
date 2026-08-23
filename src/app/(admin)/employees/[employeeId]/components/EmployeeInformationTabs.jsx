@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Card, CardBody, Dropdown } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
 
 // Import subcomponents
 import PersonalInfoTab from './PersonalInfoTab';
@@ -132,31 +133,21 @@ const EmployeeInformationTabs = ({
                     <span className="text-dark fw-bold fs-14 text-uppercase tracking-wider">{activeTabObj.label}</span>
                 </div>
 
-                {/* Tab Selector Dropdown */}
-                <Dropdown onSelect={setActiveTab} align="end">
-                    <Dropdown.Toggle as={AppButton} variant="soft-primary" size="sm" className="d-flex align-items-center gap-1.5 fw-semibold px-3 py-2">
-                        <IconifyIcon icon="solar:menu-dots-bold" width={16} height={16} />
-                        Select Tab
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu className="shadow border-0 py-1" style={{ zIndex: 1050, minWidth: '220px' }}>
-                        {tabs.map(tab => (
-                            <Dropdown.Item 
-                                key={tab.key} 
-                                eventKey={tab.key}
-                                active={activeTab === tab.key}
-                                className="fs-13 py-2 d-flex align-items-center gap-2.5"
-                            >
-                                <IconifyIcon 
-                                    icon={tab.icon} 
-                                    className={activeTab === tab.key ? 'text-white' : 'text-primary'} 
-                                    width={16} 
-                                    height={16} 
-                                />
-                                {tab.label}
-                            </Dropdown.Item>
-                        ))}
-                    </Dropdown.Menu>
-                </Dropdown>
+                {/* Tab Selector Rich Action Dropdown */}
+                <RichActionDropdown
+                    label={activeTabObj.label}
+                    icon={activeTabObj.icon}
+                    variant="soft-primary"
+                    size="sm"
+                    align="end"
+                    menuWidth="240px"
+                    items={tabs.map(tab => ({
+                        label: tab.label,
+                        icon: tab.icon,
+                        iconVariant: activeTab === tab.key ? 'primary' : 'secondary',
+                        onClick: () => setActiveTab(tab.key)
+                    }))}
+                />
             </Card.Header>
             <CardBody className="p-4">
                 {activeTabObj.content()}
