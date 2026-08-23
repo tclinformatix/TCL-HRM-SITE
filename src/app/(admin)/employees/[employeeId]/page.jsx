@@ -119,7 +119,7 @@ const EmployeeDetailsPage = () => {
     // ✅ PERMISSIONS: Hook for sub-module permissions using bulk check
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employee-contact-information': ['view', 'update'],
+        'employee-contact-information': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employee-educational-information': ['view', 'create', 'update', 'delete'],
         'employee-work-experience': ['view', 'create', 'update', 'delete'],
         'employee-nationality-information': ['view', 'update'],
@@ -140,7 +140,9 @@ const EmployeeDetailsPage = () => {
             },
             contactInfo: {
                 canView: hasSubPermission('employee-contact-information', 'view'),
-                canUpdate: hasSubPermission('employee-contact-information', 'update')
+                canUpdate: hasSubPermission('employee-contact-information', 'update'),
+                canAuditView: hasSubPermission('employee-contact-information', 'audit-view'),
+                canAuditViewModel: hasSubPermission('employee-contact-information', 'audit-view-model')
             },
             educationalInfo: {
                 canView: hasSubPermission('employee-educational-information', 'view'),

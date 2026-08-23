@@ -95,7 +95,9 @@ const EmployeeInformationTabs = ({
                     onRefresh={onRefresh}
                     uiPermissions={{
                         ...uiPermissions,
-                        canUpdate: safeSubPerms.contactInfo.canUpdate
+                        canUpdate: safeSubPerms.contactInfo.canUpdate,
+                        canAuditView: safeSubPerms.contactInfo.canAuditView,
+                        canAuditViewModel: safeSubPerms.contactInfo.canAuditViewModel
                     }}
                 />
             )

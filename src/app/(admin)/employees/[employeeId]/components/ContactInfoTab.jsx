@@ -8,6 +8,10 @@ import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import { employeeApi } from '../../employee-list/utils/employeeApi';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import HistoryButton from '@/components/ui/HistoryButton';
 
 const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     const [emergencyContacts, setEmergencyContacts] = useState([]);
@@ -15,6 +19,8 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
     const [isEditingContact, setIsEditingContact] = useState(false);
     const [submittingContact, setSubmittingContact] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
     const [contactForm, setContactForm] = useState({
         employee_personal_contact_no: '',
@@ -132,42 +138,60 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderContactHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
-
-        if (isEditingContact) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditContact}
-                        disabled={submittingContact}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveContact}
-                        disabled={submittingContact}
-                        loading={submittingContact}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditContact}
-                icon="solar:pen-2-broken"
-            >
-                Edit Info
-            </AppButton>
+            <div className="d-flex gap-2 align-items-center">
+                {!isEditingContact && uiPermissions.canAuditView && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowRecordHistoryModal(true)}
+                        label="Contact Information History"
+                        type="button"
+                    />
+                )}
+                {!isEditingContact && uiPermissions.canAuditViewModel && (
+                    <HistoryButton
+                        variant="outline-secondary"
+                        size="xs"
+                        onClick={() => setShowModelHistoryModal(true)}
+                        label="Audit History"
+                        type="button"
+                    />
+                )}
+                {isEditingContact ? (
+                    <div className="d-flex gap-2">
+                        <AppButton
+                            variant="light"
+                            size="xs"
+                            onClick={handleCancelEditContact}
+                            disabled={submittingContact}
+                        >
+                            Cancel
+                        </AppButton>
+                        <AppButton
+                            variant="primary"
+                            size="xs"
+                            onClick={handleSaveContact}
+                            disabled={submittingContact}
+                            loading={submittingContact}
+                            icon="solar:diskette-broken"
+                        >
+                            Save
+                        </AppButton>
+                    </div>
+                ) : (
+                    uiPermissions.canUpdate && (
+                        <AppButton
+                            variant="outline-primary"
+                            size="xs"
+                            onClick={handleStartEditContact}
+                            icon="solar:pen-2-broken"
+                        >
+                            Edit Info
+                        </AppButton>
+                    )
+                )}
+            </div>
         );
     };
 
@@ -450,6 +474,25 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                         </Row>
                     </div>
                 )}
+            {/* Contact Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeApi.getContactInfoHistory(employee.employee_id)}
+                    modelName="Contact Information"
+                />
+            )}
+
+            {/* Global Contact History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeApi.getContactInfoHistory()}
+                    modelName="Employee"
+                />
+            )}
         </>
     );
 };
