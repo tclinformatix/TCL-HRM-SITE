@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 
@@ -260,8 +261,9 @@ const SalaryStructureCard = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="effective_from"
                                 value={salaryForm.effective_from}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, effective_from: e.target.value }))}
                                 required
@@ -272,8 +274,9 @@ const SalaryStructureCard = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="effective_to"
                                 value={salaryForm.effective_to}
                                 onChange={(e) => setSalaryForm(prev => ({ ...prev, effective_to: e.target.value }))}
                             />

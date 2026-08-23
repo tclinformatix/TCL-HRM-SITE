@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 
 const EmployeeWorkSchedule = ({
@@ -195,8 +196,10 @@ const EmployeeWorkSchedule = ({
 
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Effective From *</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                         type="date"
+                        name="effective_from"
+                        placement="top"
                         value={scheduleForm.effective_from}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_from: e.target.value }))}
                         required
@@ -205,8 +208,10 @@ const EmployeeWorkSchedule = ({
 
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Effective To</Form.Label>
-                    <Form.Control
+                    <UniversalDatePicker
                         type="date"
+                        name="effective_to"
+                        placement="top"
                         value={scheduleForm.effective_to}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, effective_to: e.target.value }))}
                     />

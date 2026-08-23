@@ -5,6 +5,7 @@ import { Row, Col, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import { DetailsField } from '@/components/details/DetailsCard';
@@ -310,8 +311,9 @@ const EmploymentInfoTab = ({
                         <Col md={6}>
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
+                                    name="employee_resigned_date"
                                     value={form.employee_resigned_date}
                                     onChange={(e) => setForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
                                     required
@@ -325,8 +327,9 @@ const EmploymentInfoTab = ({
                         <Col md={6}>
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
+                                    name="employee_termination_date"
                                     value={form.employee_termination_date}
                                     onChange={(e) => setForm(p => ({ ...p, employee_termination_date: e.target.value }))}
                                     required
@@ -340,8 +343,9 @@ const EmploymentInfoTab = ({
                         <Col md={6}>
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
-                                <Form.Control
+                                <UniversalDatePicker
                                     type="date"
+                                    name="employee_retired_date"
                                     value={form.employee_retired_date}
                                     onChange={(e) => setForm(p => ({ ...p, employee_retired_date: e.target.value }))}
                                     required
@@ -446,8 +450,9 @@ const EmploymentInfoTab = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="employee_hiring_date"
                                 value={form.employee_hiring_date}
                                 onChange={(e) => setForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
                                 disabled={submitting}
@@ -457,8 +462,9 @@ const EmploymentInfoTab = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="employee_joining_date"
                                 value={form.employee_joining_date}
                                 onChange={(e) => setForm(p => ({ ...p, employee_joining_date: e.target.value }))}
                                 disabled={submitting}

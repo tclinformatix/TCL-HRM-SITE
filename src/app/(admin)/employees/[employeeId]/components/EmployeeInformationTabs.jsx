@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardBody, Dropdown } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 // Import subcomponents
 import BasicInfoTab from './BasicInfoTab';
@@ -32,7 +33,25 @@ const EmployeeInformationTabs = ({
     designations = [],
     locations = []
 }) => {
-    const [activeTab, setActiveTab] = useState('personal_info');
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const tabParam = searchParams.get('tab');
+
+    const [activeTab, setActiveTabState] = useState(tabParam || 'personal_info');
+
+    useEffect(() => {
+        if (tabParam && tabParam !== activeTab) {
+            setActiveTabState(tabParam);
+        }
+    }, [tabParam, activeTab]);
+
+    const setActiveTab = (tabKey) => {
+        setActiveTabState(tabKey);
+        const params = new URLSearchParams(searchParams.toString());
+        params.set('tab', tabKey);
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    };
 
     if (!employee) return null;
 

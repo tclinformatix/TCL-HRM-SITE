@@ -5,6 +5,7 @@ import { Row, Col, Alert, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
@@ -197,8 +198,9 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Date of Birth *</Form.Label>
-                            <Form.Control
+                            <UniversalDatePicker
                                 type="date"
+                                name="employee_date_of_birth"
                                 value={personalForm.employee_date_of_birth}
                                 onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_date_of_birth: e.target.value }))}
                                 required

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -22,32 +23,62 @@ const UniversalDatePicker = ({
   min = '',
   max = '',
   type = 'date',
+  placement = 'auto', // 'auto' | 'top' | 'bottom'
   ...rest
 }) => {
   const containerRef = useRef(null)
   const inputRef = useRef(null)
+  const popoverRef = useRef(null)
+  const yearMenuRef = useRef(null)
+
   const [isFocused, setIsFocused] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
   const [showMonthDropdown, setShowMonthDropdown] = useState(false)
   const [showYearDropdown, setShowYearDropdown] = useState(false)
-  const yearMenuRef = useRef(null)
-  const [openUpward, setOpenUpward] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, upward: false })
 
-  // Detect space below to decide if calendar should open upward or downward
   useEffect(() => {
-    if (showCalendar && containerRef.current) {
+    setMounted(true)
+  }, [])
+
+  const updateCoords = () => {
+    if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect()
+      const calendarHeight = 330
       const spaceBelow = window.innerHeight - rect.bottom
       const spaceAbove = rect.top
-      const calendarHeight = 350
-      
-      if (spaceBelow < calendarHeight && spaceAbove > spaceBelow) {
-        setOpenUpward(true)
+
+      let top = 0
+      let upward = false
+
+      if (placement === 'top' || (placement === 'auto' && spaceBelow < calendarHeight && spaceAbove > spaceBelow)) {
+        top = rect.top + window.scrollY - calendarHeight - 4
+        upward = true
       } else {
-        setOpenUpward(false)
+        top = rect.bottom + window.scrollY + 4
       }
+
+      setCoords({
+        top,
+        left: rect.left + window.scrollX,
+        width: rect.width,
+        upward
+      })
     }
-  }, [showCalendar])
+  }
+
+  useEffect(() => {
+    if (showCalendar) {
+      updateCoords()
+      window.addEventListener('resize', updateCoords)
+      window.addEventListener('scroll', updateCoords, true)
+    }
+    return () => {
+      window.removeEventListener('resize', updateCoords)
+      window.removeEventListener('scroll', updateCoords, true)
+    }
+  }, [showCalendar, placement])
 
   // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
   const parseDateString = (val) => {
@@ -97,19 +128,24 @@ const UniversalDatePicker = ({
   // Close calendar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      if (
+        containerRef.current && 
+        !containerRef.current.contains(event.target) &&
+        !(popoverRef.current && popoverRef.current.contains(event.target))
+      ) {
         setShowCalendar(false)
         setShowMonthDropdown(false)
         setShowYearDropdown(false)
       } else {
         // Close dropdowns if clicking elsewhere inside the calendar
-        const monthBtn = containerRef.current.querySelector('.month-dropdown-btn')
-        const monthMenu = containerRef.current.querySelector('.month-dropdown-menu')
+        const activeRef = popoverRef.current || containerRef.current
+        const monthBtn = activeRef.querySelector('.month-dropdown-btn')
+        const monthMenu = activeRef.querySelector('.month-dropdown-menu')
         if (monthBtn && !monthBtn.contains(event.target) && monthMenu && !monthMenu.contains(event.target)) {
           setShowMonthDropdown(false)
         }
-        const yearBtn = containerRef.current.querySelector('.year-dropdown-btn')
-        const yearMenu = containerRef.current.querySelector('.year-dropdown-menu')
+        const yearBtn = activeRef.querySelector('.year-dropdown-btn')
+        const yearMenu = activeRef.querySelector('.year-dropdown-menu')
         if (yearBtn && !yearBtn.contains(event.target) && yearMenu && !yearMenu.contains(event.target)) {
           setShowYearDropdown(false)
         }
@@ -356,7 +392,7 @@ const UniversalDatePicker = ({
   const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
 
   return (
-    <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 1000 : 'auto' }}>
+    <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 9999 : 'auto' }}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -425,15 +461,22 @@ const UniversalDatePicker = ({
       </div>
 
       {/* Custom Calendar Dropdown Popup */}
-      {showCalendar && !disabled && (
+      {mounted && showCalendar && !disabled && typeof document !== 'undefined' && createPortal(
         <div
-          className="position-absolute start-0 w-100 mt-1 custom-calendar-popover"
+          ref={popoverRef}
+          className="position-absolute custom-calendar-popover"
           style={{
-            zIndex: 1050,
+            top: `${coords.top}px`,
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            zIndex: 99999,
             padding: '12px',
             minWidth: '280px',
             maxWidth: '300px',
-            ...(openUpward ? { bottom: '100%', marginBottom: '4px' } : { top: '100%', marginTop: '4px' })
+            background: 'var(--bs-body-bg, #1a202c)',
+            border: '1px solid var(--bs-border-color, #2d3748)',
+            borderRadius: '8px',
+            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15)',
           }}
         >
           {/* Month/Year selector header */}
@@ -458,7 +501,7 @@ const UniversalDatePicker = ({
                   <div
                     className="position-absolute start-0 mt-1 month-dropdown-menu custom-scrollbar"
                     style={{
-                      zIndex: 1060,
+                      zIndex: 10000,
                       background: 'var(--bs-body-bg, #1a202c)',
                       border: '1px solid var(--bs-border-color, #2d3748)',
                       borderRadius: '8px',
@@ -511,7 +554,7 @@ const UniversalDatePicker = ({
                     ref={yearMenuRef}
                     className="position-absolute start-0 mt-1 year-dropdown-menu custom-scrollbar"
                     style={{
-                      zIndex: 1060,
+                      zIndex: 10000,
                       background: 'var(--bs-body-bg, #1a202c)',
                       border: '1px solid var(--bs-border-color, #2d3748)',
                       borderRadius: '8px',
@@ -665,7 +708,8 @@ const UniversalDatePicker = ({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
