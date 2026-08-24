@@ -77,7 +77,8 @@ const BasicInfoTab = ({
         employee_joining_date: '',
         employee_resigned_date: '',
         employee_termination_date: '',
-        employee_retired_date: ''
+        employee_retired_date: '',
+        employee_inactive_date: ''
     });
 
     const [personalForm, setPersonalForm] = useState({
@@ -243,7 +244,8 @@ const BasicInfoTab = ({
             employee_joining_date: formatDateForInput(employee.employee_joining_date),
             employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
             employee_termination_date: formatDateForInput(employee.employee_termination_date),
-            employee_retired_date: formatDateForInput(employee.employee_retired_date)
+            employee_retired_date: formatDateForInput(employee.employee_retired_date),
+            employee_inactive_date: formatDateForInput(employee.employee_inactive_date)
         });
         setIsEditingBasic(true);
     };
@@ -278,11 +280,26 @@ const BasicInfoTab = ({
                 if (!basicForm.employee_termination_date) {
                     throw new Error('Termination date is required when status is Terminated.');
                 }
+                if (joiningDate && new Date(basicForm.employee_termination_date) < joiningDate) {
+                    throw new Error('Termination date cannot be before joining date.');
+                }
             }
 
             if (basicForm.employee_status === 'Retired') {
                 if (!basicForm.employee_retired_date) {
                     throw new Error('Retirement date is required when status is Retired.');
+                }
+                if (joiningDate && new Date(basicForm.employee_retired_date) < joiningDate) {
+                    throw new Error('Retirement date cannot be before joining date.');
+                }
+            }
+
+            if (basicForm.employee_status === 'Inactive') {
+                if (!basicForm.employee_inactive_date) {
+                    throw new Error('Inactive date is required when status is Inactive.');
+                }
+                if (joiningDate && new Date(basicForm.employee_inactive_date) < joiningDate) {
+                    throw new Error('Inactive date cannot be before joining date.');
                 }
             }
 
@@ -301,7 +318,8 @@ const BasicInfoTab = ({
                 employee_joining_date: basicForm.employee_joining_date || null,
                 employee_resigned_date: basicForm.employee_status === 'Resigned' ? (basicForm.employee_resigned_date || null) : null,
                 employee_termination_date: basicForm.employee_status === 'Terminated' ? (basicForm.employee_termination_date || null) : null,
-                employee_retired_date: basicForm.employee_status === 'Retired' ? (basicForm.employee_retired_date || null) : null
+                employee_retired_date: basicForm.employee_status === 'Retired' ? (basicForm.employee_retired_date || null) : null,
+                employee_inactive_date: basicForm.employee_status === 'Inactive' ? (basicForm.employee_inactive_date || null) : null
             };
 
             await employeeDetailAPI.updateBasicDetails(employee.employee_id, basicData, null);
@@ -712,6 +730,20 @@ const BasicInfoTab = ({
                                     </Col>
                                 )}
 
+                                {basicForm.employee_status === 'Inactive' && (
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                            <UniversalDatePicker
+                                                value={basicForm.employee_inactive_date}
+                                                onChange={(e) => setBasicForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
+                                                required
+                                                disabled={submittingBasic}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                )}
+
                                 {/* Row 5: Hiring & Joining Dates */}
                                 <Col md={6}>
                                     <Form.Group>
@@ -762,6 +794,7 @@ const BasicInfoTab = ({
                                 ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
                                 ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
                                 ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
+                                ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
                             ].map((f, i) => (
                                 <EmployeeDetailField
                                     key={i}

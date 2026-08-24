@@ -39,7 +39,8 @@ const EmploymentInfoTab = ({
         employee_joining_date: '',
         employee_resigned_date: '',
         employee_termination_date: '',
-        employee_retired_date: ''
+        employee_retired_date: '',
+        employee_inactive_date: ''
     });
 
     const formatDateForInput = (dateString) => {
@@ -72,7 +73,8 @@ const EmploymentInfoTab = ({
             employee_joining_date: formatDateForInput(employee.employee_joining_date),
             employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
             employee_termination_date: formatDateForInput(employee.employee_termination_date),
-            employee_retired_date: formatDateForInput(employee.employee_retired_date)
+            employee_retired_date: formatDateForInput(employee.employee_retired_date),
+            employee_inactive_date: formatDateForInput(employee.employee_inactive_date)
         });
         setIsEditing(true);
     };
@@ -123,6 +125,15 @@ const EmploymentInfoTab = ({
                 }
             }
 
+            if (form.employee_status === 'Inactive') {
+                if (!form.employee_inactive_date) {
+                    throw new Error('Inactive date is required when status is Inactive.');
+                }
+                if (joiningDate && new Date(form.employee_inactive_date) < joiningDate) {
+                    throw new Error('Inactive date cannot be before joining date.');
+                }
+            }
+
             const basicData = {
                 employee_id: employee.employee_id,
                 employee_first_name: form.employee_first_name,
@@ -139,7 +150,8 @@ const EmploymentInfoTab = ({
                 employee_joining_date: form.employee_joining_date || null,
                 employee_resigned_date: form.employee_status === 'Resigned' ? form.employee_resigned_date || null : null,
                 employee_termination_date: form.employee_status === 'Terminated' ? form.employee_termination_date || null : null,
-                employee_retired_date: form.employee_status === 'Retired' ? form.employee_retired_date || null : null
+                employee_retired_date: form.employee_status === 'Retired' ? form.employee_retired_date || null : null,
+                employee_inactive_date: form.employee_status === 'Inactive' ? form.employee_inactive_date || null : null
             };
 
             await updateEmployee(employee.employee_id, basicData, null);
@@ -333,6 +345,22 @@ const EmploymentInfoTab = ({
                         </Col>
                     )}
 
+                    {form.employee_status === 'Inactive' && (
+                        <Col md={6}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                <UniversalDatePicker
+                                    type="date"
+                                    name="employee_inactive_date"
+                                    value={form.employee_inactive_date}
+                                    onChange={(e) => setForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
+                                    required
+                                    disabled={submitting}
+                                />
+                            </Form.Group>
+                        </Col>
+                    )}
+
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
@@ -341,13 +369,23 @@ const EmploymentInfoTab = ({
                                 valueKey="value"
                                 labelKey="label"
                                 value={form.employee_company}
-                                onChange={(e) => setForm(p => ({ ...p, employee_company: e.target.value }))}
+                                onChange={(e) => setForm(p => ({
+                                    ...p,
+                                    employee_company: e.target.value,
+                                    employee_department: '',
+                                    employee_designation: '',
+                                    employee_appointment_location: '',
+                                    employee_working_location: '',
+                                    employee_salary_location: ''
+                                }))}
                                 placeholder="Select Company"
                                 name="employee_company"
+                                isClearable={false}
                                 disabled={submitting}
                             />
                         </Form.Group>
                     </Col>
+
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
@@ -357,12 +395,14 @@ const EmploymentInfoTab = ({
                                 labelKey="label"
                                 value={form.employee_department}
                                 onChange={(e) => setForm(p => ({ ...p, employee_department: e.target.value }))}
-                                placeholder="Select Department"
+                                placeholder={form.employee_working_location ? "Select Department" : "Select working location first"}
                                 name="employee_department"
-                                disabled={submitting}
+                                isClearable={false}
+                                disabled={!form.employee_working_location || submitting}
                             />
                         </Form.Group>
                     </Col>
+
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
@@ -372,9 +412,10 @@ const EmploymentInfoTab = ({
                                 labelKey="label"
                                 value={form.employee_designation}
                                 onChange={(e) => setForm(p => ({ ...p, employee_designation: e.target.value }))}
-                                placeholder="Select Designation"
+                                placeholder={form.employee_company ? "Select Designation" : "Select company first"}
                                 name="employee_designation"
-                                disabled={submitting}
+                                isClearable={false}
+                                disabled={!form.employee_company || submitting}
                             />
                         </Form.Group>
                     </Col>
@@ -388,12 +429,14 @@ const EmploymentInfoTab = ({
                                 labelKey="label"
                                 value={form.employee_appointment_location}
                                 onChange={(e) => setForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
-                                placeholder="Select Location"
+                                placeholder={form.employee_company ? "Select Location" : "Select company first"}
                                 name="employee_appointment_location"
-                                disabled={submitting}
+                                isClearable={false}
+                                disabled={!form.employee_company || submitting}
                             />
                         </Form.Group>
                     </Col>
+
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
@@ -402,13 +445,15 @@ const EmploymentInfoTab = ({
                                 valueKey="value"
                                 labelKey="label"
                                 value={form.employee_working_location}
-                                onChange={(e) => setForm(p => ({ ...p, employee_working_location: e.target.value }))}
-                                placeholder="Select Location"
+                                onChange={(e) => setForm(p => ({ ...p, employee_working_location: e.target.value, employee_department: '' }))}
+                                placeholder={form.employee_company ? "Select Location" : "Select company first"}
                                 name="employee_working_location"
-                                disabled={submitting}
+                                isClearable={false}
+                                disabled={!form.employee_company || submitting}
                             />
                         </Form.Group>
                     </Col>
+
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
@@ -418,9 +463,10 @@ const EmploymentInfoTab = ({
                                 labelKey="label"
                                 value={form.employee_salary_location}
                                 onChange={(e) => setForm(p => ({ ...p, employee_salary_location: e.target.value }))}
-                                placeholder="Select Location"
+                                placeholder={form.employee_company ? "Select Location" : "Select company first"}
                                 name="employee_salary_location"
-                                disabled={submitting}
+                                isClearable={false}
+                                disabled={!form.employee_company || submitting}
                             />
                         </Form.Group>
                     </Col>
@@ -473,6 +519,9 @@ const EmploymentInfoTab = ({
                     )}
                     {employee.employee_status === 'Retired' && (
                         <DetailsField label="Retired Date" value={formatDate(employee.employee_retired_date)} lg={6} />
+                    )}
+                    {employee.employee_status === 'Inactive' && (
+                        <DetailsField label="Inactive Date" value={formatDate(employee.employee_inactive_date)} lg={6} />
                     )}
                 </Row>
             )}

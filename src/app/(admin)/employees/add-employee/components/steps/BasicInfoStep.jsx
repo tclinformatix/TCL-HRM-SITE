@@ -337,6 +337,7 @@ const BasicInfoStep = ({
                   setValue("employee_resigned_date", null);
                   setValue("employee_termination_date", null);
                   setValue("employee_retired_date", null);
+                  setValue("employee_inactive_date", null);
                 }}
                 placeholder="Select Employment Status"
                 name="employee_status"
@@ -455,6 +456,20 @@ const BasicInfoStep = ({
               label="Retirement Date *"
               disabled={uiPermissions.isReadOnly}
               error={errors.employee_retired_date?.message}
+            />
+          </div>
+        </Col>
+      )}
+      {employeeStatus === 'Inactive' && (
+        <Col lg={6}>
+          <div className="mb-2">
+            <TextFormInput
+              control={control}
+              name="employee_inactive_date"
+              type="date"
+              label="Inactive Date *"
+              disabled={uiPermissions.isReadOnly}
+              error={errors.employee_inactive_date?.message}
             />
           </div>
         </Col>

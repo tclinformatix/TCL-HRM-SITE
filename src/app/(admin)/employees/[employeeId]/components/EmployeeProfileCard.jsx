@@ -57,7 +57,8 @@ const EmployeeProfileCard = ({
         employee_joining_date: '',
         employee_resigned_date: '',
         employee_termination_date: '',
-        employee_retired_date: ''
+        employee_retired_date: '',
+        employee_inactive_date: ''
     });
 
     const [companiesList, setCompaniesList] = useState([]);
@@ -316,7 +317,8 @@ const EmployeeProfileCard = ({
             employee_joining_date: formValues.employee_joining_date || null,
             employee_resigned_date: formValues.employee_status === 'Resigned' ? formValues.employee_resigned_date || null : null,
             employee_termination_date: formValues.employee_status === 'Terminated' ? formValues.employee_termination_date || null : null,
-            employee_retired_date: formValues.employee_status === 'Retired' ? formValues.employee_retired_date || null : null
+            employee_retired_date: formValues.employee_status === 'Retired' ? formValues.employee_retired_date || null : null,
+            employee_inactive_date: formValues.employee_status === 'Inactive' ? formValues.employee_inactive_date || null : null
         };
     };
 
@@ -355,7 +357,8 @@ const EmployeeProfileCard = ({
                 employee_joining_date: formatDateForInput(employee.employee_joining_date),
                 employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
                 employee_termination_date: formatDateForInput(employee.employee_termination_date),
-                employee_retired_date: formatDateForInput(employee.employee_retired_date)
+                employee_retired_date: formatDateForInput(employee.employee_retired_date),
+                employee_inactive_date: formatDateForInput(employee.employee_inactive_date)
             });
 
             await updateEmployee(employeeId, basicData, file);
@@ -368,7 +371,7 @@ const EmployeeProfileCard = ({
             }
         } catch (error) {
             console.error('Failed to upload photo:', error);
-            showToast(error.message || 'Failed to update profile picture', 'danger');
+            showToast(error.message || 'Failed to update profile photo', 'danger');
         } finally {
             setIsUploadingPhoto(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -392,7 +395,8 @@ const EmployeeProfileCard = ({
             employee_joining_date: formatDateForInput(employee.employee_joining_date),
             employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
             employee_termination_date: formatDateForInput(employee.employee_termination_date),
-            employee_retired_date: formatDateForInput(employee.employee_retired_date)
+            employee_retired_date: formatDateForInput(employee.employee_retired_date),
+            employee_inactive_date: formatDateForInput(employee.employee_inactive_date)
         });
         setErrorMsg('');
         setShowEditModal(true);
@@ -447,6 +451,17 @@ const EmployeeProfileCard = ({
             }
             if (joiningDate && form.employee_retired_date < joiningDate) {
                 setErrorMsg('Retirement date cannot be before joining date.');
+                return;
+            }
+        }
+
+        if (form.employee_status === 'Inactive') {
+            if (!form.employee_inactive_date) {
+                setErrorMsg('Inactive date is required when status is Inactive.');
+                return;
+            }
+            if (joiningDate && form.employee_inactive_date < joiningDate) {
+                setErrorMsg('Inactive date cannot be before joining date.');
                 return;
             }
         }
@@ -948,6 +963,22 @@ const EmployeeProfileCard = ({
                                             name="employee_retired_date"
                                             value={form.employee_retired_date}
                                             onChange={(e) => setForm(p => ({ ...p, employee_retired_date: e.target.value }))}
+                                            required
+                                            disabled={isSubmitting}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            )}
+
+                            {form.employee_status === 'Inactive' && (
+                                <Col md={4}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                        <UniversalDatePicker
+                                            type="date"
+                                            name="employee_inactive_date"
+                                            value={form.employee_inactive_date}
+                                            onChange={(e) => setForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
                                             required
                                             disabled={isSubmitting}
                                         />

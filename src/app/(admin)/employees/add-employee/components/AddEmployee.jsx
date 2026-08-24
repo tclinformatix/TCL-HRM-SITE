@@ -187,6 +187,18 @@ const AddEmployee = ({
           }),
         otherwise: (schema) => schema.nullable(),
       }),
+    employee_inactive_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .when('employee_status', {
+        is: 'Inactive',
+        then: (schema) => schema.typeError('Inactive date is required when status is Inactive').required('Inactive date is required when status is Inactive')
+          .test('inact-after-join', 'Inactive date cannot be before joining date', function(value) {
+            const { employee_joining_date } = this.parent;
+            if (!employee_joining_date || !value) return true;
+            return new Date(value) >= new Date(employee_joining_date);
+          }),
+        otherwise: (schema) => schema.nullable(),
+      }),
 
     // Personal Information
     employee_gender: yup.string().required('Gender is required'),
@@ -522,6 +534,7 @@ const AddEmployee = ({
     employee_resigned_date: 'Resignation Date',
     employee_termination_date: 'Termination Date',
     employee_retired_date: 'Retired Date',
+    employee_inactive_date: 'Inactive Date',
 
     // Personal Info
     employee_gender: 'Gender',
@@ -599,6 +612,8 @@ const AddEmployee = ({
       basicRequired.push('employee_termination_date');
     } else if (formData.employee_status === 'Retired') {
       basicRequired.push('employee_retired_date');
+    } else if (formData.employee_status === 'Inactive') {
+      basicRequired.push('employee_inactive_date');
     }
 
     const basicErrors = basicRequired.filter(field => !formData[field] || formData[field] === '');
@@ -977,6 +992,7 @@ const AddEmployee = ({
         employee_termination_date: formatDate(data.employee_termination_date),
         employee_resigned_date: formatDate(data.employee_resigned_date),
         employee_retired_date: formatDate(data.employee_retired_date),
+        employee_inactive_date: formatDate(data.employee_inactive_date),
       };
 
       const createdEmployee = await createEmployee(basicData, selectedPhoto);
@@ -1408,6 +1424,7 @@ const AddEmployee = ({
       'employee_resigned_date',
       'employee_termination_date',
       'employee_retired_date',
+      'employee_inactive_date',
     ],
     personal: [
       'employee_gender',
