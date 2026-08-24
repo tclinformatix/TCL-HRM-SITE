@@ -4,7 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import SimplebarReactClient from '@/components/wrappers/SimplebarReactClient';
 import Link from 'next/link';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { Dropdown, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
@@ -217,6 +217,23 @@ const Notifications = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
   const [bellAnimating, setBellAnimating] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Click outside to close dropdown
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isOpen]);
 
   // Animate bell on new notifications
   const prevCountRef = useRef(unreadCount);
@@ -245,13 +262,15 @@ const Notifications = () => {
     await handleMarkAsRead([], true);
   }, [handleMarkAsRead]);
 
-  const handleToggle = useCallback((nextOpen) => {
-    setIsOpen(nextOpen);
-    if (nextOpen) {
-      fetchUnread();
-      fetchAll();
-    }
-  }, [fetchUnread, fetchAll]);
+  const toggleDropdown = useCallback(() => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        fetchAll({ page: 1, page_size: 20 });
+      }
+      return next;
+    });
+  }, [fetchAll]);
 
   const notificationsToShow = activeTab === 'unread'
     ? unreadNotifications
@@ -283,12 +302,12 @@ const Notifications = () => {
   const sortedGroups = groupOrder.filter((g) => grouped[g]);
 
   return (
-    <Dropdown className="topbar-item" onToggle={handleToggle}>
-      <DropdownToggle
-        as={'a'}
+    <div className="topbar-item position-relative" ref={dropdownRef}>
+      <button
         type="button"
-        className="topbar-button position-relative content-none"
+        className={`topbar-button position-relative content-none ${isOpen ? 'active show' : ''}`}
         id="page-header-notifications-dropdown"
+        onClick={toggleDropdown}
         aria-haspopup="true"
         aria-expanded={isOpen}
       >
@@ -301,167 +320,169 @@ const Notifications = () => {
             <span className="visually-hidden">unread messages</span>
           </span>
         )}
-      </DropdownToggle>
+      </button>
 
-      <DropdownMenu
-        className="ntf-dropdown-menu py-0 dropdown-menu-end"
-        aria-labelledby="page-header-notifications-dropdown"
-      >
-        {/* ─── Header ─── */}
-        <div className="ntf-header">
-          <div className="ntf-header-left">
-            <div className="ntf-header-icon-wrap">
-              <IconifyIcon icon="ri:notification-3-fill" style={{ fontSize: '16px' }} />
-            </div>
-            <div>
-              <h6 className="ntf-header-title">Notifications</h6>
-              <span className="ntf-header-subtitle">
-                {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-              </span>
-            </div>
-          </div>
-          <div className="ntf-header-right">
-            {loading && <Spinner size="sm" className="ntf-spinner" />}
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                disabled={markingAsRead}
-                className="ntf-mark-all-btn"
-              >
-                {markingAsRead ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <>
-                    <IconifyIcon icon="ri:check-double-line" style={{ fontSize: '14px' }} />
-                    <span>Mark all read</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ─── Tabs ─── */}
-        <div className="ntf-tabs">
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`ntf-tab ${activeTab === 'all' ? 'ntf-tab-active' : ''}`}
-          >
-            <IconifyIcon icon="ri:list-unordered" style={{ fontSize: '14px' }} />
-            All
-            <span className={`ntf-tab-badge ${activeTab === 'all' ? 'ntf-tab-badge-active' : ''}`}>
-              {totalCount}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('unread')}
-            className={`ntf-tab ${activeTab === 'unread' ? 'ntf-tab-active' : ''}`}
-          >
-            <IconifyIcon icon="ri:mail-unread-line" style={{ fontSize: '14px' }} />
-            Unread
-            {unreadCount > 0 && (
-              <span className="ntf-tab-badge ntf-tab-badge-danger">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {/* Animated slider */}
-          <div className={`ntf-tab-slider ${activeTab === 'unread' ? 'ntf-tab-slider-right' : ''}`} />
-        </div>
-
-        {/* ─── Body ─── */}
-        <SimplebarReactClient
-          style={{ maxHeight: 380 }}
-          className="ntf-body"
-          scrollableNodeProps={{ onScroll: handleScroll }}
-        >
-          {loading && notificationsToShow.length === 0 ? (
-            <div className="ntf-empty">
-              <div className="ntf-empty-spinner-ring">
-                <Spinner animation="border" variant="primary" />
+      {isOpen && (
+        <div className="ntf-custom-menu">
+          {/* ─── Header ─── */}
+          <div className="ntf-header">
+            <div className="ntf-header-left">
+              <div className="ntf-header-icon-wrap">
+                <IconifyIcon icon="ri:notification-3-fill" style={{ fontSize: '16px' }} />
               </div>
-              <p className="ntf-empty-text">Loading notifications...</p>
-            </div>
-          ) : notificationsToShow.length === 0 ? (
-            <div className="ntf-empty">
-              <div className="ntf-empty-icon-wrap">
-                <IconifyIcon
-                  icon={activeTab === 'unread' ? 'ri:mail-open-line' : 'ri:notification-off-line'}
-                  className="ntf-empty-icon"
-                />
+              <div>
+                <h6 className="ntf-header-title">Notifications</h6>
+                <span className="ntf-header-subtitle">
+                  {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                </span>
               </div>
-              <p className="ntf-empty-title">
-                {activeTab === 'unread' ? 'All caught up!' : 'No notifications yet'}
-              </p>
-              <p className="ntf-empty-text">
-                {activeTab === 'unread'
-                  ? 'You have no unread notifications'
-                  : 'Notifications will appear here'}
-              </p>
             </div>
-          ) : (
-            <>
-              {sortedGroups.map((group) => (
-                <div key={group} className="ntf-group">
-                  <div className="ntf-group-label">{group}</div>
-                  {grouped[group].map((notification) => (
-                    <NotificationItem
-                      key={notification.id}
-                      userNotification={notification}
-                      onMarkAsRead={handleMarkAsRead}
-                    />
-                  ))}
-                </div>
-              ))}
-              {loadingMore && (
-                <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
-                  <Spinner size="sm" animation="border" variant="primary" />
-                  <span>Loading more...</span>
-                </div>
+            <div className="ntf-header-right">
+              {loading && <Spinner size="sm" className="ntf-spinner" />}
+              {unreadCount > 0 && (
+                <button
+                  onClick={handleMarkAllAsRead}
+                  disabled={markingAsRead}
+                  className="ntf-mark-all-btn"
+                >
+                  {markingAsRead ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <>
+                      <IconifyIcon icon="ri:check-double-line" style={{ fontSize: '14px' }} />
+                      <span>Mark all read</span>
+                    </>
+                  )}
+                </button>
               )}
-            </>
-          )}
-        </SimplebarReactClient>
-
-        {/* ─── Footer ─── */}
-        {totalCount > 0 && (
-          <div className="ntf-footer">
-            <Link href="/notifications" className="ntf-footer-link">
-              <span className="ntf-footer-text">View all notifications</span>
-              <span className="ntf-footer-arrow">
-                <IconifyIcon icon="ri:arrow-right-line" style={{ fontSize: '13px' }} />
-              </span>
-            </Link>
+            </div>
           </div>
-        )}
-      </DropdownMenu>
+
+          {/* ─── Tabs ─── */}
+          <div className="ntf-tabs">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`ntf-tab ${activeTab === 'all' ? 'ntf-tab-active' : ''}`}
+            >
+              <IconifyIcon icon="ri:list-unordered" style={{ fontSize: '14px' }} />
+              All
+              <span className={`ntf-tab-badge ${activeTab === 'all' ? 'ntf-tab-badge-active' : ''}`}>
+                {totalCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('unread')}
+              className={`ntf-tab ${activeTab === 'unread' ? 'ntf-tab-active' : ''}`}
+            >
+              <IconifyIcon icon="ri:mail-unread-line" style={{ fontSize: '14px' }} />
+              Unread
+              {unreadCount > 0 && (
+                <span className="ntf-tab-badge ntf-tab-badge-danger">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Animated slider */}
+            <div className={`ntf-tab-slider ${activeTab === 'unread' ? 'ntf-tab-slider-right' : ''}`} />
+          </div>
+
+          {/* ─── Body ─── */}
+          <SimplebarReactClient
+            style={{ maxHeight: 380 }}
+            className="ntf-body"
+            scrollableNodeProps={{ onScroll: handleScroll }}
+          >
+            {loading && notificationsToShow.length === 0 ? (
+              <div className="ntf-empty">
+                <div className="ntf-empty-spinner-ring">
+                  <Spinner animation="border" variant="primary" />
+                </div>
+                <p className="ntf-empty-text">Loading notifications...</p>
+              </div>
+            ) : notificationsToShow.length === 0 ? (
+              <div className="ntf-empty">
+                <div className="ntf-empty-icon-wrap">
+                  <IconifyIcon
+                    icon={activeTab === 'unread' ? 'ri:mail-open-line' : 'ri:notification-off-line'}
+                    className="ntf-empty-icon"
+                  />
+                </div>
+                <p className="ntf-empty-title">
+                  {activeTab === 'unread' ? 'All caught up!' : 'No notifications yet'}
+                </p>
+                <p className="ntf-empty-text">
+                  {activeTab === 'unread'
+                    ? 'You have no unread notifications'
+                    : 'Notifications will appear here'}
+                </p>
+              </div>
+            ) : (
+              <>
+                {sortedGroups.map((group) => (
+                  <div key={group} className="ntf-group">
+                    <div className="ntf-group-label">{group}</div>
+                    {grouped[group].map((notification) => (
+                      <NotificationItem
+                        key={notification.id}
+                        userNotification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                      />
+                    ))}
+                  </div>
+                ))}
+                {loadingMore && (
+                  <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
+                    <Spinner size="sm" animation="border" variant="primary" />
+                    <span>Loading more...</span>
+                  </div>
+                )}
+              </>
+            )}
+          </SimplebarReactClient>
+
+          {/* ─── Footer ─── */}
+          {totalCount > 0 && (
+            <div className="ntf-footer">
+              <Link href="/notifications" className="ntf-footer-link" onClick={() => setIsOpen(false)}>
+                <span className="ntf-footer-text">View all notifications</span>
+                <span className="ntf-footer-arrow">
+                  <IconifyIcon icon="ri:arrow-right-line" style={{ fontSize: '13px' }} />
+                </span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       <style jsx>{`
         /* ══════════════════════════════════════
-           DROPDOWN CONTAINER
+           CUSTOM DROPDOWN PANEL
            ══════════════════════════════════════ */
-        :global(.ntf-dropdown-menu) {
-          width: 420px !important;
+        .ntf-custom-menu {
+          position: absolute;
+          top: calc(100% + 4px);
+          right: 0;
+          width: 420px;
           max-width: 95vw;
-          border: none !important;
-          border-radius: 16px !important;
+          background: #ffffff;
+          border-radius: 16px;
           overflow: hidden;
+          z-index: 1060;
+          border: 1px solid rgba(0, 0, 0, 0.08);
           box-shadow:
-            0 25px 50px -12px rgba(0, 0, 0, 0.15),
-            0 12px 24px -8px rgba(0, 0, 0, 0.08),
-            0 0 0 1px rgba(0, 0, 0, 0.05) !important;
-          animation: ntfSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            0 20px 40px -12px rgba(0, 0, 0, 0.16),
+            0 8px 16px -8px rgba(0, 0, 0, 0.08),
+            0 0 0 1px rgba(0, 0, 0, 0.04);
+          animation: ntfFadeIn 0.15s ease-out;
         }
 
-        @keyframes ntfSlideIn {
+        @keyframes ntfFadeIn {
           from {
             opacity: 0;
-            transform: translateY(-8px) scale(0.98);
           }
           to {
             opacity: 1;
-            transform: translateY(0) scale(1);
           }
         }
 
@@ -967,12 +988,13 @@ const Notifications = () => {
         /* ══════════════════════════════════════
            DARK MODE
            ══════════════════════════════════════ */
-        :global([data-bs-theme="dark"]) :global(.ntf-dropdown-menu) {
-          background: #1e293b !important;
+        :global([data-bs-theme="dark"]) .ntf-custom-menu {
+          background: #1e293b;
+          border-color: rgba(255, 255, 255, 0.08);
           box-shadow:
             0 25px 50px -12px rgba(0, 0, 0, 0.5),
             0 12px 24px -8px rgba(0, 0, 0, 0.35),
-            0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+            0 0 0 1px rgba(255, 255, 255, 0.06);
         }
 
         :global([data-bs-theme="dark"]) .ntf-header {
@@ -1134,9 +1156,14 @@ const Notifications = () => {
            MOBILE
            ══════════════════════════════════════ */
         @media (max-width: 480px) {
-          :global(.ntf-dropdown-menu) {
-            width: 100vw !important;
-            border-radius: 0 0 16px 16px !important;
+          .ntf-custom-menu {
+            position: fixed;
+            top: 65px;
+            left: 10px;
+            right: 10px;
+            width: auto;
+            max-width: calc(100vw - 20px);
+            border-radius: 16px;
           }
 
           :global(.ntf-item-inner) {
@@ -1156,7 +1183,7 @@ const Notifications = () => {
           }
         }
       `}</style>
-    </Dropdown>
+    </div>
   );
 };
 

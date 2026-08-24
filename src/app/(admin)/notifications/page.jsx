@@ -11,6 +11,7 @@ import { useNotificationContext } from '@/context/useNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
 import NotificationFilters from './components/NotificationFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import PageTitle from '@/components/ui/PageTitle';
 import { useNotificationTableConfig } from './hooks/useNotificationTableConfig';
 
 const getToken = () => {
@@ -209,15 +210,11 @@ const AllNotificationsPage = () => {
 
     const hasUnread = notifications.some((n) => !n.read);
 
-    const headerActions = hasUnread ? (
-        <AppButton variant="primary" size="sm" onClick={() => setShowMarkAllConfirm(true)}>
-            <IconifyIcon icon="solar:check-read-broken" className="me-1" />
-            Mark All Read
-        </AppButton>
-    ) : null;
-
     return (
-        <Container fluid className="py-3">
+        <>
+            {/* Page Header */}
+            <PageTitle title="All Notifications" />
+
             {/* Filter Section */}
             <NotificationFilters
                 startDate={startDate}
@@ -253,7 +250,7 @@ const AllNotificationsPage = () => {
                 titleIcon="solar:bell-bing-bold-duotone"
                 titleBadge={
                     totalUnreadCount > 0 ? (
-                        <Badge bg="primary" className="rounded-pill px-2.5 py-1 text-white fw-semibold" style={{ fontSize: '11px' }}>
+                        <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">
                             {totalUnreadCount} Unread
                         </Badge>
                     ) : null
@@ -262,7 +259,6 @@ const AllNotificationsPage = () => {
                 columns={columns}
                 actions={actions}
                 tableLoading={wsLoading}
-                headerActions={headerActions}
                 pagination={{
                     count: totalRecords,
                     totalRecords: totalRecords,
@@ -313,7 +309,7 @@ const AllNotificationsPage = () => {
                     </AppButton>
                 </Modal.Footer>
             </Modal>
-        </Container>
+        </>
     );
 };
 
