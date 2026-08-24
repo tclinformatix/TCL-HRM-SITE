@@ -241,6 +241,7 @@ const AllNotificationsPage = () => {
                 data={notifications}
                 columns={columns}
                 actions={actions}
+                onRowClick={handleRowActionClick}
                 tableLoading={wsLoading}
                 pagination={{
                     count: totalRecords,

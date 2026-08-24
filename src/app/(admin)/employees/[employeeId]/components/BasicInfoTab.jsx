@@ -56,7 +56,6 @@ const BasicInfoTab = ({
 
     // Separate history modal states
     const [showBasicRecordHistoryModal, setShowBasicRecordHistoryModal] = useState(false);
-    const [showStatusChangeHistoryModal, setShowStatusChangeHistoryModal] = useState(false);
     const [showBasicModelHistoryModal, setShowBasicModelHistoryModal] = useState(false);
     const [showPersonalRecordHistoryModal, setShowPersonalRecordHistoryModal] = useState(false);
     const [showPersonalModelHistoryModal, setShowPersonalModelHistoryModal] = useState(false);
@@ -474,15 +473,7 @@ const BasicInfoTab = ({
 
     return (
         <div className="w-100">
-            {/* Header Title Bar */}
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Basic & Personal Information
-                </h5>
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
-
-            <div className="d-flex flex-column gap-3 mt-3">
+            <div className="d-flex flex-column gap-3">
 
                 {/* ══════════════════════════════════════════════════
                     1. EMPLOYMENT DETAILS CARD (Basic Info)
@@ -502,22 +493,13 @@ const BasicInfoTab = ({
                     extraActions={
                         <>
                             {basicPermissions.canAuditView && (
-                                <>
-                                    <HistoryButton
-                                        variant="outline-secondary"
-                                        size="xs"
-                                        onClick={() => setShowBasicRecordHistoryModal(true)}
-                                        label="Basic Info History"
-                                        type="button"
-                                    />
-                                    <HistoryButton
-                                        variant="outline-secondary"
-                                        size="xs"
-                                        onClick={() => setShowStatusChangeHistoryModal(true)}
-                                        label="Status Change History"
-                                        type="button"
-                                    />
-                                </>
+                                <HistoryButton
+                                    variant="outline-secondary"
+                                    size="xs"
+                                    onClick={() => setShowBasicRecordHistoryModal(true)}
+                                    label="Basic Info History"
+                                    type="button"
+                                />
                             )}
                             {basicPermissions.canAuditViewModel && (
                                 <HistoryButton
@@ -1042,16 +1024,6 @@ const BasicInfoTab = ({
                     onHide={() => setShowBasicRecordHistoryModal(false)}
                     fetchData={() => employeeDetailAPI.getBasicDetailsHistory(employee.employee_id)}
                     modelName="Basic Information"
-                />
-            )}
-
-            {/* Status Change History Modal */}
-            {showStatusChangeHistoryModal && (
-                <RecordHistoryModal
-                    show={showStatusChangeHistoryModal}
-                    onHide={() => setShowStatusChangeHistoryModal(false)}
-                    fetchData={() => employeeDetailAPI.getStatusChangeHistory(employee.employee_id)}
-                    modelName="Status Change History"
                 />
             )}
 

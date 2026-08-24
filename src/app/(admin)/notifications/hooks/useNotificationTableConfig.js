@@ -81,17 +81,11 @@ export const useNotificationTableConfig = ({
         align: 'center',
         render: (_, row) =>
           !row.read ? (
-            <span
-              className="badge badge-soft-primary border border-primary border-opacity-25 rounded-pill px-2.5 py-1 fw-semibold"
-              style={{ fontSize: '11.5px', letterSpacing: '0.2px' }}
-            >
+            <span className="text-primary fw-semibold" style={{ fontSize: '13px' }}>
               Unread
             </span>
           ) : (
-            <span
-              className="badge badge-soft-secondary border border-secondary border-opacity-25 rounded-pill px-2.5 py-1 fw-medium"
-              style={{ fontSize: '11.5px' }}
-            >
+            <span className="text-muted" style={{ fontSize: '13px' }}>
               Read
             </span>
           ),
@@ -105,16 +99,13 @@ export const useNotificationTableConfig = ({
           const isUnread = !row.read
 
           return (
-            <div className="py-1.5">
-              <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
-                {notif.company_name && (
-                  <span
-                    className="badge badge-soft-secondary border border-secondary border-opacity-25 fw-medium px-2 py-0.5 rounded"
-                    style={{ fontSize: '11px' }}
-                  >
-                    {notif.company_name}
-                  </span>
-                )}
+            <div className="py-1">
+              {notif.company_name && (
+                <div className="text-muted fw-medium mb-1" style={{ fontSize: '12px' }}>
+                  {notif.company_name}
+                </div>
+              )}
+              <div>
                 {notif.link ? (
                   <a
                     href={getAbsoluteUrl(notif.link)}
@@ -125,14 +116,14 @@ export const useNotificationTableConfig = ({
                       onRowActionClick?.(row)
                     }}
                     className={`text-decoration-none ${isUnread ? 'fw-bold text-body-emphasis' : 'fw-medium text-body'} hover-primary`}
-                    style={{ fontSize: '14px' }}
+                    style={{ fontSize: '13.5px' }}
                   >
                     {notif.title}
                   </a>
                 ) : (
                   <span
                     className={`${isUnread ? 'fw-bold text-body-emphasis' : 'fw-medium text-body'}`}
-                    style={{ fontSize: '14px' }}
+                    style={{ fontSize: '13.5px' }}
                   >
                     {notif.title}
                   </span>
@@ -182,8 +173,8 @@ export const useNotificationTableConfig = ({
               )}
               {formattedRead && (
                 <div
-                  className="badge badge-soft-success border border-success border-opacity-25 mt-1.5 d-inline-block px-1.5 py-0.5 rounded"
-                  style={{ fontSize: '11px', fontWeight: 500 }}
+                  className="text-muted mt-1"
+                  style={{ fontSize: '11.5px' }}
                   title={`Read on: ${formattedRead.full}`}
                 >
                   Read: {formattedRead.date}
