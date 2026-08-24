@@ -137,6 +137,18 @@ export const useAttendanceRecordTableConfig = ({
                             <span>Applied for Leave</span>
                         </a>
                     )}
+                    {record.regularization_details?.applied_for_regularization && record.regularization_details?.link && (
+                        <a
+                            href={record.regularization_details.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 mb-1 fw-semibold"
+                            style={{ fontSize: '11px', cursor: 'pointer' }}
+                        >
+                            <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                            <span>Applied for Regularization</span>
+                        </a>
+                    )}
                     <div className="position-relative d-flex align-items-center justify-content-start w-100" style={{ minHeight: '24px' }}>
                         <StatusBadge value={value} status_display={capitalizeStatus(value)} />
                         {record.is_locked && (

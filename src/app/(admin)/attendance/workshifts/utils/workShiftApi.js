@@ -110,34 +110,24 @@ export const workShiftApi = {
 
     fetchEmployees: async (id, pageSize, pageNum, filters) => {
         let workShiftId = id;
-        let paramsObj = {};
-        
+        let page = pageNum || 1;
+        let limit = pageSize || 10;
+        let otherParams = filters || {};
+
         if (typeof id === 'object' && id !== null) {
-            workShiftId = id.companyId;
-            paramsObj = {
-                page: id.page,
-                page_size: id.pageSize,
-                ...id,
-            };
-            delete paramsObj.companyId;
-            delete paramsObj.page_size;
-            delete paramsObj.page;
-        } else {
-            paramsObj = {
-                page: pageNum,
-                page_size: pageSize,
-                ...filters,
-            };
+            workShiftId = id.companyId || id.id || id.workShiftId;
+            page = id.page ?? 1;
+            limit = id.pageSize ?? id.page_size ?? 10;
+            const { companyId: _c, id: _i, workShiftId: _w, page: _p, pageSize: _ps, page_size: _psz, ...rest } = id;
+            otherParams = rest;
         }
 
         const queryParams = new URLSearchParams();
-        const page = paramsObj.page || pageNum || 1;
-        const limit = paramsObj.page_size || pageSize || 10;
         queryParams.append('page', page);
         queryParams.append('page_size', limit);
 
-        Object.entries(paramsObj).forEach(([key, val]) => {
-            if (key !== 'page' && key !== 'page_size' && val !== undefined && val !== null && val !== '') {
+        Object.entries(otherParams).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
                 queryParams.append(key, val);
             }
         });

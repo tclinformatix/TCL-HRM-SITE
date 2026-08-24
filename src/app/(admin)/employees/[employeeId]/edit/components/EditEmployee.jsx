@@ -350,6 +350,12 @@ const EditEmployee = ({
       .transform((value, originalValue) => {
         return originalValue === '' ? null : value
       }),
+    employee_inactive_date: yup
+      .date()
+      .nullable()
+      .transform((value, originalValue) => {
+        return originalValue === '' ? null : value
+      }),
 
     // Personal Information
     employee_gender: yup.string(),
@@ -598,6 +604,7 @@ const EditEmployee = ({
         employee_termination_date: originalEmployee.employee_termination_date || '',
         employee_resigned_date: originalEmployee.employee_resigned_date || '',
         employee_retired_date: originalEmployee.employee_retired_date || '',
+        employee_inactive_date: originalEmployee.employee_inactive_date || '',
 
         // Personal Information
         employee_gender: originalEmployee.personal_information?.employee_gender || 'male',
@@ -1125,7 +1132,13 @@ const EditEmployee = ({
             return true
           case 'Retired':
             if (formatDate(data.employee_retired_date) === null) {
-              showErrorMessage('Retired Date mendatory for Retired Employee')
+              showErrorMessage('Retired Date mandatory for Retired Employee')
+              return false
+            }
+            return true
+          case 'Inactive':
+            if (formatDate(data.employee_inactive_date) === null) {
+              showErrorMessage('Inactive Date mandatory for Inactive Employee')
               return false
             }
             return true
@@ -1152,6 +1165,7 @@ const EditEmployee = ({
           formatDate(data.employee_termination_date) !== (originalEmployee.employee_termination_date || null) ||
           formatDate(data.employee_resigned_date) !== (originalEmployee.employee_resigned_date || null) ||
           formatDate(data.employee_retired_date) !== (originalEmployee.employee_retired_date || null) ||
+          formatDate(data.employee_inactive_date) !== (originalEmployee.employee_inactive_date || null) ||
           selectedPhoto !== null
         )
       }
@@ -1166,7 +1180,7 @@ const EditEmployee = ({
           data.employee_marital_status !== (pi.employee_marital_status || 'Single') ||
           data.employee_spouse_name !== (pi.employee_spouse_name || '') ||
           data.employee_blood_group !== (pi.employee_blood_group || 'A+') ||
-          formatDate(data.employee_date_of_birth) !== (pi.employee_date_of_birth || '')
+          formatDate(data.employee_date_of_birth) !== (pi.employee_date_of_birth || null)
         )
       }
 
@@ -1324,6 +1338,7 @@ const EditEmployee = ({
               employee_termination_date: formatDate(data.employee_termination_date),
               employee_resigned_date: formatDate(data.employee_resigned_date),
               employee_retired_date: formatDate(data.employee_retired_date),
+              employee_inactive_date: formatDate(data.employee_inactive_date),
             }
             await updateEmployee(employeeId, basicData, selectedPhoto)
             updatePerformed = true
@@ -1684,10 +1699,11 @@ const EditEmployee = ({
                 onChange={(e) => {
                   field.onChange(e.target.value)
 
-                  // reset all three dates
+                  // reset all status dates
                   setValue('employee_resigned_date', null)
                   setValue('employee_termination_date', null)
                   setValue('employee_retired_date', null)
+                  setValue('employee_inactive_date', null)
                 }}
                 valueKey="value"
                 labelKey="label"
@@ -1987,6 +2003,13 @@ const EditEmployee = ({
         <Col lg={6}>
           <div className="mb-3">
             <TextFormInput control={control} name="employee_retired_date" type="date" label="Retirement Date" />
+          </div>
+        </Col>
+      )}
+      {employeeStatus === 'Inactive' && (
+        <Col lg={6}>
+          <div className="mb-3">
+            <TextFormInput control={control} name="employee_inactive_date" type="date" label="Inactive Date" />
           </div>
         </Col>
       )}

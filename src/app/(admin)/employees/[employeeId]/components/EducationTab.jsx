@@ -12,6 +12,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -157,63 +158,40 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
 
     const renderEducationHeaderActions = () => {
         return (
-            <div className="d-flex gap-2 align-items-center">
-                {!isEditingEducation && uiPermissions.canAuditView && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowRecordHistoryModal(true)}
-                        label="Educational Information History"
-                        type="button"
-                    />
-                )}
-                {!isEditingEducation && uiPermissions.canAuditViewModel && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowModelHistoryModal(true)}
-                        label="Audit History"
-                        type="button"
-                    />
-                )}
-                {isEditingEducation ? (
-                    <div className="d-flex gap-2">
-                        <AppButton
-                            variant="light"
-                            size="xs"
-                            onClick={handleCancelEditEducation}
-                            disabled={submittingEducation}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            size="xs"
-                            onClick={handleSaveEducation}
-                            disabled={submittingEducation}
-                            loading={submittingEducation}
-                            icon="solar:diskette-broken"
-                        >
-                            Save
-                        </AppButton>
-                    </div>
-                ) : (
-                    (() => {
-                        const hasEduInfo = !!employee.educational_information;
-                        const canAction = hasEduInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
-                        return canAction && (
-                            <AppButton
-                                variant="outline-primary"
+            <CardEditActions
+                isEditing={isEditingEducation}
+                onEdit={handleStartEditEducation}
+                onCancel={handleCancelEditEducation}
+                onSave={handleSaveEducation}
+                submitting={submittingEducation}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.educational_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+                extraActions={
+                    <>
+                        {uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
                                 size="xs"
-                                onClick={handleStartEditEducation}
-                                icon={hasEduInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                            >
-                                {hasEduInfo ? 'Edit Info' : 'Add Info'}
-                            </AppButton>
-                        );
-                    })()
-                )}
-            </div>
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Educational Information History"
+                                type="button"
+                            />
+                        )}
+                        {uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                    </>
+                }
+            />
         );
     };
 
@@ -345,11 +323,11 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                                 { label: 'Institution Name', value: employee.educational_information.employee_highest_achieving_institution_name }
                             ].map((f, i) => (
                                 <div key={i}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         {f.label}
                                     </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             ))}
@@ -357,7 +335,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
 
                         {/* Available Certificates */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                                 Available Certificates
                             </div>
                             <div className="d-flex flex-wrap gap-2">
@@ -386,7 +364,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                                     return null;
                                 })}
                                 {!certFields.some(cert => employee.educational_information[`${cert.key}_url`] || employee.educational_information[cert.key]) && (
-                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>No certificates uploaded</span>
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>No certificates uploaded</span>
                                 )}
                             </div>
                         </div>

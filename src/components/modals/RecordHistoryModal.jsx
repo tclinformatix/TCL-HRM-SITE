@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Spinner, Badge, Button, Row, Col } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
@@ -135,44 +135,65 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       bodyClassName="history-modal-body bg-light-subtle"
     >
 
-      {/* ── KPI Summary Banner ── */}
+      {/* ── Premium KPI Summary Banner ── */}
       {historyData && !loading && (
-        <div className="card shadow-sm rounded-3 p-3 mb-3 history-card">
+        <div className="hm-summary-banner">
+          <div className="hm-summary-top-bar" />
+
           <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
-            <div className="flex-grow-1 min-w-0" style={{ flexBasis: '280px' }}>
-              {/* Target Entity Block */}
-              <div className="mb-3">
-                <small className="text-muted d-block fs-11 text-uppercase mb-1">Target Entity</small>
-                <span className="text-body fs-14 fw-medium text-wrap">
+            <div className="d-flex align-items-start gap-3 flex-grow-1 min-w-0 flex-wrap">
+              {/* Entity info card */}
+              <div className="hm-kpi-card hm-kpi-entity">
+                <div className="d-flex align-items-center gap-2 mb-1.5">
+                  <IconifyIcon icon="solar:server-square-cloud-bold" className="hm-kpi-icon-entity" />
+                  <span className="hm-kpi-label hm-kpi-label-entity">
+                    Target Entity
+                  </span>
+                </div>
+                <span className="hm-kpi-value text-wrap">
                   {entityTitle}
                 </span>
               </div>
 
-              {/* Stats & Metadata Row */}
-              <div className="d-flex flex-wrap align-items-center gap-3 gap-sm-4">
-                <div>
-                  <small className="text-muted d-block fs-11 text-uppercase mb-1">Total Changes</small>
-                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-12 fw-normal py-1 px-2.5">
+              {/* Stats row */}
+              <div className="d-flex align-items-stretch gap-2 flex-wrap">
+                {/* Total changes stat */}
+                <div className="hm-kpi-card hm-kpi-changes">
+                  <div className="hm-kpi-label hm-kpi-label-changes mb-1">
+                    Changes
+                  </div>
+                  <div className="hm-kpi-num">
                     {totalChanges}
-                  </span>
+                  </div>
                 </div>
 
+                {/* Created by stat */}
                 {historyData.created_by && (
-                  <div className="border-sm-start ps-0 ps-sm-3 ms-0 ms-sm-1">
-                    <small className="text-muted d-block fs-11 text-uppercase mb-1">Created By</small>
-                    <span className="badge bg-secondary-subtle text-secondary border fs-11 fw-normal py-1 px-2 text-truncate d-inline-block mw-100">
-                      {historyData.created_by}
-                    </span>
+                  <div className="hm-kpi-card hm-kpi-author">
+                    <div className="hm-kpi-label hm-kpi-label-author mb-1">
+                      Created By
+                    </div>
+                    <div className="d-flex align-items-center" style={{ gap: 6 }}>
+                      <div className="hm-author-avatar">
+                        <IconifyIcon icon="solar:user-bold" style={{ color: '#fff', fontSize: 11 }} />
+                      </div>
+                      <span className="hm-author-name">
+                        {historyData.created_by}
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
             </div>
+
+            {/* Expand/Collapse controls */}
             {records.length > 0 && (
               <div className="d-flex align-items-center gap-2 mt-auto">
                 <Button
                   variant="outline-secondary"
                   size="sm"
                   className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  style={{ borderRadius: 8 }}
                   onClick={expandAll}>
                   <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
                   Expand All
@@ -181,6 +202,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
                   variant="outline-secondary"
                   size="sm"
                   className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  style={{ borderRadius: 8 }}
                   onClick={collapseAll}>
                   <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
                   Collapse All
@@ -209,7 +231,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
         </Alert>
       )}
 
-      {/* ── History List using Shared HistoryRecordCard ── */}
+      {/* ── Timeline History List ── */}
       {!loading && !permissionLoading && !error && (
         <>
           {records.length === 0 ? (
@@ -218,7 +240,8 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
               No history records found for this entry.
             </Alert>
           ) : (
-            <div className="ps-2 pe-1 py-1">
+            <div className="hm-timeline">
+              <div className="hm-timeline-line" />
               {records.map((record, idx) => {
                 const recordKey = record.id || record.timestamp || idx
                 return (
@@ -228,6 +251,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
                     isExpanded={expandedIds.has(recordKey)}
                     onToggle={() => toggleRecord(recordKey)}
                     fallbackIp={historyData?.created_by_ip}
+                    index={idx}
                   />
                 )
               })}

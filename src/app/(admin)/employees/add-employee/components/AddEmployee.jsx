@@ -39,6 +39,7 @@ import * as yup from 'yup';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { showToast } from '@/utils/toast';
 
 const AddEmployee = ({
   setFormData,
@@ -119,6 +120,14 @@ const AddEmployee = ({
   const API_BASE_URL = BaseURL;
   const API_TOKEN = secureTokenManager.getToken('access_token');
 
+  // Phone number validation helper: digits, spaces, hyphens, parentheses, optional leading +, 7-15 digits
+  const isValidPhoneNumber = (value) => {
+    if (!value || typeof value !== 'string' || value.trim() === '') return true;
+    const digitsOnly = value.replace(/\D/g, '');
+    const phoneRegex = /^(\+?[0-9\s\-()]{7,20})$/;
+    return phoneRegex.test(value.trim()) && digitsOnly.length >= 7 && digitsOnly.length <= 15;
+  };
+
   // Comprehensive validation schema
   const employeeSchema = yup.object({
     // Basic Information - ALL fields from EmployeeBasicInformation model
@@ -126,12 +135,12 @@ const AddEmployee = ({
     employee_first_name: yup.string().required('First name is required'),
     employee_middle_name: yup.string(),
     employee_last_name: yup.string().required('Last name is required'),
-    employee_company: yup.string().required('Company is required'),
-    employee_department: yup.string().required('Department is required'),
-    employee_designation: yup.string().required('Designation is required'),
-    employee_appointment_location: yup.string().required('Appointment Location is required'),
-    employee_working_location: yup.string().required('Working Location is required'),
-    employee_salary_location: yup.string().transform((value) => {
+    employee_company: yup.mixed().required('Company is required').test('is-not-empty', 'Company is required', val => val !== '' && val !== null && val !== undefined),
+    employee_department: yup.mixed().required('Department is required').test('is-not-empty', 'Department is required', val => val !== '' && val !== null && val !== undefined),
+    employee_designation: yup.mixed().required('Designation is required').test('is-not-empty', 'Designation is required', val => val !== '' && val !== null && val !== undefined),
+    employee_appointment_location: yup.mixed().required('Appointment Location is required').test('is-not-empty', 'Appointment Location is required', val => val !== '' && val !== null && val !== undefined),
+    employee_working_location: yup.mixed().required('Working Location is required').test('is-not-empty', 'Working Location is required', val => val !== '' && val !== null && val !== undefined),
+    employee_salary_location: yup.mixed().nullable().transform((value) => {
       return value === '' || value === null || value === undefined ? '' : value;
     }),
     employee_status: yup.string().required('Employee status is required'),
@@ -142,15 +151,54 @@ const AddEmployee = ({
         if (!employee_hiring_date || !value) return true;
         return new Date(value) >= new Date(employee_hiring_date);
       }),
-    employee_termination_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
-    employee_resigned_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
-    employee_retired_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
+    employee_termination_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .when('employee_status', {
+        is: 'Terminated',
+        then: (schema) => schema.typeError('Termination date is required when status is Terminated').required('Termination date is required when status is Terminated')
+          .test('term-after-join', 'Termination date cannot be before joining date', function(value) {
+            const { employee_joining_date } = this.parent;
+            if (!employee_joining_date || !value) return true;
+            return new Date(value) >= new Date(employee_joining_date);
+          }),
+        otherwise: (schema) => schema.nullable(),
+      }),
+    employee_resigned_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .when('employee_status', {
+        is: 'Resigned',
+        then: (schema) => schema.typeError('Resignation date is required when status is Resigned').required('Resignation date is required when status is Resigned')
+          .test('res-after-join', 'Resignation date cannot be before joining date', function(value) {
+            const { employee_joining_date } = this.parent;
+            if (!employee_joining_date || !value) return true;
+            return new Date(value) >= new Date(employee_joining_date);
+          }),
+        otherwise: (schema) => schema.nullable(),
+      }),
+    employee_retired_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .when('employee_status', {
+        is: 'Retired',
+        then: (schema) => schema.typeError('Retirement date is required when status is Retired').required('Retirement date is required when status is Retired')
+          .test('ret-after-join', 'Retirement date cannot be before joining date', function(value) {
+            const { employee_joining_date } = this.parent;
+            if (!employee_joining_date || !value) return true;
+            return new Date(value) >= new Date(employee_joining_date);
+          }),
+        otherwise: (schema) => schema.nullable(),
+      }),
+    employee_inactive_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .when('employee_status', {
+        is: 'Inactive',
+        then: (schema) => schema.typeError('Inactive date is required when status is Inactive').required('Inactive date is required when status is Inactive')
+          .test('inact-after-join', 'Inactive date cannot be before joining date', function(value) {
+            const { employee_joining_date } = this.parent;
+            if (!employee_joining_date || !value) return true;
+            return new Date(value) >= new Date(employee_joining_date);
+          }),
+        otherwise: (schema) => schema.nullable(),
+      }),
 
     // Personal Information
     employee_gender: yup.string().required('Gender is required'),
@@ -159,15 +207,23 @@ const AddEmployee = ({
     employee_marital_status: yup.string().required('Marital status is required'),
     employee_spouse_name: yup.string(),
     employee_blood_group: yup.string().required('Blood group is required'),
-    employee_date_of_birth: yup.date().required('Date of birth is required'),
+    employee_date_of_birth: yup.date().typeError('Date of birth is required').required('Date of birth is required'),
     employee_religion: yup.string().required('Religion is required'),
 
     // Contact Information
-    employee_personal_contact_no: yup.string().required('Personal contact is required'),
-    employee_alternative_contact_no: yup.string(),
-    employee_office_contact_no: yup.string(),
-    employee_personal_email: yup.string().email('Invalid email').required('Personal email is required'),
-    employee_office_email: yup.string().email('Invalid email'),
+    employee_personal_contact_no: yup.string()
+      .required('Personal contact is required')
+      .test('is-valid-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_alternative_contact_no: yup.string()
+      .nullable()
+      .transform(v => (v === '' ? null : v))
+      .test('is-valid-alt-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_office_contact_no: yup.string()
+      .nullable()
+      .transform(v => (v === '' ? null : v))
+      .test('is-valid-office-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_personal_email: yup.string().email('Please enter a valid email address').required('Personal email is required'),
+    employee_office_email: yup.string().email('Please enter a valid email address').nullable().transform(v => (v === '' ? null : v)),
     employee_present_address: yup.string().required('Present address is required'),
     employee_permanent_address: yup.string().required('Permanent address is required'),
 
@@ -213,8 +269,8 @@ const AddEmployee = ({
     police_case_description: yup.string(),
 
     // Salary Structure Information
-    salary_structure: yup.string().required('Salary structure is required'),
-    salary_effective_from: yup.date().required('Effective from date is required'),
+    salary_structure: yup.mixed().required('Salary structure is required').test('is-not-empty', 'Salary structure is required', val => val !== '' && val !== null && val !== undefined),
+    salary_effective_from: yup.date().typeError('Effective from date is required').required('Effective from date is required'),
     salary_effective_to: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
     }),
@@ -227,8 +283,8 @@ const AddEmployee = ({
     salary_remarks: yup.string(),
 
     // Work Schedule Information
-    employee_workshift: yup.string().required('Work shift is required'),
-    schedule_effective_from: yup.date().required('Schedule effective from date is required'),
+    employee_workshift: yup.mixed().required('Work shift is required').test('is-not-empty', 'Work shift is required', val => val !== '' && val !== null && val !== undefined),
+    schedule_effective_from: yup.date().typeError('Schedule effective from date is required').required('Schedule effective from date is required'),
     schedule_effective_to: yup.date().nullable().transform((value, originalValue) => {
       return originalValue === '' ? null : value;
     }),
@@ -252,6 +308,8 @@ const AddEmployee = ({
     setValue,
     trigger
   } = useForm({
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     resolver: yupResolver(employeeSchema),
     defaultValues: {
       employee_status: 'Active',
@@ -321,7 +379,7 @@ const AddEmployee = ({
 
       const employeeId = await generateEmployeeID(companyId, locationId, departmentId);
       setGeneratedId(employeeId);
-      setValue('employee_id', employeeId);
+      setValue('employee_id', employeeId, { shouldValidate: true, shouldDirty: true });
 
     } catch (error) {
       setIdGenerationError(error.message);
@@ -352,7 +410,7 @@ const AddEmployee = ({
 
       const employeeId = await generateEmployeeID(selectedCompany, selectedLocation, selectedDepartment);
       setGeneratedId(employeeId);
-      setValue('employee_id', employeeId);
+      setValue('employee_id', employeeId, { shouldValidate: true, shouldDirty: true });
       setIsIdManuallyChanged(false); // Reset manual change flag
     } catch (error) {
       setIdGenerationError(error.message);
@@ -457,15 +515,110 @@ const AddEmployee = ({
     );
   };
 
+  // Human-readable field names for user-facing validation toasts
+  const fieldLabels = {
+    // Basic Info
+    employee_id: 'Employee ID',
+    employee_first_name: 'First Name',
+    employee_middle_name: 'Middle Name',
+    employee_last_name: 'Last Name',
+    employee_company: 'Company',
+    employee_appointment_location: 'Appointment Location',
+    employee_working_location: 'Working Location',
+    employee_salary_location: 'Salary Location',
+    employee_department: 'Department',
+    employee_designation: 'Designation',
+    employee_status: 'Employment Status',
+    employee_hiring_date: 'Hiring Date',
+    employee_joining_date: 'Joining Date',
+    employee_resigned_date: 'Resignation Date',
+    employee_termination_date: 'Termination Date',
+    employee_retired_date: 'Retired Date',
+    employee_inactive_date: 'Inactive Date',
+
+    // Personal Info
+    employee_gender: 'Gender',
+    employee_fathers_name: "Father's Name",
+    employee_mothers_name: "Mother's Name",
+    employee_marital_status: 'Marital Status',
+    employee_spouse_name: 'Spouse Name',
+    employee_blood_group: 'Blood Group',
+    employee_date_of_birth: 'Date of Birth',
+    employee_religion: 'Religion',
+
+    // Contact Info
+    employee_personal_contact_no: 'Personal Contact Number',
+    employee_alternative_contact_no: 'Alternative Contact Number',
+    employee_office_contact_no: 'Office Contact Number',
+    employee_personal_email: 'Personal Email',
+    employee_office_email: 'Office Email',
+    employee_present_address: 'Present Address',
+    employee_permanent_address: 'Permanent Address',
+
+    // Education Info
+    employee_highest_achieved_degree: 'Highest Achieved Degree',
+    employee_highest_achieving_institution_name: 'Institution Name',
+
+    // Work Experience
+    employee_previous_organization_name: 'Previous Organization Name',
+    employee_previous_organization_designation: 'Previous Designation',
+    employee_previous_organization_joining_date: 'Previous Joining Date',
+    employee_previous_organization_leaving_date: 'Previous Leaving Date',
+
+    // Nationality Info
+    employee_nationality: 'Nationality',
+    employee_national_id: 'National ID',
+    employee_passport_number: 'Passport Number',
+    employe_ssn: 'SSN',
+
+    // Bank Info
+    bank_name: 'Bank Name',
+    branch_name: 'Branch Name',
+    account_number: 'Account Number',
+    account_type: 'Account Type',
+    account_holder_name: 'Account Holder Name',
+    bank_address: 'Bank Address',
+
+    // Salary Structure
+    salary_structure: 'Salary Structure',
+    salary_effective_from: 'Salary Effective Date',
+    salary_effective_to: 'Salary Effective To Date',
+    custom_base_salary: 'Custom Base Salary',
+    custom_hourly_rate: 'Custom Hourly Rate',
+    salary_remarks: 'Salary Remarks',
+
+    // Work Schedule
+    employee_workshift: 'Work Shift',
+    schedule_effective_from: 'Schedule Effective Date',
+    schedule_effective_to: 'Schedule Effective To Date',
+    schedule_is_current: 'Current Schedule Flag',
+  };
+
+  const getMissingFieldsMessage = (fields) => {
+    const readableNames = fields.map(f => fieldLabels[f] || f.replace(/_/g, ' '));
+    return `Please fill in required fields: ${readableNames.join(', ')}`;
+  };
+
   // Form validation and completion tracking
   const validateTabCompletion = (formData) => {
     const errors = {};
     const completed = {};
 
     const basicRequired = ['employee_id', 'employee_first_name', 'employee_last_name', 'employee_status', 'employee_company', 'employee_appointment_location', 'employee_working_location', 'employee_department', 'employee_designation', 'employee_hiring_date', 'employee_joining_date'];
+    
+    if (formData.employee_status === 'Resigned') {
+      basicRequired.push('employee_resigned_date');
+    } else if (formData.employee_status === 'Terminated') {
+      basicRequired.push('employee_termination_date');
+    } else if (formData.employee_status === 'Retired') {
+      basicRequired.push('employee_retired_date');
+    } else if (formData.employee_status === 'Inactive') {
+      basicRequired.push('employee_inactive_date');
+    }
+
     const basicErrors = basicRequired.filter(field => !formData[field] || formData[field] === '');
     if (basicErrors.length > 0) {
-      errors.basic = `Missing: ${basicErrors.join(', ')}`;
+      errors.basic = getMissingFieldsMessage(basicErrors);
       completed.basic = false;
     } else {
       completed.basic = true;
@@ -475,7 +628,7 @@ const AddEmployee = ({
     const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group','employee_religion', 'employee_date_of_birth'];
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
-      errors.personal = `Missing: ${personalErrors.join(', ')}`;
+      errors.personal = getMissingFieldsMessage(personalErrors);
       completed.personal = false;
     } else {
       completed.personal = true;
@@ -485,7 +638,16 @@ const AddEmployee = ({
     const contactRequired = ['employee_personal_contact_no', 'employee_personal_email', 'employee_present_address', 'employee_permanent_address'];
     const contactErrors = contactRequired.filter(field => !formData[field] || formData[field] === '');
     if (contactErrors.length > 0) {
-      errors.contact = `Missing: ${contactErrors.join(', ')}`;
+      errors.contact = getMissingFieldsMessage(contactErrors);
+      completed.contact = false;
+    } else if (!isValidPhoneNumber(formData.employee_personal_contact_no)) {
+      errors.contact = 'Personal contact must be a valid phone number (7-15 digits)';
+      completed.contact = false;
+    } else if (formData.employee_alternative_contact_no && !isValidPhoneNumber(formData.employee_alternative_contact_no)) {
+      errors.contact = 'Alternative contact must be a valid phone number (7-15 digits)';
+      completed.contact = false;
+    } else if (formData.employee_office_contact_no && !isValidPhoneNumber(formData.employee_office_contact_no)) {
+      errors.contact = 'Office contact must be a valid phone number (7-15 digits)';
       completed.contact = false;
     } else {
       completed.contact = true;
@@ -495,7 +657,7 @@ const AddEmployee = ({
     const educationRequired = ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'];
     const educationErrors = educationRequired.filter(field => !formData[field] || formData[field] === '');
     if (educationErrors.length > 0) {
-      errors.education = `Missing: ${educationErrors.join(', ')}`;
+      errors.education = getMissingFieldsMessage(educationErrors);
       completed.education = false;
     } else {
       completed.education = true;
@@ -508,7 +670,7 @@ const AddEmployee = ({
     const nationalityRequired = ['employee_nationality'];
     const nationalityErrors = nationalityRequired.filter(field => !formData[field] || formData[field] === '');
     if (nationalityErrors.length > 0) {
-      errors.nationality = `Missing: ${nationalityErrors.join(', ')}`;
+      errors.nationality = getMissingFieldsMessage(nationalityErrors);
       completed.nationality = false;
     } else {
       completed.nationality = true;
@@ -522,17 +684,17 @@ const AddEmployee = ({
     const salaryStructureRequired = ['salary_structure', 'salary_effective_from'];
     const salaryStructureErrors = salaryStructureRequired.filter(field => !formData[field] || formData[field] === '');
     if (salaryStructureErrors.length > 0) {
-      errors.salary_structure = `Missing: ${salaryStructureErrors.join(', ')}`;
+      errors.salary_structure = getMissingFieldsMessage(salaryStructureErrors);
       completed.salary_structure = false;
     } else {
       if (formData.custom_base_salary && formData.custom_hourly_rate) {
         errors.salary_structure = 'Cannot provide both custom base salary and hourly rate';
         completed.salary_structure = false;
       } else if (formData.custom_base_salary && parseFloat(formData.custom_base_salary) <= 0) {
-        errors.salary_structure = 'Custom base salary must be positive';
+        errors.salary_structure = 'Custom base salary must be a positive number';
         completed.salary_structure = false;
       } else if (formData.custom_hourly_rate && parseFloat(formData.custom_hourly_rate) <= 0) {
-        errors.salary_structure = 'Custom hourly rate must be positive';
+        errors.salary_structure = 'Custom hourly rate must be a positive number';
         completed.salary_structure = false;
       } else {
         completed.salary_structure = true;
@@ -542,7 +704,7 @@ const AddEmployee = ({
     const workScheduleRequired = ['employee_workshift', 'schedule_effective_from'];
     const workScheduleErrors = workScheduleRequired.filter(field => !formData[field] || formData[field] === '');
     if (workScheduleErrors.length > 0) {
-      errors.work_schedule = `Missing: ${workScheduleErrors.join(', ')}`;
+      errors.work_schedule = getMissingFieldsMessage(workScheduleErrors);
       completed.work_schedule = false;
     } else {
       completed.work_schedule = true;
@@ -800,6 +962,14 @@ const AddEmployee = ({
     }
 
     try {
+      if (typeof window !== 'undefined') {
+        window.__suppressInterceptorToast = true;
+        if (window.__pendingInterceptorToasts) {
+          window.__pendingInterceptorToasts.forEach((t) => t.cancel && t.cancel());
+          window.__pendingInterceptorToasts = [];
+        }
+      }
+
       setLoading(true);
       setError('');
       setSuccess('');
@@ -822,6 +992,7 @@ const AddEmployee = ({
         employee_termination_date: formatDate(data.employee_termination_date),
         employee_resigned_date: formatDate(data.employee_resigned_date),
         employee_retired_date: formatDate(data.employee_retired_date),
+        employee_inactive_date: formatDate(data.employee_inactive_date),
       };
 
       const createdEmployee = await createEmployee(basicData, selectedPhoto);
@@ -909,7 +1080,7 @@ const AddEmployee = ({
 
       await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
 
-      // ✅ UPDATED: Step 7: Create bank information (only if any bank data is provided)
+      // Step 7: Create bank information (only if any bank data is provided)
       const hasBankData = data.bank_name || data.branch_name || data.account_number || data.account_type || data.account_holder_name || data.bank_address;
 
       if (hasBankData) {
@@ -919,7 +1090,7 @@ const AddEmployee = ({
           branch_name: data.branch_name || '',
           account_number: data.account_number || '',
           account_type: data.account_type || 'Salary',
-          account_holder_name: data.account_holder_name || `${data.employee_full_name}`,
+          account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`.trim(),
           bank_address: data.bank_address || '',
         };
 
@@ -951,7 +1122,6 @@ const AddEmployee = ({
 
       if (emergencyContacts.length > 0) {
         for (const contact of emergencyContacts) {
-          // Only create contacts that have required fields filled
           if (contact.employee_emergency_contact_name && contact.employee_emergency_contact_no) {
             const emergencyContactData = {
               employee_emergency_contact_name: contact.employee_emergency_contact_name,
@@ -964,7 +1134,6 @@ const AddEmployee = ({
               await createEmployeeEmergencyContact(employeeId, emergencyContactData);
             } catch (error) {
               console.warn('Failed to create emergency contact:', error.message);
-              // Don't fail the entire employee creation if emergency contact fails
             }
           }
         }
@@ -973,7 +1142,7 @@ const AddEmployee = ({
       // Step 10: Create salary structure assignment
       if (data.salary_structure && data.salary_effective_from) {
         const salaryStructureData = {
-          employee: employeeId, // ✅ FIXED: Use 'employee' not 'employee_id'
+          employee: employeeId,
           salary_structure: data.salary_structure,
           effective_from: formatDate(data.salary_effective_from),
           effective_to: formatDate(data.salary_effective_to),
@@ -994,10 +1163,7 @@ const AddEmployee = ({
 
         if (!salaryAssignmentResponse.ok) {
           const errorData = await salaryAssignmentResponse.json();
-          // ✅ IMPROVED: Better error handling for salary structure
           console.warn('Salary structure assignment failed:', errorData);
-          // Don't fail the entire employee creation if salary structure fails
-          // throw new Error(errorData.error || 'Failed to assign salary structure');
         }
       }
 
@@ -1007,7 +1173,7 @@ const AddEmployee = ({
 
         const workScheduleData = {
           employee: employeeId,
-          workshift: parseInt(data.employee_workshift), // Ensure it's an integer
+          workshift: parseInt(data.employee_workshift),
           effective_from: formatDate(data.schedule_effective_from),
           effective_to: formatDate(data.schedule_effective_to) || null,
           is_current: isCurrentValue
@@ -1030,20 +1196,33 @@ const AddEmployee = ({
           }
         } catch (scheduleError) {
           console.warn('Work schedule creation failed:', scheduleError.message);
-          // Don't fail the entire employee creation if work schedule fails
         }
       }
 
-      setSuccess('Employee created successfully!');
+      // Clear any pending toasts from background interceptor
+      if (typeof window !== 'undefined') {
+        if (window.__pendingInterceptorToasts) {
+          window.__pendingInterceptorToasts.forEach((t) => t.cancel && t.cancel());
+          window.__pendingInterceptorToasts = [];
+        }
+        window.__suppressInterceptorToast = false;
+      }
 
-      // Use window.location.href for clean navigation
+      // Show exactly ONE clean success toast message
+      showToast('Employee created successfully!', 'success');
+      setSuccess('Employee created successfully! Redirecting...');
+
+      // Clean navigation to newly created employee page
       setTimeout(() => {
         window.location.href = `/employees/${employeeId}`;
-      }, 2000);
+      }, 1500);
 
     } catch (error) {
-      // console.error('Error creating employee:', error);
+      if (typeof window !== 'undefined') {
+        window.__suppressInterceptorToast = false;
+      }
       setError(error.message || 'Failed to create employee. Please try again.');
+      showToast(error.message || 'Failed to create employee. Please try again.', 'danger');
     } finally {
       setLoading(false);
     }
@@ -1171,16 +1350,38 @@ const AddEmployee = ({
   const isOptionalTabFilled = (key, data) => {
     if (!data) return false;
     if (key === 'work_experience') {
-      return !!(data.employee_previous_organization_name || data.employee_previous_organization_designation);
+      return !!(
+        data.employee_previous_organization_name ||
+        data.employee_previous_organization_designation ||
+        data.employee_previous_organization_joining_date ||
+        data.employee_previous_organization_leaving_date
+      );
     }
     if (key === 'medical') {
-      return !!(data.employee_blood_pressure || data.employee_any_food_allergies || data.employee_chronic_illness_details || data.employee_any_other_medical_history);
+      return !!(
+        data.asthma_history ||
+        data.diabetes_history ||
+        data.heart_disease_history ||
+        data.epilepsy_history ||
+        data.kidney_disease_history ||
+        data.blood_pressure_history ||
+        (typeof data.allergy_history === 'string' && data.allergy_history.trim() !== '')
+      );
     }
     if (key === 'police_case') {
-      return !!(data.employee_any_police_case_history || data.employee_any_police_case_details);
+      return !!(
+        data.police_case_history ||
+        (typeof data.police_case_description === 'string' && data.police_case_description.trim() !== '')
+      );
     }
     if (key === 'bank') {
-      return !!(data.employee_bank_account_no || data.employee_bank_name || data.employee_bank_account_name);
+      return !!(
+        (data.account_number && String(data.account_number).trim() !== '') ||
+        (data.bank_name && String(data.bank_name).trim() !== '') ||
+        (data.branch_name && String(data.branch_name).trim() !== '') ||
+        (data.account_holder_name && String(data.account_holder_name).trim() !== '') ||
+        (data.bank_address && String(data.bank_address).trim() !== '')
+      );
     }
     return false;
   };
@@ -1205,7 +1406,128 @@ const AddEmployee = ({
     ? tabs.findIndex(t => t.key === activeTab)
     : 0;
 
-  const handleNextStep = () => {
+  const tabFields = {
+    basic: [
+      'employee_id',
+      'employee_first_name',
+      'employee_middle_name',
+      'employee_last_name',
+      'employee_company',
+      'employee_appointment_location',
+      'employee_working_location',
+      'employee_salary_location',
+      'employee_department',
+      'employee_designation',
+      'employee_status',
+      'employee_hiring_date',
+      'employee_joining_date',
+      'employee_resigned_date',
+      'employee_termination_date',
+      'employee_retired_date',
+      'employee_inactive_date',
+    ],
+    personal: [
+      'employee_gender',
+      'employee_fathers_name',
+      'employee_mothers_name',
+      'employee_marital_status',
+      'employee_spouse_name',
+      'employee_blood_group',
+      'employee_date_of_birth',
+      'employee_religion',
+    ],
+    contact: [
+      'employee_personal_contact_no',
+      'employee_alternative_contact_no',
+      'employee_office_contact_no',
+      'employee_personal_email',
+      'employee_office_email',
+      'employee_present_address',
+      'employee_permanent_address',
+    ],
+    education: [
+      'employee_highest_achieved_degree',
+      'employee_highest_achieving_institution_name',
+    ],
+    work_experience: [
+      'employee_previous_organization_name',
+      'employee_previous_organization_designation',
+      'employee_previous_organization_joining_date',
+      'employee_previous_organization_leaving_date',
+    ],
+    nationality: [
+      'employee_nationality',
+      'employee_national_id',
+      'employee_passport_number',
+      'employe_ssn',
+    ],
+    medical: [
+      'asthma_history',
+      'diabetes_history',
+      'heart_disease_history',
+      'epilepsy_history',
+      'kidney_disease_history',
+      'blood_pressure_history',
+      'allergy_history',
+    ],
+    police_case: [
+      'police_case_history',
+      'police_case_description',
+    ],
+    bank: [
+      'bank_name',
+      'branch_name',
+      'account_number',
+      'account_type',
+      'account_holder_name',
+      'bank_address',
+    ],
+    salary_structure: [
+      'salary_structure',
+      'salary_effective_from',
+      'salary_effective_to',
+      'custom_base_salary',
+      'custom_hourly_rate',
+      'salary_remarks',
+    ],
+    work_schedule: [
+      'employee_workshift',
+      'schedule_effective_from',
+      'schedule_effective_to',
+      'schedule_is_current',
+    ],
+  };
+
+  const handleNextStep = async () => {
+    const currentTabKey = tabs[currentStepIndex]?.key;
+    const fieldsToValidate = tabFields[currentTabKey] || [];
+
+    // Trigger form field validation in react-hook-form
+    const isSchemaValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate) : true;
+
+    // Check tab completion rules
+    const currentValues = watch();
+    const { errors: tabValidationErrors, completed } = validateTabCompletion(currentValues);
+
+    const isStepMandatory = mandatorySteps.includes(currentTabKey);
+    const hasValidationError = !isSchemaValid || (isStepMandatory && !completed[currentTabKey]);
+
+    if (hasValidationError) {
+      const errorMsg = tabValidationErrors[currentTabKey] || 'Please complete all required fields correctly before proceeding.';
+      showToast(errorMsg, 'danger');
+      return; // Remain on the current step
+    }
+
+    // Validate emergency contact numbers if any are entered
+    if (currentTabKey === 'contact' && emergencyContacts.length > 0) {
+      for (const ec of emergencyContacts) {
+        if (ec.employee_emergency_contact_no && !isValidPhoneNumber(ec.employee_emergency_contact_no)) {
+          showToast(`Emergency contact "${ec.employee_emergency_contact_name || 'Contact'}" must have a valid phone number (7-15 digits)`, 'danger');
+          return;
+        }
+      }
+    }
+
     if (currentStepIndex < tabs.length - 1) {
       setActiveTab(tabs[currentStepIndex + 1].key);
     }
@@ -1288,10 +1610,11 @@ const AddEmployee = ({
           min-height: 550px;
           background: #fff !important;
           border: 1px solid rgba(0, 0, 0, 0.08) !important;
-          border-radius: 14px !important;
+          border-radius: 16px !important;
           box-shadow:
-            0 1px 3px rgba(0, 0, 0, 0.04),
-            0 6px 24px rgba(0, 0, 0, 0.06) !important;
+            0 1px 3px rgba(0, 0, 0, 0.03),
+            0 8px 24px rgba(0, 0, 0, 0.05) !important;
+          overflow: hidden;
         }
         [data-bs-theme="dark"] .responsive-card {
           background: #1e293b !important;
@@ -1557,7 +1880,7 @@ const AddEmployee = ({
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}
                   isCreateDisabled={!allRequiredFilled}
-                  isNextDisabled={!localCompletedTabs?.basic && currentStepIndex === 0}
+                  isNextDisabled={false}
                 />
               </Col>
             </Row>

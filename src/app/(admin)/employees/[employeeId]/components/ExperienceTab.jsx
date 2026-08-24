@@ -12,6 +12,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -142,63 +143,40 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
     const renderExperienceHeaderActions = () => {
         return (
-            <div className="d-flex gap-2 align-items-center">
-                {!isEditingExperience && uiPermissions.canAuditView && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowRecordHistoryModal(true)}
-                        label="Work Experience History"
-                        type="button"
-                    />
-                )}
-                {!isEditingExperience && uiPermissions.canAuditViewModel && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowModelHistoryModal(true)}
-                        label="Audit History"
-                        type="button"
-                    />
-                )}
-                {isEditingExperience ? (
-                    <div className="d-flex gap-2">
-                        <AppButton
-                            variant="light"
-                            size="xs"
-                            onClick={handleCancelEditExperience}
-                            disabled={submittingExperience}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            size="xs"
-                            onClick={handleSaveExperience}
-                            disabled={submittingExperience}
-                            loading={submittingExperience}
-                            icon="solar:diskette-broken"
-                        >
-                            Save
-                        </AppButton>
-                    </div>
-                ) : (
-                    (() => {
-                        const hasExpInfo = !!employee.work_experience;
-                        const canAction = hasExpInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
-                        return canAction && (
-                            <AppButton
-                                variant="outline-primary"
+            <CardEditActions
+                isEditing={isEditingExperience}
+                onEdit={handleStartEditExperience}
+                onCancel={handleCancelEditExperience}
+                onSave={handleSaveExperience}
+                submitting={submittingExperience}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.work_experience}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+                extraActions={
+                    <>
+                        {uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
                                 size="xs"
-                                onClick={handleStartEditExperience}
-                                icon={hasExpInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                            >
-                                {hasExpInfo ? 'Edit Info' : 'Add Info'}
-                            </AppButton>
-                        );
-                    })()
-                )}
-            </div>
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Work Experience History"
+                                type="button"
+                            />
+                        )}
+                        {uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                    </>
+                }
+            />
         );
     };
 
@@ -338,11 +316,11 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                 { label: 'Leaving Date', value: leavingDate ? formatDate(leavingDate) : '' }
                             ].map((f, i) => (
                                 <div key={i}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         {f.label}
                                     </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             ))}
@@ -350,7 +328,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
                         {/* Experience Certificate */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                                 Experience Certificate
                             </div>
                             <div>
@@ -371,7 +349,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                         View Certificate
                                     </a>
                                 ) : (
-                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>Not Available</span>
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>Not Available</span>
                                 )}
                             </div>
                         </div>

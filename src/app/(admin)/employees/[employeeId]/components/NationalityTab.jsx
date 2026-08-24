@@ -12,6 +12,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -182,63 +183,40 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
     const renderNationalityHeaderActions = () => {
         return (
-            <div className="d-flex gap-2 align-items-center">
-                {!isEditingNationality && uiPermissions.canAuditView && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowRecordHistoryModal(true)}
-                        label="Nationality & ID History"
-                        type="button"
-                    />
-                )}
-                {!isEditingNationality && uiPermissions.canAuditViewModel && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowModelHistoryModal(true)}
-                        label="Audit History"
-                        type="button"
-                    />
-                )}
-                {isEditingNationality ? (
-                    <div className="d-flex gap-2">
-                        <AppButton
-                            variant="light"
-                            size="xs"
-                            onClick={handleCancelEditNationality}
-                            disabled={submittingNationality}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            size="xs"
-                            onClick={handleSaveNationality}
-                            disabled={submittingNationality}
-                            loading={submittingNationality}
-                            icon="solar:diskette-broken"
-                        >
-                            Save
-                        </AppButton>
-                    </div>
-                ) : (
-                    (() => {
-                        const hasNatInfo = !!employee.nationality_information;
-                        const canAction = hasNatInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
-                        return canAction && (
-                            <AppButton
-                                variant="outline-primary"
+            <CardEditActions
+                isEditing={isEditingNationality}
+                onEdit={handleStartEditNationality}
+                onCancel={handleCancelEditNationality}
+                onSave={handleSaveNationality}
+                submitting={submittingNationality}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.nationality_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+                extraActions={
+                    <>
+                        {uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
                                 size="xs"
-                                onClick={handleStartEditNationality}
-                                icon={hasNatInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                            >
-                                {hasNatInfo ? 'Edit Info' : 'Add Info'}
-                            </AppButton>
-                        );
-                    })()
-                )}
-            </div>
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Nationality Information History"
+                                type="button"
+                            />
+                        )}
+                        {uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                    </>
+                }
+            />
         );
     };
 
@@ -433,14 +411,14 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                 { label: 'SSN', value: natInfo.employe_ssn, mono: true }
                             ].map((f, i) => (
                                 <div key={i}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         {f.label}
                                     </div>
                                     <div style={{
-                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
                                         fontFamily: f.mono ? 'monospace' : 'inherit'
                                     }}>
-                                        {f.value || '—'}
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             ))}
@@ -448,7 +426,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
                         {/* Available Documents */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                                 Available Documents
                             </div>
                             <div className="d-flex flex-wrap gap-2">
@@ -487,7 +465,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                     return null;
                                 })}
                                 {!['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].some(docKey => natInfo[`${docKey}_url`] || natInfo[docKey]) && (
-                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>No documents uploaded</span>
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>No documents uploaded</span>
                                 )}
                             </div>
                         </div>

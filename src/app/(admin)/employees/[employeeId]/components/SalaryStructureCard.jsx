@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -63,9 +63,14 @@ const SalaryStructureCard = ({
         setIsEditing(true);
         setLoadingChoices(true);
         try {
-            // Load salary structures choices
-            const res = await employeeDetailAPI.getSalaryStructureRelatedData(employee?.employee_company);
-            setStructures(res && Array.isArray(res.salary_structures) ? res.salary_structures : []);
+            // Load salary structures choices from utils
+            const companyId = typeof employee?.employee_company === 'object' ? employee?.employee_company?.id : employee?.employee_company;
+            const res = await employeeDetailAPI.getSalaryStructureUtils({
+                company_id: companyId || '',
+                salary_structure: true
+            });
+            const results = res?.salary_structures?.results || (Array.isArray(res?.salary_structures) ? res.salary_structures : []);
+            setStructures(results);
 
             if (salaryStructureData) {
                 setSalaryForm({
@@ -177,44 +182,19 @@ const SalaryStructureCard = ({
     };
 
     const renderHeaderActions = () => {
-        const hasSalaryAssignment = !!salaryStructureData;
-        const canAction = hasSalaryAssignment ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditing) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="primary"
-                        size="sm"
-                        onClick={handleSave}
-                        disabled={submitting || loadingChoices}
-                        loading={submitting}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                    >
-                        Cancel
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="soft-warning"
-                size="sm"
-                onClick={handleStartEdit}
-                icon={hasSalaryAssignment ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-            >
-                {hasSalaryAssignment ? 'Edit' : 'Add'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditing}
+                onEdit={handleStartEdit}
+                onCancel={handleCancelEdit}
+                onSave={handleSave}
+                submitting={submitting || loadingChoices}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!salaryStructureData}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 
@@ -379,13 +359,13 @@ const SalaryStructureCard = ({
                         Salary Structure Assignment
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Salary Assignment History"
+                            label="Salary History"
                             type="button"
                         />
                     )}
@@ -490,12 +470,12 @@ const SalaryStructureCard = ({
                             ...(salaryStructureData.remarks ? [{ label: 'Remarks', value: salaryStructureData.remarks }] : [])
                         ].map((f, i) => (
                             <div key={i} style={f.label === 'Remarks' ? { gridColumn: 'span 2' } : {}}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     {f.label}
                                 </div>
                                 {f.custom || (
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 )}
                             </div>

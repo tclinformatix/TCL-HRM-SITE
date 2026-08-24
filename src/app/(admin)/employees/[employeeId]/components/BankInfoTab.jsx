@@ -8,6 +8,7 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -145,44 +146,19 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
     };
 
     const renderBankHeaderActions = () => {
-        const hasBankInfo = !!employee.bank_information;
-        const canAction = hasBankInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditingBank) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditBank}
-                        disabled={submittingBank}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveBank}
-                        disabled={submittingBank}
-                        loading={submittingBank}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditBank}
-                icon={hasBankInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-            >
-                {hasBankInfo ? 'Edit Info' : 'Add Info'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditingBank}
+                onEdit={handleStartEditBank}
+                onCancel={handleCancelEditBank}
+                onSave={handleSaveBank}
+                submitting={submittingBank}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.bank_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 
@@ -317,13 +293,13 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                         Bank Account Details
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditingBank && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Bank Information History"
+                            label="Bank History"
                             type="button"
                         />
                     )}
@@ -361,14 +337,14 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                             { label: 'Bank Address', value: bankInfo.bank_address }
                         ].map((f, i) => (
                             <div key={i} style={f.label === 'Bank Address' ? { gridColumn: 'span 2' } : {}}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     {f.label}
                                 </div>
                                 <div style={{
-                                    fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                    fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
                                     fontFamily: f.mono ? 'monospace' : 'inherit'
                                 }}>
-                                    {f.value || '—'}
+                                    {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                 </div>
                             </div>
                         ))}

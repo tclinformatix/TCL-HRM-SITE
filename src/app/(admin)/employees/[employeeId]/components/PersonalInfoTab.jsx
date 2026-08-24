@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
@@ -115,42 +116,19 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
     };
 
     const renderPersonalHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
-
-        if (isEditingPersonal) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="primary"
-                        size="sm"
-                        onClick={handleSavePersonal}
-                        disabled={submittingPersonal}
-                        loading={submittingPersonal}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEditPersonal}
-                        disabled={submittingPersonal}
-                    >
-                        Cancel
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="soft-warning"
-                size="sm"
-                onClick={handleStartEditPersonal}
-                icon="solar:pen-2-broken"
-            >
-                Edit
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditingPersonal}
+                onEdit={handleStartEditPersonal}
+                onCancel={handleCancelEditPersonal}
+                onSave={handleSavePersonal}
+                submitting={submittingPersonal}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.personal_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 
