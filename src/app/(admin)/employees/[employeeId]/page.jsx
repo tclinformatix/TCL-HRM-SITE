@@ -14,6 +14,7 @@ import { employeeDetailAPI } from './utils/employeeDetailApi';
 import EmployeeInformationTabs from './components/EmployeeInformationTabs';
 import EmployeeWorkSchedule from './components/EmployeeWorkSchedule';
 import EmployeeDocuments from './components/EmployeeDocuments';
+import EmployeeStatusHistoryCard from './components/EmployeeStatusHistoryCard';
 import DeleteConfirmationModal from './modals/DeleteConfirmationModal';
 import PayrollExportModal from './modals/PayrollExportModal';
 import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge, Dropdown } from 'react-bootstrap'
@@ -1210,8 +1211,15 @@ const EmployeeDetailsPage = () => {
                             onRefresh={() => fetchEmployeeDetails(true)}
                             uiPermissions={uiPermissions}
                         />
+                    </Col>
+                </Row>
 
-
+                {/* Status Change History Section in separate row */}
+                <Row className="mt-2">
+                    <Col xl={12}>
+                        <EmployeeStatusHistoryCard
+                            employeeId={employeeData?.employee_id}
+                        />
                     </Col>
                 </Row>
 

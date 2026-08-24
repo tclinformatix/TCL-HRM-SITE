@@ -509,39 +509,41 @@ const EmployeeProfileCard = ({
             >
                 {/* ── HEADER / AVATAR & IDENTITY ── */}
                 <div
-                    className="position-relative text-center p-4 pb-3"
                     style={{
+                        padding: '22px 24px',
                         background: isDark
                             ? 'linear-gradient(180deg, #1e293b 0%, #172033 100%)'
                             : 'linear-gradient(180deg, #f8faff 0%, #edf3ff 100%)',
                         borderBottom: isDark ? '1px solid #334155' : '1px solid #eef2f7',
                     }}
                 >
-                    {/* Edit button top-right */}
+                    {/* Top Action Row (Edit Button) */}
                     {canUpdate && (
-                        <div className="position-absolute top-0 end-0 m-3">
+                        <div className="d-flex justify-content-end mb-3">
                             <EditButton
                                 onClick={handleOpenEditModal}
                                 label="Edit Profile"
-                                size="sm"
+                                size="xs"
                             />
                         </div>
                     )}
 
-                    <div className="d-flex flex-column align-items-center">
+                    {/* Main Identity Row */}
+                    <div className="d-flex align-items-center gap-4 py-1">
+                        {/* Avatar on the left */}
                         <div
-                            className="position-relative cursor-pointer mb-2.5"
+                            className="position-relative cursor-pointer flex-shrink-0"
                             onClick={handleAvatarClick}
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
-                            style={{ width: 84, height: 84 }}
+                            style={{ width: 120, height: 120 }}
                         >
                             <div
                                 className="rounded-circle overflow-hidden shadow-sm"
                                 style={{
-                                    width: 84,
-                                    height: 84,
-                                    border: isDark ? '2px solid #334155' : '2px solid #ffffff',
+                                    width: 120,
+                                    height: 120,
+                                    border: isDark ? '2.5px solid #334155' : '2.5px solid #ffffff',
                                     background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
@@ -549,17 +551,17 @@ const EmployeeProfileCard = ({
                                     <Image
                                         src={employee.employee_photo}
                                         alt=""
-                                        width={84}
-                                        height={84}
+                                        width={120}
+                                        height={120}
                                         style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
                                         onError={() => setPhotoError(true)}
                                         unoptimized
                                     />
                                 ) : (
                                     <div
-                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary"
+                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
                                     >
-                                        <IconifyIcon icon="solar:user-broken" className="fs-36" />
+                                        <IconifyIcon icon="solar:user-broken" className="fs-52" />
                                     </div>
                                 )}
                             </div>
@@ -570,8 +572,8 @@ const EmployeeProfileCard = ({
                                     className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
                                     style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
                                 >
-                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-18" />
-                                    <span style={{ fontSize: '0.55rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
+                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-24" />
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
                                 </div>
                             )}
 
@@ -579,37 +581,40 @@ const EmployeeProfileCard = ({
                             {canUpdate && (
                                 <div
                                     className="position-absolute bottom-0 end-0 bg-white rounded-circle shadow-sm border d-flex align-items-center justify-content-center"
-                                    style={{ width: 24, height: 24, zIndex: 6 }}
+                                    style={{ width: 30, height: 30, zIndex: 6 }}
                                 >
                                     {isUploadingPhoto ? (
-                                        <Spinner animation="border" style={{ width: 10, height: 10, borderWidth: '2px' }} />
+                                        <Spinner animation="border" style={{ width: 12, height: 12, borderWidth: '2px' }} />
                                     ) : (
-                                        <IconifyIcon icon="solar:camera-bold" className="fs-12 text-secondary" />
+                                        <IconifyIcon icon="solar:camera-bold" className="fs-15 text-secondary" />
                                     )}
                                 </div>
                             )}
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: 'none' }} />
                         </div>
 
-                        {/* Name */}
-                        <h4 className="fw-bold text-dark fs-16 mb-1">
-                            {getEmployeeName()}
-                        </h4>
+                        {/* Text on the right (perfectly centered vertically with clean gaps) */}
+                        <div className="d-flex flex-column justify-content-center min-w-0 flex-grow-1">
+                            {/* Name */}
+                            <h4 className="fw-bold text-dark fs-16 mb-1 text-truncate" title={getEmployeeName()}>
+                                {getEmployeeName()}
+                            </h4>
 
-                        {/* Role · Department */}
-                        <p className="text-muted fs-12 mb-2.5">
-                            {getDesignationName()}
-                            {getDepartmentName() !== 'Not Assigned' && (
-                                <span> &middot; {getDepartmentName()}</span>
-                            )}
-                        </p>
+                            {/* Role · Department */}
+                            <p className="text-muted fs-12 mb-2.5 text-truncate" title={`${getDesignationName()} ${getDepartmentName() !== 'Not Assigned' ? `· ${getDepartmentName()}` : ''}`}>
+                                {getDesignationName()}
+                                {getDepartmentName() !== 'Not Assigned' && (
+                                    <span> &middot; {getDepartmentName()}</span>
+                                )}
+                            </p>
 
-                        {/* Status + ID pills */}
-                        <div className="d-flex align-items-center justify-content-center gap-2">
-                            <StatusBadge value={employee.employee_status} />
-                            <span className="badge bg-light text-secondary border font-monospace fs-11 px-2.5 py-1">
-                                #{employee.employee_id}
-                            </span>
+                            {/* Status + ID pills */}
+                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                                <StatusBadge value={employee.employee_status} />
+                                <span className="badge bg-light text-secondary border font-monospace fs-11 px-2.5 py-1">
+                                    #{employee.employee_id}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
