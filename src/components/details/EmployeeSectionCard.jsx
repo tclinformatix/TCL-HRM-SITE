@@ -3,6 +3,7 @@
 import React from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import CardEditActions from '@/components/ui/CardEditActions';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 /**
@@ -45,8 +46,6 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
     </div>
   );
 };
-
-import StatusBadge from '@/components/ui/StatusBadge';
 
 /**
  * Standardized status badge delegating to the ERP global StatusBadge
