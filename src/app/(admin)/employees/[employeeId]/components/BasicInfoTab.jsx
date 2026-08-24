@@ -808,6 +808,227 @@ const BasicInfoTab = ({
                     )}
                 </EmployeeSectionCard>
 
+                {/* ══════════════════════════════════════════════════
+                    2. PERSONAL DETAILS CARD
+                ══════════════════════════════════════════════════ */}
+                <EmployeeSectionCard
+                    title="Personal Details"
+                    icon="solar:user-id-bold-duotone"
+                    iconGradient="linear-gradient(135deg, #0d9488, #06b6d4)"
+                    accentColor="#0d9488"
+                    isEditing={isEditingPersonal}
+                    onEdit={handleStartEditPersonal}
+                    onCancel={() => setIsEditingPersonal(false)}
+                    onSave={handleSavePersonal}
+                    submitting={submittingPersonal}
+                    canUpdate={personalPermissions.canUpdate}
+                    canCreate={personalPermissions.canUpdate}
+                    hasData={!!employee.personal_information}
+                    extraActions={
+                        <>
+                            {personalPermissions.canAuditView && (
+                                <HistoryButton
+                                    variant="outline-secondary"
+                                    size="xs"
+                                    onClick={() => setShowPersonalRecordHistoryModal(true)}
+                                    label="Personal Info History"
+                                    type="button"
+                                />
+                            )}
+                            {personalPermissions.canAuditViewModel && (
+                                <HistoryButton
+                                    variant="outline-secondary"
+                                    size="xs"
+                                    onClick={() => setShowPersonalModelHistoryModal(true)}
+                                    label="Audit History"
+                                    type="button"
+                                />
+                            )}
+                        </>
+                    }
+                    editContent={
+                        <Form onSubmit={handleSavePersonal}>
+                            <Row className="g-3">
+                                {/* Row 1: Gender & Date of Birth */}
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Gender *</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={genderOptions.length > 0 ? genderOptions : [
+                                                { value: 'male', label: 'Male' },
+                                                { value: 'female', label: 'Female' },
+                                                { value: 'other', label: 'Other' }
+                                            ]}
+                                            value={personalForm.employee_gender}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_gender: e.target.value }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            placeholder="Select Gender"
+                                            isClearable={false}
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Date of Birth *</Form.Label>
+                                        <UniversalDatePicker
+                                            value={personalForm.employee_date_of_birth}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_date_of_birth: e.target.value }))}
+                                            required
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+
+                                {/* Row 2: Father's Name & Mother's Name */}
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Father's Name *</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={personalForm.employee_fathers_name}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_fathers_name: e.target.value }))}
+                                            placeholder="Enter Father's Name"
+                                            required
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Mother's Name *</Form.Label>
+                                        <Form.Control
+                                            type="text"
+                                            value={personalForm.employee_mothers_name}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_mothers_name: e.target.value }))}
+                                            placeholder="Enter Mother's Name"
+                                            required
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+
+                                {/* Row 3: Religion & Marital Status */}
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Religion</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={religionOptions.length > 0 ? religionOptions : [
+                                                { value: 'Islam', label: 'Islam' },
+                                                { value: 'Hinduism', label: 'Hinduism' },
+                                                { value: 'Christianity', label: 'Christianity' },
+                                                { value: 'Buddhism', label: 'Buddhism' },
+                                                { value: 'Other', label: 'Other' }
+                                            ]}
+                                            value={personalForm.employee_religion}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_religion: e.target.value }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            placeholder="Select Religion"
+                                            isClearable={false}
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                                <Col md={6}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Marital Status *</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={maritalOptions.length > 0 ? maritalOptions : [
+                                                { value: 'Single', label: 'Single' },
+                                                { value: 'Married', label: 'Married' },
+                                                { value: 'Divorced', label: 'Divorced' },
+                                                { value: 'Widowed', label: 'Widowed' }
+                                            ]}
+                                            value={personalForm.employee_marital_status}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_marital_status: e.target.value }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            placeholder="Select Marital Status"
+                                            isClearable={false}
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+
+                                {/* Row 4: Spouse Name (if Married) & Blood Group */}
+                                {personalForm.employee_marital_status === 'Married' && (
+                                    <Col md={6}>
+                                        <Form.Group>
+                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Spouse Name *</Form.Label>
+                                            <Form.Control
+                                                type="text"
+                                                value={personalForm.employee_spouse_name}
+                                                onChange={(e) => setPersonalForm(p => ({ ...p, employee_spouse_name: e.target.value }))}
+                                                placeholder="Enter Spouse Name"
+                                                required
+                                                disabled={submittingPersonal}
+                                            />
+                                        </Form.Group>
+                                    </Col>
+                                )}
+                                <Col md={personalForm.employee_marital_status === 'Married' ? 6 : 12}>
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Blood Group</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={bloodGroupOptions.length > 0 ? bloodGroupOptions : [
+                                                { value: 'A+', label: 'A+' },
+                                                { value: 'A-', label: 'A-' },
+                                                { value: 'B+', label: 'B+' },
+                                                { value: 'B-', label: 'B-' },
+                                                { value: 'AB+', label: 'AB+' },
+                                                { value: 'AB-', label: 'AB-' },
+                                                { value: 'O+', label: 'O+' },
+                                                { value: 'O-', label: 'O-' }
+                                            ]}
+                                            value={personalForm.employee_blood_group}
+                                            onChange={(e) => setPersonalForm(p => ({ ...p, employee_blood_group: e.target.value }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            placeholder="Select Blood Group"
+                                            isClearable={true}
+                                            disabled={submittingPersonal}
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            </Row>
+                        </Form>
+                    }
+                >
+                    {!personalPermissions.canView ? (
+                        <Alert variant="danger" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            You do not have permission to view personal information.
+                        </Alert>
+                    ) : (
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                            gap: '16px 20px'
+                        }}>
+                            {[
+                                { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
+                                { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
+                                { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
+                                { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
+                                { label: 'Religion', value: employee.personal_information?.employee_religion || 'Not Set' },
+                                { label: 'Marital Status', value: employee.personal_information?.employee_marital_status || 'Not Set' },
+                                ...(employee.personal_information?.employee_marital_status === 'Married'
+                                    ? [{ label: 'Spouse Name', value: employee.personal_information?.employee_spouse_name || 'Not Set' }]
+                                    : []),
+                                { label: 'Blood Group', value: employee.personal_information?.employee_blood_group || 'Not Set' }
+                            ].map((f, i) => (
+                                <EmployeeDetailField
+                                    key={i}
+                                    label={f.label}
+                                    value={f.value}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </EmployeeSectionCard>
+
             </div>
 
             {/* ══════════════════════════════════════════════════

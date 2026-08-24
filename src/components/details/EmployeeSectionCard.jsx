@@ -79,6 +79,7 @@ const EmployeeSectionCard = ({
   fields = [],
   children,
   editContent,
+  editForm,
   className = '',
   style = {},
 }) => {
@@ -161,7 +162,7 @@ const EmployeeSectionCard = ({
       {/* Card Body */}
       <div style={{ padding: '16px 18px' }}>
         {isEditing ? (
-          editContent
+          editContent || editForm
         ) : children ? (
           children
         ) : fields && fields.length > 0 ? (
