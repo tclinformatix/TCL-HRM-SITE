@@ -411,14 +411,14 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                 { label: 'SSN', value: natInfo.employe_ssn, mono: true }
                             ].map((f, i) => (
                                 <div key={i}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         {f.label}
                                     </div>
                                     <div style={{
-                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b',
                                         fontFamily: f.mono ? 'monospace' : 'inherit'
                                     }}>
-                                        {f.value || '—'}
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             ))}
@@ -426,7 +426,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
                         {/* Available Documents */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                                 Available Documents
                             </div>
                             <div className="d-flex flex-wrap gap-2">
@@ -465,7 +465,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                     return null;
                                 })}
                                 {!['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].some(docKey => natInfo[`${docKey}_url`] || natInfo[docKey]) && (
-                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>No documents uploaded</span>
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>No documents uploaded</span>
                                 )}
                             </div>
                         </div>

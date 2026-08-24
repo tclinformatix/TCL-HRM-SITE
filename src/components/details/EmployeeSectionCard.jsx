@@ -18,7 +18,7 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
         style={{
           fontSize: '0.65rem',
           fontWeight: 700,
-          color: isDark ? '#64748b' : '#94a3b8',
+          color: isDark ? '#94a3b8' : '#64748b',
           textTransform: 'uppercase',
           letterSpacing: '0.5px',
           marginBottom: 4,
@@ -34,12 +34,12 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
           style={{
             fontSize: '0.85rem',
             fontWeight: 700,
-            color: isDark ? '#e2e8f0' : '#1e293b',
+            color: isDark ? '#f8fafc' : '#1e293b',
             fontFamily: mono ? 'monospace' : 'inherit',
             wordBreak: 'break-word',
           }}
         >
-          {value != null && value !== '' ? value : '—'}
+          {value != null && value !== '' ? value : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
         </div>
       )}
     </div>

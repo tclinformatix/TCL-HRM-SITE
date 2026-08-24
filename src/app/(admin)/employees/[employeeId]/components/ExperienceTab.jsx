@@ -316,11 +316,11 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                 { label: 'Leaving Date', value: leavingDate ? formatDate(leavingDate) : '' }
                             ].map((f, i) => (
                                 <div key={i}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         {f.label}
                                     </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             ))}
@@ -328,7 +328,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
                         {/* Experience Certificate */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
                                 Experience Certificate
                             </div>
                             <div>
@@ -349,7 +349,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                         View Certificate
                                     </a>
                                 ) : (
-                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>Not Available</span>
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b' }}>Not Available</span>
                                 )}
                             </div>
                         </div>

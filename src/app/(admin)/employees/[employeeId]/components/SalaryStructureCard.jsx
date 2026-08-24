@@ -465,12 +465,12 @@ const SalaryStructureCard = ({
                             ...(salaryStructureData.remarks ? [{ label: 'Remarks', value: salaryStructureData.remarks }] : [])
                         ].map((f, i) => (
                             <div key={i} style={f.label === 'Remarks' ? { gridColumn: 'span 2' } : {}}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     {f.label}
                                 </div>
                                 {f.custom || (
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 )}
                             </div>

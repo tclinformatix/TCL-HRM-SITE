@@ -233,7 +233,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                             gap: '16px 20px'
                         }}>
                             <div>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     Police Case History
                                 </div>
                                 <span style={{
@@ -247,7 +247,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                     border: info.police_case_history
                                         ? (isDark ? '1px solid rgba(239,68,68,0.3)' : '1px solid #fecaca')
                                         : (isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0')
-                                }}>
+                                 }}>
                                     <IconifyIcon
                                         icon={info.police_case_history ? "solar:danger-circle-bold" : "solar:check-circle-bold"}
                                         style={{ fontSize: '0.85rem' }}
@@ -258,11 +258,11 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
                             {info.police_case_history && (
                                 <div style={{ gridColumn: 'span 2' }}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         Case Description
                                     </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {info.police_case_description || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {info.police_case_description || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             )}

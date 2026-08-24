@@ -19,7 +19,7 @@ export const DetailsField = ({
   children,
 }) => {
   const valueClass = [
-    'text-dark',
+    'text-body-emphasis',
     'fs-13',
     fwSemibold ? 'fw-semibold' : '',
     fontMonospace ? 'font-monospace' : '',

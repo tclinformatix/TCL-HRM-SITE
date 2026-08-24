@@ -253,7 +253,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                     <div style={{ padding: '16px 18px' }}>
                         {/* Medical Conditions grid */}
                         <div style={{ marginBottom: 16 }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
                                 Medical Conditions
                             </div>
                             <div className="d-flex flex-wrap gap-2">
@@ -288,10 +288,10 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
 
                         {/* Allergy History */}
                         <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
-                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                 Allergy History
                             </div>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
                                 {medInfo.allergy_history || 'No known allergies'}
                             </div>
                         </div>

@@ -371,7 +371,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             {
                                 label: 'Personal Contact',
                                 custom: employee.contact_information.employee_personal_contact_no ? (
-                                    <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                    <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
                                         {employee.contact_information.employee_personal_contact_no}
                                     </a>
                                 ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
@@ -379,7 +379,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             {
                                 label: 'Alternative Contact',
                                 custom: employee.contact_information.employee_alternative_contact_no ? (
-                                    <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                    <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
                                         {employee.contact_information.employee_alternative_contact_no}
                                     </a>
                                 ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
@@ -387,7 +387,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             {
                                 label: 'Office Contact',
                                 custom: employee.contact_information.employee_office_contact_no ? (
-                                    <a href={`tel:${employee.contact_information.employee_office_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                    <a href={`tel:${employee.contact_information.employee_office_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
                                         {employee.contact_information.employee_office_contact_no}
                                     </a>
                                 ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
@@ -395,7 +395,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             {
                                 label: 'Personal Email',
                                 custom: employee.contact_information.employee_personal_email ? (
-                                    <a href={`mailto:${employee.contact_information.employee_personal_email}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                    <a href={`mailto:${employee.contact_information.employee_personal_email}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
                                         {employee.contact_information.employee_personal_email}
                                     </a>
                                 ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
@@ -403,7 +403,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             {
                                 label: 'Office Email',
                                 custom: employee.contact_information.employee_office_email ? (
-                                    <a href={`mailto:${employee.contact_information.employee_office_email}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                    <a href={`mailto:${employee.contact_information.employee_office_email}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
                                         {employee.contact_information.employee_office_email}
                                     </a>
                                 ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
@@ -418,12 +418,12 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             }
                         ].map((f, i) => (
                             <div key={i} style={f.label.includes('Address') ? { gridColumn: 'span 2' } : {}}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     {f.label}
                                 </div>
                                 {f.custom || (
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b', lineHeight: 1.4 }}>
-                                        {f.value || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b', lineHeight: 1.4 }}>
+                                        {f.value || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 )}
                             </div>
