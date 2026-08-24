@@ -145,7 +145,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         <div
           className="ntf-icon-wrap"
           style={{
-            backgroundColor: style.bg,
+            backgroundColor: style.ring || 'rgba(96, 74, 227, 0.15)',
           }}
         >
           <IconifyIcon icon={style.icon} style={{ color: style.color, fontSize: '13px' }} />
@@ -445,9 +445,17 @@ const Notifications = () => {
           {totalCount > 0 && (
             <div className="ntf-footer">
               <Link href="/notifications" className="ntf-footer-link" onClick={() => setIsOpen(false)}>
-                <span className="ntf-footer-text">View all notifications</span>
+                <div className="ntf-footer-content">
+                  <span className="ntf-footer-icon">
+                    <IconifyIcon icon="solar:bell-bing-bold-duotone" style={{ fontSize: '16px' }} />
+                  </span>
+                  <span className="ntf-footer-text">View all notifications</span>
+                  {totalCount > 0 && (
+                    <span className="ntf-footer-count">{totalCount}</span>
+                  )}
+                </div>
                 <span className="ntf-footer-arrow">
-                  <IconifyIcon icon="ri:arrow-right-line" style={{ fontSize: '13px' }} />
+                  <IconifyIcon icon="solar:arrow-right-linear" style={{ fontSize: '14px' }} />
                 </span>
               </Link>
             </div>
@@ -937,214 +945,294 @@ const Notifications = () => {
            FOOTER
            ══════════════════════════════════════ */
         .ntf-footer {
-          padding: 10px 16px 12px;
-          background: #fff;
-          border-top: 1px solid rgba(0, 0, 0, 0.05);
+          padding: 10px 14px 12px;
+          background: #ffffff;
+          border-top: 1px solid rgba(0, 0, 0, 0.06);
         }
 
-        .ntf-footer-link {
+        :global(.ntf-footer-link) {
           display: flex;
           align-items: center;
-          justify-content: center;
-          gap: 8px;
+          justify-content: space-between;
           width: 100%;
-          padding: 9px 16px;
-          font-size: 12.5px;
-          font-weight: 600;
-          color: var(--bs-primary, #604ae3);
+          padding: 8px 12px;
+          border-radius: 10px;
           text-decoration: none;
           background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06);
-          border-radius: 10px;
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .ntf-footer-link:hover {
-          background: var(--bs-primary, #604ae3);
-          color: #fff;
+        :global(.ntf-footer-link:hover) {
+          background: linear-gradient(135deg, var(--bs-primary, #604ae3) 0%, #7c3aed 100%);
+          border-color: transparent;
           transform: translateY(-1px);
           box-shadow: 0 4px 14px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.35);
         }
 
+        :global(.ntf-footer-content) {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        :global(.ntf-footer-icon) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--bs-primary, #604ae3);
+          transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-icon) {
+          color: #ffffff;
+          transform: scale(1.1);
+        }
+
         :global(.ntf-footer-text) {
+          font-size: 12.5px;
+          font-weight: 600;
+          color: var(--bs-primary, #604ae3);
           letter-spacing: 0.01em;
+          transition: color 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-text) {
+          color: #ffffff;
+        }
+
+        :global(.ntf-footer-count) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1px 7px;
+          font-size: 10.5px;
+          font-weight: 700;
+          border-radius: 10px;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          color: var(--bs-primary, #604ae3);
+          transition: all 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-count) {
+          background: rgba(255, 255, 255, 0.25);
+          color: #ffffff;
         }
 
         :global(.ntf-footer-arrow) {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
+          width: 22px;
+          height: 22px;
           border-radius: 6px;
-          background: rgba(255, 255, 255, 0.15);
-          transition: transform 0.2s ease;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1);
+          color: var(--bs-primary, #604ae3);
+          transition: all 0.2s ease;
         }
 
-        .ntf-footer-link:hover :global(.ntf-footer-arrow) {
-          transform: translateX(2px);
-          background: rgba(255, 255, 255, 0.2);
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-arrow) {
+          background: rgba(255, 255, 255, 0.22);
+          color: #ffffff;
+          transform: translateX(3px);
         }
 
         /* ══════════════════════════════════════
            DARK MODE
            ══════════════════════════════════════ */
         :global([data-bs-theme="dark"]) .ntf-custom-menu {
-          background: #1e293b;
+          background: #1a2332;
           border-color: rgba(255, 255, 255, 0.08);
           box-shadow:
-            0 25px 50px -12px rgba(0, 0, 0, 0.5),
-            0 12px 24px -8px rgba(0, 0, 0, 0.35),
+            0 25px 50px -12px rgba(0, 0, 0, 0.6),
+            0 12px 24px -8px rgba(0, 0, 0, 0.4),
             0 0 0 1px rgba(255, 255, 255, 0.06);
         }
 
         :global([data-bs-theme="dark"]) .ntf-header {
-          background: linear-gradient(135deg, #1e293b 0%, #1a2332 100%);
-          border-color: rgba(255, 255, 255, 0.06);
+          background: linear-gradient(135deg, #1e293b 0%, #17202e 100%);
+          border-color: rgba(255, 255, 255, 0.07);
         }
 
         :global([data-bs-theme="dark"]) .ntf-header-title {
-          color: #f1f5f9;
+          color: #f8fafc;
         }
 
         :global([data-bs-theme="dark"]) .ntf-header-subtitle {
-          color: #64748b;
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tabs {
-          background: #1a2332;
-          border-color: rgba(255, 255, 255, 0.06);
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tab {
-          color: #64748b;
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tab:hover {
           color: #94a3b8;
         }
 
+        :global([data-bs-theme="dark"]) .ntf-tabs {
+          background: #141b27;
+          border-color: rgba(255, 255, 255, 0.07);
+        }
+
+        :global([data-bs-theme="dark"]) .ntf-tab {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) .ntf-tab:hover {
+          color: #f1f5f9;
+        }
+
         :global([data-bs-theme="dark"]) .ntf-tab-active {
-          color: #f1f5f9 !important;
+          color: #f8fafc !important;
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-slider {
-          background: rgba(255, 255, 255, 0.06);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+          background: #1e293b;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-badge {
-          background: rgba(255, 255, 255, 0.08);
-          color: #64748b;
+          background: rgba(255, 255, 255, 0.1);
+          color: #94a3b8;
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-badge-active {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25) !important;
           color: #c4b5fd !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-body) {
-          background: #1e293b;
+          background: #1a2332;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-group-label) {
-          color: #475569;
+          color: #94a3b8;
+          font-weight: 700;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-item) {
-          border-color: rgba(255, 255, 255, 0.04) !important;
+          border-color: rgba(255, 255, 255, 0.05) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-item:hover) {
-          background: rgba(255, 255, 255, 0.03) !important;
+          background: rgba(255, 255, 255, 0.04) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-unread) {
-          background: linear-gradient(90deg, rgba(96, 165, 250, 0.04) 0%, transparent 100%);
+          background: linear-gradient(90deg, rgba(96, 74, 227, 0.10) 0%, transparent 100%);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-unread:hover) {
-          background: linear-gradient(90deg, rgba(96, 165, 250, 0.07) 0%, rgba(30, 41, 59, 1) 100%) !important;
+          background: linear-gradient(90deg, rgba(96, 74, 227, 0.16) 0%, rgba(30, 41, 59, 0.9) 100%) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-icon-wrap) {
-          background-color: rgba(255, 255, 255, 0.06) !important;
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-company) {
-          color: #64748b;
+          color: #a5b4fc;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-title-unread) {
-          color: #f1f5f9;
+          color: #f8fafc;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-title) {
-          color: #94a3b8;
+          color: #cbd5e1;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-desc-unread) {
-          color: #94a3b8;
+          color: #cbd5e1;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-desc) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-meta) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-link-icon) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon-wrap) {
-          background: rgba(255, 255, 255, 0.05);
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-title) {
           color: #94a3b8;
         }
 
+        :global([data-bs-theme="dark"]) :global(.ntf-meta) {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-link-icon) {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon-wrap) {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon) {
+          color: #64748b;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-title) {
+          color: #f1f5f9;
+        }
+
         :global([data-bs-theme="dark"]) :global(.ntf-empty-text) {
-          color: #475569;
+          color: #94a3b8;
         }
 
         :global([data-bs-theme="dark"]) .ntf-footer {
-          background: #1e293b;
-          border-color: rgba(255, 255, 255, 0.06);
+          background: #141b27;
+          border-color: rgba(255, 255, 255, 0.07);
         }
 
-        :global([data-bs-theme="dark"]) .ntf-footer-link {
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link) {
           color: #c4b5fd;
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          background: rgba(96, 74, 227, 0.16);
+          border: 1px solid rgba(167, 139, 250, 0.25);
         }
 
-        :global([data-bs-theme="dark"]) .ntf-footer-link:hover {
-          background: var(--bs-primary, #604ae3);
-          color: #fff;
-          box-shadow: 0 4px 14px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.4);
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-icon) {
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-text) {
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-count) {
+          background: rgba(167, 139, 250, 0.22);
+          color: #e0e7ff;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-arrow) {
+          background: rgba(167, 139, 250, 0.2);
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) {
+          background: linear-gradient(135deg, #604ae3 0%, #7c3aed 100%);
+          color: #ffffff;
+          border-color: transparent;
+          box-shadow: 0 4px 16px rgba(96, 74, 227, 0.45);
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-icon),
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-text) {
+          color: #ffffff;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-count),
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-arrow) {
+          background: rgba(255, 255, 255, 0.25);
+          color: #ffffff;
         }
 
         :global([data-bs-theme="dark"]) .ntf-mark-all-btn {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.18);
           color: #c4b5fd;
+          border: 1px solid rgba(167, 139, 250, 0.25);
         }
 
         :global([data-bs-theme="dark"]) .ntf-mark-all-btn:hover {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25);
+          background: var(--bs-primary, #604ae3);
+          color: #ffffff;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-dot) {
-          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-mark-btn) {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2);
+          border: 1px solid rgba(167, 139, 250, 0.3);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-mark-btn:hover) {
