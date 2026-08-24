@@ -45,10 +45,10 @@ totalRecords: 0
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
       <CardHeader className="py-2 border-bottom bg-transparent">
         <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-          <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
+          <span className="d-flex align-items-center gap-2 fw-semibold text-body-emphasis">
             <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
             Budget Items
-            <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">
+            <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">
               {pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}
             </Badge>
           </span>

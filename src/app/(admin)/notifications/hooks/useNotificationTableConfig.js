@@ -82,14 +82,14 @@ export const useNotificationTableConfig = ({
         render: (_, row) =>
           !row.read ? (
             <span
-              className="badge bg-primary rounded-pill px-2.5 py-1 fw-semibold"
+              className="badge badge-soft-primary border border-primary border-opacity-25 rounded-pill px-2.5 py-1 fw-semibold"
               style={{ fontSize: '11.5px', letterSpacing: '0.2px' }}
             >
               Unread
             </span>
           ) : (
             <span
-              className="badge bg-light text-secondary border rounded-pill px-2.5 py-1 fw-medium"
+              className="badge badge-soft-secondary border border-secondary border-opacity-25 rounded-pill px-2.5 py-1 fw-medium"
               style={{ fontSize: '11.5px' }}
             >
               Read
@@ -109,7 +109,7 @@ export const useNotificationTableConfig = ({
               <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
                 {notif.company_name && (
                   <span
-                    className="badge bg-light text-dark border fw-medium px-2 py-0.5 rounded"
+                    className="badge badge-soft-secondary border border-secondary border-opacity-25 fw-medium px-2 py-0.5 rounded"
                     style={{ fontSize: '11px' }}
                   >
                     {notif.company_name}
@@ -124,14 +124,14 @@ export const useNotificationTableConfig = ({
                       e.stopPropagation()
                       onRowActionClick?.(row)
                     }}
-                    className={`text-decoration-none ${isUnread ? 'fw-bold text-dark' : 'fw-semibold text-body'} hover-primary`}
+                    className={`text-decoration-none ${isUnread ? 'fw-bold text-body-emphasis' : 'fw-medium text-body'} hover-primary`}
                     style={{ fontSize: '14px' }}
                   >
                     {notif.title}
                   </a>
                 ) : (
                   <span
-                    className={`${isUnread ? 'fw-bold text-dark' : 'fw-semibold text-body'}`}
+                    className={`${isUnread ? 'fw-bold text-body-emphasis' : 'fw-medium text-body'}`}
                     style={{ fontSize: '14px' }}
                   >
                     {notif.title}
@@ -140,7 +140,7 @@ export const useNotificationTableConfig = ({
               </div>
               {notif.description && (
                 <div
-                  className="text-secondary text-truncate mt-1"
+                  className="text-body-secondary text-truncate mt-1"
                   style={{ fontSize: '12.5px', lineHeight: '1.5', maxWidth: '540px' }}
                   title={notif.description}
                 >
@@ -164,26 +164,26 @@ export const useNotificationTableConfig = ({
             <div className="py-1">
               {formatted ? (
                 <div>
-                  <div className="text-dark fw-semibold" style={{ fontSize: '13px' }}>
+                  <div className="text-body-emphasis fw-semibold" style={{ fontSize: '13px' }}>
                     {formatted.date}
                   </div>
                   {formatted.time && (
-                    <div className="text-muted mt-0.5" style={{ fontSize: '12px' }}>
+                    <div className="text-body-secondary mt-0.5" style={{ fontSize: '12px' }}>
                       {formatted.time}
                     </div>
                   )}
                 </div>
               ) : row.time_ago ? (
-                <div className="text-dark fw-medium" style={{ fontSize: '13px' }}>
+                <div className="text-body-emphasis fw-medium" style={{ fontSize: '13px' }}>
                   {row.time_ago} ago
                 </div>
               ) : (
-                <span className="text-muted">—</span>
+                <span className="text-body-secondary">—</span>
               )}
               {formattedRead && (
                 <div
-                  className="text-success mt-1.5 d-inline-block px-1.5 py-0.5 rounded"
-                  style={{ backgroundColor: 'rgba(16, 185, 129, 0.1)', fontSize: '11px', fontWeight: 500 }}
+                  className="badge badge-soft-success border border-success border-opacity-25 mt-1.5 d-inline-block px-1.5 py-0.5 rounded"
+                  style={{ fontSize: '11px', fontWeight: 500 }}
                   title={`Read on: ${formattedRead.full}`}
                 >
                   Read: {formattedRead.date}

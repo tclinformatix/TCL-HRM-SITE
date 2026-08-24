@@ -250,7 +250,7 @@ const AllNotificationsPage = () => {
                 titleIcon="solar:bell-bing-bold-duotone"
                 titleBadge={
                     totalUnreadCount > 0 ? (
-                        <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">
+                        <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">
                             {totalUnreadCount} Unread
                         </Badge>
                     ) : null
