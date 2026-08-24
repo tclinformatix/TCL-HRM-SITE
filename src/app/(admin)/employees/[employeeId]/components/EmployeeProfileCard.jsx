@@ -24,10 +24,11 @@ const EmployeeProfileCard = ({
     const employeeId = params.employeeId;
 
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
+        'employee': ['update'],
         'employees': ['update'],
         'employee-personal-information': ['update']
     });
-    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employees', 'update') || hasSubPermission('employee-personal-information', 'update'));
+    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || hasSubPermission('employee-personal-information', 'update'));
 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';

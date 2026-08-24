@@ -217,6 +217,12 @@ export const MENU_ITEMS = [
         parentKey: "employees",
       },
       {
+        key: 'employee',
+        label: 'Employee',
+        parentKey: 'employees',
+        hideInMenu: true,
+      },
+      {
         key: 'employee-personal-information',
         label: 'Employee Personal Information',
         parentKey: 'employees',

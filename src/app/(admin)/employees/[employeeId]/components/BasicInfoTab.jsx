@@ -24,17 +24,18 @@ const BasicInfoTab = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    // Permissions for Basic (employees) and Personal (employee-personal-information)
+    // Permissions for Basic (employee / employees) and Personal (employee-personal-information)
     const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
+        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employees': ['view', 'update', 'audit-view', 'audit-view-model'],
         'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model']
     });
 
     const basicPermissions = {
-        canView: permissionsLoading ? true : (hasPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (hasPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
+        canView: permissionsLoading ? true : (hasPermission('employee', 'view') || hasPermission('employees', 'view') || parentPermissions?.canView !== false),
+        canUpdate: permissionsLoading ? false : (hasPermission('employee', 'update') || hasPermission('employees', 'update') || parentPermissions?.canUpdate),
+        canAuditView: permissionsLoading ? false : (hasPermission('employee', 'audit-view') || hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
+        canAuditViewModel: permissionsLoading ? false : (hasPermission('employee', 'audit-view-model') || hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
     };
 
     const personalPermissions = {
@@ -798,25 +799,27 @@ const BasicInfoTab = ({
                                 }}>
                                     {[
                                         { label: 'Employee ID', value: employee.employee_id, mono: true },
-                                        { label: 'Employment Status', custom: (
-                                            <span style={{
-                                                display: 'inline-flex', alignItems: 'center', gap: 5,
-                                                fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
-                                                borderRadius: '20px',
-                                                ...(() => {
-                                                    const s = employee.employee_status;
-                                                    if (s === 'Active') return { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' };
-                                                    if (s === 'Inactive') return { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
-                                                    if (s === 'On Leave') return { background: '#fef9c3', color: '#a16207', border: '1px solid #fde68a' };
-                                                    if (s === 'Resigned') return { background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd' };
-                                                    if (s === 'Terminated') return { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' };
-                                                    return { background: '#f1f5f9', color: '#64748b' };
-                                                })()
-                                            }}>
-                                                <span style={{ width: 5, height: 5, borderRadius: '50%', display: 'inline-block', background: 'currentColor' }} />
-                                                {employee.employee_status}
-                                            </span>
-                                        )},
+                                        {
+                                            label: 'Employment Status', custom: (
+                                                <span style={{
+                                                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                                                    fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px',
+                                                    borderRadius: '20px',
+                                                    ...(() => {
+                                                        const s = employee.employee_status;
+                                                        if (s === 'Active') return { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' };
+                                                        if (s === 'Inactive') return { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
+                                                        if (s === 'On Leave') return { background: '#fef9c3', color: '#a16207', border: '1px solid #fde68a' };
+                                                        if (s === 'Resigned') return { background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd' };
+                                                        if (s === 'Terminated') return { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' };
+                                                        return { background: '#f1f5f9', color: '#64748b' };
+                                                    })()
+                                                }}>
+                                                    <span style={{ width: 5, height: 5, borderRadius: '50%', display: 'inline-block', background: 'currentColor' }} />
+                                                    {employee.employee_status}
+                                                </span>
+                                            )
+                                        },
                                         { label: 'Company', value: getCompanyName() },
                                         { label: 'Department', value: getDepartmentName() },
                                         { label: 'Designation', value: getDesignationName() },
