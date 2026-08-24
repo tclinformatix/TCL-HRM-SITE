@@ -36,6 +36,7 @@ const EmployeeInformationTabs = ({
     const tabParam = searchParams.get('tab');
 
     const { loading: tabsPermissionsLoading, hasPermission: hasTabPermission } = useBulkPagePermissions({
+        'employees': ['view'],
         'employee-personal-information': ['view'],
         'employee-nationality-information': ['view'],
         'employee-contact-information': ['view'],
@@ -53,7 +54,7 @@ const EmployeeInformationTabs = ({
             key: 'personal_info',
             label: 'Basic Info',
             icon: 'solar:user-id-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-personal-information', 'view'),
+            visible: tabsPermissionsLoading ? true : (hasTabPermission('employees', 'view') || hasTabPermission('employee-personal-information', 'view')),
             content: () => (
                 <BasicInfoTab
                     employee={employee}

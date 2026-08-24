@@ -24,6 +24,51 @@ const handleResponse = async (response, defaultErrorMsg) => {
 
 export const employeeDetailAPI = {
     // ==========================================
+    // BASIC / EMPLOYMENT INFORMATION APIS
+    // ==========================================
+    async updateBasicDetails(employeeId, body, photoFile = null) {
+        const token = secureTokenManager.getToken('access_token');
+        let response;
+        if (photoFile) {
+            const formData = new FormData();
+            Object.keys(body).forEach((key) => {
+                if (body[key] !== null && body[key] !== undefined) {
+                    formData.append(key, body[key]);
+                }
+            });
+            formData.append('employee_photo', photoFile);
+            response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/update/`, {
+                method: 'PATCH',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                body: formData
+            });
+        } else {
+            response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/update/`, {
+                method: 'PATCH',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(body)
+            });
+        }
+        return handleResponse(response, 'Failed to update basic details');
+    },
+
+    async getBasicDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch basic details history');
+    },
+
+    async getBasicDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch basic details model history');
+    },
+
+    // ==========================================
     // PERSONAL INFORMATION APIS
     // ==========================================
     async getPersonalDetailsUtils() {
