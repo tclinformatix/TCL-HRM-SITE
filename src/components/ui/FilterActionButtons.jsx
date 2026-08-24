@@ -50,7 +50,7 @@ const FilterActionButtons = React.forwardRef(({
   return (
     <div
       ref={ref}
-      className={`d-flex flex-column flex-sm-row justify-content-sm-end align-items-stretch align-items-sm-center gap-2 w-100 ${className}`}
+      className={`d-flex flex-column flex-sm-row flex-sm-wrap justify-content-sm-end align-items-stretch align-items-sm-center gap-2 w-100 ${className}`}
       style={style}
       {...props}
     >
