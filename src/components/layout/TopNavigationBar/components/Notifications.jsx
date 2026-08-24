@@ -7,7 +7,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import { useNotificationContext } from '@/context/useNotificationContext';
+import { showToast } from '@/utils/toast';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
 
@@ -59,7 +59,6 @@ const getTimeGroup = (timeAgo) => {
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type, notification.title);
-  const { showNotification } = useNotificationContext();
   const [isHovered, setIsHovered] = useState(false);
 
   const handleDownloadLink = async (url) => {
@@ -89,21 +88,11 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         document.body.removeChild(a);
       } else {
         const data = await response.json().catch(() => ({}));
-        showNotification({
-          title: 'Download Failed',
-          message: data.detail || 'File not found or already downloaded.',
-          variant: 'danger',
-          delay: 5000,
-        });
+        showToast(data.detail || 'File not found or already downloaded.', 'error');
       }
     } catch (error) {
       console.error('Failed to download file:', error);
-      showNotification({
-        title: 'Download Failed',
-        message: 'An error occurred while downloading the file.',
-        variant: 'danger',
-        delay: 5000,
-      });
+      showToast('An error occurred while downloading the file.', 'error');
     }
   };
 

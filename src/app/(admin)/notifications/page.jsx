@@ -7,7 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
-import { useNotificationContext } from '@/context/useNotificationContext';
+import { showToast } from '@/utils/toast';
 import { getAbsoluteUrl } from '@/utils/url';
 import NotificationFilters from './components/NotificationFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -32,8 +32,6 @@ const AllNotificationsPage = () => {
         fetchNotificationsWS,
         markAsRead,
     } = useAppNotifications();
-
-    const { showNotification } = useNotificationContext();
 
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
@@ -143,11 +141,7 @@ const AllNotificationsPage = () => {
             }
         } catch (error) {
             console.error('Download error:', error);
-            showNotification({
-                title: 'Download Failed',
-                message: 'Failed to download the report file. Please try again.',
-                variant: 'danger',
-            });
+            showToast('Failed to download the report file. Please try again.', 'error');
         }
     };
 
@@ -155,36 +149,25 @@ const AllNotificationsPage = () => {
         async (notificationIds = [], markAll = false) => {
             try {
                 await markAsRead(notificationIds, markAll);
-                showNotification({
-                    title: 'Success',
-                    message: markAll ? 'All notifications marked as read' : 'Notification marked as read',
-                    variant: 'success',
-                });
+                showToast(markAll ? 'All notifications marked as read' : 'Notification marked as read', 'success');
             } catch (error) {
                 console.error('Error marking as read:', error);
-                showNotification({
-                    title: 'Error',
-                    message: 'Failed to mark notification as read',
-                    variant: 'danger',
-                });
+                showToast('Failed to mark notification as read', 'error');
             }
         },
-        [markAsRead, showNotification],
+        [markAsRead],
     );
 
     const handleMarkAllAsReadClick = useCallback(async () => {
         try {
             await markAsRead([], true);
-            showNotification({
-                title: 'Success',
-                message: 'All notifications marked as read',
-                variant: 'success',
-            });
+            showToast('All notifications marked as read', 'success');
             setShowMarkAllConfirm(false);
         } catch (error) {
             console.error('Error marking all as read:', error);
+            showToast('Failed to mark notifications as read', 'error');
         }
-    }, [markAsRead, showNotification]);
+    }, [markAsRead]);
 
     const handleRowActionClick = useCallback(
         async (row) => {
