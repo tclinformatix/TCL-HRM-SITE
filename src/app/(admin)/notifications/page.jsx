@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Container, Row, Col, Badge, Modal } from 'react-bootstrap';
+import { Container, Badge, Modal } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -9,10 +9,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
-import FilterContainer from '@/components/ui/FilterContainer';
-import FilterActionButtons from '@/components/ui/FilterActionButtons';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import NotificationFilters from './components/NotificationFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 
 const getToken = () => {
@@ -471,113 +468,36 @@ const AllNotificationsPage = () => {
 
     return (
         <Container fluid className="py-3">
-            {/* Global Filter Container */}
-            <FilterContainer
-                activeFilterCount={appliedFilters.length}
+            {/* Filter Section */}
+            <NotificationFilters
+                startDate={startDate}
+                endDate={endDate}
+                unreadOnly={unreadOnly}
+                unreadFirst={unreadFirst}
+                onStartDateChange={(val) => {
+                    setStartDate(val);
+                    setCurrentPage(1);
+                }}
+                onEndDateChange={(val) => {
+                    setEndDate(val);
+                    setCurrentPage(1);
+                }}
+                onUnreadOnlyChange={(val) => {
+                    setUnreadOnly(val);
+                    setCurrentPage(1);
+                }}
+                onUnreadFirstChange={(val) => {
+                    setUnreadFirst(val);
+                    setCurrentPage(1);
+                }}
+                onResetFilters={handleResetFilters}
+                onRefresh={() => fetchNotificationsData(currentPage)}
+                onMarkAllRead={() => setShowMarkAllConfirm(true)}
+                hasUnread={notifications.some((n) => !n.read)}
+                loading={loading}
                 appliedFilters={appliedFilters}
                 onRemoveFilter={handleRemoveFilter}
-            >
-                {/* First Line: Filters evenly distributed across 12 cols */}
-                <Row className="g-2 align-items-end">
-                    {/* Start Date */}
-                    <Col xs={12} sm={6} md={3} lg={3}>
-                        <UniversalDatePicker
-                            label="Start Date"
-                            value={startDate}
-                            onChange={(e) => {
-                                setStartDate(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            max={endDate || today}
-                        />
-                    </Col>
-
-                    {/* End Date */}
-                    <Col xs={12} sm={6} md={3} lg={3}>
-                        <UniversalDatePicker
-                            label="End Date"
-                            value={endDate}
-                            onChange={(e) => {
-                                setEndDate(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            min={startDate}
-                            max={today}
-                        />
-                    </Col>
-
-                    {/* Status Dropdown */}
-                    <Col xs={12} sm={6} md={3} lg={3}>
-                        <UniversalSearchableDropdown
-                            label="Status"
-                            isClearable={false}
-                            showIcon={false}
-                            searchable={false}
-                            options={[
-                                { value: 'all', label: 'All Notifications' },
-                                { value: 'unread', label: 'Unread Only' },
-                            ]}
-                            value={unreadOnly ? 'unread' : 'all'}
-                            onChange={(e) => {
-                                setUnreadOnly(e.target.value === 'unread');
-                                setCurrentPage(1);
-                            }}
-                            placeholder="Select status..."
-                        />
-                    </Col>
-
-                    {/* Order Dropdown */}
-                    <Col xs={12} sm={6} md={3} lg={3}>
-                        <UniversalSearchableDropdown
-                            label="Order"
-                            isClearable={false}
-                            showIcon={false}
-                            searchable={false}
-                            options={[
-                                { value: 'true', label: 'Unread First' },
-                                { value: 'false', label: 'Date Order' },
-                            ]}
-                            value={unreadFirst ? 'true' : 'false'}
-                            onChange={(e) => {
-                                setUnreadFirst(e.target.value === 'true');
-                                setCurrentPage(1);
-                            }}
-                            placeholder="Select order..."
-                        />
-                    </Col>
-                </Row>
-
-                {/* Second Line: Standard Filter Action Buttons Row */}
-                <Row className="mt-2">
-                    <Col xs={12}>
-                        <FilterActionButtons
-                            showReset={appliedFilters.length > 0}
-                            onReset={handleResetFilters}
-                            resetLabel="Reset"
-                        >
-                            <AppButton
-                                variant="outline-primary"
-                                onClick={() => fetchNotificationsData(currentPage)}
-                                disabled={loading}
-                                icon="solar:restart-broken"
-                                style={{ height: 38 }}
-                            >
-                                Refresh
-                            </AppButton>
-                            {notifications.some((n) => !n.read) && (
-                                <AppButton
-                                    variant="primary"
-                                    onClick={() => setShowMarkAllConfirm(true)}
-                                    icon="solar:check-read-broken"
-                                    style={{ height: 38 }}
-                                >
-                                    Mark All Read
-                                </AppButton>
-                            )}
-                        </FilterActionButtons>
-                    </Col>
-                </Row>
-            </FilterContainer>
+            />
 
             {/* Smart Table Section */}
             <SmartTableSection
@@ -612,7 +532,8 @@ const AllNotificationsPage = () => {
                     setSearchFilter(text);
                     setCurrentPage(1);
                 }}
-                searchPlaceholder="Search notifications..."
+                searchWidth={340}
+                searchPlaceholder="Search by title, description..."
                 emptyText={
                     appliedFilters.length > 0
                         ? 'No notifications match your filter criteria.'
