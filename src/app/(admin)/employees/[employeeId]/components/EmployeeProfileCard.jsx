@@ -509,17 +509,18 @@ const EmployeeProfileCard = ({
             >
                 {/* ── HEADER / AVATAR & IDENTITY ── */}
                 <div
+                    className="position-relative"
                     style={{
-                        padding: '22px 24px',
+                        padding: '16px 18px',
                         background: isDark
                             ? 'linear-gradient(180deg, #1e293b 0%, #172033 100%)'
                             : 'linear-gradient(180deg, #f8faff 0%, #edf3ff 100%)',
                         borderBottom: isDark ? '1px solid #334155' : '1px solid #eef2f7',
                     }}
                 >
-                    {/* Top Action Row (Edit Button) */}
+                    {/* Edit button in top-right */}
                     {canUpdate && (
-                        <div className="d-flex justify-content-end mb-3">
+                        <div style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 3 }}>
                             <EditButton
                                 onClick={handleOpenEditModal}
                                 label="Edit Profile"
@@ -529,7 +530,7 @@ const EmployeeProfileCard = ({
                     )}
 
                     {/* Main Identity Row */}
-                    <div className="d-flex align-items-center gap-4 py-1">
+                    <div className="d-flex align-items-center gap-3.5">
                         {/* Avatar on the left */}
                         <div
                             className="position-relative cursor-pointer flex-shrink-0"
