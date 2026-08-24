@@ -18,6 +18,7 @@ const EditButton = React.forwardRef(({
   ...props
 }, ref) => {
   const defaultIcon = isAdd ? 'solar:add-circle-broken' : 'solar:pen-2-broken';
+  const hasLabel = Boolean(label);
 
   return (
     <AppButton
@@ -30,9 +31,10 @@ const EditButton = React.forwardRef(({
       type={type}
       icon={icon || defaultIcon}
       className={className}
+      style={!hasLabel ? { width: size === 'xs' ? '28px' : '32px', height: size === 'xs' ? '28px' : '32px', minWidth: 'auto', padding: '4px', ...props.style } : props.style}
       {...props}
     >
-      <span>{label}</span>
+      {hasLabel && <span>{label}</span>}
     </AppButton>
   );
 });

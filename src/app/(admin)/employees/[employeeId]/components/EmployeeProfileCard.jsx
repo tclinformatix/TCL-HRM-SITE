@@ -523,8 +523,9 @@ const EmployeeProfileCard = ({
                         <div style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 3 }}>
                             <EditButton
                                 onClick={handleOpenEditModal}
-                                label="Edit Profile"
+                                label=""
                                 size="xs"
+                                title="Edit Profile"
                             />
                         </div>
                     )}
