@@ -39,6 +39,7 @@ import * as yup from 'yup';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { showToast } from '@/utils/toast';
 
 const AddEmployee = ({
   setFormData,
@@ -1171,16 +1172,38 @@ const AddEmployee = ({
   const isOptionalTabFilled = (key, data) => {
     if (!data) return false;
     if (key === 'work_experience') {
-      return !!(data.employee_previous_organization_name || data.employee_previous_organization_designation);
+      return !!(
+        data.employee_previous_organization_name ||
+        data.employee_previous_organization_designation ||
+        data.employee_previous_organization_joining_date ||
+        data.employee_previous_organization_leaving_date
+      );
     }
     if (key === 'medical') {
-      return !!(data.employee_blood_pressure || data.employee_any_food_allergies || data.employee_chronic_illness_details || data.employee_any_other_medical_history);
+      return !!(
+        data.asthma_history ||
+        data.diabetes_history ||
+        data.heart_disease_history ||
+        data.epilepsy_history ||
+        data.kidney_disease_history ||
+        data.blood_pressure_history ||
+        (typeof data.allergy_history === 'string' && data.allergy_history.trim() !== '')
+      );
     }
     if (key === 'police_case') {
-      return !!(data.employee_any_police_case_history || data.employee_any_police_case_details);
+      return !!(
+        data.police_case_history ||
+        (typeof data.police_case_description === 'string' && data.police_case_description.trim() !== '')
+      );
     }
     if (key === 'bank') {
-      return !!(data.employee_bank_account_no || data.employee_bank_name || data.employee_bank_account_name);
+      return !!(
+        (data.account_number && String(data.account_number).trim() !== '') ||
+        (data.bank_name && String(data.bank_name).trim() !== '') ||
+        (data.branch_name && String(data.branch_name).trim() !== '') ||
+        (data.account_holder_name && String(data.account_holder_name).trim() !== '') ||
+        (data.bank_address && String(data.bank_address).trim() !== '')
+      );
     }
     return false;
   };
@@ -1205,7 +1228,117 @@ const AddEmployee = ({
     ? tabs.findIndex(t => t.key === activeTab)
     : 0;
 
-  const handleNextStep = () => {
+  const tabFields = {
+    basic: [
+      'employee_id',
+      'employee_first_name',
+      'employee_middle_name',
+      'employee_last_name',
+      'employee_company',
+      'employee_appointment_location',
+      'employee_working_location',
+      'employee_salary_location',
+      'employee_department',
+      'employee_designation',
+      'employee_status',
+      'employee_hiring_date',
+      'employee_joining_date',
+      'employee_resigned_date',
+      'employee_termination_date',
+      'employee_retired_date',
+    ],
+    personal: [
+      'employee_gender',
+      'employee_fathers_name',
+      'employee_mothers_name',
+      'employee_marital_status',
+      'employee_spouse_name',
+      'employee_blood_group',
+      'employee_date_of_birth',
+      'employee_religion',
+    ],
+    contact: [
+      'employee_personal_contact_no',
+      'employee_alternative_contact_no',
+      'employee_office_contact_no',
+      'employee_personal_email',
+      'employee_office_email',
+      'employee_present_address',
+      'employee_permanent_address',
+    ],
+    education: [
+      'employee_highest_achieved_degree',
+      'employee_highest_achieving_institution_name',
+    ],
+    work_experience: [
+      'employee_previous_organization_name',
+      'employee_previous_organization_designation',
+      'employee_previous_organization_joining_date',
+      'employee_previous_organization_leaving_date',
+    ],
+    nationality: [
+      'employee_nationality',
+      'employee_national_id',
+      'employee_passport_number',
+      'employe_ssn',
+    ],
+    medical: [
+      'asthma_history',
+      'diabetes_history',
+      'heart_disease_history',
+      'epilepsy_history',
+      'kidney_disease_history',
+      'blood_pressure_history',
+      'allergy_history',
+    ],
+    police_case: [
+      'police_case_history',
+      'police_case_description',
+    ],
+    bank: [
+      'bank_name',
+      'branch_name',
+      'account_number',
+      'account_type',
+      'account_holder_name',
+      'bank_address',
+    ],
+    salary_structure: [
+      'salary_structure',
+      'salary_effective_from',
+      'salary_effective_to',
+      'custom_base_salary',
+      'custom_hourly_rate',
+      'salary_remarks',
+    ],
+    work_schedule: [
+      'employee_workshift',
+      'schedule_effective_from',
+      'schedule_effective_to',
+      'schedule_is_current',
+    ],
+  };
+
+  const handleNextStep = async () => {
+    const currentTabKey = tabs[currentStepIndex]?.key;
+    const fieldsToValidate = tabFields[currentTabKey] || [];
+
+    // Trigger form field validation in react-hook-form
+    const isSchemaValid = fieldsToValidate.length > 0 ? await trigger(fieldsToValidate) : true;
+
+    // Check tab completion rules
+    const currentValues = watch();
+    const { errors: tabValidationErrors, completed } = validateTabCompletion(currentValues);
+
+    const isStepMandatory = mandatorySteps.includes(currentTabKey);
+    const hasValidationError = !isSchemaValid || (isStepMandatory && !completed[currentTabKey]);
+
+    if (hasValidationError) {
+      const errorMsg = tabValidationErrors[currentTabKey] || 'Please complete all required fields correctly before proceeding.';
+      showToast(errorMsg, 'danger');
+      return; // Remain on the current step
+    }
+
     if (currentStepIndex < tabs.length - 1) {
       setActiveTab(tabs[currentStepIndex + 1].key);
     }
@@ -1558,7 +1691,7 @@ const AddEmployee = ({
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}
                   isCreateDisabled={!allRequiredFilled}
-                  isNextDisabled={!localCompletedTabs?.basic && currentStepIndex === 0}
+                  isNextDisabled={false}
                 />
               </Col>
             </Row>
