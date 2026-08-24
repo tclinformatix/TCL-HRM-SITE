@@ -193,7 +193,14 @@ export const AppNotificationProvider = ({ children }) => {
                 ? notificationsData.unread_only
                 : lastRequestRef.current?.unread_only,
           )
-          const shouldAppend = Boolean(data.append || data.is_load_more || notificationsData.append || notificationsData.is_load_more)
+          const shouldAppend = Boolean(
+            data.append ||
+            data.is_load_more ||
+            notificationsData.append ||
+            notificationsData.is_load_more ||
+            (lastRequestRef.current?.append && (lastRequestRef.current?.page > 1)) ||
+            page > 1
+          )
 
           // Direct unread_count mapping from notifications object
           if (notificationsData.unread_count !== undefined && notificationsData.unread_count !== null) {
@@ -301,28 +308,33 @@ export const AppNotificationProvider = ({ children }) => {
 
   const loadMore = useCallback(
     async (unreadOnly = false) => {
+      if (loadingMore) return
+      const currentList = unreadOnly ? unreadNotifications : allNotifications
       const currentData = unreadOnly ? unreadNotificationsData : allNotificationsData
-      if (!currentData || loadingMore) return
 
-      const currentPage = Number(currentData.current_page || 1)
-      const totalPages = Number(currentData.total_pages || Math.ceil((currentData.count || 1) / (currentData.page_size || 20)) || 1)
+      const totalCount = Number(currentData?.count ?? currentList.length)
+      if (totalCount > 0 && currentList.length >= totalCount) return
 
-      if (currentPage >= totalPages) return
-
-      setLoadingMore(true)
+      const currentPage = Number(
+        currentData?.current_page || Math.ceil(currentList.length / 20) || 1
+      )
       const nextPage = currentPage + 1
 
-      // 1. If WebSocket is connected and OPEN, send WS request
+      setLoadingMore(true)
+
+      // 1. Send WS request if available
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         fetchNotificationsWS({
           page: nextPage,
           page_size: 20,
           unread_only: unreadOnly,
           unread_first: true,
+          append: true,
+          is_load_more: true,
         })
       }
 
-      // 2. Fetch via REST API as reliable fallback/load
+      // 2. Fetch via REST API for immediate fallback and consistency
       try {
         const token = getToken()
         if (!token) {
@@ -331,8 +343,8 @@ export const AppNotificationProvider = ({ children }) => {
         }
 
         const endpoint = unreadOnly
-          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}`
-          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}`
+          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}&page_size=20`
+          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}&page_size=20`
 
         const resp = await fetch(endpoint, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -342,36 +354,38 @@ export const AppNotificationProvider = ({ children }) => {
           const data = await resp.json()
           const results = data.results || []
 
-          if (unreadOnly) {
-            setUnreadNotifications((prev) => {
-              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-              return [...prev, ...uniqueNew]
-            })
-            setUnreadNotificationsData((prev) => ({
-              ...(prev || {}),
-              ...data,
-              current_page: nextPage,
-              results: [
-                ...(prev?.results || []),
-                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-              ],
-            }))
-          } else {
-            setAllNotifications((prev) => {
-              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-              return [...prev, ...uniqueNew]
-            })
-            setAllNotificationsData((prev) => ({
-              ...(prev || {}),
-              ...data,
-              current_page: nextPage,
-              results: [
-                ...(prev?.results || []),
-                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-              ],
-            }))
+          if (results.length > 0) {
+            if (unreadOnly) {
+              setUnreadNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setUnreadNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...data,
+                current_page: nextPage,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            } else {
+              setAllNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setAllNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...data,
+                current_page: nextPage,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            }
           }
         }
       } catch (err) {
@@ -380,7 +394,7 @@ export const AppNotificationProvider = ({ children }) => {
         setLoadingMore(false)
       }
     },
-    [allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
+    [allNotifications, unreadNotifications, allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
   )
 
   useEffect(() => {

@@ -265,30 +265,30 @@ const Notifications = () => {
   const toggleDropdown = useCallback(() => {
     setIsOpen((prev) => {
       const next = !prev;
-      if (next) {
+      if (next && allNotifications.length === 0) {
         fetchAll({ page: 1, page_size: 20 });
       }
       return next;
     });
-  }, [fetchAll]);
+  }, [fetchAll, allNotifications.length]);
 
   const notificationsToShow = activeTab === 'unread'
     ? unreadNotifications
     : allNotifications;
 
   const currentData = activeTab === 'unread' ? unreadNotificationsData : allNotificationsData;
-  const hasMore = currentData ? ((currentData.current_page || 1) < (currentData.total_pages || 1)) : false;
+  const totalCount = allNotificationsData?.count ?? allNotifications.length;
+  const totalRecords = currentData?.count ?? (activeTab === 'unread' ? unreadCount : totalCount);
+  const hasMore = notificationsToShow.length < totalRecords;
 
   const handleScroll = useCallback((e) => {
     const target = e.currentTarget || e.target;
     if (!target) return;
-    const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 60;
+    const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 120;
     if (isNearBottom && hasMore && !loadingMore) {
       loadMore(activeTab === 'unread');
     }
   }, [hasMore, loadingMore, loadMore, activeTab]);
-
-  const totalCount = allNotificationsData?.count ?? allNotifications.length;
 
   // Group notifications by time
   const grouped = {};
@@ -391,6 +391,7 @@ const Notifications = () => {
           <SimplebarReactClient
             style={{ maxHeight: 380 }}
             className="ntf-body"
+            onScroll={handleScroll}
             scrollableNodeProps={{ onScroll: handleScroll }}
           >
             {loading && notificationsToShow.length === 0 ? (
