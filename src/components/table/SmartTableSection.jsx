@@ -171,9 +171,7 @@ const SmartTableSection = ({
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
       <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
-      {titleBadge !== undefined && titleBadge !== null && (
-        {titleBadge}
-      )}
+      {titleBadge}
     </span>
   )
 

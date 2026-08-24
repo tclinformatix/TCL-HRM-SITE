@@ -86,6 +86,9 @@ export const AppNotificationProvider = ({ children }) => {
         unread_first: params.unread_first ?? true,
         ...params,
       }
+      if (process.env.NODE_ENV === 'development') {
+        console.log('📡 [WS Send fetch-notifications]:', payload)
+      }
       wsRef.current.send(JSON.stringify(payload))
     }
   }, [])
@@ -127,6 +130,9 @@ export const AppNotificationProvider = ({ children }) => {
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('📥 [WS Receive]:', data)
+        }
 
         // 1. Connection initial message
         if (data.type === 'initial') {
@@ -149,9 +155,10 @@ export const AppNotificationProvider = ({ children }) => {
           const results = Array.isArray(notificationsData) ? notificationsData : (notificationsData.results || [])
           const page = Number(notificationsData.current_page || notificationsData.page || data.current_page || data.page || 1)
           const isUnreadQuery = Boolean(data.unread_only || notificationsData.unread_only)
+          const shouldAppend = Boolean(data.append || data.is_load_more || notificationsData.append || notificationsData.is_load_more)
 
           if (isUnreadQuery) {
-            if (page > 1) {
+            if (shouldAppend && page > 1) {
               setUnreadNotifications((prev) => {
                 const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
                 const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
@@ -172,7 +179,7 @@ export const AppNotificationProvider = ({ children }) => {
             }
             setUnreadCount(notificationsData.count || results.length)
           } else {
-            if (page > 1) {
+            if (shouldAppend && page > 1) {
               setAllNotifications((prev) => {
                 const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
                 const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
