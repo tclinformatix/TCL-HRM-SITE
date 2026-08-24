@@ -258,11 +258,12 @@ const EmployeeInformationTabs = ({
                         variant="soft-primary"
                         size="sm"
                         align="end"
-                        menuWidth="240px"
+                        menuHeader="Switch Section"
+                        menuWidth="260px"
                         items={filteredTabs.map(tab => ({
                             label: tab.label,
                             icon: tab.icon,
-                            iconVariant: activeTab === tab.key ? 'primary' : 'secondary',
+                            active: activeTab === tab.key,
                             onClick: () => setActiveTab(tab.key)
                         }))}
                     />
