@@ -120,6 +120,14 @@ const AddEmployee = ({
   const API_BASE_URL = BaseURL;
   const API_TOKEN = secureTokenManager.getToken('access_token');
 
+  // Phone number validation helper: digits, spaces, hyphens, parentheses, optional leading +, 7-15 digits
+  const isValidPhoneNumber = (value) => {
+    if (!value || typeof value !== 'string' || value.trim() === '') return true;
+    const digitsOnly = value.replace(/\D/g, '');
+    const phoneRegex = /^(\+?[0-9\s\-()]{7,20})$/;
+    return phoneRegex.test(value.trim()) && digitsOnly.length >= 7 && digitsOnly.length <= 15;
+  };
+
   // Comprehensive validation schema
   const employeeSchema = yup.object({
     // Basic Information - ALL fields from EmployeeBasicInformation model
@@ -191,11 +199,19 @@ const AddEmployee = ({
     employee_religion: yup.string().required('Religion is required'),
 
     // Contact Information
-    employee_personal_contact_no: yup.string().required('Personal contact is required'),
-    employee_alternative_contact_no: yup.string(),
-    employee_office_contact_no: yup.string(),
-    employee_personal_email: yup.string().email('Invalid email').required('Personal email is required'),
-    employee_office_email: yup.string().email('Invalid email'),
+    employee_personal_contact_no: yup.string()
+      .required('Personal contact is required')
+      .test('is-valid-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_alternative_contact_no: yup.string()
+      .nullable()
+      .transform(v => (v === '' ? null : v))
+      .test('is-valid-alt-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_office_contact_no: yup.string()
+      .nullable()
+      .transform(v => (v === '' ? null : v))
+      .test('is-valid-office-phone', 'Please enter a valid phone number (7-15 digits)', isValidPhoneNumber),
+    employee_personal_email: yup.string().email('Please enter a valid email address').required('Personal email is required'),
+    employee_office_email: yup.string().email('Please enter a valid email address').nullable().transform(v => (v === '' ? null : v)),
     employee_present_address: yup.string().required('Present address is required'),
     employee_permanent_address: yup.string().required('Permanent address is required'),
 
@@ -609,6 +625,15 @@ const AddEmployee = ({
     if (contactErrors.length > 0) {
       errors.contact = getMissingFieldsMessage(contactErrors);
       completed.contact = false;
+    } else if (!isValidPhoneNumber(formData.employee_personal_contact_no)) {
+      errors.contact = 'Personal contact must be a valid phone number (7-15 digits)';
+      completed.contact = false;
+    } else if (formData.employee_alternative_contact_no && !isValidPhoneNumber(formData.employee_alternative_contact_no)) {
+      errors.contact = 'Alternative contact must be a valid phone number (7-15 digits)';
+      completed.contact = false;
+    } else if (formData.employee_office_contact_no && !isValidPhoneNumber(formData.employee_office_contact_no)) {
+      errors.contact = 'Office contact must be a valid phone number (7-15 digits)';
+      completed.contact = false;
     } else {
       completed.contact = true;
     }
@@ -922,6 +947,14 @@ const AddEmployee = ({
     }
 
     try {
+      if (typeof window !== 'undefined') {
+        window.__suppressInterceptorToast = true;
+        if (window.__pendingInterceptorToasts) {
+          window.__pendingInterceptorToasts.forEach((t) => t.cancel && t.cancel());
+          window.__pendingInterceptorToasts = [];
+        }
+      }
+
       setLoading(true);
       setError('');
       setSuccess('');
@@ -1031,7 +1064,7 @@ const AddEmployee = ({
 
       await createEmployeeNationalityInfo(nationalityData, nationalityFiles);
 
-      // ✅ UPDATED: Step 7: Create bank information (only if any bank data is provided)
+      // Step 7: Create bank information (only if any bank data is provided)
       const hasBankData = data.bank_name || data.branch_name || data.account_number || data.account_type || data.account_holder_name || data.bank_address;
 
       if (hasBankData) {
@@ -1041,7 +1074,7 @@ const AddEmployee = ({
           branch_name: data.branch_name || '',
           account_number: data.account_number || '',
           account_type: data.account_type || 'Salary',
-          account_holder_name: data.account_holder_name || `${data.employee_full_name}`,
+          account_holder_name: data.account_holder_name || `${data.employee_first_name} ${data.employee_last_name}`.trim(),
           bank_address: data.bank_address || '',
         };
 
@@ -1073,7 +1106,6 @@ const AddEmployee = ({
 
       if (emergencyContacts.length > 0) {
         for (const contact of emergencyContacts) {
-          // Only create contacts that have required fields filled
           if (contact.employee_emergency_contact_name && contact.employee_emergency_contact_no) {
             const emergencyContactData = {
               employee_emergency_contact_name: contact.employee_emergency_contact_name,
@@ -1086,7 +1118,6 @@ const AddEmployee = ({
               await createEmployeeEmergencyContact(employeeId, emergencyContactData);
             } catch (error) {
               console.warn('Failed to create emergency contact:', error.message);
-              // Don't fail the entire employee creation if emergency contact fails
             }
           }
         }
@@ -1095,7 +1126,7 @@ const AddEmployee = ({
       // Step 10: Create salary structure assignment
       if (data.salary_structure && data.salary_effective_from) {
         const salaryStructureData = {
-          employee: employeeId, // ✅ FIXED: Use 'employee' not 'employee_id'
+          employee: employeeId,
           salary_structure: data.salary_structure,
           effective_from: formatDate(data.salary_effective_from),
           effective_to: formatDate(data.salary_effective_to),
@@ -1116,10 +1147,7 @@ const AddEmployee = ({
 
         if (!salaryAssignmentResponse.ok) {
           const errorData = await salaryAssignmentResponse.json();
-          // ✅ IMPROVED: Better error handling for salary structure
           console.warn('Salary structure assignment failed:', errorData);
-          // Don't fail the entire employee creation if salary structure fails
-          // throw new Error(errorData.error || 'Failed to assign salary structure');
         }
       }
 
@@ -1129,7 +1157,7 @@ const AddEmployee = ({
 
         const workScheduleData = {
           employee: employeeId,
-          workshift: parseInt(data.employee_workshift), // Ensure it's an integer
+          workshift: parseInt(data.employee_workshift),
           effective_from: formatDate(data.schedule_effective_from),
           effective_to: formatDate(data.schedule_effective_to) || null,
           is_current: isCurrentValue
@@ -1152,20 +1180,33 @@ const AddEmployee = ({
           }
         } catch (scheduleError) {
           console.warn('Work schedule creation failed:', scheduleError.message);
-          // Don't fail the entire employee creation if work schedule fails
         }
       }
 
-      setSuccess('Employee created successfully!');
+      // Clear any pending toasts from background interceptor
+      if (typeof window !== 'undefined') {
+        if (window.__pendingInterceptorToasts) {
+          window.__pendingInterceptorToasts.forEach((t) => t.cancel && t.cancel());
+          window.__pendingInterceptorToasts = [];
+        }
+        window.__suppressInterceptorToast = false;
+      }
 
-      // Use window.location.href for clean navigation
+      // Show exactly ONE clean success toast message
+      showToast('Employee created successfully!', 'success');
+      setSuccess('Employee created successfully! Redirecting...');
+
+      // Clean navigation to newly created employee page
       setTimeout(() => {
         window.location.href = `/employees/${employeeId}`;
-      }, 2000);
+      }, 1500);
 
     } catch (error) {
-      // console.error('Error creating employee:', error);
+      if (typeof window !== 'undefined') {
+        window.__suppressInterceptorToast = false;
+      }
       setError(error.message || 'Failed to create employee. Please try again.');
+      showToast(error.message || 'Failed to create employee. Please try again.', 'danger');
     } finally {
       setLoading(false);
     }
@@ -1458,6 +1499,16 @@ const AddEmployee = ({
       const errorMsg = tabValidationErrors[currentTabKey] || 'Please complete all required fields correctly before proceeding.';
       showToast(errorMsg, 'danger');
       return; // Remain on the current step
+    }
+
+    // Validate emergency contact numbers if any are entered
+    if (currentTabKey === 'contact' && emergencyContacts.length > 0) {
+      for (const ec of emergencyContacts) {
+        if (ec.employee_emergency_contact_no && !isValidPhoneNumber(ec.employee_emergency_contact_no)) {
+          showToast(`Emergency contact "${ec.employee_emergency_contact_name || 'Contact'}" must have a valid phone number (7-15 digits)`, 'danger');
+          return;
+        }
+      }
     }
 
     if (currentStepIndex < tabs.length - 1) {
