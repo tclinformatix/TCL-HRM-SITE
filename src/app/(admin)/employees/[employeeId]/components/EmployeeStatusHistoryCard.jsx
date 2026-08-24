@@ -22,7 +22,7 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
             setLoading(true);
             setError(null);
             const response = await employeeDetailAPI.getStatusChangeHistory(employeeId);
-            
+
             // Handle both { results: [...] } and flat array responses
             if (response && Array.isArray(response.results)) {
                 setHistoryList(response.results);
@@ -82,7 +82,7 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
         >
             {/* Header */}
             <div
-                className="d-flex align-items-center justify-content-between px-3 px-sm-4 py-2.5"
+                className="d-flex align-items-center justify-content-between px-4 py-1"
                 style={{
                     background: isDark ? '#1e293b' : '#fafafa',
                     borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -94,7 +94,7 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                         Status Change History
                     </span>
                     {!loading && historyList.length > 0 && (
-                        <span className="badge bg-light text-secondary border font-monospace fs-11 ms-1">
+                        <span className="badge bg-light text-secondary border font-monospace fs-11 ms-1 px-2 py-1">
                             {historyList.length} {historyList.length === 1 ? 'record' : 'records'}
                         </span>
                     )}
@@ -142,14 +142,14 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                                 }}
                             >
                                 <tr>
-                                    <th className="fs-12 text-muted fw-semibold ps-3" style={{ width: '40px' }}>#</th>
-                                    <th className="fs-12 text-muted fw-semibold">Old Status</th>
-                                    <th className="fs-12 text-muted fw-semibold" style={{ width: '30px' }}></th>
-                                    <th className="fs-12 text-muted fw-semibold">New Status</th>
-                                    <th className="fs-12 text-muted fw-semibold">Effective Date</th>
-                                    <th className="fs-12 text-muted fw-semibold">Changed By</th>
-                                    <th className="fs-12 text-muted fw-semibold">Changed At</th>
-                                    <th className="fs-12 text-muted fw-semibold pe-3">Description</th>
+                                    <th className="fs-12 text-muted fw-semibold ps-4 py-3" style={{ width: '40px' }}>#</th>
+                                    <th className="fs-12 text-muted fw-semibold py-3 px-3">Old Status</th>
+                                    <th className="fs-12 text-muted fw-semibold py-3" style={{ width: '30px' }}></th>
+                                    <th className="fs-12 text-muted fw-semibold py-3 px-3">New Status</th>
+                                    <th className="fs-12 text-muted fw-semibold py-3 px-3">Effective Date</th>
+                                    <th className="fs-12 text-muted fw-semibold py-3 px-3">Changed By</th>
+                                    <th className="fs-12 text-muted fw-semibold py-3 px-3">Changed At</th>
+                                    <th className="fs-12 text-muted fw-semibold pe-4 py-3">Description</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -160,26 +160,26 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                                             borderBottom: isDark ? '1px solid #334155' : '1px solid #f1f5f9',
                                         }}
                                     >
-                                        <td className="ps-3 text-muted fs-12 font-monospace">
+                                        <td className="ps-4 py-3 text-muted fs-12 font-monospace">
                                             {index + 1}
                                         </td>
-                                        <td>
+                                        <td className="py-3 px-3">
                                             {item.old_status ? (
                                                 <StatusBadge value={item.old_status} />
                                             ) : (
                                                 <span className="text-muted fs-12">—</span>
                                             )}
                                         </td>
-                                        <td className="text-center px-1">
+                                        <td className="text-center px-1 py-3">
                                             <IconifyIcon icon="solar:arrow-right-linear" className="text-muted fs-14" />
                                         </td>
-                                        <td>
+                                        <td className="py-3 px-3">
                                             <StatusBadge value={item.new_status} />
                                         </td>
-                                        <td className="fs-12 fw-medium text-dark">
+                                        <td className="fs-12 fw-medium text-dark py-3 px-3">
                                             {formatDate(item.new_status_date)}
                                         </td>
-                                        <td className="fs-12">
+                                        <td className="fs-12 py-3 px-3">
                                             <span className="fw-medium text-dark">
                                                 {item.changed_by_display || item.changed_by_name || 'System'}
                                             </span>
@@ -189,10 +189,10 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="fs-12 text-muted">
+                                        <td className="fs-12 text-muted py-3 px-3">
                                             {formatDateTime(item.changed_at)}
                                         </td>
-                                        <td className="pe-3 fs-12 text-muted text-truncate" style={{ maxWidth: '280px' }} title={item.description}>
+                                        <td className="pe-4 py-3 fs-12 text-muted text-truncate" style={{ maxWidth: '280px' }} title={item.description}>
                                             {item.description || '—'}
                                         </td>
                                     </tr>

@@ -1215,7 +1215,7 @@ const EmployeeDetailsPage = () => {
                 </Row>
 
                 {/* Status Change History Section in separate row */}
-                <Row className="mt-2">
+                <Row className="mt-4">
                     <Col xl={12}>
                         <EmployeeStatusHistoryCard
                             employeeId={employeeData?.employee_id}
