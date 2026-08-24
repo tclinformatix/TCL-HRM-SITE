@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import EditButton from '@/components/ui/EditButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -499,41 +500,49 @@ const EmployeeProfileCard = ({
             <div
                 className="mb-4"
                 style={{
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                     background: isDark ? '#1e293b' : '#ffffff',
                     overflow: 'hidden',
+                    boxShadow: isDark ? '0 4px 16px rgba(0,0,0,0.25)' : '0 2px 8px rgba(0,0,0,0.04)'
                 }}
             >
-                {/* ── HEADER / AVATAR ── */}
-                <div className="position-relative text-center p-4">
-                    {/* Edit icon-button top-right */}
+                {/* ── HEADER / AVATAR & IDENTITY ── */}
+                <div
+                    className="position-relative text-center p-4 pb-3"
+                    style={{
+                        background: isDark
+                            ? 'linear-gradient(180deg, #1e293b 0%, #172033 100%)'
+                            : 'linear-gradient(180deg, #f8faff 0%, #edf3ff 100%)',
+                        borderBottom: isDark ? '1px solid #334155' : '1px solid #eef2f7',
+                    }}
+                >
+                    {/* Edit button top-right */}
                     {canUpdate && (
-                        <button
-                            type="button"
-                            onClick={handleOpenEditModal}
-                            title="Edit Profile"
-                            className="btn btn-sm btn-light position-absolute top-0 end-0 m-3 p-1.5 rounded-2 d-flex align-items-center justify-content-center text-muted"
-                        >
-                            <IconifyIcon icon="solar:pen-2-bold" className="fs-14" />
-                        </button>
+                        <div className="position-absolute top-0 end-0 m-3">
+                            <EditButton
+                                onClick={handleOpenEditModal}
+                                label="Edit Profile"
+                                size="sm"
+                            />
+                        </div>
                     )}
 
-                    {/* Centered Avatar */}
                     <div className="d-flex flex-column align-items-center">
                         <div
-                            className="position-relative cursor-pointer mb-3"
+                            className="position-relative cursor-pointer mb-2.5"
                             onClick={handleAvatarClick}
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
                             style={{ width: 84, height: 84 }}
                         >
                             <div
-                                className="rounded-circle overflow-hidden border"
+                                className="rounded-circle overflow-hidden shadow-sm"
                                 style={{
                                     width: 84,
                                     height: 84,
-                                    borderColor: isDark ? '#334155' : '#e5e7eb',
+                                    border: isDark ? '2px solid #334155' : '2px solid #ffffff',
+                                    background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
                                 {employee.employee_photo && !photoError ? (
@@ -548,8 +557,7 @@ const EmployeeProfileCard = ({
                                     />
                                 ) : (
                                     <div
-                                        className="d-flex align-items-center justify-content-center bg-light text-secondary"
-                                        style={{ width: '100%', height: '100%' }}
+                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary"
                                     >
                                         <IconifyIcon icon="solar:user-broken" className="fs-36" />
                                     </div>
@@ -563,7 +571,7 @@ const EmployeeProfileCard = ({
                                     style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
                                 >
                                     <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-18" />
-                                    <span style={{ fontSize: '0.6rem', fontWeight: 600, color: '#fff', marginTop: 2 }}>CHANGE</span>
+                                    <span style={{ fontSize: '0.55rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
                                 </div>
                             )}
 
@@ -589,7 +597,7 @@ const EmployeeProfileCard = ({
                         </h4>
 
                         {/* Role · Department */}
-                        <p className="text-muted fs-13 mb-2.5">
+                        <p className="text-muted fs-12 mb-2.5">
                             {getDesignationName()}
                             {getDepartmentName() !== 'Not Assigned' && (
                                 <span> &middot; {getDepartmentName()}</span>
@@ -599,7 +607,7 @@ const EmployeeProfileCard = ({
                         {/* Status + ID pills */}
                         <div className="d-flex align-items-center justify-content-center gap-2">
                             <StatusBadge value={employee.employee_status} />
-                            <span className="badge bg-light text-secondary border font-monospace fs-11 px-2 py-1">
+                            <span className="badge bg-light text-secondary border font-monospace fs-11 px-2.5 py-1">
                                 #{employee.employee_id}
                             </span>
                         </div>
@@ -608,32 +616,35 @@ const EmployeeProfileCard = ({
 
                 {/* ── INFO BODY ── */}
                 <div
-                    className="px-3 py-2 border-top"
+                    className="py-1 border-top"
                     style={{
                         borderColor: isDark ? '#334155' : '#f1f5f9',
                         background: isDark ? '#1e293b' : '#fafafa'
                     }}
                 >
-                    <div className="d-flex flex-column gap-2 py-2">
+                    <div className="d-flex flex-column py-1">
                         {[
-                            { label: 'Company', value: getCompanyName() },
-                            { label: 'Department', value: getDepartmentName() },
-                            { label: 'Designation', value: getDesignationName() },
-                            { label: 'Work Location', value: getWorkingLocation() },
-                            { label: 'Appt. Location', value: getAppointmentLocation() },
-                            { label: 'Salary Location', value: getSalaryLocation() },
-                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
-                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
+                            { label: 'Company', value: getCompanyName(), icon: 'solar:buildings-2-broken' },
+                            { label: 'Department', value: getDepartmentName(), icon: 'solar:users-group-rounded-broken' },
+                            { label: 'Designation', value: getDesignationName(), icon: 'solar:user-speak-broken' },
+                            { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-broken' },
+                            { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-broken' },
+                            { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-broken' },
+                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-broken' },
+                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-broken' },
                         ].map((item, index, arr) => (
                             <div
                                 key={item.label}
-                                className={`d-flex justify-content-between align-items-center py-1.5 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
+                                className={`d-flex justify-content-between align-items-center py-2 px-3 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
                                 style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
                             >
-                                <span className="text-muted fs-12 fw-medium">{item.label}</span>
+                                <div className="d-flex align-items-center gap-2">
+                                    <IconifyIcon icon={item.icon} className="fs-15 text-muted flex-shrink-0" />
+                                    <span className="text-muted fs-12 fw-medium">{item.label}</span>
+                                </div>
                                 <span
                                     className="fw-semibold text-dark fs-12 text-end text-truncate ms-2"
-                                    style={{ maxWidth: '60%' }}
+                                    style={{ maxWidth: '55%' }}
                                     title={item.value}
                                 >
                                     {item.value || '—'}
