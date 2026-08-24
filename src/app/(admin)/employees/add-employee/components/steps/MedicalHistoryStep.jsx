@@ -12,7 +12,7 @@ const MedicalHistoryStep = ({
 }) => {
   const conditionsList = [
     { key: 'asthma_history', label: 'Asthma', icon: 'solar:wind-bold-duotone', desc: 'Respiratory & breathing condition' },
-    { key: 'diabetes_history', label: 'Diabetes', icon: 'solar:drop-bold-duotone', desc: 'Blood glucose regulation condition' },
+    { key: 'diabetes_history', label: 'Diabetes', icon: 'solar:test-tube-bold-duotone', desc: 'Blood glucose regulation condition' },
     { key: 'heart_disease_history', label: 'Heart Disease', icon: 'solar:heart-pulse-bold-duotone', desc: 'Cardiovascular history' },
     { key: 'epilepsy_history', label: 'Epilepsy', icon: 'solar:bolt-bold-duotone', desc: 'Neurological / seizure condition' },
     { key: 'kidney_disease_history', label: 'Kidney Disease', icon: 'solar:medical-kit-bold-duotone', desc: 'Renal condition or disease' },
