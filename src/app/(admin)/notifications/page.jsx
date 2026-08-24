@@ -44,7 +44,6 @@ const AllNotificationsPage = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [unreadOnly, setUnreadOnly] = useState(false);
-    const [unreadFirst, setUnreadFirst] = useState(true);
 
     useEffect(() => {
         setIsClient(true);
@@ -61,10 +60,9 @@ const AllNotificationsPage = () => {
                 start_date: startDate || null,
                 end_date: endDate || null,
                 unread_only: unreadOnly,
-                unread_first: unreadFirst,
             });
         },
-        [pageSize, searchFilter, startDate, endDate, unreadOnly, unreadFirst, fetchNotificationsWS],
+        [pageSize, searchFilter, startDate, endDate, unreadOnly, fetchNotificationsWS],
     );
 
     // Trigger WS fetch whenever filters or page change
@@ -77,7 +75,6 @@ const AllNotificationsPage = () => {
         setStartDate('');
         setEndDate('');
         setUnreadOnly(false);
-        setUnreadFirst(true);
         setCurrentPage(1);
     };
 
@@ -85,7 +82,6 @@ const AllNotificationsPage = () => {
         if (key === 'start_date') setStartDate('');
         if (key === 'end_date') setEndDate('');
         if (key === 'unread_only') setUnreadOnly(false);
-        if (key === 'unread_first') setUnreadFirst(false);
         setCurrentPage(1);
     };
 
@@ -100,11 +96,8 @@ const AllNotificationsPage = () => {
         if (unreadOnly) {
             filters.push({ key: 'unread_only', label: 'Status', value: 'Unread Only' });
         }
-        if (!unreadFirst) {
-            filters.push({ key: 'unread_first', label: 'Sorting', value: 'Normal' });
-        }
         return filters;
-    }, [startDate, endDate, unreadOnly, unreadFirst]);
+    }, [startDate, endDate, unreadOnly]);
 
     // Active notifications list & pagination data from WebSocket state
     const notifications = useMemo(() => {
@@ -230,7 +223,6 @@ const AllNotificationsPage = () => {
                 startDate={startDate}
                 endDate={endDate}
                 unreadOnly={unreadOnly}
-                unreadFirst={unreadFirst}
                 onStartDateChange={(val) => {
                     setStartDate(val);
                     if (val && endDate && val > endDate) {
@@ -244,10 +236,6 @@ const AllNotificationsPage = () => {
                 }}
                 onUnreadOnlyChange={(val) => {
                     setUnreadOnly(val);
-                    setCurrentPage(1);
-                }}
-                onUnreadFirstChange={(val) => {
-                    setUnreadFirst(val);
                     setCurrentPage(1);
                 }}
                 onResetFilters={handleResetFilters}
