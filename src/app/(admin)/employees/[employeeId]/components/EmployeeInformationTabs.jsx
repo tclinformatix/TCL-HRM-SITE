@@ -258,7 +258,6 @@ const EmployeeInformationTabs = ({
                         variant="soft-primary"
                         size="sm"
                         align="end"
-                        menuHeader="Switch Section"
                         menuWidth="260px"
                         items={filteredTabs.map(tab => ({
                             label: tab.label,

@@ -63,11 +63,11 @@ const RichActionDropdown = memo(({
         }}
         disabled={disabled || loading}
       >
-        <div className="d-flex align-items-center gap-1.5">
+        <div className="d-flex align-items-center" style={{ gap: '8px' }}>
           {loading ? (
             <Spinner animation="border" size="sm" />
           ) : icon ? (
-            <IconifyIcon icon={icon} className="fs-16" />
+            <IconifyIcon icon={icon} className="fs-16 flex-shrink-0" />
           ) : null}
           <span>{label}</span>
         </div>
@@ -135,10 +135,10 @@ const RichActionDropdown = memo(({
               >
                 {icon && (
                   <div 
-                    className="d-flex align-items-center justify-content-center rounded-2 me-2.5" 
+                    className="d-flex align-items-center justify-content-center rounded-2 me-3" 
                     style={{ 
-                      width: '28px', 
-                      height: '28px', 
+                      width: '30px', 
+                      height: '30px', 
                       flexShrink: 0,
                       background: isDark ? '#334155' : '#f1f5f9'
                     }}
@@ -173,13 +173,13 @@ const RichActionDropdown = memo(({
                   : (isDark ? '#cbd5e1' : '#334155'),
               }}
             >
-              <div className="d-flex align-items-center gap-2.5 flex-grow-1 overflow-hidden">
+              <div className="d-flex align-items-center flex-grow-1 overflow-hidden" style={{ gap: '14px' }}>
                 {icon && (
                   <div 
                     className="d-flex align-items-center justify-content-center rounded-2" 
                     style={{ 
-                      width: '28px', 
-                      height: '28px', 
+                      width: '30px', 
+                      height: '30px', 
                       flexShrink: 0,
                       background: active 
                         ? (isDark ? 'rgba(59, 130, 246, 0.25)' : '#dbeafe')
