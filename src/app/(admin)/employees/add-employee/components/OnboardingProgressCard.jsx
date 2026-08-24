@@ -49,103 +49,110 @@ const OnboardingProgressCard = ({
   return (
     <>
       <style>{`
-        .glassy-progress-card {
-          background-color: rgba(255, 255, 255, 0.7) !important;
-          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12) !important;
-          box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.03) !important;
+        /* === Clean Light Progress Card === */
+        .onb-progress-card-light {
+          background-color: #ffffff !important;
+          border: 1px solid #e2e8f0 !important;
           border-radius: 12px !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
         }
 
-        .glassy-progress-title {
-          color: var(--bs-heading-color, #1e293b) !important;
-        }
-
-        .glassy-progress-pill {
-          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08) !important;
+        .onb-progress-pill-light {
+          background-color: rgba(96, 74, 227, 0.08) !important;
           color: var(--bs-primary, #604ae3) !important;
-          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1) !important;
+          border: 1px solid rgba(96, 74, 227, 0.15) !important;
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 3px 9px;
+          border-radius: 6px;
         }
 
-        .glassy-progress-row-required {
-          background-color: rgba(239, 68, 68, 0.03) !important;
-          border: 1px solid rgba(239, 68, 68, 0.1) !important;
+        .onb-progress-track-light {
+          height: 6px;
+          border-radius: 999px;
+          background-color: #f1f5f9 !important;
+          overflow: hidden;
         }
 
-        .glassy-progress-row-optional {
-          background-color: rgba(34, 197, 94, 0.03) !important;
-          border: 1px solid rgba(34, 197, 94, 0.1) !important;
+        .onb-progress-bar-light {
+          height: 100%;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #604ae3 0%, #818cf8 100%) !important;
+          transition: width 0.4s ease;
         }
 
-        /* Dark mode overrides */
-        [data-bs-theme="dark"] .glassy-progress-card {
-          background-color: rgba(15, 23, 42, 0.5) !important;
-          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
-          box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.15) !important;
+        .onb-row-required-light {
+          background-color: #fef2f2 !important;
+          border: 1px solid #fee2e2 !important;
+          border-radius: 8px;
         }
 
-        [data-bs-theme="dark"] .glassy-progress-pill {
-          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
-          color: #a5b4fc !important;
-          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+        .onb-row-optional-light {
+          background-color: #f0fdf4 !important;
+          border: 1px solid #dcfce7 !important;
+          border-radius: 8px;
         }
 
-        [data-bs-theme="dark"] .glassy-progress-row-required {
-          background-color: rgba(239, 68, 68, 0.06) !important;
-          border: 1px solid rgba(239, 68, 68, 0.15) !important;
+        /* Dark Mode */
+        [data-bs-theme="dark"] .onb-progress-card-light {
+          background-color: #1e293b !important;
+          border-color: #334155 !important;
         }
-
-        [data-bs-theme="dark"] .glassy-progress-row-optional {
-          background-color: rgba(34, 197, 94, 0.06) !important;
-          border: 1px solid rgba(34, 197, 94, 0.15) !important;
+        [data-bs-theme="dark"] .onb-progress-pill-light {
+          background-color: rgba(129, 140, 248, 0.15) !important;
+          color: #c7d2fe !important;
+          border-color: rgba(129, 140, 248, 0.3) !important;
+        }
+        [data-bs-theme="dark"] .onb-progress-track-light {
+          background-color: #0f172a !important;
+        }
+        [data-bs-theme="dark"] .onb-row-required-light {
+          background-color: rgba(239, 68, 68, 0.1) !important;
+          border-color: rgba(239, 68, 68, 0.2) !important;
+        }
+        [data-bs-theme="dark"] .onb-row-optional-light {
+          background-color: rgba(34, 197, 94, 0.1) !important;
+          border-color: rgba(34, 197, 94, 0.2) !important;
         }
       `}</style>
 
-      <div className="p-3 glassy-progress-card">
+      <div className="p-3 onb-progress-card-light">
         {/* Header and percentage pill */}
         <div className="d-flex align-items-center justify-content-between mb-2">
-          <h6 className="fs-12 fw-bold glassy-progress-title m-0" style={{ letterSpacing: '-0.01em' }}>Onboarding Progress</h6>
-          <span 
-            className="badge rounded-pill fw-bold glassy-progress-pill" 
-            style={{ 
-              fontSize: '10px',
-              padding: '4px 8px'
-            }}
-          >
+          <h6 className="fs-12 fw-bold text-dark m-0" style={{ letterSpacing: '-0.01em' }}>Onboarding Progress</h6>
+          <span className="badge onb-progress-pill-light">
             {progressPercent}% Done
           </span>
         </div>
         
-        {/* Sleek Gradient Progress Bar */}
-        <div className="progress mb-3" style={{ height: '6px', backgroundColor: 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06)' }}>
+        {/* Progress Bar */}
+        <div className="onb-progress-track-light mb-3">
           <div
-            className="progress-bar rounded-pill progress-bar-shimmer"
+            className="onb-progress-bar-light"
             role="progressbar"
             aria-valuenow={progressPercent}
             aria-valuemin="0"
             aria-valuemax="100"
-            style={{
-              width: `${progressPercent}%`,
-              transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)'
-            }}
+            style={{ width: `${progressPercent}%` }}
           />
         </div>
 
         {/* Required & Optional Counter Panels */}
         <div className="d-flex flex-column gap-2">
-          <div className="d-flex align-items-center justify-content-between p-2 rounded-2 glassy-progress-row-required">
+          <div className="d-flex align-items-center justify-content-between p-2 onb-row-required-light">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:star-fall-minimalistic-bold" className="text-danger fs-14" />
-              <span className="fs-11 text-muted" style={{ fontWeight: '500' }}>Required Checklist</span>
+              <span className="fs-11 text-muted fw-semibold">Required Checklist</span>
             </div>
             <span className="fw-bold fs-11 text-danger">
               {requiredDone} / {requiredTotal}
             </span>
           </div>
 
-          <div className="d-flex align-items-center justify-content-between p-2 rounded-2 glassy-progress-row-optional">
+          <div className="d-flex align-items-center justify-content-between p-2 onb-row-optional-light">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:checklist-bold-duotone" className="text-success fs-14" />
-              <span className="fs-11 text-muted" style={{ fontWeight: '500' }}>Optional Sections</span>
+              <span className="fs-11 text-muted fw-semibold">Optional Sections</span>
             </div>
             <span className="fw-bold fs-11 text-success">
               {optionalDone} / {optionalTotal}

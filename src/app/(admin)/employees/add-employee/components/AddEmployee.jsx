@@ -1288,10 +1288,11 @@ const AddEmployee = ({
           min-height: 550px;
           background: #fff !important;
           border: 1px solid rgba(0, 0, 0, 0.08) !important;
-          border-radius: 14px !important;
+          border-radius: 16px !important;
           box-shadow:
-            0 1px 3px rgba(0, 0, 0, 0.04),
-            0 6px 24px rgba(0, 0, 0, 0.06) !important;
+            0 1px 3px rgba(0, 0, 0, 0.03),
+            0 8px 24px rgba(0, 0, 0, 0.05) !important;
+          overflow: hidden;
         }
         [data-bs-theme="dark"] .responsive-card {
           background: #1e293b !important;
