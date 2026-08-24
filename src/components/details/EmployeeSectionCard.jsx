@@ -46,44 +46,13 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
   );
 };
 
-/**
- * Standardized status pill badge
- */
-export const EmployeeStatusBadge = ({ status }) => {
-  const getBadgeStyle = () => {
-    switch (status) {
-      case 'Active':
-        return { background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' };
-      case 'Inactive':
-        return { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
-      case 'On Leave':
-        return { background: '#fef9c3', color: '#a16207', border: '1px solid #fde68a' };
-      case 'Resigned':
-        return { background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd' };
-      case 'Terminated':
-        return { background: '#fee2e2', color: '#dc2626', border: '1px solid #fecaca' };
-      default:
-        return { background: '#f1f5f9', color: '#64748b', border: '1px solid #e2e8f0' };
-    }
-  };
+import StatusBadge from '@/components/ui/StatusBadge';
 
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 5,
-        fontSize: '0.75rem',
-        fontWeight: 700,
-        padding: '3px 10px',
-        borderRadius: '20px',
-        ...getBadgeStyle(),
-      }}
-    >
-      <span style={{ width: 5, height: 5, borderRadius: '50%', display: 'inline-block', background: 'currentColor' }} />
-      {status || 'Unknown'}
-    </span>
-  );
+/**
+ * Standardized status badge delegating to the ERP global StatusBadge
+ */
+export const EmployeeStatusBadge = ({ status, className, style }) => {
+  return <StatusBadge value={status} className={className} style={style} />;
 };
 
 /**

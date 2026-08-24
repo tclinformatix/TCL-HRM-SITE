@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { DetailsField } from '@/components/details/DetailsCard';
 
 const EmploymentInfoTab = ({
@@ -454,9 +455,7 @@ const EmploymentInfoTab = ({
                     <DetailsField label="Full Name" value={getFullName()} lg={6} />
                     <DetailsField label="Employee ID" value={employee.employee_id} lg={6} />
                     <DetailsField label="Employment Status" lg={6}>
-                        <span className={`badge rounded-pill ${getStatusBadgeClass(employee.employee_status)} fs-11 px-2.5 py-0.5 select-none`}>
-                            {employee.employee_status}
-                        </span>
+                        <StatusBadge value={employee.employee_status} />
                     </DetailsField>
                     <DetailsField label="Company" value={getCompanyName()} lg={6} />
                     <DetailsField label="Department" value={getDepartmentName()} lg={6} />
