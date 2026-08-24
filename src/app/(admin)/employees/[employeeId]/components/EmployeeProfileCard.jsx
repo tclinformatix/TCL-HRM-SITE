@@ -530,7 +530,7 @@ const EmployeeProfileCard = ({
                     )}
 
                     {/* Main Identity Row */}
-                    <div className="d-flex align-items-center gap-3.5">
+                    <div className="d-flex align-items-center gap-2">
                         {/* Avatar on the left */}
                         <div
                             className="position-relative cursor-pointer flex-shrink-0"
@@ -594,8 +594,8 @@ const EmployeeProfileCard = ({
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: 'none' }} />
                         </div>
 
-                        {/* Text on the right (perfectly centered vertically with clean gaps) */}
-                        <div className="d-flex flex-column justify-content-center min-w-0 flex-grow-1">
+                        {/* Text on the right (with clean left padding and spacing) */}
+                        <div className="d-flex flex-column justify-content-center min-w-0 flex-grow-1 ps-2">
                             {/* Name */}
                             <h4 className="fw-bold text-dark fs-16 mb-1 text-truncate" title={getEmployeeName()}>
                                 {getEmployeeName()}
