@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { Alert, Spinner, Badge, Button, Row, Col } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryRecordCard from './history/HistoryRecordCard'
@@ -137,48 +137,20 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
 
       {/* ── Premium KPI Summary Banner ── */}
       {historyData && !loading && (
-        <div
-          className="hm-summary-banner"
-          style={{
-            background: 'linear-gradient(135deg, rgba(109, 68, 214, 0.06) 0%, rgba(59, 130, 246, 0.04) 50%, rgba(139, 103, 232, 0.03) 100%)',
-            border: '1px solid rgba(109, 68, 214, 0.12)',
-            borderRadius: 16,
-            padding: '20px 24px',
-            marginBottom: 20,
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Decorative top gradient bar */}
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 3,
-            background: 'linear-gradient(90deg, #6d44d6, #3b82f6, #8b67e8, transparent)',
-            borderRadius: '16px 16px 0 0',
-          }} />
+        <div className="hm-summary-banner">
+          <div className="hm-summary-top-bar" />
 
           <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
             <div className="d-flex align-items-start gap-3 flex-grow-1 min-w-0 flex-wrap">
               {/* Entity info card */}
-              <div
-                style={{
-                  background: 'rgba(109, 68, 214, 0.08)',
-                  borderRadius: 12,
-                  padding: '14px 18px',
-                  minWidth: 180,
-                  border: '1px solid rgba(109, 68, 214, 0.10)',
-                }}
-              >
-                <div className="d-flex align-items-center gap-2 mb-1">
-                  <IconifyIcon icon="solar:server-square-cloud-bold" style={{ color: '#6d44d6', fontSize: 16 }} />
-                  <span style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6d44d6', opacity: 0.8 }}>
+              <div className="hm-kpi-card hm-kpi-entity">
+                <div className="d-flex align-items-center gap-2 mb-1.5">
+                  <IconifyIcon icon="solar:server-square-cloud-bold" className="hm-kpi-icon-entity" />
+                  <span className="hm-kpi-label hm-kpi-label-entity">
                     Target Entity
                   </span>
                 </div>
-                <span className="text-body fw-semibold" style={{ fontSize: 14 }}>
+                <span className="hm-kpi-value text-wrap">
                   {entityTitle}
                 </span>
               </div>
@@ -186,56 +158,26 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
               {/* Stats row */}
               <div className="d-flex align-items-stretch gap-2 flex-wrap">
                 {/* Total changes stat */}
-                <div
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.10), rgba(59, 130, 246, 0.04))',
-                    borderRadius: 12,
-                    padding: '14px 18px',
-                    border: '1px solid rgba(59, 130, 246, 0.12)',
-                    minWidth: 100,
-                    textAlign: 'center',
-                  }}
-                >
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#3b82f6', opacity: 0.8, marginBottom: 4 }}>
+                <div className="hm-kpi-card hm-kpi-changes">
+                  <div className="hm-kpi-label hm-kpi-label-changes mb-1">
                     Changes
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: '#3b82f6', lineHeight: 1 }}>
+                  <div className="hm-kpi-num">
                     {totalChanges}
                   </div>
                 </div>
 
                 {/* Created by stat */}
                 {historyData.created_by && (
-                  <div
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(139, 103, 232, 0.08), rgba(139, 103, 232, 0.03))',
-                      borderRadius: 12,
-                      padding: '14px 18px',
-                      border: '1px solid rgba(139, 103, 232, 0.10)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#8b67e8', opacity: 0.8, marginBottom: 4 }}>
+                  <div className="hm-kpi-card hm-kpi-author">
+                    <div className="hm-kpi-label hm-kpi-label-author mb-1">
                       Created By
                     </div>
                     <div className="d-flex align-items-center" style={{ gap: 6 }}>
-                      <div
-                        style={{
-                          width: 22,
-                          height: 22,
-                          borderRadius: '50%',
-                          background: 'linear-gradient(135deg, #8b67e8, #6d44d6)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
+                      <div className="hm-author-avatar">
                         <IconifyIcon icon="solar:user-bold" style={{ color: '#fff', fontSize: 11 }} />
                       </div>
-                      <span className="text-body fw-semibold" style={{ fontSize: 13 }}>
+                      <span className="hm-author-name">
                         {historyData.created_by}
                       </span>
                     </div>
@@ -298,19 +240,8 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
               No history records found for this entry.
             </Alert>
           ) : (
-            <div className="hm-timeline" style={{ position: 'relative', paddingLeft: 28 }}>
-              {/* Timeline vertical line */}
-              <div
-                style={{
-                  position: 'absolute',
-                  left: 11,
-                  top: 8,
-                  bottom: 8,
-                  width: 2,
-                  background: 'linear-gradient(180deg, rgba(109, 68, 214, 0.3), rgba(109, 68, 214, 0.08), transparent)',
-                  borderRadius: 2,
-                }}
-              />
+            <div className="hm-timeline">
+              <div className="hm-timeline-line" />
               {records.map((record, idx) => {
                 const recordKey = record.id || record.timestamp || idx
                 return (
