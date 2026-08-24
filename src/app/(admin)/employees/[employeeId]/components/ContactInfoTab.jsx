@@ -135,7 +135,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
     const renderContactHeaderActions = () => {
         return (
-            <div className="d-flex gap-2 align-items-center">
+            <div className="d-flex flex-wrap gap-2 align-items-center">
                 <CardEditActions
                     isEditing={isEditingContact}
                     onEdit={handleStartEditContact}

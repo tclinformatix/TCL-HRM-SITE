@@ -359,13 +359,13 @@ const SalaryStructureCard = ({
                         Salary Structure Assignment
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Salary Assignment History"
+                            label="Salary History"
                             type="button"
                         />
                     )}

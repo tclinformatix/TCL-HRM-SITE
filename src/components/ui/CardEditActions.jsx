@@ -26,7 +26,7 @@ const CardEditActions = ({
   if (!isEditing) {
     const canAction = hasData ? canUpdate : (canCreate || canUpdate);
     return (
-      <div className="d-flex gap-2 align-items-center">
+      <div className="d-flex flex-wrap gap-2 align-items-center">
         {extraActions}
         {canAction && onEdit && (
           <EditButton
@@ -40,7 +40,7 @@ const CardEditActions = ({
   }
 
   return (
-    <div className="d-flex gap-2 align-items-center">
+    <div className="d-flex flex-wrap gap-2 align-items-center">
       <CancelButton
         onClick={onCancel}
         disabled={submitting}

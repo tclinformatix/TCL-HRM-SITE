@@ -183,7 +183,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                                 const isChecked = !!medicalForm[condition.key];
 
                                 return (
-                                    <Col md={6} key={condition.key}>
+                                    <Col xs={12} md={6} key={condition.key}>
                                         <div
                                             role="button"
                                             tabIndex={0}
@@ -379,13 +379,13 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                         Medical History
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditingMedical && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Medical History History"
+                            label="Medical History"
                             type="button"
                         />
                     )}

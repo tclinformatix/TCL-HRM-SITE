@@ -197,13 +197,13 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                         Police Case Information
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditingPolice && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Police Case History"
+                            label="Police History"
                             type="button"
                         />
                     )}

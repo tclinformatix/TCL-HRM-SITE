@@ -293,13 +293,13 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                         Bank Account Details
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditingBank && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Bank Information History"
+                            label="Bank History"
                             type="button"
                         />
                     )}

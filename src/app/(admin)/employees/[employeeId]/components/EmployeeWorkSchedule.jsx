@@ -271,7 +271,7 @@ const EmployeeWorkSchedule = ({
                         Work Schedule
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
