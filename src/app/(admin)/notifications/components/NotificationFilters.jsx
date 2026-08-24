@@ -37,21 +37,28 @@ const NotificationFilters = ({
 }) => {
   const today = useMemo(() => new Date().toISOString().split('T')[0], [])
 
+  const handleStartDateChange = (val) => {
+    onStartDateChange?.(val)
+    if (val && endDate && val > endDate) {
+      onEndDateChange?.('')
+    }
+  }
+
   return (
     <FilterContainer
       activeFilterCount={appliedFilters.length}
       appliedFilters={appliedFilters}
       onRemoveFilter={onRemoveFilter}
     >
-      {/* First Line: Filters evenly distributed across 12 cols */}
+      {/* First Line: 4 filter columns evenly taking 3 cols each (12 total) */}
       <Row className="g-2 align-items-end">
         {/* Start Date */}
         <Col xs={12} sm={6} md={3} lg={3}>
           <UniversalDatePicker
             label="Start Date"
             value={startDate}
-            onChange={(e) => onStartDateChange?.(e.target.value)}
-            max={endDate || today}
+            onChange={(e) => handleStartDateChange(e.target.value)}
+            max={today}
           />
         </Col>
 
@@ -116,7 +123,6 @@ const NotificationFilters = ({
                 variant="primary"
                 onClick={onMarkAllRead}
                 icon="solar:check-read-broken"
-                style={{ height: 38 }}
               >
                 Mark All Read
               </AppButton>

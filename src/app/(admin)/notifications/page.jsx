@@ -34,10 +34,25 @@ const notificationAPI = {
         params.append('page', page);
         params.append('page_size', page_size);
         if (search) params.append('search', search);
-        if (start_date) params.append('start_date', start_date);
-        if (end_date) params.append('end_date', end_date);
-        if (unread_only) params.append('unread_only', 'true');
-        if (unread_first) params.append('unread_first', 'true');
+        if (start_date) {
+            params.append('start_date', start_date);
+            params.append('date_from', start_date);
+            params.append('from_date', start_date);
+            params.append('created_at__gte', start_date);
+        }
+        if (end_date) {
+            params.append('end_date', end_date);
+            params.append('date_to', end_date);
+            params.append('to_date', end_date);
+            params.append('created_at__lte', end_date);
+        }
+        if (unread_only) {
+            params.append('unread_only', 'true');
+            params.append('read', 'false');
+        }
+        if (unread_first) {
+            params.append('unread_first', 'true');
+        }
 
         const endpoint = unread_only
             ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?${params.toString()}`
@@ -73,6 +88,22 @@ const notificationAPI = {
     },
 };
 
+const getItemDate = (row) => {
+    if (!row) return null;
+    return (
+        row.created_at ||
+        row.created_on ||
+        row.timestamp ||
+        row.date ||
+        row.notification?.created_at ||
+        row.notification?.created_at_formatted ||
+        row.notification?.created_on ||
+        row.notification?.timestamp ||
+        row.notification?.date ||
+        null
+    );
+};
+
 const getNotificationConfig = (type = '', title = '') => {
     const lowerTitle = (title || '').toLowerCase();
     let resolvedType = type;
@@ -98,11 +129,52 @@ const getNotificationConfig = (type = '', title = '') => {
     return configs[resolvedType] || configs.info;
 };
 
-const formatValidDate = (dateStr) => {
+const parseDateToTimestamp = (dateStr) => {
     if (!dateStr) return null;
+    if (typeof dateStr !== 'string') {
+        const d = new Date(dateStr);
+        return isNaN(d.getTime()) ? null : d.getTime();
+    }
+
+    // Check for DD/MM/YYYY or DD-MM-YYYY format
+    const dmyMatch = dateStr.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) {
+        const day = parseInt(dmyMatch[1], 10);
+        const month = parseInt(dmyMatch[2], 10) - 1;
+        const year = parseInt(dmyMatch[3], 10);
+        const d = new Date(year, month, day);
+        return isNaN(d.getTime()) ? null : d.getTime();
+    }
+
+    // Check standard ISO / string date
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return null;
-    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    if (!isNaN(d.getTime())) {
+        return d.getTime();
+    }
+    return null;
+};
+
+const formatValidDateTime = (dateStr) => {
+    if (!dateStr) return null;
+    const ts = parseDateToTimestamp(dateStr);
+    if (!ts) {
+        if (typeof dateStr === 'string' && /\d{4}/.test(dateStr)) {
+            return { date: dateStr, time: '', full: dateStr };
+        }
+        return null;
+    }
+    const d = new Date(ts);
+    const dateFormatted = d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    });
+    const timeFormatted = d.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+    });
+    return { date: dateFormatted, time: timeFormatted, full: `${dateFormatted} ${timeFormatted}` };
 };
 
 const AllNotificationsPage = () => {
@@ -157,15 +229,28 @@ const AllNotificationsPage = () => {
                 };
 
                 // Notify WebSocket
-                fetchNotificationsWS(params);
+                fetchNotificationsWS({
+                    action: 'fetch-notifications',
+                    page,
+                    page_size: pageSize,
+                    search: searchFilter.trim(),
+                    start_date: startDate || null,
+                    end_date: endDate || null,
+                    unread_only: unreadOnly,
+                    unread_first: unreadFirst,
+                });
 
                 const data = await notificationAPI.fetchNotifications(params);
-                setNotifications(data.results ?? []);
+                const results = data.results ?? (Array.isArray(data) ? data : []);
+                const totalRecords = typeof data.count === 'number' ? data.count : results.length;
+                const totalPages = data.total_pages || Math.max(1, Math.ceil(totalRecords / pageSize));
+
+                setNotifications(results);
                 setPagination({
-                    count: data.count || 0,
-                    total_pages: data.total_pages || Math.ceil((data.count || 1) / pageSize) || 1,
+                    count: totalRecords,
+                    total_pages: totalPages,
                     current_page: data.current_page || page,
-                    page_size: data.page_size || pageSize,
+                    page_size: pageSize,
                 });
             } catch (error) {
                 console.error('Error fetching notifications:', error);
@@ -408,20 +493,39 @@ const AllNotificationsPage = () => {
                     ),
             },
             {
-                key: 'time_ago',
-                label: 'Time',
-                width: 160,
+                key: 'created_at',
+                label: 'Date & Time',
+                width: 170,
                 render: (_, row) => {
-                    const formattedReadDate = formatValidDate(row.read_at);
+                    const rawDate = getItemDate(row);
+                    const formatted = formatValidDateTime(rawDate);
+                    const formattedRead = formatValidDateTime(row.read_at);
+
                     return (
                         <div className="fs-12">
-                            <div className="text-dark d-inline-flex align-items-center gap-1">
-                                <IconifyIcon icon="solar:clock-circle-broken" className="fs-13 text-muted" />
-                                {row.time_ago ? `${row.time_ago} ago` : '—'}
-                            </div>
-                            {formattedReadDate && (
-                                <div className="text-muted fs-11 mt-0">
-                                    Read: {formattedReadDate}
+                            {formatted ? (
+                                <div>
+                                    <div className="text-dark fw-medium d-inline-flex align-items-center gap-1">
+                                        <IconifyIcon icon="solar:calendar-broken" className="fs-13 text-muted" />
+                                        {formatted.date}
+                                    </div>
+                                    <div className="text-muted fs-11 d-flex align-items-center gap-1 mt-0">
+                                        <IconifyIcon icon="solar:clock-circle-broken" className="fs-12 text-muted" />
+                                        {formatted.time}
+                                    </div>
+                                </div>
+                            ) : row.time_ago ? (
+                                <div className="text-dark d-inline-flex align-items-center gap-1">
+                                    <IconifyIcon icon="solar:clock-circle-broken" className="fs-13 text-muted" />
+                                    {row.time_ago} ago
+                                </div>
+                            ) : (
+                                <span className="text-muted">—</span>
+                            )}
+                            {formattedRead && (
+                                <div className="text-success fs-10 mt-1 d-flex align-items-center gap-1" title={`Read: ${formattedRead.full}`}>
+                                    <IconifyIcon icon="solar:check-read-broken" className="fs-11" />
+                                    Read: {formattedRead.date}
                                 </div>
                             )}
                         </div>
@@ -476,6 +580,9 @@ const AllNotificationsPage = () => {
                 unreadFirst={unreadFirst}
                 onStartDateChange={(val) => {
                     setStartDate(val);
+                    if (val && endDate && val > endDate) {
+                        setEndDate('');
+                    }
                     setCurrentPage(1);
                 }}
                 onEndDateChange={(val) => {
