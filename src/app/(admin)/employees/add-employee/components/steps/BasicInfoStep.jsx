@@ -424,8 +424,9 @@ const BasicInfoStep = ({
               control={control}
               name="employee_resigned_date"
               type="date"
-              label="Resignation Date"
+              label="Resignation Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_resigned_date?.message}
             />
           </div>
         </Col>
@@ -437,8 +438,9 @@ const BasicInfoStep = ({
               control={control}
               name="employee_termination_date"
               type="date"
-              label="Termination Date"
+              label="Termination Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_termination_date?.message}
             />
           </div>
         </Col>
@@ -450,8 +452,9 @@ const BasicInfoStep = ({
               control={control}
               name="employee_retired_date"
               type="date"
-              label="Retired Date"
+              label="Retirement Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_retired_date?.message}
             />
           </div>
         </Col>
