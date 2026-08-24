@@ -474,15 +474,7 @@ const BasicInfoTab = ({
 
     return (
         <div className="w-100">
-            {/* Header Title Bar */}
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
-                    Basic & Personal Information
-                </h5>
-            </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
-
-            <div className="d-flex flex-column gap-3 mt-3">
+            <div className="d-flex flex-column gap-3">
 
                 {/* ══════════════════════════════════════════════════
                     1. EMPLOYMENT DETAILS CARD (Basic Info)

@@ -169,31 +169,21 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
     return (
         <div style={{
-            borderRadius: '14px',
-            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
-            borderLeft: '4px solid #d97706',
-            background: isDark ? '#1a2236' : '#ffffff',
+            borderRadius: '8px',
+            border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+            background: isDark ? '#1e293b' : '#ffffff',
             overflow: 'hidden',
-            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(217,119,6,0.06)'
         }}>
             {/* Section header */}
             <div style={{
                 padding: '12px 18px',
-                background: isDark
-                    ? 'linear-gradient(90deg, #2b1f11 0%, #1a2236 100%)'
-                    : 'linear-gradient(90deg, #fffbeb 0%, #f8faff 100%)',
-                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                background: isDark ? '#1e293b' : '#fafafa',
+                borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
             }}>
                 <div className="d-flex align-items-center gap-2">
-                    <div style={{
-                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
-                        background: 'linear-gradient(135deg, #d97706, #f59e0b)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center'
-                    }}>
-                        <IconifyIcon icon="solar:shield-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
-                    </div>
-                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#fcd34d' : '#92400e', letterSpacing: '-0.1px' }}>
+                    <IconifyIcon icon="solar:shield-broken" className="fs-17 text-secondary" />
+                    <span style={{ fontWeight: 600, fontSize: '0.875rem', color: isDark ? '#f1f5f9' : '#111827' }}>
                         Police Case Information
                     </span>
                 </div>

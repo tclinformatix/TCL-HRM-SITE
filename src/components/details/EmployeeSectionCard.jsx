@@ -16,13 +16,11 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
   return (
     <div style={colSpan ? { gridColumn: `span ${colSpan}` } : undefined}>
       <div
+        className="text-muted"
         style={{
-          fontSize: '0.65rem',
-          fontWeight: 700,
-          color: isDark ? '#94a3b8' : '#64748b',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          marginBottom: 4,
+          fontSize: '0.75rem',
+          fontWeight: 500,
+          marginBottom: 3,
           userSelect: 'none',
         }}
       >
@@ -33,8 +31,8 @@ export const EmployeeDetailField = ({ label, value, custom, mono = false, colSpa
       ) : (
         <div
           style={{
-            fontSize: '0.85rem',
-            fontWeight: 700,
+            fontSize: '0.875rem',
+            fontWeight: 600,
             color: isDark ? '#f8fafc' : '#1e293b',
             fontFamily: mono ? 'monospace' : 'inherit',
             wordBreak: 'break-word',
@@ -55,14 +53,11 @@ export const EmployeeStatusBadge = ({ status, className, style }) => {
 };
 
 /**
- * Reusable EmployeeSectionCard Component
- * Encapsulates header styling, accent borders, dark mode, action bars, and field layouts.
+ * Simplistic, clean EmployeeSectionCard Component
  */
 const EmployeeSectionCard = ({
   title,
-  icon = 'solar:case-bold-duotone',
-  iconGradient = 'linear-gradient(135deg, #1e3a8a, #3b5bdb)',
-  accentColor = '#1e3a8a',
+  icon = 'solar:case-broken',
   headerActions = null,
   isEditing = false,
   onEdit,
@@ -89,11 +84,9 @@ const EmployeeSectionCard = ({
     <div
       className={className}
       style={{
-        borderRadius: '12px',
-        border: isDark ? '1px solid #1e293b' : '1px solid #e0e7ff',
-        borderLeft: `4px solid ${accentColor}`,
-        background: isDark ? '#0b1329' : '#ffffff',
-        boxShadow: isDark ? '0 1px 4px rgba(0,0,0,0.3)' : '0 1px 4px rgba(30,58,138,0.05)',
+        borderRadius: '8px',
+        border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+        background: isDark ? '#1e293b' : '#ffffff',
         overflow: 'hidden',
         ...style,
       }}
@@ -102,8 +95,8 @@ const EmployeeSectionCard = ({
       <div
         style={{
           padding: '12px 18px',
-          borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e0e7ff',
-          background: isDark ? '#0f172a' : '#f8faff',
+          borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+          background: isDark ? '#1e293b' : '#fafafa',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -112,26 +105,12 @@ const EmployeeSectionCard = ({
         }}
       >
         <div className="d-flex align-items-center gap-2">
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: '8px',
-              flexShrink: 0,
-              background: iconGradient,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <IconifyIcon icon={icon} style={{ fontSize: '0.9rem', color: '#fff' }} />
-          </div>
+          {icon && <IconifyIcon icon={icon} className="fs-17 text-secondary" />}
           <span
             style={{
-              fontWeight: 700,
-              fontSize: '0.82rem',
-              color: isDark ? '#93c5fd' : '#1e3a8a',
-              letterSpacing: '-0.1px',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              color: isDark ? '#f1f5f9' : '#111827',
             }}
           >
             {title}
@@ -159,7 +138,7 @@ const EmployeeSectionCard = ({
       </div>
 
       {/* Card Body */}
-      <div style={{ padding: '16px 18px' }}>
+      <div style={{ padding: '18px 20px' }}>
         {isEditing ? (
           editContent || editForm
         ) : children ? (
@@ -190,3 +169,4 @@ const EmployeeSectionCard = ({
 };
 
 export default EmployeeSectionCard;
+
