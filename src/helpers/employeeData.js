@@ -831,8 +831,8 @@ export const deactivateEmployeeSalaryStructureAssignment = async (assignmentId, 
  */
 export const getSalaryStructureRelatedData = async (companyId = null) => {
   try {
-    const queryParams = companyId ? `?company_id=${companyId}` : ''
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+    const queryParams = companyId ? `company_id=${companyId}&salary_structure=true` : 'salary_structure=true'
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/salary-structure/utils/?${queryParams}`, {
       method: 'GET',
       headers: getAuthHeaders(),
     })
@@ -841,10 +841,12 @@ export const getSalaryStructureRelatedData = async (companyId = null) => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    return await response.json()
+    const data = await response.json()
+    const structures = data?.salary_structures?.results || (Array.isArray(data?.salary_structures) ? data.salary_structures : [])
+    return { salary_structures: structures }
   } catch (error) {
-    console.error('Error fetching salary structure related data:', error)
-    return { employees: [], salary_structures: [] }
+    console.error('Error fetching salary structure utils:', error)
+    return { salary_structures: [] }
   }
 }
 

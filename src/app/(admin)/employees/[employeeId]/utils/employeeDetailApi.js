@@ -610,12 +610,23 @@ export const employeeDetailAPI = {
     // ==========================================
     // SALARY STRUCTURE APIS
     // ==========================================
-    async getSalaryStructureRelatedData(companyId = null) {
-        const queryParams = companyId ? `?company_id=${companyId}` : '';
-        const response = await fetch(`${BaseURL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+    async getSalaryStructureUtils(params = { static: true }) {
+        let queryStr = '';
+        if (typeof params === 'string') {
+            queryStr = params;
+        } else if (params && typeof params === 'object') {
+            const searchParams = new URLSearchParams();
+            Object.entries(params).forEach(([key, val]) => {
+                if (val !== undefined && val !== null && val !== '') {
+                    searchParams.append(key, val);
+                }
+            });
+            queryStr = searchParams.toString();
+        }
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/${queryStr ? `?${queryStr}` : ''}`, {
             headers: getAuthHeaders()
         });
-        return handleResponse(response, 'Failed to fetch salary structures list');
+        return handleResponse(response, 'Failed to fetch salary structure utils');
     },
 
     async getSalaryStructureAssignment(employeeId) {

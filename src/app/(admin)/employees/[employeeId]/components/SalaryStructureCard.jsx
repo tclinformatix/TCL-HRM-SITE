@@ -63,9 +63,14 @@ const SalaryStructureCard = ({
         setIsEditing(true);
         setLoadingChoices(true);
         try {
-            // Load salary structures choices
-            const res = await employeeDetailAPI.getSalaryStructureRelatedData(employee?.employee_company);
-            setStructures(res && Array.isArray(res.salary_structures) ? res.salary_structures : []);
+            // Load salary structures choices from utils
+            const companyId = typeof employee?.employee_company === 'object' ? employee?.employee_company?.id : employee?.employee_company;
+            const res = await employeeDetailAPI.getSalaryStructureUtils({
+                company_id: companyId || '',
+                salary_structure: true
+            });
+            const results = res?.salary_structures?.results || (Array.isArray(res?.salary_structures) ? res.salary_structures : []);
+            setStructures(results);
 
             if (salaryStructureData) {
                 setSalaryForm({
