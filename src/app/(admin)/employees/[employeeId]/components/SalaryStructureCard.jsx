@@ -185,10 +185,13 @@ const SalaryStructureCard = ({
             return (
                 <div className="d-flex gap-2">
                     <AppButton
-                        variant="light"
+                        variant="soft-danger"
                         size="xs"
                         onClick={handleCancelEdit}
                         disabled={submitting}
+                        icon="solar:close-circle-broken"
+                        className="px-2.5 fw-semibold rounded-2"
+                        style={{ height: '30px', fontSize: '0.78rem' }}
                         type="button"
                     >
                         Cancel
@@ -199,7 +202,15 @@ const SalaryStructureCard = ({
                         onClick={handleSave}
                         disabled={submitting || loadingChoices}
                         loading={submitting}
-                        icon="solar:diskette-broken"
+                        icon="solar:diskette-bold"
+                        className="px-3 fw-semibold rounded-2"
+                        style={{
+                            height: '30px',
+                            fontSize: '0.78rem',
+                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
+                            borderColor: '#1e3a8a',
+                            boxShadow: '0 2px 6px rgba(30, 58, 138, 0.25)'
+                        }}
                         type="button"
                     >
                         Save

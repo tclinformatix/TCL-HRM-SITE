@@ -13,6 +13,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -502,8 +503,15 @@ const BasicInfoTab = ({
                         </div>
 
                         {/* Action Buttons for Employment Details */}
-                        <div className="d-flex gap-2 align-items-center">
-                            {!isEditingBasic ? (
+                        <CardEditActions
+                            isEditing={isEditingBasic}
+                            onEdit={handleStartEditBasic}
+                            onCancel={() => setIsEditingBasic(false)}
+                            onSave={handleSaveBasic}
+                            submitting={submittingBasic}
+                            canUpdate={basicPermissions.canUpdate}
+                            editLabel="Edit Info"
+                            extraActions={
                                 <>
                                     {basicPermissions.canAuditView && (
                                         <>
@@ -532,42 +540,9 @@ const BasicInfoTab = ({
                                             type="button"
                                         />
                                     )}
-                                    {basicPermissions.canUpdate && (
-                                        <AppButton
-                                            variant="outline-primary"
-                                            size="xs"
-                                            onClick={handleStartEditBasic}
-                                            icon="solar:pen-2-broken"
-                                            type="button"
-                                        >
-                                            Edit Info
-                                        </AppButton>
-                                    )}
                                 </>
-                            ) : (
-                                <>
-                                    <AppButton
-                                        variant="light"
-                                        size="xs"
-                                        onClick={() => setIsEditingBasic(false)}
-                                        disabled={submittingBasic}
-                                        type="button"
-                                    >
-                                        Cancel
-                                    </AppButton>
-                                    <AppButton
-                                        variant="primary"
-                                        size="xs"
-                                        onClick={handleSaveBasic}
-                                        loading={submittingBasic}
-                                        icon="solar:diskette-broken"
-                                        type="button"
-                                    >
-                                        Save
-                                    </AppButton>
-                                </>
-                            )}
-                        </div>
+                            }
+                        />
                     </div>
 
                     {/* Content */}
@@ -900,63 +875,28 @@ const BasicInfoTab = ({
                         </div>
 
                         {/* Action Buttons for Personal Details */}
-                        <div className="d-flex gap-2 align-items-center">
-                            {!isEditingPersonal ? (
-                                <>
-                                    {personalPermissions.canAuditView && (
-                                        <HistoryButton
-                                            variant="outline-secondary"
-                                            size="xs"
-                                            onClick={() => setShowPersonalRecordHistoryModal(true)}
-                                            label="Personal Info History"
-                                            type="button"
-                                        />
-                                    )}
-                                    {personalPermissions.canAuditViewModel && (
-                                        <HistoryButton
-                                            variant="outline-secondary"
-                                            size="xs"
-                                            onClick={() => setShowPersonalModelHistoryModal(true)}
-                                            label="Audit History"
-                                            type="button"
-                                        />
-                                    )}
-                                    {personalPermissions.canUpdate && (
-                                        <AppButton
-                                            variant="outline-primary"
-                                            size="xs"
-                                            onClick={handleStartEditPersonal}
-                                            icon="solar:pen-2-broken"
-                                            type="button"
-                                        >
-                                            {employee.personal_information ? 'Edit Info' : 'Add Info'}
-                                        </AppButton>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <AppButton
-                                        variant="light"
+                        <CardEditActions
+                            isEditing={isEditingPersonal}
+                            onEdit={handleStartEditPersonal}
+                            onCancel={() => setIsEditingPersonal(false)}
+                            onSave={handleSavePersonal}
+                            submitting={submittingPersonal}
+                            canUpdate={personalPermissions.canUpdate}
+                            hasData={!!employee.personal_information}
+                            editLabel="Edit Info"
+                            addLabel="Add Info"
+                            extraActions={
+                                personalPermissions.canAuditViewModel ? (
+                                    <HistoryButton
+                                        variant="outline-secondary"
                                         size="xs"
-                                        onClick={() => setIsEditingPersonal(false)}
-                                        disabled={submittingPersonal}
+                                        onClick={() => setShowPersonalModelHistoryModal(true)}
+                                        label="Audit History"
                                         type="button"
-                                    >
-                                        Cancel
-                                    </AppButton>
-                                    <AppButton
-                                        variant="primary"
-                                        size="xs"
-                                        onClick={handleSavePersonal}
-                                        loading={submittingPersonal}
-                                        icon="solar:diskette-broken"
-                                        type="button"
-                                    >
-                                        Save
-                                    </AppButton>
-                                </>
-                            )}
-                        </div>
+                                    />
+                                ) : null
+                            }
+                        />
                     </div>
 
                     {/* Content */}

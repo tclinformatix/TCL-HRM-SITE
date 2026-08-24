@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
@@ -207,39 +208,15 @@ const EmploymentInfoTab = ({
                 <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
                     Employment Details
                 </h5>
-                {uiPermissions.canUpdate && (
-                    isEditing ? (
-                        <div className="d-flex gap-2">
-                            <AppButton
-                                variant="light"
-                                size="xs"
-                                onClick={() => setIsEditing(false)}
-                                disabled={submitting}
-                            >
-                                Cancel
-                            </AppButton>
-                            <AppButton
-                                variant="primary"
-                                size="xs"
-                                type="submit"
-                                disabled={submitting}
-                                loading={submitting}
-                                icon="solar:diskette-broken"
-                            >
-                                Save
-                            </AppButton>
-                        </div>
-                    ) : (
-                        <AppButton
-                            variant="outline-primary"
-                            size="xs"
-                            onClick={handleStartEdit}
-                            icon="solar:pen-2-broken"
-                        >
-                            Edit Employment Details
-                        </AppButton>
-                    )
-                )}
+                <CardEditActions
+                    isEditing={isEditing}
+                    onEdit={handleStartEdit}
+                    onCancel={() => setIsEditing(false)}
+                    submitting={submitting}
+                    canUpdate={uiPermissions.canUpdate}
+                    editLabel="Edit Employment Details"
+                    saveType="submit"
+                />
             </div>
             <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
 

@@ -11,6 +11,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -135,61 +136,40 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     const renderContactHeaderActions = () => {
         return (
             <div className="d-flex gap-2 align-items-center">
-                {!isEditingContact && uiPermissions.canAuditView && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowRecordHistoryModal(true)}
-                        label="Contact Information History"
-                        type="button"
-                    />
-                )}
-                {!isEditingContact && uiPermissions.canAuditViewModel && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowModelHistoryModal(true)}
-                        label="Audit History"
-                        type="button"
-                    />
-                )}
-                {isEditingContact ? (
-                    <div className="d-flex gap-2">
-                        <AppButton
-                            variant="light"
-                            size="xs"
-                            onClick={handleCancelEditContact}
-                            disabled={submittingContact}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            size="xs"
-                            onClick={handleSaveContact}
-                            disabled={submittingContact}
-                            loading={submittingContact}
-                            icon="solar:diskette-broken"
-                        >
-                            Save
-                        </AppButton>
-                    </div>
-                ) : (
-                    (() => {
-                        const hasContactInfo = !!employee.contact_information;
-                        const canAction = hasContactInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
-                        return canAction && (
-                            <AppButton
-                                variant="outline-primary"
-                                size="xs"
-                                onClick={handleStartEditContact}
-                                icon={hasContactInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                            >
-                                {hasContactInfo ? 'Edit Info' : 'Add Info'}
-                            </AppButton>
-                        );
-                    })()
-                )}
+                <CardEditActions
+                    isEditing={isEditingContact}
+                    onEdit={handleStartEditContact}
+                    onCancel={handleCancelEditContact}
+                    onSave={handleSaveContact}
+                    submitting={submittingContact}
+                    canUpdate={uiPermissions.canUpdate}
+                    canCreate={uiPermissions.canCreate}
+                    hasData={!!employee.contact_information}
+                    editLabel="Edit Info"
+                    addLabel="Add Info"
+                    extraActions={
+                        <>
+                            {uiPermissions.canAuditView && (
+                                <HistoryButton
+                                    variant="outline-secondary"
+                                    size="xs"
+                                    onClick={() => setShowRecordHistoryModal(true)}
+                                    label="Contact Info History"
+                                    type="button"
+                                />
+                            )}
+                            {uiPermissions.canAuditViewModel && (
+                                <HistoryButton
+                                    variant="outline-secondary"
+                                    size="xs"
+                                    onClick={() => setShowModelHistoryModal(true)}
+                                    label="Audit History"
+                                    type="button"
+                                />
+                            )}
+                        </>
+                    }
+                />
             </div>
         );
     };

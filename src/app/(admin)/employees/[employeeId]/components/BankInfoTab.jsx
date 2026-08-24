@@ -8,6 +8,7 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -145,44 +146,19 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
     };
 
     const renderBankHeaderActions = () => {
-        const hasBankInfo = !!employee.bank_information;
-        const canAction = hasBankInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditingBank) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditBank}
-                        disabled={submittingBank}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveBank}
-                        disabled={submittingBank}
-                        loading={submittingBank}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditBank}
-                icon={hasBankInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-            >
-                {hasBankInfo ? 'Edit Info' : 'Add Info'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditingBank}
+                onEdit={handleStartEditBank}
+                onCancel={handleCancelEditBank}
+                onSave={handleSaveBank}
+                submitting={submittingBank}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.bank_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 
