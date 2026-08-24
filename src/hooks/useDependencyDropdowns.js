@@ -392,8 +392,14 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const keys = configKeysStr ? configKeysStr.split(',') : [];
 
         keys.forEach((key) => {
+            const fieldConf = configRef.current[key];
+            const isStaticField = !fieldConf || fieldConf.apiKey === 'static' || fieldConf.isStatic === true || fieldConf.searchParam === false || fieldConf.disableServerSearch === true;
+            if (isStaticField) {
+                resultFetchers[key] = null;
+                return;
+            }
+
             resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
-                const fieldConf = configRef.current[key];
                 if (!fieldConf) {
                     return {
                         results: [],
@@ -623,6 +629,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     : (field.placeholder || `All ${field.label || key}`);
 
                 const resolvedValue = depValues[key] || '';
+                const isStaticField = field.apiKey === 'static' || field.isStatic === true || field.searchParam === false || field.disableServerSearch === true;
 
                 return {
                     ...field,
@@ -630,11 +637,11 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     label: field.label,
                     value: resolvedValue,
                     options: dropdownOptions[key] || field.options || [],
-                    fetchOptions: fetchers[key],
+                    fetchOptions: isStaticField ? null : fetchers[key],
                     disabled,
                     placeholder,
-                    hasMore: Boolean(hasMoreMap[key]),
-                    nextUrl: nextUrlMap[key] || null,
+                    hasMore: isStaticField ? false : Boolean(hasMoreMap[key]),
+                    nextUrl: isStaticField ? null : (nextUrlMap[key] || null),
                 };
             });
     }, [config, dropdownOptions, fetchers, hasMoreMap, nextUrlMap, depValues]);
