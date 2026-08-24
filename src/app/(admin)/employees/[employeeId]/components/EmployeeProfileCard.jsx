@@ -36,6 +36,7 @@ const EmployeeProfileCard = ({
     const fileInputRef = useRef(null);
     const [isHovered, setIsHovered] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+    const [photoError, setPhotoError] = useState(false);
 
     // Edit Modal States
     const [showEditModal, setShowEditModal] = useState(false);
@@ -586,11 +587,13 @@ const EmployeeProfileCard = ({
                                 boxShadow: getStatusGlowColor(employee.employee_status)
                             }}>
                                 <div style={{ width: '100%', height: '100%', borderRadius: '50%', padding: 3, background: isDark ? '#0f172a' : '#1e3a8a' }}>
-                                    {employee.employee_photo ? (
+                                    {employee.employee_photo && !photoError ? (
                                         <Image
-                                            src={employee.employee_photo} alt="employee"
+                                            src={employee.employee_photo} alt=""
                                             width={84} height={84}
                                             style={{ objectFit: 'cover', borderRadius: '50%', width: '100%', height: '100%', display: 'block' }}
+                                            onError={() => setPhotoError(true)}
+                                            unoptimized
                                         />
                                     ) : (
                                         <div className="d-flex align-items-center justify-content-center"
