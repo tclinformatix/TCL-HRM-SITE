@@ -148,54 +148,250 @@ html[data-bs-theme='dark'] {
     position: relative;
 }
 
-// Global Audit Trail and Record History Modal styling (resolves React unmountHoistable styling crashes)
+// ═══════════════════════════════════════════════════════════════════
+// Global Audit Trail & Record History Modal — Premium Theming
+// ═══════════════════════════════════════════════════════════════════
+
+// ─── Entrance animation for timeline cards ──────────────────────
+@keyframes hmSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-12px) translateY(4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) translateY(0);
+    }
+}
+
+// ─── Modal body container ───────────────────────────────────────
 .history-modal-body {
     max-height: 65vh;
     overflow-y: auto;
     scrollbar-width: thin;
-    padding: 16px 20px 16px 16px !important;
+    scrollbar-color: rgba(109, 68, 214, 0.25) transparent;
+    padding: 20px 22px 20px 20px !important;
+    background: linear-gradient(
+        180deg,
+        rgba(109, 68, 214, 0.03) 0%,
+        rgba(59, 130, 246, 0.015) 120px,
+        transparent 280px
+    ) !important;
 }
+
 @media (max-width: 575.98px) {
     .history-modal-body {
-        padding: 8px !important;
+        padding: 10px !important;
+    }
+    .hm-timeline {
+        padding-left: 20px !important;
     }
 }
+
+// ─── Scrollbar ──────────────────────────────────────────────────
 .history-modal-body::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
 }
 .history-modal-body::-webkit-scrollbar-track {
     background: transparent;
+    margin: 8px 0;
 }
 .history-modal-body::-webkit-scrollbar-thumb {
-    background: var(--bs-border-color, #cbd5e1);
-    border-radius: 4px;
+    background: linear-gradient(180deg, rgba(109, 68, 214, 0.30), rgba(109, 68, 214, 0.12));
+    border-radius: 10px;
 }
 .history-modal-body::-webkit-scrollbar-thumb:hover {
-    background: var(--bs-text-muted, #94a3b8);
-}
-.history-card {
-    background-color: var(--bs-card-bg) !important;
-    border: 1px solid var(--bs-border-color) !important;
-}
-.history-filter-card {
-    background-color: var(--bs-card-bg) !important;
-    border: 1px solid var(--bs-border-color) !important;
-}
-html[data-bs-theme='dark'] .btn-outline-secondary {
-    border-color: #475569 !important;
-    color: #cbd5e1 !important;
-}
-html[data-bs-theme='dark'] .btn-outline-secondary:hover {
-    border-color: #64748b !important;
-    background-color: rgba(255, 255, 255, 0.05) !important;
-    color: #f8fafc !important;
+    background: linear-gradient(180deg, rgba(109, 68, 214, 0.50), rgba(109, 68, 214, 0.25));
 }
 
+// ─── Record card hover ─────────────────────────────────────────
+.hm-record-card-inner {
+    &:hover {
+        box-shadow: 0 4px 20px rgba(109, 68, 214, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+        transform: translateY(-1px);
+    }
+}
+
+// ─── KPI Summary Banner ─────────────────────────────────────────
+.hm-summary-banner {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+
+    &:hover {
+        box-shadow: 0 4px 24px rgba(109, 68, 214, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+}
+
+// ─── Filter Card ────────────────────────────────────────────────
+.history-filter-card {
+    background: var(--bs-card-bg, #fff) !important;
+    border: 1px solid var(--bs-border-color, #e2e8f0) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06);
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.5), rgba(109, 68, 214, 0.4), transparent);
+        border-radius: 14px 14px 0 0;
+    }
+}
+
+// ─── History card (legacy class support) ────────────────────────
+.history-card {
+    background: var(--bs-card-bg, #fff) !important;
+    border: 1px solid var(--bs-border-color, #e2e8f0) !important;
+}
+
+// ─── History Tree — Year / Month / Day Cards ────────────────────
+.history-tree {
+    .card {
+        border-radius: 10px !important;
+        overflow: hidden;
+        transition: box-shadow 0.2s ease;
+
+        .card-header {
+            transition: background-color 0.2s ease;
+
+            &:hover {
+                background-color: rgba(109, 68, 214, 0.04) !important;
+            }
+        }
+    }
+
+    .bg-body-secondary {
+        transition: background-color 0.2s ease;
+
+        &:hover {
+            background-color: rgba(109, 68, 214, 0.06) !important;
+        }
+    }
+}
+
+// ─── Changes Table refinements ──────────────────────────────────
+.history-modal-body .table-responsive {
+    border-radius: 10px !important;
+    overflow: hidden;
+
+    .table {
+        margin-bottom: 0;
+
+        thead th {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--bs-secondary-color);
+            border-bottom-width: 2px;
+        }
+
+        tbody tr {
+            transition: background-color 0.15s ease;
+
+            &:hover {
+                background-color: rgba(109, 68, 214, 0.03);
+            }
+        }
+    }
+}
+
+// ─── Expand / Collapse Buttons ──────────────────────────────────
+.history-modal-body .btn-outline-secondary {
+    border-color: var(--bs-border-color) !important;
+    border-radius: 8px !important;
+    font-weight: 500;
+    transition: all 0.2s ease;
+
+    &:hover {
+        border-color: rgba(109, 68, 214, 0.35) !important;
+        background-color: rgba(109, 68, 214, 0.06) !important;
+        color: #6d44d6 !important;
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Dark Mode
+// ═══════════════════════════════════════════════════════════════════
+html[data-bs-theme='dark'] {
+    .history-modal-body {
+        scrollbar-color: rgba(139, 103, 232, 0.30) transparent;
+
+        background: linear-gradient(
+            180deg,
+            rgba(139, 103, 232, 0.05) 0%,
+            rgba(96, 165, 250, 0.02) 120px,
+            transparent 280px
+        ) !important;
+    }
+
+    .history-modal-body::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, rgba(139, 103, 232, 0.35), rgba(139, 103, 232, 0.15));
+    }
+
+    .hm-summary-banner {
+        background: linear-gradient(135deg, rgba(139, 103, 232, 0.10) 0%, rgba(96, 165, 250, 0.06) 50%, rgba(167, 139, 250, 0.04) 100%) !important;
+        border-color: rgba(139, 103, 232, 0.18) !important;
+    }
+
+    .hm-record-card-inner {
+        background: var(--bs-card-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+
+        &:hover {
+            box-shadow: 0 4px 24px rgba(139, 103, 232, 0.15), 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+            border-color: rgba(139, 103, 232, 0.22) !important;
+        }
+    }
+
+    .history-filter-card {
+        background: var(--bs-card-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+
+        &::before {
+            background: linear-gradient(90deg, rgba(96, 165, 250, 0.35), rgba(139, 103, 232, 0.25), transparent);
+        }
+    }
+
+    .history-card {
+        background: var(--bs-card-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .history-tree .card .card-header:hover {
+        background-color: rgba(139, 103, 232, 0.06) !important;
+    }
+
+    .history-tree .bg-body-secondary:hover {
+        background-color: rgba(139, 103, 232, 0.08) !important;
+    }
+
+    .history-modal-body .table-responsive .table tbody tr:hover {
+        background-color: rgba(139, 103, 232, 0.05);
+    }
+
+    .history-modal-body .btn-outline-secondary {
+        border-color: #475569 !important;
+        color: #cbd5e1 !important;
+
+        &:hover {
+            border-color: rgba(139, 103, 232, 0.4) !important;
+            background-color: rgba(139, 103, 232, 0.08) !important;
+            color: #a78bfa !important;
+        }
+    }
+}
+
+// ─── Responsive border utility ──────────────────────────────────
 @media (min-width: 576px) {
     .border-sm-start {
         border-left: 1px solid var(--bs-border-color) !important;
     }
 }
+
 
 
 
