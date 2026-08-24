@@ -313,6 +313,10 @@ html[data-bs-theme='dark'] {
     }
 }
 
+.hm-change-row:hover {
+    background-color: rgba(109, 68, 214, 0.035) !important;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // Dark Mode
 // ═══════════════════════════════════════════════════════════════════
@@ -347,6 +351,24 @@ html[data-bs-theme='dark'] {
         }
     }
 
+    .hm-changes-table-container {
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        background: var(--bs-card-bg, #1e293b) !important;
+
+        thead tr {
+            background: rgba(255, 255, 255, 0.03) !important;
+            border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        tbody tr {
+            border-bottom-color: rgba(255, 255, 255, 0.04) !important;
+        }
+    }
+
+    .hm-change-row:hover {
+        background-color: rgba(139, 103, 232, 0.06) !important;
+    }
+
     .history-filter-card {
         background: var(--bs-card-bg, #1e293b) !important;
         border-color: rgba(255, 255, 255, 0.08) !important;
@@ -367,10 +389,6 @@ html[data-bs-theme='dark'] {
 
     .history-tree .bg-body-secondary:hover {
         background-color: rgba(139, 103, 232, 0.08) !important;
-    }
-
-    .history-modal-body .table-responsive .table tbody tr:hover {
-        background-color: rgba(139, 103, 232, 0.05);
     }
 
     .history-modal-body .btn-outline-secondary {
