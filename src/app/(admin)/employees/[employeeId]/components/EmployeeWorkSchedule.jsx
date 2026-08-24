@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CardEditActions from '@/components/ui/CardEditActions';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
@@ -156,54 +157,16 @@ const EmployeeWorkSchedule = ({
     const renderHeaderActions = () => {
         if (!uiPermissions.canUpdate) return null;
 
-        if (isEditing) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="soft-danger"
-                        size="xs"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                        icon="solar:close-circle-broken"
-                        className="px-2.5 fw-semibold rounded-2"
-                        style={{ height: '30px', fontSize: '0.78rem' }}
-                        type="button"
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSave}
-                        disabled={submitting || loadingShifts}
-                        loading={submitting}
-                        icon="solar:diskette-bold"
-                        className="px-3 fw-semibold rounded-2"
-                        style={{
-                            height: '30px',
-                            fontSize: '0.78rem',
-                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
-                            borderColor: '#1e3a8a',
-                            boxShadow: '0 2px 6px rgba(30, 58, 138, 0.25)'
-                        }}
-                        type="button"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEdit}
-                icon="solar:pen-2-broken"
-                type="button"
-            >
-                Edit Info
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditing}
+                onEdit={handleStartEdit}
+                onCancel={handleCancelEdit}
+                onSave={handleSave}
+                submitting={submitting || loadingShifts}
+                canUpdate={uiPermissions.canUpdate}
+                editLabel="Edit Info"
+            />
         );
     };
 

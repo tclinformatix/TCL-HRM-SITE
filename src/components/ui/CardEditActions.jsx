@@ -1,7 +1,7 @@
 import React from 'react';
 import CancelButton from '@/components/ui/CancelButton';
 import SaveButton from '@/components/ui/SaveButton';
-import AppButton from '@/components/ui/AppButton';
+import EditButton from '@/components/ui/EditButton';
 
 /**
  * CardEditActions: Reusable action buttons component for card headers.
@@ -29,17 +29,11 @@ const CardEditActions = ({
       <div className="d-flex gap-2 align-items-center">
         {extraActions}
         {canAction && onEdit && (
-          <AppButton
-            variant="outline-primary"
-            size="xs"
+          <EditButton
             onClick={onEdit}
-            icon="solar:pen-2-bold"
-            type="button"
-            className="px-2.5 fw-semibold rounded-2"
-            style={{ height: '30px', fontSize: '0.78rem' }}
-          >
-            {hasData ? editLabel : addLabel}
-          </AppButton>
+            label={hasData ? editLabel : addLabel}
+            isAdd={!hasData}
+          />
         )}
       </div>
     );

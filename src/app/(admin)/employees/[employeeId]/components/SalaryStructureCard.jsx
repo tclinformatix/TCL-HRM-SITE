@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
@@ -177,58 +177,19 @@ const SalaryStructureCard = ({
     };
 
     const renderHeaderActions = () => {
-        const hasSalaryAssignment = !!salaryStructureData;
-        const canAction = hasSalaryAssignment ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditing) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="soft-danger"
-                        size="xs"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                        icon="solar:close-circle-broken"
-                        className="px-2.5 fw-semibold rounded-2"
-                        style={{ height: '30px', fontSize: '0.78rem' }}
-                        type="button"
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSave}
-                        disabled={submitting || loadingChoices}
-                        loading={submitting}
-                        icon="solar:diskette-bold"
-                        className="px-3 fw-semibold rounded-2"
-                        style={{
-                            height: '30px',
-                            fontSize: '0.78rem',
-                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
-                            borderColor: '#1e3a8a',
-                            boxShadow: '0 2px 6px rgba(30, 58, 138, 0.25)'
-                        }}
-                        type="button"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEdit}
-                icon={hasSalaryAssignment ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                type="button"
-            >
-                {hasSalaryAssignment ? 'Edit Info' : 'Add Info'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditing}
+                onEdit={handleStartEdit}
+                onCancel={handleCancelEdit}
+                onSave={handleSave}
+                submitting={submitting || loadingChoices}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!salaryStructureData}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 

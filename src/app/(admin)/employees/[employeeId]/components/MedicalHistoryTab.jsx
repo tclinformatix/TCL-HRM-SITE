@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
@@ -120,55 +121,19 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
     };
 
     const renderMedicalHeaderActions = () => {
-        const hasMedInfo = !!employee.medical_history;
-        const canAction = hasMedInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditingMedical) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="soft-danger"
-                        size="xs"
-                        onClick={handleCancelEditMedical}
-                        disabled={submittingMedical}
-                        icon="solar:close-circle-broken"
-                        className="px-2.5 fw-semibold rounded-2"
-                        style={{ height: '30px', fontSize: '0.78rem' }}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSaveMedical}
-                        disabled={submittingMedical}
-                        loading={submittingMedical}
-                        icon="solar:diskette-bold"
-                        className="px-3 fw-semibold rounded-2"
-                        style={{
-                            height: '30px',
-                            fontSize: '0.78rem',
-                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
-                            borderColor: '#1e3a8a',
-                            boxShadow: '0 2px 6px rgba(30, 58, 138, 0.25)'
-                        }}
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditMedical}
-                icon={hasMedInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-            >
-                {hasMedInfo ? 'Edit Info' : 'Add Info'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditingMedical}
+                onEdit={handleStartEditMedical}
+                onCancel={handleCancelEditMedical}
+                onSave={handleSaveMedical}
+                submitting={submittingMedical}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.medical_history}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 

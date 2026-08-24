@@ -12,6 +12,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -157,74 +158,40 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
 
     const renderEducationHeaderActions = () => {
         return (
-            <div className="d-flex gap-2 align-items-center">
-                {!isEditingEducation && uiPermissions.canAuditView && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowRecordHistoryModal(true)}
-                        label="Educational Information History"
-                        type="button"
-                    />
-                )}
-                {!isEditingEducation && uiPermissions.canAuditViewModel && (
-                    <HistoryButton
-                        variant="outline-secondary"
-                        size="xs"
-                        onClick={() => setShowModelHistoryModal(true)}
-                        label="Audit History"
-                        type="button"
-                    />
-                )}
-                {isEditingEducation ? (
-                    <div className="d-flex gap-2">
-                        <AppButton
-                            variant="soft-danger"
-                            size="xs"
-                            onClick={handleCancelEditEducation}
-                            disabled={submittingEducation}
-                            icon="solar:close-circle-broken"
-                            className="px-2.5 fw-semibold rounded-2"
-                            style={{ height: '30px', fontSize: '0.78rem' }}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            size="xs"
-                            onClick={handleSaveEducation}
-                            disabled={submittingEducation}
-                            loading={submittingEducation}
-                            icon="solar:diskette-bold"
-                            className="px-3 fw-semibold rounded-2"
-                            style={{
-                                height: '30px',
-                                fontSize: '0.78rem',
-                                background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
-                                borderColor: '#1e3a8a',
-                                boxShadow: '0 2px 6px rgba(30, 58, 138, 0.25)'
-                            }}
-                        >
-                            Save
-                        </AppButton>
-                    </div>
-                ) : (
-                    (() => {
-                        const hasEduInfo = !!employee.educational_information;
-                        const canAction = hasEduInfo ? uiPermissions.canUpdate : (uiPermissions.canCreate || uiPermissions.canUpdate);
-                        return canAction && (
-                            <AppButton
-                                variant="outline-primary"
+            <CardEditActions
+                isEditing={isEditingEducation}
+                onEdit={handleStartEditEducation}
+                onCancel={handleCancelEditEducation}
+                onSave={handleSaveEducation}
+                submitting={submittingEducation}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.educational_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+                extraActions={
+                    <>
+                        {uiPermissions.canAuditView && (
+                            <HistoryButton
+                                variant="outline-secondary"
                                 size="xs"
-                                onClick={handleStartEditEducation}
-                                icon={hasEduInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-                            >
-                                {hasEduInfo ? 'Edit Info' : 'Add Info'}
-                            </AppButton>
-                        );
-                    })()
-                )}
-            </div>
+                                onClick={() => setShowRecordHistoryModal(true)}
+                                label="Educational Information History"
+                                type="button"
+                            />
+                        )}
+                        {uiPermissions.canAuditViewModel && (
+                            <HistoryButton
+                                variant="outline-secondary"
+                                size="xs"
+                                onClick={() => setShowModelHistoryModal(true)}
+                                label="Audit History"
+                                type="button"
+                            />
+                        )}
+                    </>
+                }
+            />
         );
     };
 
