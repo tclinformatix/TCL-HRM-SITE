@@ -167,10 +167,10 @@ const SmartTableSection = ({
   )
 
   const titleBlock = (
-    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center gap-2">
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
-      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
+      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge}
     </span>
   )

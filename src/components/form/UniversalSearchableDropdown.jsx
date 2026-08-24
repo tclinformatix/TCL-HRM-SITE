@@ -206,11 +206,10 @@ const UniversalSearchableDropdown = ({
     if (!fetchOptions) return
     if (searchTimer.current) clearTimeout(searchTimer.current)
     if (!term) {
-      setLocalLoading(false)
-      setLocalOptions([])
-      setLocalPage(1)
-      setLocalHasMore(false)
-      setLocalNextUrl(null)
+      setLocalLoading(true)
+      searchTimer.current = setTimeout(() => {
+        loadData('', 1, false)
+      }, 100)
       return
     }
     // Show the loading state the moment a term is typed so the previous page's rows

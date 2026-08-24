@@ -13,20 +13,13 @@ const STATUS_OPTIONS = [
   { value: 'unread', label: 'Unread Only' },
 ]
 
-const ORDER_OPTIONS = [
-  { value: 'true', label: 'Unread First' },
-  { value: 'false', label: 'Date Order' },
-]
-
 const NotificationFilters = ({
   startDate = '',
   endDate = '',
   unreadOnly = false,
-  unreadFirst = true,
   onStartDateChange,
   onEndDateChange,
   onUnreadOnlyChange,
-  onUnreadFirstChange,
   onResetFilters,
   onRefresh,
   onMarkAllRead,
@@ -50,10 +43,10 @@ const NotificationFilters = ({
       appliedFilters={appliedFilters}
       onRemoveFilter={onRemoveFilter}
     >
-      {/* First Line: 4 filter columns evenly taking 3 cols each (12 total) */}
+      {/* First Line: 3 filter columns evenly taking 4 cols each (12 total) */}
       <Row className="g-2 align-items-end">
         {/* Start Date */}
-        <Col xs={12} sm={6} md={3} lg={3}>
+        <Col xs={12} sm={6} md={4} lg={4}>
           <UniversalDatePicker
             label="Start Date"
             value={startDate}
@@ -63,7 +56,7 @@ const NotificationFilters = ({
         </Col>
 
         {/* End Date */}
-        <Col xs={12} sm={6} md={3} lg={3}>
+        <Col xs={12} sm={6} md={4} lg={4}>
           <UniversalDatePicker
             label="End Date"
             value={endDate}
@@ -74,7 +67,7 @@ const NotificationFilters = ({
         </Col>
 
         {/* Status Dropdown */}
-        <Col xs={12} sm={6} md={3} lg={3}>
+        <Col xs={12} sm={6} md={4} lg={4}>
           <UniversalSearchableDropdown
             label="Status"
             isClearable={false}
@@ -84,20 +77,6 @@ const NotificationFilters = ({
             value={unreadOnly ? 'unread' : 'all'}
             onChange={(e) => onUnreadOnlyChange?.(e.target.value === 'unread')}
             placeholder="Select status..."
-          />
-        </Col>
-
-        {/* Order Dropdown */}
-        <Col xs={12} sm={6} md={3} lg={3}>
-          <UniversalSearchableDropdown
-            label="Order"
-            isClearable={false}
-            showIcon={false}
-            searchable={false}
-            options={ORDER_OPTIONS}
-            value={unreadFirst ? 'true' : 'false'}
-            onChange={(e) => onUnreadFirstChange?.(e.target.value === 'true')}
-            placeholder="Select order..."
           />
         </Col>
       </Row>

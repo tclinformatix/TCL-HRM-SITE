@@ -421,7 +421,7 @@ const TableView = ({
                 whiteSpace: 'nowrap',
                 verticalAlign: 'middle',
               }}>
-              {typeof checkboxCol.render === 'function' ? checkboxCol.render(record[checkboxCol.key], record) : <span className="text-dark">{record[checkboxCol.key] ?? '—'}</span>}
+              {typeof checkboxCol.render === 'function' ? checkboxCol.render(record[checkboxCol.key], record) : <span className="text-body">{record[checkboxCol.key] ?? '—'}</span>}
             </td>
           )}
 
@@ -457,7 +457,7 @@ const TableView = ({
             ) {
               cellContent = <StatusBadge value={value} status_display={record?.status_display} />
             } else {
-              cellContent = <span className="text-dark">{value ?? '—'}</span>
+              cellContent = <span className="text-body">{value ?? '—'}</span>
             }
             if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
               cellContent = <span className="row-hover-underline">{cellContent}</span>

@@ -4,7 +4,25 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
-const AppNotificationContext = createContext(null)
+const defaultContextValue = {
+  unreadNotifications: [],
+  allNotifications: [],
+  unreadNotificationsData: null,
+  allNotificationsData: null,
+  unreadCount: 0,
+  loading: false,
+  loadingMore: false,
+  isConnected: false,
+  authError: false,
+  fetchAll: () => {},
+  fetchUnread: () => {},
+  loadMore: () => {},
+  fetchNotificationsWS: () => {},
+  fetchInitialDataFromAPI: () => {},
+  markAsRead: async () => {},
+}
+
+const AppNotificationContext = createContext(defaultContextValue)
 
 export const AppNotificationProvider = ({ children }) => {
   const [unreadNotifications, setUnreadNotifications] = useState([])
@@ -73,6 +91,8 @@ export const AppNotificationProvider = ({ children }) => {
 
   const [loadingMore, setLoadingMore] = useState(false)
 
+  const lastRequestRef = useRef(null)
+
   const fetchNotificationsWS = useCallback((params = {}) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       const payload = {
@@ -83,9 +103,9 @@ export const AppNotificationProvider = ({ children }) => {
         start_date: params.start_date ?? null,
         end_date: params.end_date ?? null,
         unread_only: params.unread_only ?? false,
-        unread_first: params.unread_first ?? true,
         ...params,
       }
+      lastRequestRef.current = payload
       if (process.env.NODE_ENV === 'development') {
         console.log('📡 [WS Send fetch-notifications]:', payload)
       }
@@ -134,17 +154,29 @@ export const AppNotificationProvider = ({ children }) => {
           console.log('📥 [WS Receive]:', data)
         }
 
+        // Globally extract unread_count whenever provided by socket
+        const incomingUnreadCount =
+          data.unread_count !== undefined
+            ? data.unread_count
+            : data.notifications?.unread_count !== undefined
+              ? data.notifications.unread_count
+              : data.data?.unread_count !== undefined
+                ? data.data.unread_count
+                : undefined
+
+        if (incomingUnreadCount !== undefined && incomingUnreadCount !== null) {
+          setUnreadCount(Number(incomingUnreadCount))
+        }
+
         // 1. Connection initial message
         if (data.type === 'initial') {
-          if (data.unread_count !== undefined) {
-            setUnreadCount(data.unread_count)
-          }
           if (data.notifications) {
             const notificationsData = data.notifications
             setAllNotificationsData(notificationsData)
             setAllNotifications(notificationsData.results || [])
-            if (notificationsData.count !== undefined) {
-              setUnreadCount(notificationsData.unread_count ?? notificationsData.count)
+            if (incomingUnreadCount === undefined) {
+              const unreadInResults = (notificationsData.results || []).filter((n) => !n.read).length
+              setUnreadCount(unreadInResults)
             }
           }
           setLoading(false)
@@ -153,9 +185,27 @@ export const AppNotificationProvider = ({ children }) => {
         else if (data.type === 'notifications') {
           const notificationsData = data.notifications || data.data || data
           const results = Array.isArray(notificationsData) ? notificationsData : (notificationsData.results || [])
-          const page = Number(notificationsData.current_page || notificationsData.page || data.current_page || data.page || 1)
-          const isUnreadQuery = Boolean(data.unread_only || notificationsData.unread_only)
-          const shouldAppend = Boolean(data.append || data.is_load_more || notificationsData.append || notificationsData.is_load_more)
+          const page = Number(notificationsData.current_page || data.current_page || 1)
+          const isUnreadQuery = Boolean(
+            data.unread_only !== undefined
+              ? data.unread_only
+              : notificationsData.unread_only !== undefined
+                ? notificationsData.unread_only
+                : lastRequestRef.current?.unread_only,
+          )
+          const shouldAppend = Boolean(
+            data.append ||
+            data.is_load_more ||
+            notificationsData.append ||
+            notificationsData.is_load_more ||
+            (lastRequestRef.current?.append && (lastRequestRef.current?.page > 1)) ||
+            page > 1
+          )
+
+          // Direct unread_count mapping from notifications object
+          if (notificationsData.unread_count !== undefined && notificationsData.unread_count !== null) {
+            setUnreadCount(Number(notificationsData.unread_count))
+          }
 
           if (isUnreadQuery) {
             if (shouldAppend && page > 1) {
@@ -177,7 +227,6 @@ export const AppNotificationProvider = ({ children }) => {
               setUnreadNotificationsData(notificationsData)
               setUnreadNotifications(results)
             }
-            setUnreadCount(notificationsData.count || results.length)
           } else {
             if (shouldAppend && page > 1) {
               setAllNotifications((prev) => {
@@ -200,12 +249,6 @@ export const AppNotificationProvider = ({ children }) => {
 
               const unreadItems = results.filter((n) => !n.read)
               setUnreadNotifications(unreadItems)
-            }
-
-            if (notificationsData.unread_count !== undefined) {
-              setUnreadCount(notificationsData.unread_count)
-            } else if (data.unread_count !== undefined) {
-              setUnreadCount(data.unread_count)
             }
           }
 
@@ -265,28 +308,33 @@ export const AppNotificationProvider = ({ children }) => {
 
   const loadMore = useCallback(
     async (unreadOnly = false) => {
+      if (loadingMore) return
+      const currentList = unreadOnly ? unreadNotifications : allNotifications
       const currentData = unreadOnly ? unreadNotificationsData : allNotificationsData
-      if (!currentData || loadingMore) return
 
-      const currentPage = Number(currentData.current_page || 1)
-      const totalPages = Number(currentData.total_pages || Math.ceil((currentData.count || 1) / (currentData.page_size || 20)) || 1)
+      const totalCount = Number(currentData?.count ?? currentList.length)
+      if (totalCount > 0 && currentList.length >= totalCount) return
 
-      if (currentPage >= totalPages) return
-
-      setLoadingMore(true)
+      const currentPage = Number(
+        currentData?.current_page || Math.ceil(currentList.length / 20) || 1
+      )
       const nextPage = currentPage + 1
 
-      // 1. If WebSocket is connected and OPEN, send WS request
+      setLoadingMore(true)
+
+      // 1. Send WS request if available
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         fetchNotificationsWS({
           page: nextPage,
           page_size: 20,
           unread_only: unreadOnly,
           unread_first: true,
+          append: true,
+          is_load_more: true,
         })
       }
 
-      // 2. Fetch via REST API as reliable fallback/load
+      // 2. Fetch via REST API for immediate fallback and consistency
       try {
         const token = getToken()
         if (!token) {
@@ -295,8 +343,8 @@ export const AppNotificationProvider = ({ children }) => {
         }
 
         const endpoint = unreadOnly
-          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}`
-          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}`
+          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}&page_size=20`
+          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}&page_size=20`
 
         const resp = await fetch(endpoint, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -306,36 +354,38 @@ export const AppNotificationProvider = ({ children }) => {
           const data = await resp.json()
           const results = data.results || []
 
-          if (unreadOnly) {
-            setUnreadNotifications((prev) => {
-              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-              return [...prev, ...uniqueNew]
-            })
-            setUnreadNotificationsData((prev) => ({
-              ...(prev || {}),
-              ...data,
-              current_page: nextPage,
-              results: [
-                ...(prev?.results || []),
-                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-              ],
-            }))
-          } else {
-            setAllNotifications((prev) => {
-              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-              return [...prev, ...uniqueNew]
-            })
-            setAllNotificationsData((prev) => ({
-              ...(prev || {}),
-              ...data,
-              current_page: nextPage,
-              results: [
-                ...(prev?.results || []),
-                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-              ],
-            }))
+          if (results.length > 0) {
+            if (unreadOnly) {
+              setUnreadNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setUnreadNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...data,
+                current_page: nextPage,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            } else {
+              setAllNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setAllNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...data,
+                current_page: nextPage,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            }
           }
         }
       } catch (err) {
@@ -344,7 +394,7 @@ export const AppNotificationProvider = ({ children }) => {
         setLoadingMore(false)
       }
     },
-    [allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
+    [allNotifications, unreadNotifications, allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
   )
 
   useEffect(() => {
@@ -475,8 +525,5 @@ export const AppNotificationProvider = ({ children }) => {
 
 export const useAppNotifications = () => {
   const context = useContext(AppNotificationContext)
-  if (!context) {
-    throw new Error('useAppNotifications must be used within an AppNotificationProvider')
-  }
-  return context
+  return context || defaultContextValue
 }

@@ -4,10 +4,10 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import SimplebarReactClient from '@/components/wrappers/SimplebarReactClient';
 import Link from 'next/link';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { Dropdown, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
-import { useNotificationContext } from '@/context/useNotificationContext';
+import { showToast } from '@/utils/toast';
 import { useAppNotifications } from '@/context/AppNotificationContext';
 import { getAbsoluteUrl } from '@/utils/url';
 
@@ -59,7 +59,6 @@ const getTimeGroup = (timeAgo) => {
 const NotificationItem = ({ userNotification, onMarkAsRead }) => {
   const { notification, read, time_ago, id } = userNotification;
   const style = getNotificationStyle(notification.notification_type, notification.title);
-  const { showNotification } = useNotificationContext();
   const [isHovered, setIsHovered] = useState(false);
 
   const handleDownloadLink = async (url) => {
@@ -89,21 +88,11 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         document.body.removeChild(a);
       } else {
         const data = await response.json().catch(() => ({}));
-        showNotification({
-          title: 'Download Failed',
-          message: data.detail || 'File not found or already downloaded.',
-          variant: 'danger',
-          delay: 5000,
-        });
+        showToast(data.detail || 'File not found or already downloaded.', 'error');
       }
     } catch (error) {
       console.error('Failed to download file:', error);
-      showNotification({
-        title: 'Download Failed',
-        message: 'An error occurred while downloading the file.',
-        variant: 'danger',
-        delay: 5000,
-      });
+      showToast('An error occurred while downloading the file.', 'error');
     }
   };
 
@@ -145,7 +134,7 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
         <div
           className="ntf-icon-wrap"
           style={{
-            backgroundColor: style.bg,
+            backgroundColor: style.ring || 'rgba(96, 74, 227, 0.15)',
           }}
         >
           <IconifyIcon icon={style.icon} style={{ color: style.color, fontSize: '13px' }} />
@@ -217,6 +206,23 @@ const Notifications = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
   const [bellAnimating, setBellAnimating] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Click outside to close dropdown
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [isOpen]);
 
   // Animate bell on new notifications
   const prevCountRef = useRef(unreadCount);
@@ -245,31 +251,33 @@ const Notifications = () => {
     await handleMarkAsRead([], true);
   }, [handleMarkAsRead]);
 
-  const handleToggle = useCallback((nextOpen) => {
-    setIsOpen(nextOpen);
-    if (nextOpen) {
-      fetchUnread();
-      fetchAll();
-    }
-  }, [fetchUnread, fetchAll]);
+  const toggleDropdown = useCallback(() => {
+    setIsOpen((prev) => {
+      const next = !prev;
+      if (next && allNotifications.length === 0) {
+        fetchAll({ page: 1, page_size: 20 });
+      }
+      return next;
+    });
+  }, [fetchAll, allNotifications.length]);
 
   const notificationsToShow = activeTab === 'unread'
     ? unreadNotifications
     : allNotifications;
 
   const currentData = activeTab === 'unread' ? unreadNotificationsData : allNotificationsData;
-  const hasMore = currentData ? ((currentData.current_page || 1) < (currentData.total_pages || 1)) : false;
+  const totalCount = allNotificationsData?.count ?? allNotifications.length;
+  const totalRecords = currentData?.count ?? (activeTab === 'unread' ? unreadCount : totalCount);
+  const hasMore = notificationsToShow.length < totalRecords;
 
   const handleScroll = useCallback((e) => {
     const target = e.currentTarget || e.target;
     if (!target) return;
-    const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 60;
+    const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 120;
     if (isNearBottom && hasMore && !loadingMore) {
       loadMore(activeTab === 'unread');
     }
   }, [hasMore, loadingMore, loadMore, activeTab]);
-
-  const totalCount = allNotificationsData?.count ?? allNotifications.length;
 
   // Group notifications by time
   const grouped = {};
@@ -283,12 +291,12 @@ const Notifications = () => {
   const sortedGroups = groupOrder.filter((g) => grouped[g]);
 
   return (
-    <Dropdown className="topbar-item" onToggle={handleToggle}>
-      <DropdownToggle
-        as={'a'}
+    <div className="topbar-item position-relative" ref={dropdownRef}>
+      <button
         type="button"
-        className="topbar-button position-relative content-none"
+        className={`topbar-button position-relative content-none ${isOpen ? 'active show' : ''}`}
         id="page-header-notifications-dropdown"
+        onClick={toggleDropdown}
         aria-haspopup="true"
         aria-expanded={isOpen}
       >
@@ -301,167 +309,178 @@ const Notifications = () => {
             <span className="visually-hidden">unread messages</span>
           </span>
         )}
-      </DropdownToggle>
+      </button>
 
-      <DropdownMenu
-        className="ntf-dropdown-menu py-0 dropdown-menu-end"
-        aria-labelledby="page-header-notifications-dropdown"
-      >
-        {/* ─── Header ─── */}
-        <div className="ntf-header">
-          <div className="ntf-header-left">
-            <div className="ntf-header-icon-wrap">
-              <IconifyIcon icon="ri:notification-3-fill" style={{ fontSize: '16px' }} />
-            </div>
-            <div>
-              <h6 className="ntf-header-title">Notifications</h6>
-              <span className="ntf-header-subtitle">
-                {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-              </span>
-            </div>
-          </div>
-          <div className="ntf-header-right">
-            {loading && <Spinner size="sm" className="ntf-spinner" />}
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                disabled={markingAsRead}
-                className="ntf-mark-all-btn"
-              >
-                {markingAsRead ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <>
-                    <IconifyIcon icon="ri:check-double-line" style={{ fontSize: '14px' }} />
-                    <span>Mark all read</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* ─── Tabs ─── */}
-        <div className="ntf-tabs">
-          <button
-            onClick={() => setActiveTab('all')}
-            className={`ntf-tab ${activeTab === 'all' ? 'ntf-tab-active' : ''}`}
-          >
-            <IconifyIcon icon="ri:list-unordered" style={{ fontSize: '14px' }} />
-            All
-            <span className={`ntf-tab-badge ${activeTab === 'all' ? 'ntf-tab-badge-active' : ''}`}>
-              {totalCount}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('unread')}
-            className={`ntf-tab ${activeTab === 'unread' ? 'ntf-tab-active' : ''}`}
-          >
-            <IconifyIcon icon="ri:mail-unread-line" style={{ fontSize: '14px' }} />
-            Unread
-            {unreadCount > 0 && (
-              <span className="ntf-tab-badge ntf-tab-badge-danger">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {/* Animated slider */}
-          <div className={`ntf-tab-slider ${activeTab === 'unread' ? 'ntf-tab-slider-right' : ''}`} />
-        </div>
-
-        {/* ─── Body ─── */}
-        <SimplebarReactClient
-          style={{ maxHeight: 380 }}
-          className="ntf-body"
-          scrollableNodeProps={{ onScroll: handleScroll }}
-        >
-          {loading && notificationsToShow.length === 0 ? (
-            <div className="ntf-empty">
-              <div className="ntf-empty-spinner-ring">
-                <Spinner animation="border" variant="primary" />
+      {isOpen && (
+        <div className="ntf-custom-menu">
+          {/* ─── Header ─── */}
+          <div className="ntf-header">
+            <div className="ntf-header-left">
+              <div className="ntf-header-icon-wrap">
+                <IconifyIcon icon="ri:notification-3-fill" style={{ fontSize: '16px' }} />
               </div>
-              <p className="ntf-empty-text">Loading notifications...</p>
-            </div>
-          ) : notificationsToShow.length === 0 ? (
-            <div className="ntf-empty">
-              <div className="ntf-empty-icon-wrap">
-                <IconifyIcon
-                  icon={activeTab === 'unread' ? 'ri:mail-open-line' : 'ri:notification-off-line'}
-                  className="ntf-empty-icon"
-                />
+              <div>
+                <h6 className="ntf-header-title">Notifications</h6>
+                <span className="ntf-header-subtitle">
+                  {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                </span>
               </div>
-              <p className="ntf-empty-title">
-                {activeTab === 'unread' ? 'All caught up!' : 'No notifications yet'}
-              </p>
-              <p className="ntf-empty-text">
-                {activeTab === 'unread'
-                  ? 'You have no unread notifications'
-                  : 'Notifications will appear here'}
-              </p>
             </div>
-          ) : (
-            <>
-              {sortedGroups.map((group) => (
-                <div key={group} className="ntf-group">
-                  <div className="ntf-group-label">{group}</div>
-                  {grouped[group].map((notification) => (
-                    <NotificationItem
-                      key={notification.id}
-                      userNotification={notification}
-                      onMarkAsRead={handleMarkAsRead}
-                    />
-                  ))}
-                </div>
-              ))}
-              {loadingMore && (
-                <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
-                  <Spinner size="sm" animation="border" variant="primary" />
-                  <span>Loading more...</span>
-                </div>
+            <div className="ntf-header-right">
+              {loading && <Spinner size="sm" className="ntf-spinner" />}
+              {unreadCount > 0 && (
+                <button
+                  onClick={handleMarkAllAsRead}
+                  disabled={markingAsRead}
+                  className="ntf-mark-all-btn"
+                >
+                  {markingAsRead ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <>
+                      <IconifyIcon icon="ri:check-double-line" style={{ fontSize: '14px' }} />
+                      <span>Mark all read</span>
+                    </>
+                  )}
+                </button>
               )}
-            </>
-          )}
-        </SimplebarReactClient>
-
-        {/* ─── Footer ─── */}
-        {totalCount > 0 && (
-          <div className="ntf-footer">
-            <Link href="/notifications" className="ntf-footer-link">
-              <span className="ntf-footer-text">View all notifications</span>
-              <span className="ntf-footer-arrow">
-                <IconifyIcon icon="ri:arrow-right-line" style={{ fontSize: '13px' }} />
-              </span>
-            </Link>
+            </div>
           </div>
-        )}
-      </DropdownMenu>
+
+          {/* ─── Tabs ─── */}
+          <div className="ntf-tabs">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`ntf-tab ${activeTab === 'all' ? 'ntf-tab-active' : ''}`}
+            >
+              <IconifyIcon icon="ri:list-unordered" style={{ fontSize: '14px' }} />
+              All
+              <span className={`ntf-tab-badge ${activeTab === 'all' ? 'ntf-tab-badge-active' : ''}`}>
+                {totalCount}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('unread')}
+              className={`ntf-tab ${activeTab === 'unread' ? 'ntf-tab-active' : ''}`}
+            >
+              <IconifyIcon icon="ri:mail-unread-line" style={{ fontSize: '14px' }} />
+              Unread
+              {unreadCount > 0 && (
+                <span className="ntf-tab-badge ntf-tab-badge-danger">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Animated slider */}
+            <div className={`ntf-tab-slider ${activeTab === 'unread' ? 'ntf-tab-slider-right' : ''}`} />
+          </div>
+
+          {/* ─── Body ─── */}
+          <SimplebarReactClient
+            style={{ maxHeight: 380 }}
+            className="ntf-body"
+            onScroll={handleScroll}
+            scrollableNodeProps={{ onScroll: handleScroll }}
+          >
+            {loading && notificationsToShow.length === 0 ? (
+              <div className="ntf-empty">
+                <div className="ntf-empty-spinner-ring">
+                  <Spinner animation="border" variant="primary" />
+                </div>
+                <p className="ntf-empty-text">Loading notifications...</p>
+              </div>
+            ) : notificationsToShow.length === 0 ? (
+              <div className="ntf-empty">
+                <div className="ntf-empty-icon-wrap">
+                  <IconifyIcon
+                    icon={activeTab === 'unread' ? 'ri:mail-open-line' : 'ri:notification-off-line'}
+                    className="ntf-empty-icon"
+                  />
+                </div>
+                <p className="ntf-empty-title">
+                  {activeTab === 'unread' ? 'All caught up!' : 'No notifications yet'}
+                </p>
+                <p className="ntf-empty-text">
+                  {activeTab === 'unread'
+                    ? 'You have no unread notifications'
+                    : 'Notifications will appear here'}
+                </p>
+              </div>
+            ) : (
+              <>
+                {sortedGroups.map((group) => (
+                  <div key={group} className="ntf-group">
+                    <div className="ntf-group-label">{group}</div>
+                    {grouped[group].map((notification) => (
+                      <NotificationItem
+                        key={notification.id}
+                        userNotification={notification}
+                        onMarkAsRead={handleMarkAsRead}
+                      />
+                    ))}
+                  </div>
+                ))}
+                {loadingMore && (
+                  <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
+                    <Spinner size="sm" animation="border" variant="primary" />
+                    <span>Loading more...</span>
+                  </div>
+                )}
+              </>
+            )}
+          </SimplebarReactClient>
+
+          {/* ─── Footer ─── */}
+          {totalCount > 0 && (
+            <div className="ntf-footer">
+              <Link href="/notifications" className="ntf-footer-link" onClick={() => setIsOpen(false)}>
+                <div className="ntf-footer-content">
+                  <span className="ntf-footer-icon">
+                    <IconifyIcon icon="solar:bell-bing-bold-duotone" style={{ fontSize: '16px' }} />
+                  </span>
+                  <span className="ntf-footer-text">View all notifications</span>
+                  {totalCount > 0 && (
+                    <span className="ntf-footer-count">{totalCount}</span>
+                  )}
+                </div>
+                <span className="ntf-footer-arrow">
+                  <IconifyIcon icon="solar:arrow-right-linear" style={{ fontSize: '14px' }} />
+                </span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       <style jsx>{`
         /* ══════════════════════════════════════
-           DROPDOWN CONTAINER
+           CUSTOM DROPDOWN PANEL
            ══════════════════════════════════════ */
-        :global(.ntf-dropdown-menu) {
-          width: 420px !important;
+        .ntf-custom-menu {
+          position: absolute;
+          top: calc(100% + 4px);
+          right: 0;
+          width: 420px;
           max-width: 95vw;
-          border: none !important;
-          border-radius: 16px !important;
+          background: #ffffff;
+          border-radius: 16px;
           overflow: hidden;
+          z-index: 1060;
+          border: 1px solid rgba(0, 0, 0, 0.08);
           box-shadow:
-            0 25px 50px -12px rgba(0, 0, 0, 0.15),
-            0 12px 24px -8px rgba(0, 0, 0, 0.08),
-            0 0 0 1px rgba(0, 0, 0, 0.05) !important;
-          animation: ntfSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            0 20px 40px -12px rgba(0, 0, 0, 0.16),
+            0 8px 16px -8px rgba(0, 0, 0, 0.08),
+            0 0 0 1px rgba(0, 0, 0, 0.04);
+          animation: ntfFadeIn 0.15s ease-out;
         }
 
-        @keyframes ntfSlideIn {
+        @keyframes ntfFadeIn {
           from {
             opacity: 0;
-            transform: translateY(-8px) scale(0.98);
           }
           to {
             opacity: 1;
-            transform: translateY(0) scale(1);
           }
         }
 
@@ -916,213 +935,294 @@ const Notifications = () => {
            FOOTER
            ══════════════════════════════════════ */
         .ntf-footer {
-          padding: 10px 16px 12px;
-          background: #fff;
-          border-top: 1px solid rgba(0, 0, 0, 0.05);
+          padding: 10px 14px 12px;
+          background: #ffffff;
+          border-top: 1px solid rgba(0, 0, 0, 0.06);
         }
 
-        .ntf-footer-link {
+        :global(.ntf-footer-link) {
           display: flex;
           align-items: center;
-          justify-content: center;
-          gap: 8px;
+          justify-content: space-between;
           width: 100%;
-          padding: 9px 16px;
-          font-size: 12.5px;
-          font-weight: 600;
-          color: var(--bs-primary, #604ae3);
+          padding: 8px 12px;
+          border-radius: 10px;
           text-decoration: none;
           background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06);
-          border-radius: 10px;
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .ntf-footer-link:hover {
-          background: var(--bs-primary, #604ae3);
-          color: #fff;
+        :global(.ntf-footer-link:hover) {
+          background: linear-gradient(135deg, var(--bs-primary, #604ae3) 0%, #7c3aed 100%);
+          border-color: transparent;
           transform: translateY(-1px);
           box-shadow: 0 4px 14px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.35);
         }
 
+        :global(.ntf-footer-content) {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        :global(.ntf-footer-icon) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--bs-primary, #604ae3);
+          transition: color 0.2s ease, transform 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-icon) {
+          color: #ffffff;
+          transform: scale(1.1);
+        }
+
         :global(.ntf-footer-text) {
+          font-size: 12.5px;
+          font-weight: 600;
+          color: var(--bs-primary, #604ae3);
           letter-spacing: 0.01em;
+          transition: color 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-text) {
+          color: #ffffff;
+        }
+
+        :global(.ntf-footer-count) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 1px 7px;
+          font-size: 10.5px;
+          font-weight: 700;
+          border-radius: 10px;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          color: var(--bs-primary, #604ae3);
+          transition: all 0.2s ease;
+        }
+
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-count) {
+          background: rgba(255, 255, 255, 0.25);
+          color: #ffffff;
         }
 
         :global(.ntf-footer-arrow) {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 20px;
-          height: 20px;
+          width: 22px;
+          height: 22px;
           border-radius: 6px;
-          background: rgba(255, 255, 255, 0.15);
-          transition: transform 0.2s ease;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1);
+          color: var(--bs-primary, #604ae3);
+          transition: all 0.2s ease;
         }
 
-        .ntf-footer-link:hover :global(.ntf-footer-arrow) {
-          transform: translateX(2px);
-          background: rgba(255, 255, 255, 0.2);
+        :global(.ntf-footer-link:hover) :global(.ntf-footer-arrow) {
+          background: rgba(255, 255, 255, 0.22);
+          color: #ffffff;
+          transform: translateX(3px);
         }
 
         /* ══════════════════════════════════════
            DARK MODE
            ══════════════════════════════════════ */
-        :global([data-bs-theme="dark"]) :global(.ntf-dropdown-menu) {
-          background: #1e293b !important;
+        :global([data-bs-theme="dark"]) .ntf-custom-menu {
+          background: #1a2332;
+          border-color: rgba(255, 255, 255, 0.08);
           box-shadow:
-            0 25px 50px -12px rgba(0, 0, 0, 0.5),
-            0 12px 24px -8px rgba(0, 0, 0, 0.35),
-            0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+            0 25px 50px -12px rgba(0, 0, 0, 0.6),
+            0 12px 24px -8px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(255, 255, 255, 0.06);
         }
 
         :global([data-bs-theme="dark"]) .ntf-header {
-          background: linear-gradient(135deg, #1e293b 0%, #1a2332 100%);
-          border-color: rgba(255, 255, 255, 0.06);
+          background: linear-gradient(135deg, #1e293b 0%, #17202e 100%);
+          border-color: rgba(255, 255, 255, 0.07);
         }
 
         :global([data-bs-theme="dark"]) .ntf-header-title {
-          color: #f1f5f9;
+          color: #f8fafc;
         }
 
         :global([data-bs-theme="dark"]) .ntf-header-subtitle {
-          color: #64748b;
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tabs {
-          background: #1a2332;
-          border-color: rgba(255, 255, 255, 0.06);
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tab {
-          color: #64748b;
-        }
-
-        :global([data-bs-theme="dark"]) .ntf-tab:hover {
           color: #94a3b8;
         }
 
+        :global([data-bs-theme="dark"]) .ntf-tabs {
+          background: #141b27;
+          border-color: rgba(255, 255, 255, 0.07);
+        }
+
+        :global([data-bs-theme="dark"]) .ntf-tab {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) .ntf-tab:hover {
+          color: #f1f5f9;
+        }
+
         :global([data-bs-theme="dark"]) .ntf-tab-active {
-          color: #f1f5f9 !important;
+          color: #f8fafc !important;
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-slider {
-          background: rgba(255, 255, 255, 0.06);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+          background: #1e293b;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-badge {
-          background: rgba(255, 255, 255, 0.08);
-          color: #64748b;
+          background: rgba(255, 255, 255, 0.1);
+          color: #94a3b8;
         }
 
         :global([data-bs-theme="dark"]) .ntf-tab-badge-active {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25) !important;
           color: #c4b5fd !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-body) {
-          background: #1e293b;
+          background: #1a2332;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-group-label) {
-          color: #475569;
+          color: #94a3b8;
+          font-weight: 700;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-item) {
-          border-color: rgba(255, 255, 255, 0.04) !important;
+          border-color: rgba(255, 255, 255, 0.05) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-item:hover) {
-          background: rgba(255, 255, 255, 0.03) !important;
+          background: rgba(255, 255, 255, 0.04) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-unread) {
-          background: linear-gradient(90deg, rgba(96, 165, 250, 0.04) 0%, transparent 100%);
+          background: linear-gradient(90deg, rgba(96, 74, 227, 0.10) 0%, transparent 100%);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-unread:hover) {
-          background: linear-gradient(90deg, rgba(96, 165, 250, 0.07) 0%, rgba(30, 41, 59, 1) 100%) !important;
+          background: linear-gradient(90deg, rgba(96, 74, 227, 0.16) 0%, rgba(30, 41, 59, 0.9) 100%) !important;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-icon-wrap) {
-          background-color: rgba(255, 255, 255, 0.06) !important;
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-company) {
-          color: #64748b;
+          color: #a5b4fc;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-title-unread) {
-          color: #f1f5f9;
+          color: #f8fafc;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-title) {
-          color: #94a3b8;
+          color: #cbd5e1;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-desc-unread) {
-          color: #94a3b8;
+          color: #cbd5e1;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-desc) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-meta) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-link-icon) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon-wrap) {
-          background: rgba(255, 255, 255, 0.05);
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon) {
-          color: #475569;
-        }
-
-        :global([data-bs-theme="dark"]) :global(.ntf-empty-title) {
           color: #94a3b8;
         }
 
+        :global([data-bs-theme="dark"]) :global(.ntf-meta) {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-link-icon) {
+          color: #94a3b8;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon-wrap) {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-icon) {
+          color: #64748b;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-empty-title) {
+          color: #f1f5f9;
+        }
+
         :global([data-bs-theme="dark"]) :global(.ntf-empty-text) {
-          color: #475569;
+          color: #94a3b8;
         }
 
         :global([data-bs-theme="dark"]) .ntf-footer {
-          background: #1e293b;
-          border-color: rgba(255, 255, 255, 0.06);
+          background: #141b27;
+          border-color: rgba(255, 255, 255, 0.07);
         }
 
-        :global([data-bs-theme="dark"]) .ntf-footer-link {
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link) {
           color: #c4b5fd;
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12);
+          background: rgba(96, 74, 227, 0.16);
+          border: 1px solid rgba(167, 139, 250, 0.25);
         }
 
-        :global([data-bs-theme="dark"]) .ntf-footer-link:hover {
-          background: var(--bs-primary, #604ae3);
-          color: #fff;
-          box-shadow: 0 4px 14px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.4);
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-icon) {
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-text) {
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-count) {
+          background: rgba(167, 139, 250, 0.22);
+          color: #e0e7ff;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-arrow) {
+          background: rgba(167, 139, 250, 0.2);
+          color: #c4b5fd;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) {
+          background: linear-gradient(135deg, #604ae3 0%, #7c3aed 100%);
+          color: #ffffff;
+          border-color: transparent;
+          box-shadow: 0 4px 16px rgba(96, 74, 227, 0.45);
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-icon),
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-text) {
+          color: #ffffff;
+        }
+
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-count),
+        :global([data-bs-theme="dark"]) :global(.ntf-footer-link:hover) :global(.ntf-footer-arrow) {
+          background: rgba(255, 255, 255, 0.25);
+          color: #ffffff;
         }
 
         :global([data-bs-theme="dark"]) .ntf-mark-all-btn {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.18);
           color: #c4b5fd;
+          border: 1px solid rgba(167, 139, 250, 0.25);
         }
 
         :global([data-bs-theme="dark"]) .ntf-mark-all-btn:hover {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25);
+          background: var(--bs-primary, #604ae3);
+          color: #ffffff;
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-dot) {
-          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+          box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-mark-btn) {
-          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15);
+          background: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2);
+          border: 1px solid rgba(167, 139, 250, 0.3);
         }
 
         :global([data-bs-theme="dark"]) :global(.ntf-mark-btn:hover) {
@@ -1134,9 +1234,14 @@ const Notifications = () => {
            MOBILE
            ══════════════════════════════════════ */
         @media (max-width: 480px) {
-          :global(.ntf-dropdown-menu) {
-            width: 100vw !important;
-            border-radius: 0 0 16px 16px !important;
+          .ntf-custom-menu {
+            position: fixed;
+            top: 65px;
+            left: 10px;
+            right: 10px;
+            width: auto;
+            max-width: calc(100vw - 20px);
+            border-radius: 16px;
           }
 
           :global(.ntf-item-inner) {
@@ -1156,7 +1261,7 @@ const Notifications = () => {
           }
         }
       `}</style>
-    </Dropdown>
+    </div>
   );
 };
 

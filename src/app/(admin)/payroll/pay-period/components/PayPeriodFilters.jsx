@@ -66,38 +66,7 @@ const PayPeriodFilters = ({
       </Row>
 
       <Row className="mt-3">
-        <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
-          {company && (
-            <AppButton
-              variant={isSelectionMode ? 'success' : 'outline-secondary'}
-              onClick={onToggleSelectionMode}
-              className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:checklist-broken" className="fs-16" />
-              <span>{isSelectionMode ? 'Exit Selection Mode' : 'Selection Mode'}</span>
-            </AppButton>
-          )}
-
-          {isSelectionMode && selectedCount > 0 && (
-            <AppButton
-              variant="warning"
-              onClick={onBulkStatusUpdateClick}
-              className="d-inline-flex align-items-center gap-1 animate__animated animate__pulse">
-              <IconifyIcon icon="solar:shield-warning-broken" className="fs-16" />
-              <span>Bulk Status Update ({selectedCount})</span>
-            </AppButton>
-          )}
-
-          {canCreate && company && (
-            <AppButton
-              variant="outline-primary"
-              onClick={onGenerateClick}
-              className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:calendar-add-broken" className="fs-16" />
-              <span>Generate Periods</span>
-            </AppButton>
-          )}
-
-          <FilterActionButtons
+        <FilterActionButtons
             showCreate={canCreate && !!company}
             onCreate={onCreateClick}
             createLabel="Create Pay Period"
@@ -107,8 +76,40 @@ const PayPeriodFilters = ({
             showHistory={canAuditViewModel && !!company}
             onHistory={onOpenHistory}
             className="d-flex gap-2"
+            children={
+              <>
+                {company && (
+                  <AppButton
+                    variant={isSelectionMode ? 'success' : 'outline-secondary'}
+                    onClick={onToggleSelectionMode}
+                    className="d-inline-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:checklist-broken" className="fs-16" />
+                    <span>{isSelectionMode ? 'Exit Selection Mode' : 'Selection Mode'}</span>
+                  </AppButton>
+                )}
+
+                {isSelectionMode && selectedCount > 0 && (
+                  <AppButton
+                    variant="warning"
+                    onClick={onBulkStatusUpdateClick}
+                    className="d-inline-flex align-items-center gap-1 animate__animated animate__pulse">
+                    <IconifyIcon icon="solar:shield-warning-broken" className="fs-16" />
+                    <span>Bulk Status Update ({selectedCount})</span>
+                  </AppButton>
+                )}
+
+                {canCreate && company && (
+                  <AppButton
+                    variant="outline-primary"
+                    onClick={onGenerateClick}
+                    className="d-inline-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:calendar-add-broken" className="fs-16" />
+                    <span>Generate Periods</span>
+                  </AppButton>
+                )}
+              </>
+            }
           />
-        </Col>
       </Row>
     </FilterContainer>
   )
