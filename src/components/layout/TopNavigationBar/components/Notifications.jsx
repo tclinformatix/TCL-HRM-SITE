@@ -203,7 +203,11 @@ const Notifications = () => {
     unreadNotifications,
     unreadCount,
     allNotifications,
+    unreadNotificationsData,
+    allNotificationsData,
     loading,
+    loadingMore,
+    loadMore,
     markAsRead,
     fetchUnread,
     fetchAll
@@ -250,10 +254,22 @@ const Notifications = () => {
   }, [fetchUnread, fetchAll]);
 
   const notificationsToShow = activeTab === 'unread'
-    ? unreadNotifications.slice(0, 8)
-    : allNotifications.slice(0, 8);
+    ? unreadNotifications
+    : allNotifications;
 
-  const totalCount = allNotifications.length;
+  const currentData = activeTab === 'unread' ? unreadNotificationsData : allNotificationsData;
+  const hasMore = currentData ? ((currentData.current_page || 1) < (currentData.total_pages || 1)) : false;
+
+  const handleScroll = useCallback((e) => {
+    const target = e.currentTarget || e.target;
+    if (!target) return;
+    const isNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight <= 60;
+    if (isNearBottom && hasMore && !loadingMore) {
+      loadMore(activeTab === 'unread');
+    }
+  }, [hasMore, loadingMore, loadMore, activeTab]);
+
+  const totalCount = allNotificationsData?.count ?? allNotifications.length;
 
   // Group notifications by time
   const grouped = {};
@@ -355,7 +371,11 @@ const Notifications = () => {
         </div>
 
         {/* ─── Body ─── */}
-        <SimplebarReactClient style={{ maxHeight: 380 }} className="ntf-body">
+        <SimplebarReactClient
+          style={{ maxHeight: 380 }}
+          className="ntf-body"
+          scrollableNodeProps={{ onScroll: handleScroll }}
+        >
           {loading && notificationsToShow.length === 0 ? (
             <div className="ntf-empty">
               <div className="ntf-empty-spinner-ring">
@@ -381,18 +401,26 @@ const Notifications = () => {
               </p>
             </div>
           ) : (
-            sortedGroups.map((group) => (
-              <div key={group} className="ntf-group">
-                <div className="ntf-group-label">{group}</div>
-                {grouped[group].map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    userNotification={notification}
-                    onMarkAsRead={handleMarkAsRead}
-                  />
-                ))}
-              </div>
-            ))
+            <>
+              {sortedGroups.map((group) => (
+                <div key={group} className="ntf-group">
+                  <div className="ntf-group-label">{group}</div>
+                  {grouped[group].map((notification) => (
+                    <NotificationItem
+                      key={notification.id}
+                      userNotification={notification}
+                      onMarkAsRead={handleMarkAsRead}
+                    />
+                  ))}
+                </div>
+              ))}
+              {loadingMore && (
+                <div className="d-flex justify-content-center align-items-center py-2 gap-2 text-muted" style={{ fontSize: '12px' }}>
+                  <Spinner size="sm" animation="border" variant="primary" />
+                  <span>Loading more...</span>
+                </div>
+              )}
+            </>
           )}
         </SimplebarReactClient>
 

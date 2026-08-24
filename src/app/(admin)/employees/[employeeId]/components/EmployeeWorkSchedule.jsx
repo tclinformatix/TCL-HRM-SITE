@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CardEditActions from '@/components/ui/CardEditActions';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
@@ -156,40 +157,16 @@ const EmployeeWorkSchedule = ({
     const renderHeaderActions = () => {
         if (!uiPermissions.canUpdate) return null;
 
-        if (isEditing) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="primary"
-                        size="sm"
-                        onClick={handleSave}
-                        disabled={submitting || loadingShifts}
-                        loading={submitting}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                    >
-                        Cancel
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="soft-warning"
-                size="sm"
-                onClick={handleStartEdit}
-                icon="solar:pen-2-broken"
-            >
-                Edit
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditing}
+                onEdit={handleStartEdit}
+                onCancel={handleCancelEdit}
+                onSave={handleSave}
+                submitting={submitting || loadingShifts}
+                canUpdate={uiPermissions.canUpdate}
+                editLabel="Edit Info"
+            />
         );
     };
 
@@ -294,7 +271,7 @@ const EmployeeWorkSchedule = ({
                         Work Schedule
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
@@ -374,20 +351,20 @@ const EmployeeWorkSchedule = ({
                                 border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
                                 background: isDark ? '#172033' : '#f8fafc'
                             }}>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
                                     Effective Period
                                 </div>
                                 <div className="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>From</div>
-                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b' }}>From</div>
+                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#f8fafc' : '#1e293b' }}>
                                             {formatDate(scheduleData.effective_from)}
                                         </div>
                                     </div>
-                                    <IconifyIcon icon="solar:arrow-right-broken" style={{ color: isDark ? '#475569' : '#94a3b8', fontSize: '1.1rem' }} />
+                                    <IconifyIcon icon="solar:arrow-right-broken" style={{ color: isDark ? '#64748b' : '#94a3b8', fontSize: '1.1rem' }} />
                                     <div>
-                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#64748b' : '#94a3b8' }}>To</div>
-                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                        <div style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b' }}>To</div>
+                                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#f8fafc' : '#1e293b' }}>
                                             {formatDate(scheduleData.effective_to)}
                                         </div>
                                     </div>
@@ -396,9 +373,9 @@ const EmployeeWorkSchedule = ({
                         </div>
                     ) : (
                         <div className="text-center py-4">
-                            <IconifyIcon icon="solar:calendar-broken" style={{ fontSize: '2.5rem', color: isDark ? '#475569' : '#94a3b8', marginBottom: 12 }} />
-                            <h6 style={{ fontWeight: 700, color: isDark ? '#cbd5e1' : '#475569', fontSize: '0.9rem' }}>No Schedule Assigned</h6>
-                            <p style={{ color: isDark ? '#64748b' : '#94a3b8', fontSize: '0.8rem', marginBottom: 16 }}>This employee doesn&apos;t have a work schedule assigned.</p>
+                            <IconifyIcon icon="solar:calendar-broken" style={{ fontSize: '2.5rem', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 12 }} />
+                            <h6 style={{ fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', fontSize: '0.9rem' }}>No Schedule Assigned</h6>
+                            <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', marginBottom: 16 }}>This employee doesn&apos;t have a work schedule assigned.</p>
                             {uiPermissions.canUpdate && (
                                 <AppButton
                                     variant="primary"

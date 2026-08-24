@@ -6,12 +6,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
+import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import HistoryButton from '@/components/ui/HistoryButton';
 
 const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
     const { theme } = useLayoutContext();
@@ -96,44 +97,19 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
     };
 
     const renderPoliceHeaderActions = () => {
-        const hasPoliceInfo = !!employee.police_case_information;
-        const canAction = hasPoliceInfo ? uiPermissions.canUpdate : uiPermissions.canCreate;
-        if (!canAction) return null;
-
-        if (isEditingPolice) {
-            return (
-                <div className="d-flex gap-2">
-                    <AppButton
-                        variant="light"
-                        size="xs"
-                        onClick={handleCancelEditPolice}
-                        disabled={submittingPolice}
-                    >
-                        Cancel
-                    </AppButton>
-                    <AppButton
-                        variant="primary"
-                        size="xs"
-                        onClick={handleSavePolice}
-                        disabled={submittingPolice}
-                        loading={submittingPolice}
-                        icon="solar:diskette-broken"
-                    >
-                        Save
-                    </AppButton>
-                </div>
-            );
-        }
-
         return (
-            <AppButton
-                variant="outline-primary"
-                size="xs"
-                onClick={handleStartEditPolice}
-                icon={hasPoliceInfo ? "solar:pen-2-broken" : "solar:add-circle-broken"}
-            >
-                {hasPoliceInfo ? 'Edit Info' : 'Add Info'}
-            </AppButton>
+            <CardEditActions
+                isEditing={isEditingPolice}
+                onEdit={handleStartEditPolice}
+                onCancel={handleCancelEditPolice}
+                onSave={handleSavePolice}
+                submitting={submittingPolice}
+                canUpdate={uiPermissions.canUpdate}
+                canCreate={uiPermissions.canCreate}
+                hasData={!!employee.police_case_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
         );
     };
 
@@ -221,13 +197,13 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                         Police Case Information
                     </span>
                 </div>
-                <div className="d-flex gap-2 align-items-center">
+                <div className="d-flex flex-wrap gap-2 align-items-center">
                     {!isEditingPolice && uiPermissions.canAuditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
                             onClick={() => setShowRecordHistoryModal(true)}
-                            label="Police Case History"
+                            label="Police History"
                             type="button"
                         />
                     )}
@@ -257,7 +233,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                             gap: '16px 20px'
                         }}>
                             <div>
-                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                     Police Case History
                                 </div>
                                 <span style={{
@@ -271,7 +247,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                     border: info.police_case_history
                                         ? (isDark ? '1px solid rgba(239,68,68,0.3)' : '1px solid #fecaca')
                                         : (isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0')
-                                }}>
+                                 }}>
                                     <IconifyIcon
                                         icon={info.police_case_history ? "solar:danger-circle-bold" : "solar:check-circle-bold"}
                                         style={{ fontSize: '0.85rem' }}
@@ -282,11 +258,11 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
                             {info.police_case_history && (
                                 <div style={{ gridColumn: 'span 2' }}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                                         Case Description
                                     </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
-                                        {info.police_case_description || '—'}
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {info.police_case_description || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
                                     </div>
                                 </div>
                             )}

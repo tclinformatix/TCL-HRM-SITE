@@ -35,96 +35,12 @@ export const AppNotificationProvider = ({ children }) => {
     return `${protocol}//${host}/ws/notifications/?token=${token}`
   }, [getToken])
 
-  const connect = useCallback(() => {
-    const wsUrl = getWsUrl()
-    if (!wsUrl) {
-      setAuthError(true)
+  const fetchInitialDataFromAPI = useCallback(async () => {
+    const token = getToken()
+    if (!token) {
       setLoading(false)
       return
     }
-
-    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
-      return
-    }
-
-    const ws = new WebSocket(wsUrl)
-    wsRef.current = ws
-
-    ws.onopen = () => {
-      setIsConnected(true)
-      setAuthError(false)
-
-      // Fetch initial data via WebSocket
-      ws.send(JSON.stringify({ action: 'fetch_all' }))
-      ws.send(JSON.stringify({ action: 'fetch_unread' }))
-
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current)
-      }
-    }
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data)
-
-        if (data.type === 'initial' || data.type === 'unread_notifications') {
-          const notificationsData = data.data || data.notifications || data
-          setUnreadNotificationsData(notificationsData)
-
-          if (Array.isArray(notificationsData)) {
-            setUnreadNotifications(notificationsData)
-            setUnreadCount(notificationsData.length)
-          } else if (notificationsData && Array.isArray(notificationsData.results)) {
-            setUnreadNotifications(notificationsData.results)
-            setUnreadCount(notificationsData.count || notificationsData.results.length)
-          }
-          setLoading(false)
-        } else if (data.type === 'all_notifications') {
-          const notificationsData = data.data || data.notifications || data
-          setAllNotificationsData(notificationsData)
-
-          if (Array.isArray(notificationsData)) {
-            setAllNotifications(notificationsData)
-          } else if (notificationsData && Array.isArray(notificationsData.results)) {
-            setAllNotifications(notificationsData.results)
-          }
-        } else if (data.type === 'new_notification') {
-          const newNotif = data.notification || data.data
-          if (newNotif) {
-            setUnreadNotifications((prev) => [newNotif, ...prev])
-            setUnreadCount((prev) => prev + 1)
-            setAllNotifications((prev) => [newNotif, ...prev])
-
-            // Also update data objects if they exist
-            setUnreadNotificationsData((prev) =>
-              prev && !Array.isArray(prev) ? { ...prev, results: [newNotif, ...(prev.results || [])], count: (prev.count || 0) + 1 } : prev,
-            )
-            setAllNotificationsData((prev) =>
-              prev && !Array.isArray(prev) ? { ...prev, results: [newNotif, ...(prev.results || [])], count: (prev.count || 0) + 1 } : prev,
-            )
-          }
-        }
-      } catch (err) {
-        console.error('Error parsing WS message', err)
-      }
-    }
-
-    ws.onclose = () => {
-      setIsConnected(false)
-      // Auto reconnect after 5s
-      reconnectTimeoutRef.current = setTimeout(() => {
-        if (getToken()) connect()
-      }, 5000)
-    }
-
-    ws.onerror = (err) => {
-      console.error('WebSocket error', err)
-    }
-  }, [getWsUrl, getToken])
-
-  const fetchInitialDataFromAPI = useCallback(async () => {
-    const token = getToken()
-    if (!token) return
 
     setLoading(true)
     try {
@@ -155,7 +71,285 @@ export const AppNotificationProvider = ({ children }) => {
     }
   }, [getToken])
 
+  const [loadingMore, setLoadingMore] = useState(false)
+
+  const fetchNotificationsWS = useCallback((params = {}) => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const payload = {
+        action: 'fetch-notifications',
+        page: params.page ?? 1,
+        page_size: params.page_size ?? 20,
+        search: params.search ?? '',
+        start_date: params.start_date ?? null,
+        end_date: params.end_date ?? null,
+        unread_only: params.unread_only ?? false,
+        unread_first: params.unread_first ?? true,
+        ...params,
+      }
+      if (process.env.NODE_ENV === 'development') {
+        console.log('📡 [WS Send fetch-notifications]:', payload)
+      }
+      wsRef.current.send(JSON.stringify(payload))
+    }
+  }, [])
+
+  const connect = useCallback(() => {
+    const wsUrl = getWsUrl()
+    if (!wsUrl) {
+      setAuthError(true)
+      setLoading(false)
+      return
+    }
+
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+      return
+    }
+
+    const ws = new WebSocket(wsUrl)
+    wsRef.current = ws
+
+    // Safety timeout to avoid hanging loading state
+    const safetyTimer = setTimeout(() => {
+      setLoading(false)
+    }, 2500)
+
+    ws.onopen = () => {
+      clearTimeout(safetyTimer)
+      setIsConnected(true)
+      setAuthError(false)
+
+      // Fetch initial notifications via WebSocket with unread_first
+      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: false, unread_first: true })
+      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: true })
+
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current)
+      }
+    }
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        if (process.env.NODE_ENV === 'development') {
+          console.log('📥 [WS Receive]:', data)
+        }
+
+        // 1. Connection initial message
+        if (data.type === 'initial') {
+          if (data.unread_count !== undefined) {
+            setUnreadCount(data.unread_count)
+          }
+          if (data.notifications) {
+            const notificationsData = data.notifications
+            setAllNotificationsData(notificationsData)
+            setAllNotifications(notificationsData.results || [])
+            if (notificationsData.count !== undefined) {
+              setUnreadCount(notificationsData.unread_count ?? notificationsData.count)
+            }
+          }
+          setLoading(false)
+        } 
+        // 2. Response to fetch-notifications action
+        else if (data.type === 'notifications') {
+          const notificationsData = data.notifications || data.data || data
+          const results = Array.isArray(notificationsData) ? notificationsData : (notificationsData.results || [])
+          const page = Number(notificationsData.current_page || notificationsData.page || data.current_page || data.page || 1)
+          const isUnreadQuery = Boolean(data.unread_only || notificationsData.unread_only)
+          const shouldAppend = Boolean(data.append || data.is_load_more || notificationsData.append || notificationsData.is_load_more)
+
+          if (isUnreadQuery) {
+            if (shouldAppend && page > 1) {
+              setUnreadNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setUnreadNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...notificationsData,
+                current_page: page,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            } else {
+              setUnreadNotificationsData(notificationsData)
+              setUnreadNotifications(results)
+            }
+            setUnreadCount(notificationsData.count || results.length)
+          } else {
+            if (shouldAppend && page > 1) {
+              setAllNotifications((prev) => {
+                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+                return [...prev, ...uniqueNew]
+              })
+              setAllNotificationsData((prev) => ({
+                ...(prev || {}),
+                ...notificationsData,
+                current_page: page,
+                results: [
+                  ...(prev?.results || []),
+                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+                ],
+              }))
+            } else {
+              setAllNotificationsData(notificationsData)
+              setAllNotifications(results)
+
+              const unreadItems = results.filter((n) => !n.read)
+              setUnreadNotifications(unreadItems)
+            }
+
+            if (notificationsData.unread_count !== undefined) {
+              setUnreadCount(notificationsData.unread_count)
+            } else if (data.unread_count !== undefined) {
+              setUnreadCount(data.unread_count)
+            }
+          }
+
+          setLoading(false)
+          setLoadingMore(false)
+        } 
+        // 3. Real-time new notification event
+        else if (data.type === 'new_notification') {
+          const newNotif = data.notification || data.data
+          if (newNotif) {
+            const notifId = newNotif.id || newNotif.notification?.id
+            // Prepend new notification to state
+            setUnreadNotifications((prev) => [newNotif, ...prev.filter((n) => (n.id || n.notification?.id) !== notifId)])
+            setUnreadCount((prev) => prev + 1)
+            setAllNotifications((prev) => [newNotif, ...prev.filter((n) => (n.id || n.notification?.id) !== notifId)])
+
+            // Update pagination data wrappers if present
+            setUnreadNotificationsData((prev) =>
+              prev && !Array.isArray(prev)
+                ? { ...prev, results: [newNotif, ...(prev.results || []).filter((n) => (n.id || n.notification?.id) !== notifId)], count: (prev.count || 0) + 1 }
+                : prev,
+            )
+            setAllNotificationsData((prev) =>
+              prev && !Array.isArray(prev)
+                ? { ...prev, results: [newNotif, ...(prev.results || []).filter((n) => (n.id || n.notification?.id) !== notifId)], count: (prev.count || 0) + 1 }
+                : prev,
+            )
+          }
+        }
+      } catch (err) {
+        console.error('Error parsing WS message', err)
+        setLoading(false)
+        setLoadingMore(false)
+      }
+    }
+
+    ws.onclose = () => {
+      clearTimeout(safetyTimer)
+      setIsConnected(false)
+      setLoading(false)
+      setLoadingMore(false)
+      // Auto reconnect after 5s
+      reconnectTimeoutRef.current = setTimeout(() => {
+        if (getToken()) connect()
+      }, 5000)
+    }
+
+    ws.onerror = (err) => {
+      clearTimeout(safetyTimer)
+      console.error('WebSocket error', err)
+      setLoading(false)
+      setLoadingMore(false)
+      // Fallback to REST API if WS fails
+      fetchInitialDataFromAPI()
+    }
+  }, [getWsUrl, getToken, fetchNotificationsWS, fetchInitialDataFromAPI])
+
+  const loadMore = useCallback(
+    async (unreadOnly = false) => {
+      const currentData = unreadOnly ? unreadNotificationsData : allNotificationsData
+      if (!currentData || loadingMore) return
+
+      const currentPage = Number(currentData.current_page || 1)
+      const totalPages = Number(currentData.total_pages || Math.ceil((currentData.count || 1) / (currentData.page_size || 20)) || 1)
+
+      if (currentPage >= totalPages) return
+
+      setLoadingMore(true)
+      const nextPage = currentPage + 1
+
+      // 1. If WebSocket is connected and OPEN, send WS request
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        fetchNotificationsWS({
+          page: nextPage,
+          page_size: 20,
+          unread_only: unreadOnly,
+          unread_first: true,
+        })
+      }
+
+      // 2. Fetch via REST API as reliable fallback/load
+      try {
+        const token = getToken()
+        if (!token) {
+          setLoadingMore(false)
+          return
+        }
+
+        const endpoint = unreadOnly
+          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}`
+          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}`
+
+        const resp = await fetch(endpoint, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        })
+
+        if (resp.ok) {
+          const data = await resp.json()
+          const results = data.results || []
+
+          if (unreadOnly) {
+            setUnreadNotifications((prev) => {
+              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+              return [...prev, ...uniqueNew]
+            })
+            setUnreadNotificationsData((prev) => ({
+              ...(prev || {}),
+              ...data,
+              current_page: nextPage,
+              results: [
+                ...(prev?.results || []),
+                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+              ],
+            }))
+          } else {
+            setAllNotifications((prev) => {
+              const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
+              const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
+              return [...prev, ...uniqueNew]
+            })
+            setAllNotificationsData((prev) => ({
+              ...(prev || {}),
+              ...data,
+              current_page: nextPage,
+              results: [
+                ...(prev?.results || []),
+                ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
+              ],
+            }))
+          }
+        }
+      } catch (err) {
+        console.error('Error loading more notifications:', err)
+      } finally {
+        setLoadingMore(false)
+      }
+    },
+    [allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
+  )
+
   useEffect(() => {
+    // Initial fetch from REST as immediate bootstrap + WS connection for real-time
+    fetchInitialDataFromAPI()
     connect()
     return () => {
       if (wsRef.current) {
@@ -165,23 +359,23 @@ export const AppNotificationProvider = ({ children }) => {
         clearTimeout(reconnectTimeoutRef.current)
       }
     }
-  }, [connect])
+  }, [connect, fetchInitialDataFromAPI])
 
-  const fetchAll = useCallback(() => {
+  const fetchAll = useCallback((params = {}) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ action: 'fetch_all' }))
+      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: false, unread_first: true, ...params })
     } else {
       connect()
     }
-  }, [connect])
+  }, [connect, fetchNotificationsWS])
 
-  const fetchUnread = useCallback(() => {
+  const fetchUnread = useCallback((params = {}) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ action: 'fetch_unread' }))
+      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: true, ...params })
     } else {
       connect()
     }
-  }, [connect])
+  }, [connect, fetchNotificationsWS])
 
   const markAsRead = useCallback(
     async (notificationIds, markAll = false) => {
@@ -264,10 +458,13 @@ export const AppNotificationProvider = ({ children }) => {
         allNotificationsData,
         unreadCount,
         loading,
+        loadingMore,
         isConnected,
         authError,
         fetchAll,
         fetchUnread,
+        loadMore,
+        fetchNotificationsWS,
         fetchInitialDataFromAPI,
         markAsRead,
       }}>

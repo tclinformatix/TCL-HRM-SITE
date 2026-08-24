@@ -26,6 +26,7 @@ const AppProvidersWrapper = ({ children }) => {
 
       const shouldExclude = (url) => {
         if (!url) return true;
+        if (typeof window !== 'undefined' && window.__suppressInterceptorToast) return true;
         const lowerUrl = url.toLowerCase();
         return (
           lowerUrl.includes('/auth/') ||

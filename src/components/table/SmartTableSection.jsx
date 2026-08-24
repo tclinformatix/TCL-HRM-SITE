@@ -56,6 +56,7 @@ const SmartTableSection = ({
   onPageSizeChange,
   onPageChange,
   company = '',
+  requireCompany = false,
   onRowClick = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
@@ -170,11 +171,11 @@ const SmartTableSection = ({
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
       <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
-      {titleBadge !== undefined && titleBadge !== null && (
-        {titleBadge}
-      )}
+      {titleBadge}
     </span>
   )
+
+  const isCompanyReady = requireCompany ? Boolean(company) : true
 
   const subHeader = !hideSubHeader && (
     <CardHeader
@@ -184,7 +185,7 @@ const SmartTableSection = ({
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <div className="d-flex align-items-center gap-3 flex-wrap">
           {subHeaderIsCollapsible && arrowButton}
-          {company && titleBlock}
+          {isCompanyReady && titleBlock}
           {bulkActionsSection}
         </div>
 
@@ -200,7 +201,7 @@ const SmartTableSection = ({
                 value={searchText}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
-                disabled={!company}
+                disabled={requireCompany && !company}
                 width={searchWidth}
               />
             )}
@@ -219,7 +220,7 @@ const SmartTableSection = ({
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={!company ? selectCompanyText : emptyText}
+          emptyText={requireCompany && !company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
           rowLoading={rowLoading}
@@ -234,7 +235,7 @@ const SmartTableSection = ({
         />
       </div>
 
-      {company && pagination && !tableLoading && data.length > 0 && (
+      {isCompanyReady && pagination && !tableLoading && data.length > 0 && (
         <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>

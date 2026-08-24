@@ -17,22 +17,44 @@ const OnboardingSidebar = ({
   const isOptionalTabFilled = (key, data) => {
     if (!data) return false;
     if (key === 'work_experience') {
-      return !!(data.employee_previous_organization_name || data.employee_previous_organization_designation);
+      return !!(
+        data.employee_previous_organization_name ||
+        data.employee_previous_organization_designation ||
+        data.employee_previous_organization_joining_date ||
+        data.employee_previous_organization_leaving_date
+      );
     }
     if (key === 'medical') {
-      return !!(data.employee_blood_pressure || data.employee_any_food_allergies || data.employee_chronic_illness_details || data.employee_any_other_medical_history);
+      return !!(
+        data.asthma_history ||
+        data.diabetes_history ||
+        data.heart_disease_history ||
+        data.epilepsy_history ||
+        data.kidney_disease_history ||
+        data.blood_pressure_history ||
+        (typeof data.allergy_history === 'string' && data.allergy_history.trim() !== '')
+      );
     }
     if (key === 'police_case') {
-      return !!(data.employee_any_police_case_history || data.employee_any_police_case_details);
+      return !!(
+        data.police_case_history ||
+        (typeof data.police_case_description === 'string' && data.police_case_description.trim() !== '')
+      );
     }
     if (key === 'bank') {
-      return !!(data.employee_bank_account_no || data.employee_bank_name || data.employee_bank_account_name);
+      return !!(
+        (data.account_number && String(data.account_number).trim() !== '') ||
+        (data.bank_name && String(data.bank_name).trim() !== '') ||
+        (data.branch_name && String(data.branch_name).trim() !== '') ||
+        (data.account_holder_name && String(data.account_holder_name).trim() !== '') ||
+        (data.bank_address && String(data.bank_address).trim() !== '')
+      );
     }
     return false;
   };
 
   React.useEffect(() => {
-    const activeItem = document.querySelector('.step-hover-item.active-step-container');
+    const activeItem = document.querySelector('.onb-step-item.active-step');
     if (activeItem) {
       activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -42,231 +64,332 @@ const OnboardingSidebar = ({
     }
   }, [activeTab]);
 
+  // Resolve visual status for each tab
+  const getTabState = (tab) => {
+    const isActive = activeTab === tab.key;
+    const isCompleted = !!localCompletedTabs[tab.key] && !tabErrors[tab.key];
+    const isMandatory = mandatorySteps.includes(tab.key);
+    const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
+
+    let state = 'pending'; // 'active' | 'completed' | 'required' | 'pending'
+    let badgeText = isMandatory ? 'Required' : 'Optional';
+    let badgeStyle = 'badge-optional';
+    let iconName = tab.icon;
+
+    if (isActive) {
+      state = 'active';
+      badgeText = isMandatory ? 'Active' : 'Active';
+      badgeStyle = 'badge-active';
+    } else if (isMandatory) {
+      if (isCompleted) {
+        state = 'completed';
+        badgeText = 'Completed';
+        badgeStyle = 'badge-completed';
+        iconName = 'solar:check-circle-bold';
+      } else {
+        state = 'required';
+        badgeText = 'Required';
+        badgeStyle = 'badge-required';
+        iconName = 'solar:danger-circle-bold';
+      }
+    } else {
+      if (isFilled) {
+        state = 'completed';
+        badgeText = 'Completed';
+        badgeStyle = 'badge-completed';
+        iconName = 'solar:check-circle-bold';
+      } else {
+        state = 'pending';
+        badgeText = 'Optional';
+        badgeStyle = 'badge-optional';
+      }
+    }
+
+    return { isActive, isCompleted, isMandatory, isFilled, state, badgeText, badgeStyle, iconName };
+  };
+
   return (
     <>
       <style>{`
-        @keyframes pulse-primary {
-          0% { box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0.4); }
-          70% { box-shadow: 0 0 0 8px rgba(var(--bs-primary-rgb, 96, 74, 227), 0); }
-          100% { box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0); }
+        /* === Sidebar Container === */
+        .onb-sidebar-container {
+          background-color: #f8fafc !important;
+          border-right: 1px solid #e2e8f0 !important;
         }
-        .active-pulse {
-          animation: pulse-primary 2.2s infinite;
-        }
-        
-        /* Sidebar Background */
-        .glassy-sidebar {
-          background: linear-gradient(135deg, #f0f0ff 0%, #f1f5f9 100%) !important;
-          border-right: 1px solid rgba(0, 0, 0, 0.06) !important;
-        }
-        [data-bs-theme="dark"] .glassy-sidebar {
-          background: linear-gradient(135deg, #0f0e1e 0%, #0f172a 100%) !important;
-          border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+        [data-bs-theme="dark"] .onb-sidebar-container {
+          background-color: #0f172a !important;
+          border-right: 1px solid #1e293b !important;
         }
 
-        /* Step Items */
-        .step-hover-item {
-          transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-          border: 1px solid rgba(0, 0, 0, 0.05) !important;
-          border-radius: 12px !important;
-          background-color: rgba(255, 255, 255, 0.55) !important;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        /* === Step Navigation Items === */
+        .onb-step-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          background-color: #ffffff;
+          border: 1px solid #e2e8f0;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          position: relative;
         }
-        .step-hover-item:hover {
-          transform: translateY(-1px) translateX(2px);
-          background-color: rgba(255, 255, 255, 0.8) !important;
-          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
-          box-shadow: 0 4px 15px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06) !important;
+        .onb-step-item:hover {
+          border-color: #cbd5e1;
+          background-color: #ffffff;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
-        .step-hover-item:hover .circle-node.pending {
-          border-color: var(--bs-primary, #604ae3) !important;
-          color: var(--bs-primary, #604ae3) !important;
+        .onb-step-item.active-step {
+          background-color: #ffffff !important;
+          border: 1.5px solid var(--bs-primary, #604ae3) !important;
+          box-shadow: 0 3px 12px rgba(96, 74, 227, 0.1) !important;
         }
-        
-        .active-step-container {
-          background-color: #fff !important;
-          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
-          box-shadow: 0 4px 16px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+        .onb-step-item.active-step::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 8px;
+          bottom: 8px;
+          width: 3.5px;
+          border-radius: 0 4px 4px 0;
+          background-color: var(--bs-primary, #604ae3);
+        }
+
+        /* === Icons / Circle Badges === */
+        .onb-step-icon-wrap {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+        }
+        .onb-step-icon-wrap.state-active {
+          background: linear-gradient(135deg, var(--bs-primary, #604ae3) 0%, #4f46e5 100%);
+          color: #ffffff;
+          box-shadow: 0 2px 6px rgba(96, 74, 227, 0.3);
+        }
+        .onb-step-icon-wrap.state-completed {
+          background-color: #ecfdf5;
+          color: #10b981;
+          border: 1px solid #a7f3d0;
+        }
+        .onb-step-icon-wrap.state-required {
+          background-color: #fef2f2;
+          color: #ef4444;
+          border: 1px solid #fecaca;
+        }
+        .onb-step-icon-wrap.state-pending {
+          background-color: #f1f5f9;
+          color: #64748b;
+          border: 1px solid #e2e8f0;
+        }
+
+        /* === Step Typography === */
+        .onb-step-title {
+          font-size: 13px;
+          font-weight: 600;
+          color: #0f172a;
+          line-height: 1.3;
+          margin: 0;
+        }
+        .active-step .onb-step-title {
+          font-weight: 700;
+          color: var(--bs-primary, #604ae3);
+        }
+        .onb-step-desc {
+          font-size: 11px;
+          color: #64748b;
+          margin: 0;
+          line-height: 1.3;
+        }
+
+        /* === Pill Badges === */
+        .onb-badge {
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          padding: 2px 8px;
+          border-radius: 6px;
+          white-space: nowrap;
+        }
+        .badge-active {
+          background-color: rgba(96, 74, 227, 0.08);
+          color: var(--bs-primary, #604ae3);
+          border: 1px solid rgba(96, 74, 227, 0.2);
+        }
+        .badge-completed {
+          background-color: #ecfdf5;
+          color: #059669;
+          border: 1px solid #a7f3d0;
+        }
+        .badge-required {
+          background-color: #fef2f2;
+          color: #dc2626;
+          border: 1px solid #fecaca;
+        }
+        .badge-optional {
+          background-color: #f1f5f9;
+          color: #64748b;
+          border: 1px solid #e2e8f0;
+        }
+
+        /* === Dark Mode Support === */
+        [data-bs-theme="dark"] .onb-sidebar-container {
+          background-color: #0f172a !important;
+          border-right: 1px solid #1e293b !important;
+        }
+        [data-bs-theme="dark"] .onb-step-item {
+          background-color: #1e293b;
+          border-color: #334155;
+        }
+        [data-bs-theme="dark"] .onb-step-item:hover {
+          background-color: #283548;
+          border-color: #475569;
+        }
+        [data-bs-theme="dark"] .onb-step-item.active-step {
+          background-color: rgba(99, 102, 241, 0.12) !important;
+          border-color: #6366f1 !important;
+          box-shadow: 0 4px 14px rgba(99, 102, 241, 0.18) !important;
+        }
+        [data-bs-theme="dark"] .onb-step-item.active-step::before {
+          background-color: #818cf8;
+        }
+        [data-bs-theme="dark"] .onb-step-title {
+          color: #f1f5f9;
+        }
+        [data-bs-theme="dark"] .active-step .onb-step-title {
+          color: #818cf8;
+          font-weight: 700;
+        }
+        [data-bs-theme="dark"] .onb-step-desc {
+          color: #94a3b8;
+        }
+
+        /* Dark Mode Icon Badges */
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-active {
+          background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+          color: #ffffff;
+          box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+          border: none;
+        }
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-completed {
+          background-color: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-required {
+          background-color: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-pending {
+          background-color: rgba(148, 163, 184, 0.1);
+          color: #94a3b8;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* Dark Mode Badges */
+        [data-bs-theme="dark"] .badge-active {
+          background-color: rgba(99, 102, 241, 0.2);
+          color: #a5b4fc;
+          border: 1px solid rgba(129, 140, 248, 0.4);
+        }
+        [data-bs-theme="dark"] .badge-completed {
+          background-color: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+        [data-bs-theme="dark"] .badge-required {
+          background-color: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+        [data-bs-theme="dark"] .badge-optional {
+          background-color: rgba(148, 163, 184, 0.12);
+          color: #94a3b8;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* Header & Mobile Dark Mode */
+        .onb-wizard-heading {
+          color: #0f172a;
+        }
+        [data-bs-theme="dark"] .onb-wizard-heading {
+          color: #f1f5f9 !important;
+        }
+        .onb-sidebar-footer {
+          background-color: inherit;
+          border-top: 1px solid #e2e8f0;
+        }
+        [data-bs-theme="dark"] .onb-sidebar-footer {
+          border-top: 1px solid #1e293b !important;
+        }
+
+        .onb-mobile-stepper-container {
+          background-color: #f8fafc;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        [data-bs-theme="dark"] .onb-mobile-stepper-container {
+          background-color: #0f172a !important;
+          border-bottom: 1px solid #1e293b !important;
+        }
+
+        .onb-mobile-step-item {
+          background-color: #ffffff;
+          border: 1px solid #e2e8f0;
+          transition: all 0.2s ease;
+          cursor: pointer;
+        }
+        .onb-mobile-step-item.active-mobile-step {
+          background-color: rgba(96, 74, 227, 0.1);
+          border: 1.5px solid var(--bs-primary, #604ae3);
+        }
+        [data-bs-theme="dark"] .onb-mobile-step-item {
+          background-color: #1e293b !important;
+          border-color: #334155 !important;
+        }
+        [data-bs-theme="dark"] .onb-mobile-step-item.active-mobile-step {
+          background-color: rgba(99, 102, 241, 0.2) !important;
+          border-color: #818cf8 !important;
         }
 
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
-
-        /* Universal Stepper Labels */
-        .step-label {
-          font-size: 13.5px;
-          font-weight: 600;
-          line-height: 1.3;
-          color: var(--bs-heading-color, #0f172a) !important;
-          transition: all 0.2s ease;
-        }
-        .step-label.active {
-          font-weight: 700;
-          color: var(--bs-primary, #604ae3) !important;
-        }
-
-        .step-desc-text {
-          font-size: 11px;
-          line-height: 1.3;
-          color: #64748b !important;
-          font-weight: 450;
-          transition: all 0.2s ease;
-        }
-
-        /* Badge colors */
-        .step-badge {
-          width: fit-content;
-          font-size: 10px !important;
-          font-weight: 700 !important;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-        }
-        .badge-active { background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08) !important; color: var(--bs-primary, #604ae3) !important; }
-        .badge-completed { background-color: rgba(22, 163, 74, 0.08) !important; color: #15803d !important; }
-        .badge-required { background-color: rgba(220, 38, 38, 0.08) !important; color: #b91c1c !important; }
-        .badge-optional { background-color: rgba(71, 85, 105, 0.08) !important; color: #475569 !important; }
-
-        /* Circle Nodes */
-        .circle-node {
-          transition: all 0.2s ease;
-          flex-shrink: 0;
-          position: relative;
-          z-index: 2;
-        }
-        .circle-node.active { border-color: var(--bs-primary, #604ae3) !important; color: var(--bs-primary, #604ae3) !important; box-shadow: 0 0 8px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2); }
-        .circle-node.completed { border-color: #16a34a !important; color: #16a34a !important; box-shadow: 0 0 6px rgba(22, 163, 74, 0.15); }
-        .circle-node.required { border-color: #dc2626 !important; color: #dc2626 !important; box-shadow: 0 0 6px rgba(220, 38, 38, 0.15); }
-        .circle-node.pending { border-color: rgba(0, 0, 0, 0.15) !important; color: rgba(0, 0, 0, 0.35) !important; }
-
-        /* --- Dark Mode --- */
-        [data-bs-theme="dark"] .step-label {
-          color: var(--bs-body-color, #f8fafc) !important;
-        }
-        [data-bs-theme="dark"] .step-label.active {
-          color: #a5b4fc !important;
-        }
-        [data-bs-theme="dark"] .step-desc-text { color: rgba(255, 255, 255, 0.45) !important; }
-
-        [data-bs-theme="dark"] .badge-active { background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.18) !important; color: #c7d2fe !important; }
-        [data-bs-theme="dark"] .badge-completed { background-color: rgba(16, 185, 129, 0.18) !important; color: #a7f3d0 !important; }
-        [data-bs-theme="dark"] .badge-required { background-color: rgba(239, 68, 68, 0.18) !important; color: #fca5a5 !important; }
-        [data-bs-theme="dark"] .badge-optional { background-color: rgba(255, 255, 255, 0.07) !important; color: #cbd5e1 !important; }
-
-        [data-bs-theme="dark"] .circle-node.active { border-color: #818cf8 !important; color: #818cf8 !important; box-shadow: 0 0 10px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.3); }
-        [data-bs-theme="dark"] .circle-node.completed { border-color: #34d399 !important; color: #34d399 !important; box-shadow: 0 0 8px rgba(16, 185, 129, 0.2); }
-        [data-bs-theme="dark"] .circle-node.required { border-color: #f87171 !important; color: #f87171 !important; box-shadow: 0 0 8px rgba(239, 68, 68, 0.2); }
-        [data-bs-theme="dark"] .circle-node.pending { border-color: rgba(255, 255, 255, 0.15) !important; color: rgba(255, 255, 255, 0.3) !important; }
-        
-        [data-bs-theme="dark"] .step-hover-item {
-          border: 1px solid rgba(255, 255, 255, 0.04) !important;
-          background-color: rgba(255, 255, 255, 0.02) !important;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        [data-bs-theme="dark"] .step-hover-item:hover {
-          background-color: rgba(255, 255, 255, 0.04) !important;
-          border-color: rgba(129, 140, 248, 0.15) !important;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
-        }
-        [data-bs-theme="dark"] .step-hover-item:hover .circle-node.pending {
-          border-color: #818cf8 !important;
-          color: #818cf8 !important;
-        }
-        [data-bs-theme="dark"] .active-step-container {
-          background-color: rgba(255, 255, 255, 0.05) !important;
-          border-color: rgba(129, 140, 248, 0.2) !important;
-          box-shadow: 0 4px 16px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12), 0 1px 2px rgba(0, 0, 0, 0.1) !important;
-        }
       `}</style>
 
-
-      {/* Mobile Horizontal Stepper: Visible on mobile, hidden on desktop */}
+      {/* Mobile Horizontal Stepper */}
       <Col xs={12} className="d-md-none p-0">
         <div 
-          className="d-flex flex-row overflow-auto flex-nowrap align-items-center gap-3 py-3 px-3 border-bottom hide-scrollbar" 
+          className="d-flex flex-row overflow-auto flex-nowrap align-items-center gap-2 py-2 px-3 onb-mobile-stepper-container hide-scrollbar" 
           style={{ 
-            backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none'
           }}
         >
-          {tabs.map((tab, idx) => {
-            const isActive = activeTab === tab.key;
-            const isCompleted = localCompletedTabs[tab.key] && !tabErrors[tab.key];
-            const isMandatory = mandatorySteps.includes(tab.key);
-            const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
-
-            let circleBg = 'var(--bs-tertiary-bg, #f8fafc)';
-            let borderStyle = 'dashed';
-            let renderIcon = <IconifyIcon icon={tab.icon} className="fs-14" />;
-
-            let stateClass = 'pending';
-            let badgeClass = 'badge-optional';
-
-            if (isActive) {
-              stateClass = 'active';
-              badgeClass = 'badge-active';
-              borderStyle = 'solid';
-            } else if (isMandatory) {
-              if (isCompleted) {
-                stateClass = 'completed';
-                badgeClass = 'badge-completed';
-                borderStyle = 'solid';
-                renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-14" />;
-              } else {
-                stateClass = 'required';
-                badgeClass = 'badge-required';
-                borderStyle = 'solid';
-                renderIcon = <IconifyIcon icon="solar:danger-circle-broken" className="fs-14" />;
-              }
-            } else {
-              if (isFilled) {
-                stateClass = 'completed';
-                badgeClass = 'badge-completed';
-                borderStyle = 'solid';
-                renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-14" />;
-              } else {
-                stateClass = 'pending';
-                badgeClass = 'badge-optional';
-                borderStyle = 'dashed';
-              }
-            }
-
-            const isBasicTabIncomplete = !localCompletedTabs?.basic;
-            const isDisabled = isBasicTabIncomplete && tab.key !== 'basic';
+          {tabs.map((tab) => {
+            const { isActive, isMandatory, state, iconName } = getTabState(tab);
 
             return (
               <div 
                 key={tab.key}
-                className={`d-flex align-items-center gap-2 cursor-pointer py-1.5 px-3 rounded-pill flex-shrink-0 mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
-                style={{
-                  backgroundColor: isActive ? 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08)' : 'transparent',
-                  border: isActive ? '1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15)' : '1px solid transparent',
-                  transition: 'all 0.25s ease',
-                  opacity: isDisabled ? 0.5 : 1,
-                  cursor: isDisabled ? 'not-allowed' : 'pointer'
-                }}
-                onClick={() => {
-                  if (!isDisabled) {
-                    setActiveTab(tab.key);
-                  }
-                }}
+                className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
+                onClick={() => setActiveTab(tab.key)}
               >
                 <div
-                  className={`rounded-circle d-flex align-items-center justify-content-center circle-node ${stateClass} ${isActive ? 'active-pulse' : ''}`}
-                  style={{
-                    width: '26px',
-                    height: '26px',
-                    backgroundColor: circleBg,
-                    borderStyle: borderStyle,
-                    borderWidth: '1px'
-                  }}
+                  className={`onb-step-icon-wrap state-${state}`}
+                  style={{ width: '24px', height: '24px', borderRadius: '6px' }}
                 >
-                  {renderIcon}
+                  <IconifyIcon icon={iconName} className="fs-12" />
                 </div>
-                <span className={`step-label ${stateClass} fs-12`}>
+                <span className="onb-step-title fs-12">
                   {tab.label}
-                  {isMandatory && <span className="text-danger ms-1" title="Required section">*</span>}
+                  {isMandatory && <span className="text-danger ms-1">*</span>}
                 </span>
               </div>
             );
@@ -274,177 +397,68 @@ const OnboardingSidebar = ({
         </div>
       </Col>
 
-      {/* Desktop Stepper Sidebar: Visible on desktop, hidden on mobile */}
+      {/* Desktop Stepper Sidebar */}
       <Col 
         lg={3} 
         md={4} 
-        className="d-none d-md-flex flex-column justify-content-between h-100 glassy-sidebar position-relative overflow-hidden" 
-        style={{ 
-          minHeight: 0
-        }}
+        className="d-none d-md-flex flex-column justify-content-between h-100 onb-sidebar-container position-relative overflow-hidden" 
+        style={{ minHeight: 0 }}
       >
-        {/* Decorative Background Blur Spheres */}
-        <div 
-          className="position-absolute w-100 h-100 pointer-events-none" 
-          style={{ 
-            top: 0, 
-            left: 0, 
-            zIndex: 0, 
-            opacity: 0.45
-          }}
-        >
-          <div 
-            className="position-absolute rounded-circle"
-            style={{
-              top: '5%',
-              left: '-20%',
-              width: '180px',
-              height: '180px',
-              background: 'radial-gradient(circle, rgba(96, 74, 227, 0.12) 0%, rgba(96, 74, 227, 0) 70%)',
-              filter: 'blur(25px)'
-            }}
-          />
-          <div 
-            className="position-absolute rounded-circle"
-            style={{
-              top: '40%',
-              right: '-15%',
-              width: '200px',
-              height: '200px',
-              background: 'radial-gradient(circle, rgba(79, 70, 229, 0.12) 0%, rgba(79, 70, 229, 0) 70%)',
-              filter: 'blur(30px)'
-            }}
-          />
-          <div 
-            className="position-absolute rounded-circle"
-            style={{
-              bottom: '10%',
-              left: '10%',
-              width: '160px',
-              height: '160px',
-              background: 'radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, rgba(99, 102, 241, 0) 70%)',
-              filter: 'blur(25px)'
-            }}
-          />
-        </div>
-
-        <div className="d-flex flex-column flex-grow-1 position-relative" style={{ minHeight: 0, zIndex: 1 }}>
-          <div className="mb-4 mt-3 px-4 flex-shrink-0">
-            <h5 className="text-uppercase tracking-wider fs-11 fw-bold mb-1 text-dark" style={{ letterSpacing: '0.08em', opacity: 0.9 }}>Onboarding Wizard</h5>
-            <p className="fs-11 mb-0 text-muted" style={{ opacity: 0.8 }}>Complete all steps to add employee</p>
+        <div className="d-flex flex-column flex-grow-1 position-relative" style={{ minHeight: 0 }}>
+          {/* Header */}
+          <div className="pt-3 pb-2 px-3 flex-shrink-0">
+            <div className="d-flex align-items-center gap-2 mb-1">
+              <div 
+                className="d-flex align-items-center justify-content-center rounded-2"
+                style={{
+                  width: 32,
+                  height: 32,
+                  background: 'rgba(96, 74, 227, 0.12)',
+                  color: 'var(--bs-primary, #604ae3)',
+                  flexShrink: 0
+                }}
+              >
+                <IconifyIcon icon="solar:clipboard-list-bold-duotone" style={{ fontSize: '18px' }} />
+              </div>
+              <div>
+                <h5 className="m-0 fs-12 fw-bold text-uppercase onb-wizard-heading" style={{ letterSpacing: '0.05em' }}>Onboarding Wizard</h5>
+                <p className="fs-11 text-muted mb-0">Complete all steps to add employee</p>
+              </div>
+            </div>
+            <hr className="my-2 text-muted" style={{ opacity: 0.1 }} />
           </div>
 
+          {/* Stepper list */}
           <div 
-            className="position-relative d-flex flex-column pb-3 px-2 overflow-auto hide-scrollbar flex-grow-1"
-            style={{ minHeight: 0, gap: '18px' }}
+            className="d-flex flex-column pb-3 px-3 overflow-auto hide-scrollbar flex-grow-1"
+            style={{ minHeight: 0, gap: '8px' }}
           >
-            {/* Vertical Progress Connector Line */}
-            <div
-              className="position-absolute connector-line d-none d-md-block"
-              style={{
-                top: '24px',
-                bottom: '24px',
-                left: '44px', // 12px margin + 16px padding + 16px (half of 32px circle) = 44px!
-                width: '0',
-                borderLeft: '2px dashed rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15)',
-                zIndex: 0
-              }}
-            />
-
-            {tabs.map((tab, idx) => {
-              const isActive = activeTab === tab.key;
-              const isCompleted = localCompletedTabs[tab.key] && !tabErrors[tab.key];
-              const hasError = tabErrors[tab.key];
-              const isMandatory = mandatorySteps.includes(tab.key);
-              const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
-
-              let circleBg = 'var(--bs-tertiary-bg, #f8fafc)';
-              let borderStyle = 'dashed';
-              let renderIcon = <IconifyIcon icon={tab.icon} className="fs-16" />;
-
-              let stateClass = 'pending';
-              let badgeClass = 'badge-optional';
-
-              if (isActive) {
-                stateClass = 'active';
-                badgeClass = 'badge-active';
-                borderStyle = 'solid';
-              } else if (isMandatory) {
-                if (isCompleted) {
-                  stateClass = 'completed';
-                  badgeClass = 'badge-completed';
-                  borderStyle = 'solid';
-                  renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
-                } else {
-                  stateClass = 'required';
-                  badgeClass = 'badge-required';
-                  borderStyle = 'solid';
-                  renderIcon = <IconifyIcon icon="solar:danger-circle-broken" className="fs-16" />;
-                }
-              } else {
-                if (isFilled) {
-                  stateClass = 'completed';
-                  badgeClass = 'badge-completed';
-                  borderStyle = 'solid';
-                  renderIcon = <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />;
-                } else {
-                  stateClass = 'pending';
-                  badgeClass = 'badge-optional';
-                  borderStyle = 'dashed';
-                }
-              }
-
-              const isBasicTabIncomplete = !localCompletedTabs?.basic;
-              const isDisabled = isBasicTabIncomplete && tab.key !== 'basic';
+            {tabs.map((tab) => {
+              const { isActive, isMandatory, state, badgeText, badgeStyle, iconName } = getTabState(tab);
 
               return (
                 <div
                   key={tab.key}
-                  className={`d-flex align-items-center gap-3 cursor-pointer py-3 position-relative step-hover-item ${isActive ? 'active-step-container' : ''}`}
-                  style={{
-                    zIndex: 1,
-                    margin: '0 12px',
-                    paddingLeft: '16px',
-                    paddingRight: '16px',
-                    opacity: isDisabled ? 0.5 : 1,
-                    cursor: isDisabled ? 'not-allowed' : 'pointer'
-                  }}
-                  onClick={() => {
-                    if (!isDisabled) {
-                      setActiveTab(tab.key);
-                    }
-                  }}
+                  className={`onb-step-item ${isActive ? 'active-step' : ''}`}
+                  onClick={() => setActiveTab(tab.key)}
                 >
-                  {/* Custom Circular Node */}
-                  <div
-                    className={`rounded-circle d-flex align-items-center justify-content-center circle-node ${stateClass} ${isActive ? 'active-pulse' : ''}`}
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      backgroundColor: circleBg,
-                      borderStyle: borderStyle,
-                      borderWidth: '2px'
-                    }}
-                  >
-                    {renderIcon}
+                  {/* Step Icon Badge */}
+                  <div className={`onb-step-icon-wrap state-${state}`}>
+                    <IconifyIcon icon={iconName} className="fs-16" />
                   </div>
 
-                  {/* Step Details Label & Description */}
-                  <div className="d-flex flex-column text-start gap-1 flex-grow-1">
-                    <div className="d-flex align-items-center justify-content-between gap-2">
-                      <span className={`step-label ${stateClass}`}>
+                  {/* Step Title & Description */}
+                  <div className="d-flex flex-column text-start flex-grow-1" style={{ minWidth: 0 }}>
+                    <div className="d-flex align-items-center justify-content-between gap-1">
+                      <span className="onb-step-title text-truncate">
                         {tab.label}
-                        {isMandatory && <span className="text-danger ms-1" title="Required section">*</span>}
+                        {isMandatory && <span className="text-danger ms-1">*</span>}
                       </span>
-                      <span className={`badge px-2 py-0.5 rounded-pill text-uppercase step-badge ${badgeClass}`}>
-                        {isActive 
-                          ? (isMandatory ? 'Active • Required' : 'Active • Optional') 
-                          : isMandatory 
-                            ? (isCompleted ? 'Completed' : 'Required') 
-                            : (isFilled ? 'Completed' : 'Optional')}
+                      <span className={`onb-badge ${badgeStyle}`}>
+                        {badgeText}
                       </span>
                     </div>
-                    <span className="step-desc-text">
+                    <span className="onb-step-desc text-truncate">
                       {tab.description}
                     </span>
                   </div>
@@ -454,8 +468,8 @@ const OnboardingSidebar = ({
           </div>
         </div>
 
-        {/* Bottom Summary Panel (Sticky Footer inside Sidebar) */}
-        <div className="p-4 border-top flex-shrink-0" style={{ backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)' }}>
+        {/* Bottom Progress Card */}
+        <div className="p-3 flex-shrink-0 onb-sidebar-footer">
           <OnboardingProgressCard
             tabs={tabs}
             mandatorySteps={mandatorySteps}

@@ -36,6 +36,8 @@ const EmployeeInformationTabs = ({
     const tabParam = searchParams.get('tab');
 
     const { loading: tabsPermissionsLoading, hasPermission: hasTabPermission } = useBulkPagePermissions({
+        'employee': ['view'],
+        'employees': ['view'],
         'employee-personal-information': ['view'],
         'employee-nationality-information': ['view'],
         'employee-contact-information': ['view'],
@@ -53,7 +55,7 @@ const EmployeeInformationTabs = ({
             key: 'personal_info',
             label: 'Basic Info',
             icon: 'solar:user-id-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-personal-information', 'view'),
+            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee', 'view') || hasTabPermission('employees', 'view') || hasTabPermission('employee-personal-information', 'view')),
             content: () => (
                 <BasicInfoTab
                     employee={employee}
@@ -212,7 +214,7 @@ const EmployeeInformationTabs = ({
             }}
         >
             <div
-                className="d-flex justify-content-between align-items-center py-3 px-4"
+                className="d-flex align-items-center justify-content-between py-2.5 py-sm-3 px-3 px-sm-4 gap-2 flex-wrap flex-sm-nowrap"
                 style={{
                     background: isDark ? '#111827' : '#f8fafc',
                     borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
@@ -220,24 +222,25 @@ const EmployeeInformationTabs = ({
                     borderTopRightRadius: '15px'
                 }}
             >
-                <div className="d-flex align-items-center" style={{ gap: '14px' }}>
+                <div className="d-flex align-items-center min-w-0" style={{ gap: '10px', minWidth: 0 }}>
                     <div 
                         className="d-flex align-items-center justify-content-center"
                         style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: '9px',
+                            width: 32,
+                            height: 32,
+                            borderRadius: '8px',
                             background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
                             color: '#ffffff',
                             boxShadow: '0 2px 6px rgba(30,58,138,0.25)',
                             flexShrink: 0
                         }}
                     >
-                        <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} width={18} height={18} />
+                        <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} width={17} height={17} />
                     </div>
                     <span
+                        className="text-truncate"
                         style={{
-                            fontSize: '0.9rem',
+                            fontSize: '0.85rem',
                             fontWeight: 800,
                             letterSpacing: '0.4px',
                             color: isDark ? '#f1f5f9' : '#0f172a',
@@ -250,20 +253,22 @@ const EmployeeInformationTabs = ({
 
                 {/* Tab Selector Rich Action Dropdown */}
                 {filteredTabs.length > 1 && activeTabObj && (
-                    <RichActionDropdown
-                        label={`Section: ${activeTabObj.label}`}
-                        icon={activeTabObj.icon}
-                        variant="soft-primary"
-                        size="sm"
-                        align="end"
-                        menuWidth="240px"
-                        items={filteredTabs.map(tab => ({
-                            label: tab.label,
-                            icon: tab.icon,
-                            iconVariant: activeTab === tab.key ? 'primary' : 'secondary',
-                            onClick: () => setActiveTab(tab.key)
-                        }))}
-                    />
+                    <div className="flex-shrink-0 ms-auto ms-sm-0">
+                        <RichActionDropdown
+                            label="Switch Section"
+                            icon="solar:layers-minimalistic-bold-duotone"
+                            variant="soft-primary"
+                            size="sm"
+                            align="end"
+                            menuWidth="260px"
+                            items={filteredTabs.map(tab => ({
+                                label: tab.label,
+                                icon: tab.icon,
+                                active: activeTab === tab.key,
+                                onClick: () => setActiveTab(tab.key)
+                            }))}
+                        />
+                    </div>
                 )}
             </div>
             <div className="p-3 p-md-4">

@@ -24,6 +24,58 @@ const handleResponse = async (response, defaultErrorMsg) => {
 
 export const employeeDetailAPI = {
     // ==========================================
+    // BASIC / EMPLOYMENT INFORMATION APIS
+    // ==========================================
+    async updateBasicDetails(employeeId, body, photoFile = null) {
+        const token = secureTokenManager.getToken('access_token');
+        let response;
+        if (photoFile) {
+            const formData = new FormData();
+            Object.keys(body).forEach((key) => {
+                if (body[key] !== null && body[key] !== undefined) {
+                    formData.append(key, body[key]);
+                }
+            });
+            formData.append('employee_photo', photoFile);
+            response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/update/`, {
+                method: 'PATCH',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                body: formData
+            });
+        } else {
+            response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/update/`, {
+                method: 'PATCH',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(body)
+            });
+        }
+        return handleResponse(response, 'Failed to update basic details');
+    },
+
+    async getBasicDetailsHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch basic details history');
+    },
+
+    async getStatusChangeHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/status-change-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch status change history');
+    },
+
+    async getBasicDetailsModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch basic details model history');
+    },
+
+    // ==========================================
     // PERSONAL INFORMATION APIS
     // ==========================================
     async getPersonalDetailsUtils() {
@@ -558,12 +610,23 @@ export const employeeDetailAPI = {
     // ==========================================
     // SALARY STRUCTURE APIS
     // ==========================================
-    async getSalaryStructureRelatedData(companyId = null) {
-        const queryParams = companyId ? `?company_id=${companyId}` : '';
-        const response = await fetch(`${BaseURL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+    async getSalaryStructureUtils(params = { static: true }) {
+        let queryStr = '';
+        if (typeof params === 'string') {
+            queryStr = params;
+        } else if (params && typeof params === 'object') {
+            const searchParams = new URLSearchParams();
+            Object.entries(params).forEach(([key, val]) => {
+                if (val !== undefined && val !== null && val !== '') {
+                    searchParams.append(key, val);
+                }
+            });
+            queryStr = searchParams.toString();
+        }
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/${queryStr ? `?${queryStr}` : ''}`, {
             headers: getAuthHeaders()
         });
-        return handleResponse(response, 'Failed to fetch salary structures list');
+        return handleResponse(response, 'Failed to fetch salary structure utils');
     },
 
     async getSalaryStructureAssignment(employeeId) {

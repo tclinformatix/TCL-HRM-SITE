@@ -483,6 +483,12 @@ const EmployeeEditCard = ({
                                         {formatDate(formData?.employee_retired_date || originalEmployee?.employee_retired_date)}
                                     </p>
                                 )}
+                                {(formData?.employee_inactive_date || originalEmployee?.employee_inactive_date) && (
+                                    <p className="text-muted fw-medium fs-14 mb-1">
+                                        <span className="text-dark me-1">Inactive Date: </span>
+                                        {formatDate(formData?.employee_inactive_date || originalEmployee?.employee_inactive_date)}
+                                    </p>
+                                )}
                             </div>
                         </div>
 

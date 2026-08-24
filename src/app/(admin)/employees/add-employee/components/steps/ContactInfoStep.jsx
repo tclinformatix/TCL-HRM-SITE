@@ -47,6 +47,7 @@ const ContactInfoStep = ({
             name="employee_alternative_contact_no"
             placeholder="+1234567890"
             label="Alternative Contact"
+            error={errors.employee_alternative_contact_no?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -58,6 +59,7 @@ const ContactInfoStep = ({
             name="employee_office_contact_no"
             placeholder="+1234567890"
             label="Office Contact"
+            error={errors.employee_office_contact_no?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>

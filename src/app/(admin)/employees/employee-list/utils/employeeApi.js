@@ -101,6 +101,12 @@ export const employeeApi = {
         return handleApiError(response);
     },
 
+    getStatusChangeHistory: async (id) => {
+        const url = `${API_BASE_URL}/api/employee/employee/${id}/status-change-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     getPersonalInfoHistory: async (id = null) => {
         const url = id
             ? `${API_BASE_URL}/api/employee/employee/personal-information/${id}/history/`

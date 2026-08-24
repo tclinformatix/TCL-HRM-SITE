@@ -566,7 +566,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       cancelLabel="Close"
       cancelIcon="solar:close-circle-bold"
       onSubmit={handleSubmitRefresh}
-      bodyClassName="history-modal-body"
+      bodyClassName="history-modal-body bg-light-subtle"
     >
 
       {/* Filters Section */}

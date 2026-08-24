@@ -140,6 +140,11 @@ const STATUS_VARIANTS = {
   archived: 'dark',
   reversed: 'dark',
 
+  // Employee statuses
+  resigned: 'info',
+  terminated: 'danger',
+  retired: 'secondary',
+
   // Attendance statuses
   present: 'success',
   absent: 'danger',

@@ -72,7 +72,7 @@ const BasicInfoStep = ({
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
       </Col>
 
-      <Col lg={12}>
+      <Col lg={6}>
         <div className="mb-2">
           <Controller
             name="employee_company"
@@ -158,6 +158,31 @@ const BasicInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
+          <label htmlFor="employee_salary_location" className="form-label fw-semibold text-dark fs-13">Salary Location (Optional)</label>
+          <Controller
+            name="employee_salary_location"
+            control={control}
+            render={({ field }) => (
+              <UniversalSearchableDropdown
+                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
+                valueKey="id"
+                labelKey="display"
+                value={field.value || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  field.onChange(val === '' ? '' : val);
+                }}
+                placeholder="Select Salary Location"
+                name="employee_salary_location"
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
+              />
+            )}
+          />
+        </div>
+      </Col>
+
+      <Col lg={6}>
+        <div className="mb-2">
           <label htmlFor="employee_department" className="form-label fw-semibold text-dark fs-13">Department *</label>
           <Controller
             name="employee_department"
@@ -229,17 +254,18 @@ const BasicInfoStep = ({
                   type="text"
                   placeholder="Will be auto-generated"
                   className={errors.employee_id ? 'is-invalid' : ''}
-                  disabled={uiPermissions.isReadOnly}
+                  disabled={true}
                   onChange={(e) => {
                     field.onChange(e.target.value);
                     handleEmployeeIdChange(e.target.value);
                   }}
                   style={{ 
-                    backgroundColor: !isIdManuallyChanged && !uiPermissions.isReadOnly ? 'var(--bs-tertiary-bg, #f8fafc)' : 'transparent', 
+                    backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
                     fontFamily: 'monospace',
                     fontWeight: 'bold',
                     letterSpacing: '0.04em',
-                    paddingRight: '40px'
+                    paddingRight: '40px',
+                    cursor: 'not-allowed'
                   }}
                 />
               )}
@@ -311,6 +337,7 @@ const BasicInfoStep = ({
                   setValue("employee_resigned_date", null);
                   setValue("employee_termination_date", null);
                   setValue("employee_retired_date", null);
+                  setValue("employee_inactive_date", null);
                 }}
                 placeholder="Select Employment Status"
                 name="employee_status"
@@ -398,8 +425,9 @@ const BasicInfoStep = ({
               control={control}
               name="employee_resigned_date"
               type="date"
-              label="Resignation Date"
+              label="Resignation Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_resigned_date?.message}
             />
           </div>
         </Col>
@@ -411,8 +439,9 @@ const BasicInfoStep = ({
               control={control}
               name="employee_termination_date"
               type="date"
-              label="Termination Date"
+              label="Termination Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_termination_date?.message}
             />
           </div>
         </Col>
@@ -424,37 +453,27 @@ const BasicInfoStep = ({
               control={control}
               name="employee_retired_date"
               type="date"
-              label="Retired Date"
+              label="Retirement Date *"
               disabled={uiPermissions.isReadOnly}
+              error={errors.employee_retired_date?.message}
             />
           </div>
         </Col>
       )}
-
-      <Col lg={6}>
-        <div className="mb-2">
-          <label htmlFor="employee_salary_location" className="form-label fw-semibold text-dark fs-13">Salary Location (Optional)</label>
-          <Controller
-            name="employee_salary_location"
-            control={control}
-            render={({ field }) => (
-              <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
-                valueKey="id"
-                labelKey="display"
-                value={field.value || ''}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  field.onChange(val === '' ? '' : val);
-                }}
-                placeholder="Select Salary Location"
-                name="employee_salary_location"
-                disabled={!selectedCompany || uiPermissions.isReadOnly}
-              />
-            )}
-          />
-        </div>
-      </Col>
+      {employeeStatus === 'Inactive' && (
+        <Col lg={6}>
+          <div className="mb-2">
+            <TextFormInput
+              control={control}
+              name="employee_inactive_date"
+              type="date"
+              label="Inactive Date *"
+              disabled={uiPermissions.isReadOnly}
+              error={errors.employee_inactive_date?.message}
+            />
+          </div>
+        </Col>
+      )}
 
       {/* Photo Upload Section */}
       <Col lg={12}>
