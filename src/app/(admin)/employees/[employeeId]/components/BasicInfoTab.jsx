@@ -54,6 +54,7 @@ const BasicInfoTab = ({
 
     // Separate history modal states
     const [showBasicRecordHistoryModal, setShowBasicRecordHistoryModal] = useState(false);
+    const [showStatusChangeHistoryModal, setShowStatusChangeHistoryModal] = useState(false);
     const [showBasicModelHistoryModal, setShowBasicModelHistoryModal] = useState(false);
     const [showPersonalRecordHistoryModal, setShowPersonalRecordHistoryModal] = useState(false);
     const [showPersonalModelHistoryModal, setShowPersonalModelHistoryModal] = useState(false);
@@ -505,13 +506,22 @@ const BasicInfoTab = ({
                             {!isEditingBasic ? (
                                 <>
                                     {basicPermissions.canAuditView && (
-                                        <HistoryButton
-                                            variant="outline-secondary"
-                                            size="xs"
-                                            onClick={() => setShowBasicRecordHistoryModal(true)}
-                                            label="History"
-                                            type="button"
-                                        />
+                                        <>
+                                            <HistoryButton
+                                                variant="outline-secondary"
+                                                size="xs"
+                                                onClick={() => setShowBasicRecordHistoryModal(true)}
+                                                label="Basic Info History"
+                                                type="button"
+                                            />
+                                            <HistoryButton
+                                                variant="outline-secondary"
+                                                size="xs"
+                                                onClick={() => setShowStatusChangeHistoryModal(true)}
+                                                label="Status Change History"
+                                                type="button"
+                                            />
+                                        </>
                                     )}
                                     {basicPermissions.canAuditViewModel && (
                                         <HistoryButton
@@ -898,7 +908,7 @@ const BasicInfoTab = ({
                                             variant="outline-secondary"
                                             size="xs"
                                             onClick={() => setShowPersonalRecordHistoryModal(true)}
-                                            label="History"
+                                            label="Personal Info History"
                                             type="button"
                                         />
                                     )}
@@ -1136,23 +1146,33 @@ const BasicInfoTab = ({
                 3. HISTORY MODALS
             ══════════════════════════════════════════════════ */}
 
-            {/* Basic / Employment Record History Modal */}
+            {/* Basic Information Record History Modal */}
             {showBasicRecordHistoryModal && (
                 <RecordHistoryModal
                     show={showBasicRecordHistoryModal}
                     onHide={() => setShowBasicRecordHistoryModal(false)}
-                    fetchData={() => employeeApi.getHistory(employee.employee_id)}
-                    modelName="Employment Details"
+                    fetchData={() => employeeDetailAPI.getBasicDetailsHistory(employee.employee_id)}
+                    modelName="Basic Information"
                 />
             )}
 
-            {/* Basic / Employment Model History Modal */}
+            {/* Status Change History Modal */}
+            {showStatusChangeHistoryModal && (
+                <RecordHistoryModal
+                    show={showStatusChangeHistoryModal}
+                    onHide={() => setShowStatusChangeHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getStatusChangeHistory(employee.employee_id)}
+                    modelName="Status Change History"
+                />
+            )}
+
+            {/* Basic Information Model History Modal */}
             {showBasicModelHistoryModal && (
                 <HistoryViewModal
                     show={showBasicModelHistoryModal}
                     onHide={() => setShowBasicModelHistoryModal(false)}
-                    fetchData={() => employeeApi.getHistory()}
-                    modelName="Employment Details"
+                    fetchData={() => employeeDetailAPI.getBasicDetailsModelHistory()}
+                    modelName="Basic Information"
                 />
             )}
 
@@ -1161,7 +1181,7 @@ const BasicInfoTab = ({
                 <RecordHistoryModal
                     show={showPersonalRecordHistoryModal}
                     onHide={() => setShowPersonalRecordHistoryModal(false)}
-                    fetchData={() => employeeApi.getPersonalInfoHistory(employee.employee_id)}
+                    fetchData={() => employeeDetailAPI.getPersonalDetailsHistory(employee.employee_id)}
                     modelName="Personal Information"
                 />
             )}
@@ -1171,7 +1191,7 @@ const BasicInfoTab = ({
                 <HistoryViewModal
                     show={showPersonalModelHistoryModal}
                     onHide={() => setShowPersonalModelHistoryModal(false)}
-                    fetchData={() => employeeApi.getPersonalInfoHistory()}
+                    fetchData={() => employeeDetailAPI.getPersonalDetailsModelHistory()}
                     modelName="Personal Information"
                 />
             )}

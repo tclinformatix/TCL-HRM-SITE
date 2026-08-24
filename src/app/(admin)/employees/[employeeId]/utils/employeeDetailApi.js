@@ -61,6 +61,13 @@ export const employeeDetailAPI = {
         return handleResponse(response, 'Failed to fetch basic details history');
     },
 
+    async getStatusChangeHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/${employeeId}/status-change-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch status change history');
+    },
+
     async getBasicDetailsModelHistory() {
         const response = await fetch(`${BaseURL}/api/employee/employee/model-history/`, {
             headers: getAuthHeaders()

@@ -160,22 +160,24 @@ const EmployeeWorkSchedule = ({
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEdit}
+                        disabled={submitting}
+                        type="button"
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSave}
                         disabled={submitting || loadingShifts}
                         loading={submitting}
                         icon="solar:diskette-broken"
+                        type="button"
                     >
                         Save
-                    </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                    >
-                        Cancel
                     </AppButton>
                 </div>
             );
@@ -183,12 +185,13 @@ const EmployeeWorkSchedule = ({
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEdit}
                 icon="solar:pen-2-broken"
+                type="button"
             >
-                Edit
+                Edit Info
             </AppButton>
         );
     };

@@ -185,22 +185,24 @@ const SalaryStructureCard = ({
             return (
                 <div className="d-flex gap-2">
                     <AppButton
+                        variant="light"
+                        size="xs"
+                        onClick={handleCancelEdit}
+                        disabled={submitting}
+                        type="button"
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
                         variant="primary"
-                        size="sm"
+                        size="xs"
                         onClick={handleSave}
                         disabled={submitting || loadingChoices}
                         loading={submitting}
                         icon="solar:diskette-broken"
+                        type="button"
                     >
                         Save
-                    </AppButton>
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={handleCancelEdit}
-                        disabled={submitting}
-                    >
-                        Cancel
                     </AppButton>
                 </div>
             );
@@ -208,12 +210,13 @@ const SalaryStructureCard = ({
 
         return (
             <AppButton
-                variant="soft-warning"
-                size="sm"
+                variant="outline-primary"
+                size="xs"
                 onClick={handleStartEdit}
                 icon={hasSalaryAssignment ? "solar:pen-2-broken" : "solar:add-circle-broken"}
+                type="button"
             >
-                {hasSalaryAssignment ? 'Edit' : 'Add'}
+                {hasSalaryAssignment ? 'Edit Info' : 'Add Info'}
             </AppButton>
         );
     };
