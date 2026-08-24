@@ -677,72 +677,56 @@ const EmployeeProfileCard = ({
 
                     {/* Company banner row */}
                     <div style={{
-                        padding: '13px 18px',
+                        padding: '12px 18px',
                         background: isDark
-                            ? 'linear-gradient(90deg, #1e1b4b44 0%, #1e3a5f44 100%)'
-                            : 'linear-gradient(90deg, #faf5ff 0%, #f0f9ff 100%)',
-                        borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e9d5ff',
+                            ? 'linear-gradient(90deg, rgba(30,58,138,0.2) 0%, rgba(15,23,42,0.6) 100%)'
+                            : 'linear-gradient(90deg, #f0f4ff 0%, #f8fafc 100%)',
+                        borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
                         display: 'flex', alignItems: 'center', gap: 10
                     }}>
                         <div style={{
-                            width: 32, height: 32, borderRadius: '9px', flexShrink: 0,
-                            background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            width: 32, height: 32, borderRadius: '8px', flexShrink: 0,
+                            background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            boxShadow: '0 2px 6px rgba(30,58,138,0.25)'
                         }}>
-                            <IconifyIcon icon="solar:buildings-3-bold-duotone" style={{ fontSize: '0.95rem', color: '#fff' }} />
+                            <IconifyIcon icon="solar:buildings-3-bold-duotone" style={{ fontSize: '1rem', color: '#fff' }} />
                         </div>
-                        <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.58rem', fontWeight: 700, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '0.6px' }}>Company</div>
-                            <div className="text-truncate" style={{ fontSize: '0.78rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e1b4b' }} title={getCompanyName()}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: '0.62rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Company</div>
+                            <div className="text-truncate" style={{ fontSize: '0.84rem', fontWeight: 700, color: isDark ? '#f1f5f9' : '#0f172a' }} title={getCompanyName()}>
                                 {getCompanyName()}
                             </div>
                         </div>
                     </div>
 
-                    {/* 2-col stats grid */}
-                    <div style={{ padding: '14px 14px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    {/* Stats Grid */}
+                    <div style={{ padding: '14px 16px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                         {[
-                            { label: 'Department', value: getDepartmentName(), icon: 'solar:structure-bold-duotone', accent: '#3b82f6' },
-                            { label: 'Designation', value: getDesignationName(), icon: 'solar:user-speak-bold-duotone', accent: '#8b5cf6' },
-                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-bold-duotone', accent: '#10b981' },
-                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-bold-duotone', accent: '#f59e0b' },
-                            { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-bold-duotone', accent: '#ef4444' },
-                            { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-bold-duotone', accent: '#06b6d4' },
-                            { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-bold-duotone', accent: '#f97316' }
+                            { label: 'Department', value: getDepartmentName(), icon: 'solar:structure-bold-duotone', span: 2 },
+                            { label: 'Designation', value: getDesignationName(), icon: 'solar:user-speak-bold-duotone', span: 2 },
+                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-bold-duotone', span: 1 },
+                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-bold-duotone', span: 1 },
+                            { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-bold-duotone', span: 2 },
+                            { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-bold-duotone', span: 2 },
+                            { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-bold-duotone', span: 2 }
                         ].map((field, i) => (
                             <div
                                 key={i}
                                 style={{
                                     borderRadius: '10px',
-                                    border: isDark ? `1px solid #2a3550` : '1px solid #e8edf5',
-                                    borderLeft: `3px solid ${field.accent}`,
-                                    background: isDark ? '#1e2d47' : '#ffffff',
-                                    padding: '11px 12px',
-                                    transition: 'all 0.18s ease',
-                                    cursor: 'default'
-                                }}
-                                onMouseEnter={e => {
-                                    e.currentTarget.style.background = isDark ? '#243557' : '#f8faff';
-                                    e.currentTarget.style.borderTopColor = `${field.accent}40`;
-                                    e.currentTarget.style.borderRightColor = `${field.accent}40`;
-                                    e.currentTarget.style.borderBottomColor = `${field.accent}40`;
-                                    e.currentTarget.style.transform = 'translateY(-1px)';
-                                    e.currentTarget.style.boxShadow = `0 4px 14px ${field.accent}1e`;
-                                }}
-                                onMouseLeave={e => {
-                                    e.currentTarget.style.background = isDark ? '#1e2d47' : '#ffffff';
-                                    e.currentTarget.style.borderTopColor = isDark ? '#2a3550' : '#e8edf5';
-                                    e.currentTarget.style.borderRightColor = isDark ? '#2a3550' : '#e8edf5';
-                                    e.currentTarget.style.borderBottomColor = isDark ? '#2a3550' : '#e8edf5';
-                                    e.currentTarget.style.transform = 'none';
-                                    e.currentTarget.style.boxShadow = 'none';
+                                    border: isDark ? '1px solid #26354f' : '1px solid #e2e8f0',
+                                    background: isDark ? '#141d2e' : '#f8fafc',
+                                    padding: '10px 12px',
+                                    gridColumn: field.span === 2 ? 'span 2' : 'span 1',
+                                    transition: 'all 0.15s ease'
                                 }}
                             >
-                                <div className="d-flex align-items-center gap-1 mb-1">
-                                    <IconifyIcon icon={field.icon} style={{ fontSize: '0.82rem', color: field.accent, flexShrink: 0 }} />
+                                <div className="d-flex align-items-center gap-1.5 mb-1">
+                                    <IconifyIcon icon={field.icon} style={{ fontSize: '0.85rem', color: isDark ? '#60a5fa' : '#2563eb', flexShrink: 0 }} />
                                     <span style={{
-                                        fontSize: '0.65rem', fontWeight: 700,
-                                        color: isDark ? `${field.accent}bb` : `${field.accent}cc`,
+                                        fontSize: '0.64rem', fontWeight: 700,
+                                        color: isDark ? '#94a3b8' : '#64748b',
                                         textTransform: 'uppercase', letterSpacing: '0.4px'
                                     }}>
                                         {field.label}
@@ -750,7 +734,12 @@ const EmployeeProfileCard = ({
                                 </div>
                                 <div
                                     className="text-truncate"
-                                    style={{ fontSize: '0.82rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b', lineHeight: 1.35 }}
+                                    style={{
+                                        fontSize: '0.83rem',
+                                        fontWeight: 700,
+                                        color: isDark ? '#f1f5f9' : '#0f172a',
+                                        lineHeight: 1.35
+                                    }}
                                     title={field.value}
                                 >
                                     {field.value || '—'}

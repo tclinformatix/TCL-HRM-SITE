@@ -11,6 +11,7 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -22,6 +23,9 @@ const SalaryStructureCard = ({
     onRefresh,
     uiPermissions: parentPermissions = {}
 }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-salary-structure': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -346,14 +350,35 @@ const SalaryStructureCard = ({
     }
 
     return (
-        <DetailsCard
-            title={
-                <span className="d-flex align-items-center">
-                    <IconifyIcon icon="solar:dollar-broken" className="me-2 text-primary fs-18" />
-                    Salary Structure Assignment
-                </span>
-            }
-            titleTrailing={
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #10b981',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(16,185,129,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #132a22 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #ecfdf5 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #10b981, #059669)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:dollar-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                    </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#6ee7b7' : '#065f46', letterSpacing: '-0.1px' }}>
+                        Salary Structure Assignment
+                    </span>
+                </div>
                 <div className="d-flex gap-2 align-items-center">
                     {!isEditing && uiPermissions.canAuditView && (
                         <HistoryButton
@@ -375,64 +400,114 @@ const SalaryStructureCard = ({
                     )}
                     {renderHeaderActions()}
                 </div>
-            }
-        >
+            </div>
+
             {isEditing ? (
-                renderEditForm()
+                <div className="p-3">
+                    {renderEditForm()}
+                </div>
             ) : (
                 loading ? (
-                    <Col xl={12} className="text-center py-3">
+                    <div className="text-center py-4">
                         <div className="spinner-border spinner-border-sm me-2 text-primary" />
-                        Loading salary structure...
-                    </Col>
+                        <span style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Loading salary structure...</span>
+                    </div>
                 ) : salaryStructureData ? (
-                    <>
-                        <DetailsField label="Structure Name" value={salaryStructureData.structure_name || salaryStructureData.salary_structure_details?.structure_name} lg={6} />
-                        <DetailsField label="Company" value={salaryStructureData.company_name || salaryStructureData.salary_structure_details?.company_name} lg={6} />
-                        <DetailsField label="Base Salary" value={salaryStructureData.base_salary ? `৳${parseFloat(salaryStructureData.base_salary).toLocaleString()}` : '—'} lg={6} />
-                        <DetailsField label="Salary Type" lg={6}>
-                            {salaryStructureData.salary_type ? (
-                                <span className="badge bg-info text-white fs-12 px-2 py-1 select-none">
-                                    {salaryStructureData.salary_type}
-                                </span>
-                            ) : '—'}
-                        </DetailsField>
-                        <DetailsField label="Effective From" value={salaryStructureData.effective_from ? new Date(salaryStructureData.effective_from).toLocaleDateString() : '—'} lg={6} />
-                        <DetailsField label="Effective To" value={salaryStructureData.effective_to ? new Date(salaryStructureData.effective_to).toLocaleDateString() : 'Active'} lg={6} />
-
-                        {salaryStructureData.custom_base_salary && (
-                            <DetailsField label="Custom Base Salary" lg={6}>
-                                <span className="badge bg-warning text-dark fs-12 px-2 py-1 select-none">
-                                    ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
-                                </span>
-                            </DetailsField>
-                        )}
-
-                        {salaryStructureData.custom_hourly_rate && (
-                            <DetailsField label="Custom Hourly Rate" lg={6}>
-                                <span className="badge bg-primary text-white fs-12 px-2 py-1 select-none">
-                                    ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
-                                </span>
-                            </DetailsField>
-                        )}
-
-                        <DetailsField label="Status" lg={6}>
-                            <span className={`badge fs-12 px-2 py-1 select-none ${salaryStructureData.is_active ? 'bg-success text-white' : 'bg-secondary text-white'}`}>
-                                {salaryStructureData.is_active ? 'Active' : 'Inactive'}
-                            </span>
-                        </DetailsField>
-
-                        {salaryStructureData.remarks && (
-                            <DetailsField label="Remarks" value={salaryStructureData.remarks} lg={12} />
-                        )}
-                    </>
+                    <div style={{
+                        padding: '16px 18px',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Structure Name', value: salaryStructureData.structure_name || salaryStructureData.salary_structure_details?.structure_name },
+                            { label: 'Company', value: salaryStructureData.company_name || salaryStructureData.salary_structure_details?.company_name },
+                            { label: 'Base Salary', value: salaryStructureData.base_salary ? `৳${parseFloat(salaryStructureData.base_salary).toLocaleString()}` : '—' },
+                            {
+                                label: 'Salary Type',
+                                custom: salaryStructureData.salary_type ? (
+                                    <span style={{
+                                        display: 'inline-flex', alignItems: 'center',
+                                        padding: '2px 10px', borderRadius: '20px',
+                                        background: isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff',
+                                        color: '#3b82f6', border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
+                                        fontSize: '0.75rem', fontWeight: 700
+                                    }}>
+                                        {salaryStructureData.salary_type}
+                                    </span>
+                                ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                            },
+                            { label: 'Effective From', value: salaryStructureData.effective_from ? new Date(salaryStructureData.effective_from).toLocaleDateString() : '—' },
+                            { label: 'Effective To', value: salaryStructureData.effective_to ? new Date(salaryStructureData.effective_to).toLocaleDateString() : 'Active' },
+                            ...(salaryStructureData.custom_base_salary ? [{
+                                label: 'Custom Base Salary',
+                                custom: (
+                                    <span style={{
+                                        display: 'inline-flex', alignItems: 'center',
+                                        padding: '2px 10px', borderRadius: '20px',
+                                        background: isDark ? 'rgba(245,158,11,0.15)' : '#fffbeb',
+                                        color: '#d97706', border: isDark ? '1px solid rgba(245,158,11,0.3)' : '1px solid #fde68a',
+                                        fontSize: '0.78rem', fontWeight: 700
+                                    }}>
+                                        ৳{parseFloat(salaryStructureData.custom_base_salary).toLocaleString()}
+                                    </span>
+                                )
+                            }] : []),
+                            ...(salaryStructureData.custom_hourly_rate ? [{
+                                label: 'Custom Hourly Rate',
+                                custom: (
+                                    <span style={{
+                                        display: 'inline-flex', alignItems: 'center',
+                                        padding: '2px 10px', borderRadius: '20px',
+                                        background: isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff',
+                                        color: '#3b82f6', border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe',
+                                        fontSize: '0.78rem', fontWeight: 700
+                                    }}>
+                                        ৳{parseFloat(salaryStructureData.custom_hourly_rate).toLocaleString()}/hr
+                                    </span>
+                                )
+                            }] : []),
+                            {
+                                label: 'Status',
+                                custom: (
+                                    <span style={{
+                                        display: 'inline-flex', alignItems: 'center', gap: 5,
+                                        padding: '2px 10px', borderRadius: '20px',
+                                        background: salaryStructureData.is_active
+                                            ? (isDark ? 'rgba(34,197,94,0.15)' : '#ecfdf5')
+                                            : (isDark ? 'rgba(100,116,139,0.15)' : '#f1f5f9'),
+                                        color: salaryStructureData.is_active ? '#10b981' : '#64748b',
+                                        border: salaryStructureData.is_active
+                                            ? (isDark ? '1px solid rgba(34,197,94,0.3)' : '1px solid #a7f3d0')
+                                            : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
+                                        fontSize: '0.75rem', fontWeight: 700
+                                    }}>
+                                        <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor' }} />
+                                        {salaryStructureData.is_active ? 'Active' : 'Inactive'}
+                                    </span>
+                                )
+                            },
+                            ...(salaryStructureData.remarks ? [{ label: 'Remarks', value: salaryStructureData.remarks }] : [])
+                        ].map((f, i) => (
+                            <div key={i} style={f.label === 'Remarks' ? { gridColumn: 'span 2' } : {}}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    {f.label}
+                                </div>
+                                {f.custom || (
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                        {f.value || '—'}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 ) : (
-                    <Col xl={12}>
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             No salary structure has been assigned to this employee.
                         </Alert>
-                    </Col>
+                    </div>
                 )
             )}
             
@@ -455,7 +530,7 @@ const SalaryStructureCard = ({
                     modelName="Salary Structure Assignment"
                 />
             )}
-        </DetailsCard>
+        </div>
     );
 };
 

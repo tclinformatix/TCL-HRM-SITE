@@ -8,11 +8,15 @@ import { showToast } from '@/utils/toast';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-medical-history': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -212,75 +216,119 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
     }
 
     return (
-        <Card className="shadow-none border mb-0">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
-                        <IconifyIcon icon="solar:pulse-broken" className="me-2" />
-                        Medical History
-                    </h6>
-                    <div className="d-flex gap-2 align-items-center">
-                        {!isEditingMedical && uiPermissions.canAuditView && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowRecordHistoryModal(true)}
-                                label="Medical History History"
-                                type="button"
-                            />
-                        )}
-                        {!isEditingMedical && uiPermissions.canAuditViewModel && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowModelHistoryModal(true)}
-                                label="Audit History"
-                                type="button"
-                            />
-                        )}
-                        {renderMedicalHeaderActions()}
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #e11d48',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(225,29,72,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #2b141d 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #fff1f2 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #e11d48, #f43f5e)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:pulse-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
                     </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#fda4af' : '#9f1239', letterSpacing: '-0.1px' }}>
+                        Medical History
+                    </span>
                 </div>
-                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditingMedical && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Medical History History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditingMedical && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderMedicalHeaderActions()}
+                </div>
+            </div>
 
-                {isEditingMedical ? (
-                    renderMedicalEditForm()
+            {isEditingMedical ? (
+                <div className="p-3">
+                    {renderMedicalEditForm()}
+                </div>
+            ) : (
+                employee.medical_history ? (
+                    <div style={{ padding: '16px 18px' }}>
+                        {/* Medical Conditions grid */}
+                        <div style={{ marginBottom: 16 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+                                Medical Conditions
+                            </div>
+                            <div className="d-flex flex-wrap gap-2">
+                                {conditionsList.map(condition => {
+                                    const hasCondition = !!medInfo[condition.key];
+                                    return (
+                                        <div
+                                            key={condition.key}
+                                            style={{
+                                                display: 'inline-flex', alignItems: 'center', gap: 6,
+                                                padding: '4px 10px', borderRadius: '8px',
+                                                fontSize: '0.75rem', fontWeight: 700,
+                                                background: hasCondition
+                                                    ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2')
+                                                    : (isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5'),
+                                                color: hasCondition ? '#ef4444' : '#10b981',
+                                                border: hasCondition
+                                                    ? (isDark ? '1px solid rgba(239,68,68,0.3)' : '1px solid #fecaca')
+                                                    : (isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0')
+                                            }}
+                                        >
+                                            <IconifyIcon
+                                                icon={hasCondition ? "solar:danger-circle-bold" : "solar:check-circle-bold"}
+                                                style={{ fontSize: '0.85rem' }}
+                                            />
+                                            <span>{condition.label}: {hasCondition ? 'Yes' : 'No'}</span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Allergy History */}
+                        <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                Allergy History
+                            </div>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                {medInfo.allergy_history || 'No known allergies'}
+                            </div>
+                        </div>
+                    </div>
                 ) : (
-                    employee.medical_history ? (
-                        <Row className="gy-3">
-                            <Col md={12}>
-                                <div className="mb-2">
-                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Medical Conditions</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {conditionsList.map(condition => (
-                                            <span
-                                                key={condition.key}
-                                                className={`badge fs-11 px-2.5 py-1 select-none border d-flex align-items-center ${medInfo[condition.key] ?
-                                                    'bg-danger bg-opacity-10 text-danger border-danger border-opacity-10' : 
-                                                    'bg-success bg-opacity-10 text-success border-success border-opacity-10'
-                                                    }`}
-                                            >
-                                                {condition.label}: {medInfo[condition.key] ? 'Yes' : 'No'}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            </Col>
-                            
-                            <DetailsField
-                                label="Allergy History"
-                                value={medInfo.allergy_history || 'No known allergies'}
-                                lg={12}
-                            />
-                        </Row>
-                    ) : (
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             Medical history has not been provided for this employee.
                         </Alert>
-                    )
-                )}
-            </CardBody>
+                    </div>
+                )
+            )}
 
             {/* Employee Medical Record History Modal */}
             {showRecordHistoryModal && (
@@ -301,7 +349,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                     modelName="Medical History"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

@@ -13,8 +13,12 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-educational-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -291,69 +295,112 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
     }
 
     return (
-        <Card className="shadow-none border mb-0">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
-                        <IconifyIcon icon="solar:square-academic-cap-broken" className="me-2" />
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #4f46e5',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(79,70,229,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #1c1d3b 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #eef2ff 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:square-academic-cap-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                    </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#a5b4fc' : '#3730a3', letterSpacing: '-0.1px' }}>
                         Educational Information
-                    </h6>
-                    {renderEducationHeaderActions()}
+                    </span>
                 </div>
-                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+                {renderEducationHeaderActions()}
+            </div>
 
-                {isEditingEducation ? (
-                    renderEducationEditForm()
-                ) : (
-                    employee.educational_information ? (
-                        <Row className="gy-3">
-                            <DetailsField
-                                label="Highest Degree"
-                                value={employee.educational_information.employee_highest_achieved_degree_display || employee.educational_information.employee_highest_achieved_degree}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Institution Name"
-                                value={employee.educational_information.employee_highest_achieving_institution_name}
-                                lg={6}
-                            />
-                            <Col md={12}>
-                                <div className="mb-2">
-                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Available Certificates</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {certFields.map(cert => {
-                                            const fileUrl = employee.educational_information[`${cert.key}_url`] || employee.educational_information[cert.key];
-                                            if (fileUrl) {
-                                                return (
-                                                    <a
-                                                        key={cert.key}
-                                                        href={fileUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-15 fs-11 px-2.5 py-1 text-decoration-none select-none d-flex align-items-center"
-                                                    >
-                                                        <IconifyIcon icon="solar:document-broken" className="me-1.5" />
-                                                        {cert.label}
-                                                    </a>
-                                                );
-                                            }
-                                            return null;
-                                        })}
-                                        {!certFields.some(cert => employee.educational_information[`${cert.key}_url`] || employee.educational_information[cert.key]) && (
-                                            <span className="text-muted fs-12 small">No certificates uploaded</span>
-                                        )}
+            {isEditingEducation ? (
+                <div className="p-3">
+                    {renderEducationEditForm()}
+                </div>
+            ) : (
+                employee.educational_information ? (
+                    <div style={{ padding: '16px 18px' }}>
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                            gap: '16px 20px',
+                            marginBottom: '16px'
+                        }}>
+                            {[
+                                { label: 'Highest Degree', value: employee.educational_information.employee_highest_achieved_degree_display || employee.educational_information.employee_highest_achieved_degree },
+                                { label: 'Institution Name', value: employee.educational_information.employee_highest_achieving_institution_name }
+                            ].map((f, i) => (
+                                <div key={i}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                        {f.label}
+                                    </div>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b' }}>
+                                        {f.value || '—'}
                                     </div>
                                 </div>
-                            </Col>
-                        </Row>
-                    ) : (
+                            ))}
+                        </div>
+
+                        {/* Available Certificates */}
+                        <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                                Available Certificates
+                            </div>
+                            <div className="d-flex flex-wrap gap-2">
+                                {certFields.map(cert => {
+                                    const fileUrl = employee.educational_information[`${cert.key}_url`] || employee.educational_information[cert.key];
+                                    if (fileUrl) {
+                                        return (
+                                            <a
+                                                key={cert.key}
+                                                href={fileUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{
+                                                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                                                    padding: '5px 12px', borderRadius: '8px',
+                                                    background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
+                                                    color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                                    fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                                }}
+                                            >
+                                                <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '0.9rem' }} />
+                                                {cert.label}
+                                            </a>
+                                        );
+                                    }
+                                    return null;
+                                })}
+                                {!certFields.some(cert => employee.educational_information[`${cert.key}_url`] || employee.educational_information[cert.key]) && (
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>No certificates uploaded</span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             Educational information has not been provided for this employee.
                         </Alert>
-                    )
-                )}
-            </CardBody>
+                    </div>
+                )
+            )}
+
             {/* Education Record History Modal */}
             {showRecordHistoryModal && (
                 <RecordHistoryModal
@@ -373,7 +420,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                     modelName="Employee"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

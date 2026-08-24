@@ -22,7 +22,7 @@ const ContactInfoStep = ({
       {/* Section Header */}
       <Col lg={12} className="mb-2">
         <div className="d-flex align-items-center gap-2 mb-1">
-          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
           <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Contact & Address Details</h6>
         </div>
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
@@ -119,7 +119,7 @@ const ContactInfoStep = ({
       <Col lg={12} className="mt-4 mb-2">
         <div className="d-flex justify-content-between align-items-center mb-1">
           <div className="d-flex align-items-center gap-2">
-            <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+            <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
             <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Emergency Contacts</h6>
           </div>
           {!uiPermissions.isReadOnly && (
@@ -142,14 +142,14 @@ const ContactInfoStep = ({
           {emergencyContacts.length === 0 ? (
             <div 
               className="d-flex align-items-center gap-3 p-3 rounded-3 border text-muted fs-11"
-              style={{ backgroundColor: 'rgba(147, 51, 234, 0.01)', borderColor: 'rgba(147, 51, 234, 0.08)' }}
+              style={{ backgroundColor: 'rgba(96, 74, 227, 0.01)', borderColor: 'rgba(96, 74, 227, 0.08)' }}
             >
               <IconifyIcon icon="solar:info-circle-broken" className="fs-16 text-primary flex-shrink-0" />
               <span>No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.</span>
             </div>
           ) : (
             emergencyContacts.map((contact, index) => (
-              <Card key={contact.id} className="mb-3 border shadow-none" style={{ borderColor: 'rgba(147, 51, 234, 0.08)' }}>
+              <Card key={contact.id} className="mb-3 border shadow-none" style={{ borderColor: 'rgba(96, 74, 227, 0.08)' }}>
                 <CardBody className="p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
                     <h6 className="mb-0 fs-12 fw-bold text-muted">Emergency Contact #{index + 1}</h6>

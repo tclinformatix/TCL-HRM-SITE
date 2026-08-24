@@ -64,7 +64,7 @@ const RichActionDropdown = memo(({
         {!loading && <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-10 ms-1.5 opacity-75" />}
       </Dropdown.Toggle>
 
-      <Dropdown.Menu className="border-0 shadow-lg p-2" align={align} style={{ minWidth: calculatedMenuWidth }}>
+      <Dropdown.Menu className="border-0 shadow-lg p-2" align={align} style={{ minWidth: calculatedMenuWidth, zIndex: 1055 }}>
         {visibleItems.map((item, idx) => {
           const {
             label,

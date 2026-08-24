@@ -62,7 +62,7 @@ const NationalityStep = ({
       {/* Section Header */}
       <Col lg={12} className="mb-2">
         <div className="d-flex align-items-center gap-2 mb-1">
-          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
           <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Nationality & Identity</h6>
         </div>
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
@@ -127,7 +127,7 @@ const NationalityStep = ({
       {/* Identity Documents Upload */}
       <Col lg={12} className="mt-4 mb-2">
         <div className="d-flex align-items-center gap-2 mb-1">
-          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
           <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Identity Documents</h6>
         </div>
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />

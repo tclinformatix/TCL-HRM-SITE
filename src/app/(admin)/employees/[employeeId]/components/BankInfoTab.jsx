@@ -9,11 +9,15 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
 const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-bank-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
@@ -284,81 +288,100 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
     }
 
     return (
-        <Card className="shadow-none border mb-0">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
-                        <IconifyIcon icon="solar:card-broken" className="me-2" />
-                        Bank Account Details
-                    </h6>
-                    <div className="d-flex gap-2 align-items-center">
-                        {!isEditingBank && uiPermissions.canAuditView && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowRecordHistoryModal(true)}
-                                label="Bank Information History"
-                                type="button"
-                            />
-                        )}
-                        {!isEditingBank && uiPermissions.canAuditViewModel && (
-                            <HistoryButton
-                                variant="outline-secondary"
-                                size="xs"
-                                onClick={() => setShowModelHistoryModal(true)}
-                                label="Audit History"
-                                type="button"
-                            />
-                        )}
-                        {renderBankHeaderActions()}
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #0284c7',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(2,132,199,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #17263b 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #f0f9ff 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #0284c7, #06b6d4)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:card-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
                     </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#7dd3fc' : '#0369a1', letterSpacing: '-0.1px' }}>
+                        Bank Account Details
+                    </span>
                 </div>
-                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+                <div className="d-flex gap-2 align-items-center">
+                    {!isEditingBank && uiPermissions.canAuditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Bank Information History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditingBank && uiPermissions.canAuditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderBankHeaderActions()}
+                </div>
+            </div>
 
-                {isEditingBank ? (
-                    renderBankEditForm()
+            {isEditingBank ? (
+                <div className="p-3">
+                    {renderBankEditForm()}
+                </div>
+            ) : (
+                employee.bank_information ? (
+                    <div style={{
+                        padding: '16px 18px',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Bank Name', value: bankInfo.bank_name },
+                            { label: 'Branch Name', value: bankInfo.branch_name },
+                            { label: 'Account Number', value: bankInfo.account_number, mono: true },
+                            { label: 'Account Type', value: bankInfo.account_type },
+                            { label: 'Account Holder Name', value: bankInfo.account_holder_name },
+                            { label: 'Bank Address', value: bankInfo.bank_address }
+                        ].map((f, i) => (
+                            <div key={i} style={f.label === 'Bank Address' ? { gridColumn: 'span 2' } : {}}>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    {f.label}
+                                </div>
+                                <div style={{
+                                    fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                    fontFamily: f.mono ? 'monospace' : 'inherit'
+                                }}>
+                                    {f.value || '—'}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 ) : (
-                    employee.bank_information ? (
-                        <Row className="gy-3">
-                            <DetailsField
-                                label="Bank Name"
-                                value={bankInfo.bank_name || '—'}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Branch Name"
-                                value={bankInfo.branch_name || '—'}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Account Number"
-                                value={bankInfo.account_number || '—'}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Account Type"
-                                value={bankInfo.account_type || '—'}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Account Holder Name"
-                                value={bankInfo.account_holder_name || '—'}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Bank Address"
-                                value={bankInfo.bank_address || '—'}
-                                lg={12}
-                            />
-                        </Row>
-                    ) : (
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             Bank information has not been provided for this employee.
                         </Alert>
-                    )
-                )}
-            </CardBody>
+                    </div>
+                )
+            )}
 
             {/* Employee Bank Record History Modal */}
             {showRecordHistoryModal && (
@@ -379,7 +402,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                     modelName="Bank Information"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

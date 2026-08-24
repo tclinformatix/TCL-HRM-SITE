@@ -13,8 +13,12 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-nationality-information': ['view', 'update', 'audit-view', 'audit-view-model']
     });
@@ -377,89 +381,127 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     }
 
     return (
-        <Card className="shadow-none border mb-0">
-            <CardBody className="p-3">
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="text-primary fw-bold mb-0 fs-13 d-flex align-items-center">
-                        <IconifyIcon icon="solar:global-broken" className="me-2" />
+        <div style={{
+            borderRadius: '14px',
+            border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+            borderLeft: '4px solid #0284c7',
+            background: isDark ? '#1a2236' : '#ffffff',
+            overflow: 'hidden',
+            boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(2,132,199,0.06)'
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark
+                    ? 'linear-gradient(90deg, #17263b 0%, #1a2236 100%)'
+                    : 'linear-gradient(90deg, #f0f9ff 0%, #f8faff 100%)',
+                borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <div style={{
+                        width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                        background: 'linear-gradient(135deg, #0284c7, #06b6d4)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                        <IconifyIcon icon="solar:global-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                    </div>
+                    <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#7dd3fc' : '#0369a1', letterSpacing: '-0.1px' }}>
                         Nationality & Identity Details
-                    </h6>
-                    {renderNationalityHeaderActions()}
+                    </span>
                 </div>
-                <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+                {renderNationalityHeaderActions()}
+            </div>
 
-                {isEditingNationality ? (
-                    renderNationalityEditForm()
-                ) : (
-                    employee.nationality_information ? (
-                        <Row className="gy-3">
-                            <DetailsField
-                                label="Nationality"
-                                value={natInfo.employee_nationality_display || natInfo.employee_nationality}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="National ID"
-                                value={natInfo.employee_national_id}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="Passport Number"
-                                value={natInfo.employee_passport_number}
-                                lg={6}
-                            />
-                            <DetailsField
-                                label="SSN"
-                                value={natInfo.employe_ssn}
-                                lg={6}
-                            />
-                            <Col md={12}>
-                                <div className="mb-2">
-                                    <label className="form-label fw-semibold text-muted fs-12 mb-1.5">Available Documents</label>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].map(docKey => {
-                                            const fileUrl = natInfo[`${docKey}_url`] || natInfo[docKey];
-                                            if (fileUrl) {
-                                                let label = 'Other Document';
-                                                let icon = 'solar:document-broken';
-                                                if (docKey === 'employee_national_id_scanned_copy') {
-                                                    label = 'National ID Copy';
-                                                    icon = 'solar:card-broken';
-                                                } else if (docKey === 'employee_passport_scanned_copy') {
-                                                    label = 'Passport Copy';
-                                                    icon = 'solar:passport-broken';
-                                                }
-
-                                                return (
-                                                    <a
-                                                        key={docKey}
-                                                        href={fileUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-15 fs-11 px-2.5 py-1 text-decoration-none select-none d-flex align-items-center"
-                                                    >
-                                                        <IconifyIcon icon={icon} className="me-1.5" />
-                                                        {label}
-                                                    </a>
-                                                );
-                                            }
-                                            return null;
-                                        })}
-                                        {!['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].some(docKey => natInfo[`${docKey}_url`] || natInfo[docKey]) && (
-                                            <span className="text-muted fs-12 small">No documents uploaded</span>
-                                        )}
+            {isEditingNationality ? (
+                <div className="p-3">
+                    {renderNationalityEditForm()}
+                </div>
+            ) : (
+                employee.nationality_information ? (
+                    <div style={{ padding: '16px 18px' }}>
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                            gap: '16px 20px',
+                            marginBottom: '16px'
+                        }}>
+                            {[
+                                { label: 'Nationality', value: natInfo.employee_nationality_display || natInfo.employee_nationality },
+                                { label: 'National ID', value: natInfo.employee_national_id, mono: true },
+                                { label: 'Passport Number', value: natInfo.employee_passport_number, mono: true },
+                                { label: 'SSN', value: natInfo.employe_ssn, mono: true }
+                            ].map((f, i) => (
+                                <div key={i}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                        {f.label}
+                                    </div>
+                                    <div style={{
+                                        fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b',
+                                        fontFamily: f.mono ? 'monospace' : 'inherit'
+                                    }}>
+                                        {f.value || '—'}
                                     </div>
                                 </div>
-                            </Col>
-                        </Row>
-                    ) : (
+                            ))}
+                        </div>
+
+                        {/* Available Documents */}
+                        <div style={{ borderTop: isDark ? '1px solid #2a3550' : '1px solid #f1f5f9', paddingTop: '12px' }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
+                                Available Documents
+                            </div>
+                            <div className="d-flex flex-wrap gap-2">
+                                {['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].map(docKey => {
+                                    const fileUrl = natInfo[`${docKey}_url`] || natInfo[docKey];
+                                    if (fileUrl) {
+                                        let label = 'Other Document';
+                                        let icon = 'solar:document-bold-duotone';
+                                        if (docKey === 'employee_national_id_scanned_copy') {
+                                            label = 'National ID Copy';
+                                            icon = 'solar:card-bold-duotone';
+                                        } else if (docKey === 'employee_passport_scanned_copy') {
+                                            label = 'Passport Copy';
+                                            icon = 'solar:passport-bold-duotone';
+                                        }
+
+                                        return (
+                                            <a
+                                                key={docKey}
+                                                href={fileUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{
+                                                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                                                    padding: '5px 12px', borderRadius: '8px',
+                                                    background: isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5',
+                                                    color: '#10b981', border: isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0',
+                                                    fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none'
+                                                }}
+                                            >
+                                                <IconifyIcon icon={icon} style={{ fontSize: '0.9rem' }} />
+                                                {label}
+                                            </a>
+                                        );
+                                    }
+                                    return null;
+                                })}
+                                {!['employee_national_id_scanned_copy', 'employee_passport_scanned_copy', 'employee_other_nationality_document'].some(docKey => natInfo[`${docKey}_url`] || natInfo[docKey]) && (
+                                    <span style={{ fontSize: '0.8rem', color: isDark ? '#64748b' : '#94a3b8' }}>No documents uploaded</span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <div style={{ padding: '20px 18px' }}>
                         <Alert variant="info" className="mb-0">
                             <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
                             Nationality information has not been provided for this employee.
                         </Alert>
-                    )
-                )}
-            </CardBody>
+                    </div>
+                )
+            )}
+
             {/* Nationality Record History Modal */}
             {showRecordHistoryModal && (
                 <RecordHistoryModal
@@ -479,7 +521,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                     modelName="Employee"
                 />
             )}
-        </Card>
+        </div>
     );
 };
 

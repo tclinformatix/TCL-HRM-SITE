@@ -50,11 +50,9 @@ const OnboardingProgressCard = ({
     <>
       <style>{`
         .glassy-progress-card {
-          background-color: rgba(255, 255, 255, 0.45) !important;
-          border: 1px solid rgba(147, 51, 234, 0.16) !important;
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.03) !important;
+          background-color: rgba(255, 255, 255, 0.7) !important;
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12) !important;
+          box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.03) !important;
           border-radius: 12px !important;
         }
 
@@ -63,9 +61,9 @@ const OnboardingProgressCard = ({
         }
 
         .glassy-progress-pill {
-          background-color: rgba(147, 51, 234, 0.08) !important;
-          color: #9333ea !important;
-          border: 1px solid rgba(147, 51, 234, 0.1) !important;
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08) !important;
+          color: var(--bs-primary, #604ae3) !important;
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1) !important;
         }
 
         .glassy-progress-row-required {
@@ -80,15 +78,15 @@ const OnboardingProgressCard = ({
 
         /* Dark mode overrides */
         [data-bs-theme="dark"] .glassy-progress-card {
-          background-color: rgba(15, 23, 42, 0.45) !important;
-          border: 1px solid rgba(192, 132, 252, 0.15) !important;
-          box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.2) !important;
+          background-color: rgba(15, 23, 42, 0.5) !important;
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
+          box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.15) !important;
         }
 
         [data-bs-theme="dark"] .glassy-progress-pill {
-          background-color: rgba(168, 85, 247, 0.15) !important;
-          color: #c084fc !important;
-          border: 1px solid rgba(168, 85, 247, 0.2) !important;
+          background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
+          color: #a5b4fc !important;
+          border: 1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
         }
 
         [data-bs-theme="dark"] .glassy-progress-row-required {
@@ -118,7 +116,7 @@ const OnboardingProgressCard = ({
         </div>
         
         {/* Sleek Gradient Progress Bar */}
-        <div className="progress mb-3" style={{ height: '6px', backgroundColor: 'rgba(147, 51, 234, 0.04)' }}>
+        <div className="progress mb-3" style={{ height: '6px', backgroundColor: 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06)' }}>
           <div
             className="progress-bar rounded-pill progress-bar-shimmer"
             role="progressbar"

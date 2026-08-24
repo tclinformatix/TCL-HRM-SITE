@@ -45,63 +45,57 @@ const OnboardingSidebar = ({
   return (
     <>
       <style>{`
-        @keyframes pulse-purple {
-          0% { box-shadow: 0 0 0 0 rgba(147, 51, 234, 0.45); }
-          70% { box-shadow: 0 0 0 8px rgba(147, 51, 234, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(147, 51, 234, 0); }
+        @keyframes pulse-primary {
+          0% { box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0.4); }
+          70% { box-shadow: 0 0 0 8px rgba(var(--bs-primary-rgb, 96, 74, 227), 0); }
+          100% { box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0); }
         }
         .active-pulse {
-          animation: pulse-purple 2.2s infinite;
+          animation: pulse-primary 2.2s infinite;
         }
         
-        /* Glassy Sidebar Overlay Backgrounds */
+        /* Sidebar Background */
         .glassy-sidebar {
-          background: linear-gradient(135deg, #f5f3ff 0%, #f1f5f9 100%) !important;
-          border-right: 1px solid rgba(120, 120, 120, 0.12) !important;
+          background: linear-gradient(135deg, #f0f0ff 0%, #f1f5f9 100%) !important;
+          border-right: 1px solid rgba(0, 0, 0, 0.06) !important;
         }
         [data-bs-theme="dark"] .glassy-sidebar {
-          background: linear-gradient(135deg, #0c0a1c 0%, #0f172a 100%) !important;
+          background: linear-gradient(135deg, #0f0e1e 0%, #0f172a 100%) !important;
           border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
         }
 
-        /* Glassmorphic Options & Transitions */
+        /* Step Items */
         .step-hover-item {
           transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-          border: 1px solid rgba(255, 255, 255, 0.45) !important;
+          border: 1px solid rgba(0, 0, 0, 0.05) !important;
           border-radius: 12px !important;
-          background-color: rgba(255, 255, 255, 0.22) !important;
-          backdrop-filter: blur(6px);
-          -webkit-backdrop-filter: blur(6px);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.015);
+          background-color: rgba(255, 255, 255, 0.55) !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
         }
         .step-hover-item:hover {
           transform: translateY(-1px) translateX(2px);
-          background-color: rgba(255, 255, 255, 0.5) !important;
-          border-color: rgba(147, 51, 234, 0.12) !important;
-          box-shadow: 0 4px 15px rgba(147, 51, 234, 0.04) !important;
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
+          background-color: rgba(255, 255, 255, 0.8) !important;
+          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15) !important;
+          box-shadow: 0 4px 15px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.06) !important;
         }
         .step-hover-item:hover .circle-node.pending {
-          border-color: #9333ea !important;
-          color: #9333ea !important;
+          border-color: var(--bs-primary, #604ae3) !important;
+          color: var(--bs-primary, #604ae3) !important;
         }
         
         .active-step-container {
-          background-color: rgba(255, 255, 255, 0.75) !important;
-          border-color: rgba(147, 51, 234, 0.25) !important;
-          box-shadow: 0 8px 24px rgba(147, 51, 234, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
-          backdrop-filter: blur(14px) !important;
-          -webkit-backdrop-filter: blur(14px) !important;
+          background-color: #fff !important;
+          border-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2) !important;
+          box-shadow: 0 4px 16px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.1), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
         }
 
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
 
-        /* Universal Stepper Styling */
+        /* Universal Stepper Labels */
         .step-label {
-          font-size: 14px;
+          font-size: 13.5px;
           font-weight: 600;
           line-height: 1.3;
           color: var(--bs-heading-color, #0f172a) !important;
@@ -109,13 +103,13 @@ const OnboardingSidebar = ({
         }
         .step-label.active {
           font-weight: 700;
-          color: #9333ea !important;
+          color: var(--bs-primary, #604ae3) !important;
         }
 
         .step-desc-text {
           font-size: 11px;
           line-height: 1.3;
-          color: #475569 !important; /* Darker slate for better legibility */
+          color: #64748b !important;
           font-weight: 450;
           transition: all 0.2s ease;
         }
@@ -128,62 +122,63 @@ const OnboardingSidebar = ({
           letter-spacing: 0.05em;
           text-transform: uppercase;
         }
-        .badge-active { background-color: rgba(147, 51, 234, 0.09) !important; color: #7e22ce !important; }
-        .badge-completed { background-color: rgba(22, 163, 74, 0.09) !important; color: #15803d !important; }
-        .badge-required { background-color: rgba(220, 38, 38, 0.09) !important; color: #b91c1c !important; }
-        .badge-optional { background-color: rgba(71, 85, 105, 0.09) !important; color: #334155 !important; }
+        .badge-active { background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08) !important; color: var(--bs-primary, #604ae3) !important; }
+        .badge-completed { background-color: rgba(22, 163, 74, 0.08) !important; color: #15803d !important; }
+        .badge-required { background-color: rgba(220, 38, 38, 0.08) !important; color: #b91c1c !important; }
+        .badge-optional { background-color: rgba(71, 85, 105, 0.08) !important; color: #475569 !important; }
 
-        /* Circle Node Colors */
+        /* Circle Nodes */
         .circle-node {
           transition: all 0.2s ease;
           flex-shrink: 0;
           position: relative;
           z-index: 2;
         }
-        .circle-node.active { border-color: #9333ea !important; color: #9333ea !important; box-shadow: 0 0 8px rgba(147, 51, 234, 0.2); }
+        .circle-node.active { border-color: var(--bs-primary, #604ae3) !important; color: var(--bs-primary, #604ae3) !important; box-shadow: 0 0 8px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.2); }
         .circle-node.completed { border-color: #16a34a !important; color: #16a34a !important; box-shadow: 0 0 6px rgba(22, 163, 74, 0.15); }
         .circle-node.required { border-color: #dc2626 !important; color: #dc2626 !important; box-shadow: 0 0 6px rgba(220, 38, 38, 0.15); }
-        .circle-node.pending { border-color: rgba(120, 120, 120, 0.25) !important; color: rgba(120, 120, 120, 0.6) !important; }
+        .circle-node.pending { border-color: rgba(0, 0, 0, 0.15) !important; color: rgba(0, 0, 0, 0.35) !important; }
 
-        /* --- Dark Mode Accessibility Overrides --- */
+        /* --- Dark Mode --- */
         [data-bs-theme="dark"] .step-label {
           color: var(--bs-body-color, #f8fafc) !important;
         }
         [data-bs-theme="dark"] .step-label.active {
-          color: #c084fc !important;
+          color: #a5b4fc !important;
         }
-        [data-bs-theme="dark"] .step-desc-text { color: rgba(255, 255, 255, 0.5) !important; }
+        [data-bs-theme="dark"] .step-desc-text { color: rgba(255, 255, 255, 0.45) !important; }
 
-        [data-bs-theme="dark"] .badge-active { background-color: rgba(168, 85, 247, 0.2) !important; color: #e9d5ff !important; }
-        [data-bs-theme="dark"] .badge-completed { background-color: rgba(16, 185, 129, 0.2) !important; color: #a7f3d0 !important; }
-        [data-bs-theme="dark"] .badge-required { background-color: rgba(239, 68, 68, 0.2) !important; color: #fca5a5 !important; }
-        [data-bs-theme="dark"] .badge-optional { background-color: rgba(255, 255, 255, 0.08) !important; color: #cbd5e1 !important; }
+        [data-bs-theme="dark"] .badge-active { background-color: rgba(var(--bs-primary-rgb, 96, 74, 227), 0.18) !important; color: #c7d2fe !important; }
+        [data-bs-theme="dark"] .badge-completed { background-color: rgba(16, 185, 129, 0.18) !important; color: #a7f3d0 !important; }
+        [data-bs-theme="dark"] .badge-required { background-color: rgba(239, 68, 68, 0.18) !important; color: #fca5a5 !important; }
+        [data-bs-theme="dark"] .badge-optional { background-color: rgba(255, 255, 255, 0.07) !important; color: #cbd5e1 !important; }
 
-        [data-bs-theme="dark"] .circle-node.active { border-color: #c084fc !important; color: #c084fc !important; box-shadow: 0 0 10px rgba(168, 85, 247, 0.35); }
+        [data-bs-theme="dark"] .circle-node.active { border-color: #818cf8 !important; color: #818cf8 !important; box-shadow: 0 0 10px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.3); }
         [data-bs-theme="dark"] .circle-node.completed { border-color: #34d399 !important; color: #34d399 !important; box-shadow: 0 0 8px rgba(16, 185, 129, 0.2); }
         [data-bs-theme="dark"] .circle-node.required { border-color: #f87171 !important; color: #f87171 !important; box-shadow: 0 0 8px rgba(239, 68, 68, 0.2); }
-        [data-bs-theme="dark"] .circle-node.pending { border-color: rgba(255, 255, 255, 0.25) !important; color: rgba(255, 255, 255, 0.4) !important; }
+        [data-bs-theme="dark"] .circle-node.pending { border-color: rgba(255, 255, 255, 0.15) !important; color: rgba(255, 255, 255, 0.3) !important; }
         
         [data-bs-theme="dark"] .step-hover-item {
           border: 1px solid rgba(255, 255, 255, 0.04) !important;
           background-color: rgba(255, 255, 255, 0.02) !important;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
         [data-bs-theme="dark"] .step-hover-item:hover {
           background-color: rgba(255, 255, 255, 0.04) !important;
-          border-color: rgba(192, 132, 252, 0.15) !important;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25) !important;
+          border-color: rgba(129, 140, 248, 0.15) !important;
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
         }
         [data-bs-theme="dark"] .step-hover-item:hover .circle-node.pending {
-          border-color: #c084fc !important;
-          color: #c084fc !important;
+          border-color: #818cf8 !important;
+          color: #818cf8 !important;
         }
         [data-bs-theme="dark"] .active-step-container {
-          background-color: rgba(255, 255, 255, 0.07) !important;
-          border-color: rgba(192, 132, 252, 0.28) !important;
-          box-shadow: 0 8px 24px rgba(168, 85, 247, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.05) !important;
+          background-color: rgba(255, 255, 255, 0.05) !important;
+          border-color: rgba(129, 140, 248, 0.2) !important;
+          box-shadow: 0 4px 16px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.12), 0 1px 2px rgba(0, 0, 0, 0.1) !important;
         }
       `}</style>
+
 
       {/* Mobile Horizontal Stepper: Visible on mobile, hidden on desktop */}
       <Col xs={12} className="d-md-none p-0">
@@ -245,8 +240,8 @@ const OnboardingSidebar = ({
                 key={tab.key}
                 className={`d-flex align-items-center gap-2 cursor-pointer py-1.5 px-3 rounded-pill flex-shrink-0 mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
                 style={{
-                  backgroundColor: isActive ? 'rgba(147, 51, 234, 0.08)' : 'transparent',
-                  border: isActive ? '1px solid rgba(147, 51, 234, 0.15)' : '1px solid transparent',
+                  backgroundColor: isActive ? 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08)' : 'transparent',
+                  border: isActive ? '1px solid rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15)' : '1px solid transparent',
                   transition: 'all 0.25s ease',
                   opacity: isDisabled ? 0.5 : 1,
                   cursor: isDisabled ? 'not-allowed' : 'pointer'
@@ -288,14 +283,14 @@ const OnboardingSidebar = ({
           minHeight: 0
         }}
       >
-        {/* Decorative Glassmorphic Background Blur Spheres */}
+        {/* Decorative Background Blur Spheres */}
         <div 
           className="position-absolute w-100 h-100 pointer-events-none" 
           style={{ 
             top: 0, 
             left: 0, 
             zIndex: 0, 
-            opacity: 0.65
+            opacity: 0.45
           }}
         >
           <div 
@@ -305,7 +300,7 @@ const OnboardingSidebar = ({
               left: '-20%',
               width: '180px',
               height: '180px',
-              background: 'radial-gradient(circle, rgba(168, 85, 247, 0.15) 0%, rgba(168, 85, 247, 0) 70%)',
+              background: 'radial-gradient(circle, rgba(96, 74, 227, 0.12) 0%, rgba(96, 74, 227, 0) 70%)',
               filter: 'blur(25px)'
             }}
           />
@@ -316,7 +311,7 @@ const OnboardingSidebar = ({
               right: '-15%',
               width: '200px',
               height: '200px',
-              background: 'radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0) 70%)',
+              background: 'radial-gradient(circle, rgba(79, 70, 229, 0.12) 0%, rgba(79, 70, 229, 0) 70%)',
               filter: 'blur(30px)'
             }}
           />
@@ -327,7 +322,7 @@ const OnboardingSidebar = ({
               left: '10%',
               width: '160px',
               height: '160px',
-              background: 'radial-gradient(circle, rgba(236, 72, 153, 0.1) 0%, rgba(236, 72, 153, 0) 70%)',
+              background: 'radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, rgba(99, 102, 241, 0) 70%)',
               filter: 'blur(25px)'
             }}
           />
@@ -351,7 +346,7 @@ const OnboardingSidebar = ({
                 bottom: '24px',
                 left: '44px', // 12px margin + 16px padding + 16px (half of 32px circle) = 44px!
                 width: '0',
-                borderLeft: '2px dashed rgba(147, 51, 234, 0.18)',
+                borderLeft: '2px dashed rgba(var(--bs-primary-rgb, 96, 74, 227), 0.15)',
                 zIndex: 0
               }}
             />

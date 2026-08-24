@@ -13,8 +13,12 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee-contact-information': ['view', 'update', 'audit-view', 'audit-view-model']
     });
@@ -359,148 +363,213 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     return (
         <>
             <div className="d-flex justify-content-between align-items-center mb-3">
-                <h5 className="mb-0 text-muted fs-14 fw-bold text-uppercase tracking-wider">
+                <h5 className="mb-0 fs-14 fw-bold text-uppercase tracking-wider" style={{ color: isDark ? '#94a3b8' : '#64748b' }}>
                     Contact & Address Details
                 </h5>
                 {renderContactHeaderActions()}
             </div>
-            <hr className="my-2 text-muted" style={{ opacity: 0.15 }} />
+            <hr className="my-2" style={{ opacity: isDark ? 0.08 : 0.15, borderColor: isDark ? '#2a3550' : '#e2e8f0' }} />
 
             {isEditingContact ? (
-                    renderContactEditForm()
-                ) : (
-                    <div className="w-100">
-                        <Row className="gy-4">
-                            <Col md={12}>
-                                <Card className="shadow-none border mb-0">
-                                    <CardBody className="p-3">
-                                        <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
-                                            <IconifyIcon icon="solar:phone-calling-broken" className="me-2" />
-                                            Contact & Address Information
-                                        </h6>
-                                        {employee.contact_information ? (
-                                            <Row className="gy-3">
-                                                <DetailsField
-                                                    label="Personal Contact"
-                                                    value={employee.contact_information.employee_personal_contact_no ? (
-                                                        <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} className="text-primary fw-medium">
-                                                            {employee.contact_information.employee_personal_contact_no}
-                                                        </a>
-                                                    ) : '—'}
-                                                    lg={6}
-                                                />
-                                                <DetailsField
-                                                    label="Alternative Contact"
-                                                    value={employee.contact_information.employee_alternative_contact_no ? (
-                                                        <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} className="text-primary fw-medium">
-                                                            {employee.contact_information.employee_alternative_contact_no}
-                                                        </a>
-                                                    ) : '—'}
-                                                    lg={6}
-                                                />
-                                                <DetailsField
-                                                    label="Office Contact"
-                                                    value={employee.contact_information.employee_office_contact_no ? (
-                                                        <a href={`tel:${employee.contact_information.employee_office_contact_no}`} className="text-primary fw-medium">
-                                                            {employee.contact_information.employee_office_contact_no}
-                                                        </a>
-                                                    ) : '—'}
-                                                    lg={6}
-                                                />
-                                                <DetailsField
-                                                    label="Personal Email"
-                                                    value={employee.contact_information.employee_personal_email ? (
-                                                        <a href={`mailto:${employee.contact_information.employee_personal_email}`} className="text-primary fw-medium">
-                                                            {employee.contact_information.employee_personal_email}
-                                                        </a>
-                                                    ) : '—'}
-                                                    lg={6}
-                                                />
-                                                <DetailsField
-                                                    label="Office Email"
-                                                    value={employee.contact_information.employee_office_email ? (
-                                                        <a href={`mailto:${employee.contact_information.employee_office_email}`} className="text-primary fw-medium">
-                                                            {employee.contact_information.employee_office_email}
-                                                        </a>
-                                                    ) : '—'}
-                                                    lg={6}
-                                                />
-                                                <DetailsField
-                                                    label="Present Address"
-                                                    value={employee.contact_information.employee_present_address || '—'}
-                                                    lg={12}
-                                                />
-                                                <DetailsField
-                                                    label="Permanent Address"
-                                                    value={employee.contact_information.employee_permanent_address || '—'}
-                                                    lg={12}
-                                                />
-                                            </Row>
-                                        ) : (
-                                            <Alert variant="info" className="mb-0">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                Contact information has not been provided for this employee.
-                                            </Alert>
-                                        )}
-                                    </CardBody>
-                                </Card>
-                            </Col>
+                <div className="p-2">
+                    {renderContactEditForm()}
+                </div>
+            ) : (
+                <div className="w-100 d-flex flex-column gap-3">
+                    {/* ── Contact & Address Card ── */}
+                    <div style={{
+                        borderRadius: '14px',
+                        border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                        borderLeft: '4px solid #10b981',
+                        background: isDark ? '#1a2236' : '#ffffff',
+                        overflow: 'hidden',
+                        boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(16,185,129,0.06)'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            padding: '12px 18px',
+                            background: isDark
+                                ? 'linear-gradient(90deg, #132a22 0%, #1a2236 100%)'
+                                : 'linear-gradient(90deg, #ecfdf5 0%, #f8faff 100%)',
+                            borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                            display: 'flex', alignItems: 'center', gap: 10
+                        }}>
+                            <div style={{
+                                width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                                background: 'linear-gradient(135deg, #10b981, #059669)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}>
+                                <IconifyIcon icon="solar:phone-calling-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                            </div>
+                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#6ee7b7' : '#065f46', letterSpacing: '-0.1px' }}>
+                                Contact & Address Information
+                            </span>
+                        </div>
 
-                            <Col md={12}>
-                                <Card className="shadow-none border mb-0">
-                                    <CardBody className="p-3">
-                                        <h6 className="text-primary fw-bold mb-3 fs-13 d-flex align-items-center">
-                                            <IconifyIcon icon="solar:shield-warning-broken" className="me-2" />
-                                            Emergency Contacts
-                                        </h6>
-                                        {emergencyContactsLoading ? (
-                                            <div className="text-center py-3">
-                                                <div className="spinner-border spinner-border-sm me-2 text-primary" />
-                                                Loading emergency contacts...
+                        {employee.contact_information ? (
+                            <div style={{
+                                padding: '16px 18px',
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                                gap: '16px 20px'
+                            }}>
+                                {[
+                                    {
+                                        label: 'Personal Contact',
+                                        custom: employee.contact_information.employee_personal_contact_no ? (
+                                            <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                                {employee.contact_information.employee_personal_contact_no}
+                                            </a>
+                                        ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                                    },
+                                    {
+                                        label: 'Alternative Contact',
+                                        custom: employee.contact_information.employee_alternative_contact_no ? (
+                                            <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                                {employee.contact_information.employee_alternative_contact_no}
+                                            </a>
+                                        ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                                    },
+                                    {
+                                        label: 'Office Contact',
+                                        custom: employee.contact_information.employee_office_contact_no ? (
+                                            <a href={`tel:${employee.contact_information.employee_office_contact_no}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                                {employee.contact_information.employee_office_contact_no}
+                                            </a>
+                                        ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                                    },
+                                    {
+                                        label: 'Personal Email',
+                                        custom: employee.contact_information.employee_personal_email ? (
+                                            <a href={`mailto:${employee.contact_information.employee_personal_email}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                                {employee.contact_information.employee_personal_email}
+                                            </a>
+                                        ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                                    },
+                                    {
+                                        label: 'Office Email',
+                                        custom: employee.contact_information.employee_office_email ? (
+                                            <a href={`mailto:${employee.contact_information.employee_office_email}`} style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>
+                                                {employee.contact_information.employee_office_email}
+                                            </a>
+                                        ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
+                                    },
+                                    {
+                                        label: 'Present Address',
+                                        value: employee.contact_information.employee_present_address
+                                    },
+                                    {
+                                        label: 'Permanent Address',
+                                        value: employee.contact_information.employee_permanent_address
+                                    }
+                                ].map((f, i) => (
+                                    <div key={i} style={f.label.includes('Address') ? { gridColumn: 'span 2' } : {}}>
+                                        <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#64748b' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                            {f.label}
+                                        </div>
+                                        {f.custom || (
+                                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#e2e8f0' : '#1e293b', lineHeight: 1.4 }}>
+                                                {f.value || '—'}
                                             </div>
-                                        ) : emergencyContacts && emergencyContacts.length > 0 ? (
-                                            <Row className="gy-3">
-                                                {emergencyContacts.map((contact, index) => (
-                                                    <Col md={6} key={contact.id || index}>
-                                                        <div className="border rounded p-3 bg-light bg-opacity-50">
-                                                            <div className="d-flex justify-content-between align-items-start mb-2">
-                                                                <h6 className="mb-0 text-dark fw-bold">{contact.employee_emergency_contact_name}</h6>
-                                                                <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 fs-10 px-2 py-0.5 select-none">
-                                                                    {contact.employee_emergency_contact_relationship}
-                                                                </span>
-                                                            </div>
-                                                            <hr className="my-1.5 opacity-5" />
-                                                            <p className="mb-1.5 fs-12 text-muted">
-                                                                <IconifyIcon icon="solar:phone-calling-linear" className="me-1.5 text-primary" />
-                                                                <strong>Phone:</strong>{' '}
-                                                                <a href={`tel:${contact.employee_emergency_contact_no}`} className="text-primary">
-                                                                    {contact.employee_emergency_contact_no}
-                                                                </a>
-                                                            </p>
-                                                            {contact.employee_emergency_contact_address && (
-                                                                <p className="mb-0 fs-12 text-muted d-flex align-items-start">
-                                                                    <IconifyIcon icon="solar:map-point-linear" className="me-1.5 mt-0.5 text-primary flex-shrink-0" />
-                                                                    <span>
-                                                                        <strong>Address:</strong> {contact.employee_emergency_contact_address}
-                                                                    </span>
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                    </Col>
-                                                ))}
-                                            </Row>
-                                        ) : (
-                                            <Alert variant="info" className="mb-0 py-2">
-                                                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                                                No emergency contacts have been provided for this employee.
-                                            </Alert>
                                         )}
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                        </Row>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div style={{ padding: '20px 18px' }}>
+                                <Alert variant="info" className="mb-0">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    Contact information has not been provided for this employee.
+                                </Alert>
+                            </div>
+                        )}
                     </div>
-                )}
+
+                    {/* ── Emergency Contacts Card ── */}
+                    <div style={{
+                        borderRadius: '14px',
+                        border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                        borderLeft: '4px solid #f59e0b',
+                        background: isDark ? '#1a2236' : '#ffffff',
+                        overflow: 'hidden',
+                        boxShadow: isDark ? '0 2px 12px rgba(0,0,0,0.2)' : '0 2px 12px rgba(245,158,11,0.06)'
+                    }}>
+                        {/* Header */}
+                        <div style={{
+                            padding: '12px 18px',
+                            background: isDark
+                                ? 'linear-gradient(90deg, #2a2012 0%, #1a2236 100%)'
+                                : 'linear-gradient(90deg, #fffbeb 0%, #f8faff 100%)',
+                            borderBottom: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                            display: 'flex', alignItems: 'center', gap: 10
+                        }}>
+                            <div style={{
+                                width: 30, height: 30, borderRadius: '8px', flexShrink: 0,
+                                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}>
+                                <IconifyIcon icon="solar:shield-warning-bold-duotone" style={{ fontSize: '0.9rem', color: '#fff' }} />
+                            </div>
+                            <span style={{ fontWeight: 700, fontSize: '0.82rem', color: isDark ? '#fcd34d' : '#92400e', letterSpacing: '-0.1px' }}>
+                                Emergency Contacts
+                            </span>
+                        </div>
+
+                        <div style={{ padding: '16px 18px' }}>
+                            {emergencyContactsLoading ? (
+                                <div className="text-center py-3">
+                                    <div className="spinner-border spinner-border-sm me-2 text-primary" />
+                                    Loading emergency contacts...
+                                </div>
+                            ) : emergencyContacts && emergencyContacts.length > 0 ? (
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
+                                    {emergencyContacts.map((contact, index) => (
+                                        <div
+                                            key={contact.id || index}
+                                            style={{
+                                                padding: '12px 14px',
+                                                borderRadius: '10px',
+                                                border: isDark ? '1px solid #2a3550' : '1px solid #e2e8f0',
+                                                background: isDark ? '#1e2d47' : '#f8fafc'
+                                            }}
+                                        >
+                                            <div className="d-flex justify-content-between align-items-center mb-2">
+                                                <span style={{ fontWeight: 700, fontSize: '0.85rem', color: isDark ? '#f1f5f9' : '#0f172a' }}>
+                                                    {contact.employee_emergency_contact_name}
+                                                </span>
+                                                <span style={{
+                                                    fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '20px',
+                                                    background: isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff',
+                                                    color: '#3b82f6', border: isDark ? '1px solid rgba(59,130,246,0.3)' : '1px solid #bfdbfe'
+                                                }}>
+                                                    {contact.employee_emergency_contact_relationship}
+                                                </span>
+                                            </div>
+                                            <div style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b', marginBottom: 4 }}>
+                                                <IconifyIcon icon="solar:phone-calling-bold-duotone" style={{ color: '#10b981', marginRight: 6 }} />
+                                                <a href={`tel:${contact.employee_emergency_contact_no}`} style={{ color: '#3b82f6', fontWeight: 600, textDecoration: 'none' }}>
+                                                    {contact.employee_emergency_contact_no}
+                                                </a>
+                                            </div>
+                                            {contact.employee_emergency_contact_address && (
+                                                <div style={{ fontSize: '0.78rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                                                    <IconifyIcon icon="solar:map-point-bold-duotone" style={{ color: '#ef4444', marginRight: 6 }} />
+                                                    {contact.employee_emergency_contact_address}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <Alert variant="info" className="mb-0 py-2">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                                    No emergency contacts have been provided for this employee.
+                                </Alert>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
             {/* Contact Record History Modal */}
             {showRecordHistoryModal && (
                 <RecordHistoryModal

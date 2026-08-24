@@ -15,7 +15,7 @@ const MedicalHistoryStep = ({
       {/* Section Header */}
       <Col lg={12} className="mb-2">
         <div className="d-flex align-items-center gap-2 mb-1">
-          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: '#9333ea' }}></span>
+          <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
           <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Medical Records (Optional)</h6>
         </div>
         <hr className="my-1 text-muted" style={{ opacity: 0.15 }} />
@@ -26,8 +26,8 @@ const MedicalHistoryStep = ({
         <div 
           className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border" 
           style={{ 
-            backgroundColor: 'rgba(147, 51, 234, 0.01)', 
-            borderColor: 'rgba(147, 51, 234, 0.08)' 
+            backgroundColor: 'rgba(96, 74, 227, 0.01)', 
+            borderColor: 'rgba(96, 74, 227, 0.08)' 
           }}
         >
           <div 
@@ -35,8 +35,8 @@ const MedicalHistoryStep = ({
             style={{ 
               width: '32px', 
               height: '32px', 
-              backgroundColor: 'rgba(147, 51, 234, 0.06)', 
-              color: '#9333ea' 
+              backgroundColor: 'rgba(96, 74, 227, 0.06)', 
+              color: 'var(--bs-primary, #604ae3)' 
             }}
           >
             <IconifyIcon icon="solar:health-broken" className="fs-16" />
