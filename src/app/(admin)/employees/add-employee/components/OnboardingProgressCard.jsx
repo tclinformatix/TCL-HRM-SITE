@@ -115,10 +115,24 @@ const OnboardingProgressCard = ({
           border-radius: 8px;
         }
 
+        .onb-progress-title {
+          color: #0f172a;
+        }
+
+        .onb-checklist-label {
+          color: #475569;
+        }
+
         /* Dark Mode */
         [data-bs-theme="dark"] .onb-progress-card-light {
           background-color: #1e293b !important;
           border-color: #334155 !important;
+        }
+        [data-bs-theme="dark"] .onb-progress-title {
+          color: #f1f5f9 !important;
+        }
+        [data-bs-theme="dark"] .onb-checklist-label {
+          color: #cbd5e1 !important;
         }
         [data-bs-theme="dark"] .onb-progress-pill-light {
           background-color: rgba(129, 140, 248, 0.15) !important;
@@ -129,19 +143,25 @@ const OnboardingProgressCard = ({
           background-color: #0f172a !important;
         }
         [data-bs-theme="dark"] .onb-row-required-light {
-          background-color: rgba(239, 68, 68, 0.1) !important;
-          border-color: rgba(239, 68, 68, 0.2) !important;
+          background-color: rgba(239, 68, 68, 0.12) !important;
+          border-color: rgba(239, 68, 68, 0.25) !important;
+        }
+        [data-bs-theme="dark"] .onb-row-required-light .text-danger {
+          color: #f87171 !important;
         }
         [data-bs-theme="dark"] .onb-row-optional-light {
-          background-color: rgba(34, 197, 94, 0.1) !important;
-          border-color: rgba(34, 197, 94, 0.2) !important;
+          background-color: rgba(34, 197, 94, 0.12) !important;
+          border-color: rgba(34, 197, 94, 0.25) !important;
+        }
+        [data-bs-theme="dark"] .onb-row-optional-light .text-success {
+          color: #34d399 !important;
         }
       `}</style>
 
       <div className="p-3 onb-progress-card-light">
         {/* Header and percentage pill */}
         <div className="d-flex align-items-center justify-content-between mb-2">
-          <h6 className="fs-12 fw-bold text-dark m-0" style={{ letterSpacing: '-0.01em' }}>Onboarding Progress</h6>
+          <h6 className="fs-12 fw-bold onb-progress-title m-0" style={{ letterSpacing: '-0.01em' }}>Onboarding Progress</h6>
           <span className="badge onb-progress-pill-light">
             {progressPercent}% Done
           </span>
@@ -164,7 +184,7 @@ const OnboardingProgressCard = ({
           <div className="d-flex align-items-center justify-content-between p-2 onb-row-required-light">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:star-fall-minimalistic-bold" className="text-danger fs-14" />
-              <span className="fs-11 text-muted fw-semibold">Required Checklist</span>
+              <span className="fs-11 onb-checklist-label fw-semibold">Required Checklist</span>
             </div>
             <span className="fw-bold fs-11 text-danger">
               {requiredDone} / {requiredTotal}
@@ -174,7 +194,7 @@ const OnboardingProgressCard = ({
           <div className="d-flex align-items-center justify-content-between p-2 onb-row-optional-light">
             <div className="d-flex align-items-center gap-2">
               <IconifyIcon icon="solar:checklist-bold-duotone" className="text-success fs-14" />
-              <span className="fs-11 text-muted fw-semibold">Optional Sections</span>
+              <span className="fs-11 onb-checklist-label fw-semibold">Optional Sections</span>
             </div>
             <span className="fw-bold fs-11 text-success">
               {optionalDone} / {optionalTotal}

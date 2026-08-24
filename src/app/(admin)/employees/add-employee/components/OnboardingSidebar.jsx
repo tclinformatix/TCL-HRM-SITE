@@ -239,36 +239,123 @@ const OnboardingSidebar = ({
         }
 
         /* === Dark Mode Support === */
+        [data-bs-theme="dark"] .onb-sidebar-container {
+          background-color: #0f172a !important;
+          border-right: 1px solid #1e293b !important;
+        }
         [data-bs-theme="dark"] .onb-step-item {
           background-color: #1e293b;
           border-color: #334155;
         }
         [data-bs-theme="dark"] .onb-step-item:hover {
-          background-color: #334155;
+          background-color: #283548;
           border-color: #475569;
         }
         [data-bs-theme="dark"] .onb-step-item.active-step {
-          background-color: #1e293b !important;
-          border-color: #818cf8 !important;
+          background-color: rgba(99, 102, 241, 0.12) !important;
+          border-color: #6366f1 !important;
+          box-shadow: 0 4px 14px rgba(99, 102, 241, 0.18) !important;
+        }
+        [data-bs-theme="dark"] .onb-step-item.active-step::before {
+          background-color: #818cf8;
         }
         [data-bs-theme="dark"] .onb-step-title {
           color: #f1f5f9;
         }
         [data-bs-theme="dark"] .active-step .onb-step-title {
-          color: #a5b4fc;
+          color: #818cf8;
+          font-weight: 700;
         }
         [data-bs-theme="dark"] .onb-step-desc {
           color: #94a3b8;
         }
+
+        /* Dark Mode Icon Badges */
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-active {
+          background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+          color: #ffffff;
+          box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+          border: none;
+        }
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-completed {
+          background-color: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-step-icon-wrap.state-required {
+          background-color: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border: 1px solid rgba(248, 113, 113, 0.3);
+        }
         [data-bs-theme="dark"] .onb-step-icon-wrap.state-pending {
-          background-color: #334155;
+          background-color: rgba(148, 163, 184, 0.1);
           color: #94a3b8;
-          border-color: #475569;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* Dark Mode Badges */
+        [data-bs-theme="dark"] .badge-active {
+          background-color: rgba(99, 102, 241, 0.2);
+          color: #a5b4fc;
+          border: 1px solid rgba(129, 140, 248, 0.4);
+        }
+        [data-bs-theme="dark"] .badge-completed {
+          background-color: rgba(16, 185, 129, 0.15);
+          color: #34d399;
+          border: 1px solid rgba(52, 211, 153, 0.3);
+        }
+        [data-bs-theme="dark"] .badge-required {
+          background-color: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border: 1px solid rgba(248, 113, 113, 0.3);
         }
         [data-bs-theme="dark"] .badge-optional {
-          background-color: #334155;
+          background-color: rgba(148, 163, 184, 0.12);
           color: #94a3b8;
-          border-color: #475569;
+          border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* Header & Mobile Dark Mode */
+        .onb-wizard-heading {
+          color: #0f172a;
+        }
+        [data-bs-theme="dark"] .onb-wizard-heading {
+          color: #f1f5f9 !important;
+        }
+        .onb-sidebar-footer {
+          background-color: inherit;
+          border-top: 1px solid #e2e8f0;
+        }
+        [data-bs-theme="dark"] .onb-sidebar-footer {
+          border-top: 1px solid #1e293b !important;
+        }
+
+        .onb-mobile-stepper-container {
+          background-color: #f8fafc;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        [data-bs-theme="dark"] .onb-mobile-stepper-container {
+          background-color: #0f172a !important;
+          border-bottom: 1px solid #1e293b !important;
+        }
+
+        .onb-mobile-step-item {
+          background-color: #ffffff;
+          border: 1px solid #e2e8f0;
+          transition: all 0.2s ease;
+          cursor: pointer;
+        }
+        .onb-mobile-step-item.active-mobile-step {
+          background-color: rgba(96, 74, 227, 0.1);
+          border: 1.5px solid var(--bs-primary, #604ae3);
+        }
+        [data-bs-theme="dark"] .onb-mobile-step-item {
+          background-color: #1e293b !important;
+          border-color: #334155 !important;
+        }
+        [data-bs-theme="dark"] .onb-mobile-step-item.active-mobile-step {
+          background-color: rgba(99, 102, 241, 0.2) !important;
+          border-color: #818cf8 !important;
         }
 
         .hide-scrollbar::-webkit-scrollbar {
@@ -279,9 +366,8 @@ const OnboardingSidebar = ({
       {/* Mobile Horizontal Stepper */}
       <Col xs={12} className="d-md-none p-0">
         <div 
-          className="d-flex flex-row overflow-auto flex-nowrap align-items-center gap-2 py-2 px-3 border-bottom hide-scrollbar" 
+          className="d-flex flex-row overflow-auto flex-nowrap align-items-center gap-2 py-2 px-3 onb-mobile-stepper-container hide-scrollbar" 
           style={{ 
-            backgroundColor: '#f8fafc',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none'
           }}
@@ -292,13 +378,7 @@ const OnboardingSidebar = ({
             return (
               <div 
                 key={tab.key}
-                className={`d-flex align-items-center gap-2 cursor-pointer py-1.5 px-3 rounded-pill flex-shrink-0 mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
-                style={{
-                  backgroundColor: isActive ? 'rgba(96, 74, 227, 0.1)' : '#ffffff',
-                  border: isActive ? '1.5px solid var(--bs-primary, #604ae3)' : '1px solid #e2e8f0',
-                  transition: 'all 0.2s ease',
-                  cursor: 'pointer'
-                }}
+                className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
                 onClick={() => setActiveTab(tab.key)}
               >
                 <div
@@ -329,12 +409,11 @@ const OnboardingSidebar = ({
           <div className="pt-3 pb-2 px-3 flex-shrink-0">
             <div className="d-flex align-items-center gap-2 mb-1">
               <div 
-                className="d-flex align-items-center justify-content-center"
+                className="d-flex align-items-center justify-content-center rounded-2"
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: '8px',
-                  background: 'rgba(96, 74, 227, 0.08)',
+                  background: 'rgba(96, 74, 227, 0.12)',
                   color: 'var(--bs-primary, #604ae3)',
                   flexShrink: 0
                 }}
@@ -342,7 +421,7 @@ const OnboardingSidebar = ({
                 <IconifyIcon icon="solar:clipboard-list-bold-duotone" style={{ fontSize: '18px' }} />
               </div>
               <div>
-                <h5 className="m-0 fs-12 fw-bold text-uppercase text-dark" style={{ letterSpacing: '0.05em' }}>Onboarding Wizard</h5>
+                <h5 className="m-0 fs-12 fw-bold text-uppercase onb-wizard-heading" style={{ letterSpacing: '0.05em' }}>Onboarding Wizard</h5>
                 <p className="fs-11 text-muted mb-0">Complete all steps to add employee</p>
               </div>
             </div>
@@ -390,7 +469,7 @@ const OnboardingSidebar = ({
         </div>
 
         {/* Bottom Progress Card */}
-        <div className="p-3 flex-shrink-0" style={{ backgroundColor: 'inherit', borderTop: '1px solid #e2e8f0' }}>
+        <div className="p-3 flex-shrink-0 onb-sidebar-footer">
           <OnboardingProgressCard
             tabs={tabs}
             mandatorySteps={mandatorySteps}
