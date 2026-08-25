@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const EmployeeFilters = ({
     companyOptions = [],
@@ -16,8 +17,10 @@ const EmployeeFilters = ({
     appliedFilters = [],
     canCreate = false,
     canAuditViewModel = false,
+    can = {},
     onCreateClick,
     onOpenHistory,
+    onExportClick,
     utilsLoading = false,
 }) => {
     const handleRemoveFilter = (key) => {
@@ -96,7 +99,18 @@ const EmployeeFilters = ({
                         createDisabled={!company || utilsLoading}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        {(can?.export || can?.excel_export || can?.excelExport) && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportClick}
+                                disabled={!company || utilsLoading}
+                                icon="solar:download-minimalistic-broken"
+                            >
+                                Export Report
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>
