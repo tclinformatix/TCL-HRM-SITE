@@ -1,7 +1,31 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from 'react-bootstrap';
 import Image from 'next/image';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+const EmployeeAvatar = ({ photo, name }) => {
+    const [imgError, setImgError] = useState(false);
+
+    if (!photo || imgError) {
+        return (
+            <div className="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle" style={{ width: 36, height: 36 }}>
+                <IconifyIcon icon="solar:user-broken" className="fs-18" />
+            </div>
+        );
+    }
+
+    return (
+        <Image
+            src={photo}
+            alt=""
+            width={36}
+            height={36}
+            className="rounded-circle object-fit-cover"
+            onError={() => setImgError(true)}
+            unoptimized
+        />
+    );
+};
 
 export const useEmployeeTableConfig = ({ onView, onDelete, onHistory }) => {
     const columns = useMemo(
@@ -25,19 +49,7 @@ export const useEmployeeTableConfig = ({ onView, onDelete, onHistory }) => {
                     return (
                         <div className="d-flex align-items-center gap-2">
                             <div className="avatar-sm flex-shrink-0">
-                                {photo ? (
-                                    <Image
-                                        src={photo}
-                                        alt={val || 'Employee'}
-                                        width={36}
-                                        height={36}
-                                        className="rounded-circle object-fit-cover"
-                                    />
-                                ) : (
-                                    <div className="bg-light rounded-circle d-flex align-items-center justify-content-center text-secondary border border-light-subtle" style={{ width: 36, height: 36 }}>
-                                        <IconifyIcon icon="solar:user-broken" className="fs-18" />
-                                    </div>
-                                )}
+                                <EmployeeAvatar photo={photo} name={val} />
                             </div>
                             <div className="d-flex flex-column">
                                 <span className="fw-semibold text-dark fs-13">

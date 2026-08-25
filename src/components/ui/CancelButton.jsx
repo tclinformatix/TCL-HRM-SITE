@@ -7,10 +7,9 @@ const CancelButton = React.forwardRef(({
   loading,
   label = 'Cancel',
   variant = 'soft-danger',
-  size = 'xs',
+  size = 'sm',
   icon = 'solar:close-circle-broken',
-  className = 'px-2.5 fw-semibold rounded-2',
-  style,
+  className,
   type = 'button',
   ...props
 }, ref) => {
@@ -25,11 +24,6 @@ const CancelButton = React.forwardRef(({
       className={className}
       icon={icon}
       type={type}
-      style={{
-        height: '30px',
-        fontSize: '0.78rem',
-        ...style,
-      }}
       {...props}
     >
       <span>{label}</span>

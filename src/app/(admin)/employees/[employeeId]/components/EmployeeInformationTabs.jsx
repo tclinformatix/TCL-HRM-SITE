@@ -206,46 +206,27 @@ const EmployeeInformationTabs = ({
         <div
             className="mb-3"
             style={{
-                borderRadius: '16px',
-                border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
-                background: isDark ? '#0f172a' : '#ffffff',
-                boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.25)' : '0 4px 20px rgba(15,23,42,0.05)',
+                borderRadius: '8px',
+                border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+                background: isDark ? '#1e293b' : '#ffffff',
                 position: 'relative'
             }}
         >
             <div
-                className="d-flex align-items-center justify-content-between py-2.5 py-sm-3 px-3 px-sm-4 gap-2 flex-wrap flex-sm-nowrap"
+                className="d-flex align-items-center justify-content-between px-3 px-sm-4 gap-2 flex-wrap flex-sm-nowrap"
                 style={{
-                    background: isDark ? '#111827' : '#f8fafc',
-                    borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
-                    borderTopLeftRadius: '15px',
-                    borderTopRightRadius: '15px'
+                    paddingTop: '12px',
+                    paddingBottom: '12px',
+                    background: isDark ? '#1e293b' : '#fafafa',
+                    borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+                    borderTopLeftRadius: '7px',
+                    borderTopRightRadius: '7px'
                 }}
             >
-                <div className="d-flex align-items-center min-w-0" style={{ gap: '10px', minWidth: 0 }}>
-                    <div 
-                        className="d-flex align-items-center justify-content-center"
-                        style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '8px',
-                            background: 'linear-gradient(135deg, #1e3a8a 0%, #3b5bdb 100%)',
-                            color: '#ffffff',
-                            boxShadow: '0 2px 6px rgba(30,58,138,0.25)',
-                            flexShrink: 0
-                        }}
-                    >
-                        <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} width={17} height={17} />
-                    </div>
+                <div className="d-flex align-items-center min-w-0 gap-2">
+                    <IconifyIcon icon={activeTabObj?.icon || 'solar:user-id-broken'} className="fs-18 text-primary" />
                     <span
-                        className="text-truncate"
-                        style={{
-                            fontSize: '0.85rem',
-                            fontWeight: 800,
-                            letterSpacing: '0.4px',
-                            color: isDark ? '#f1f5f9' : '#0f172a',
-                            textTransform: 'uppercase'
-                        }}
+                        className="text-truncate fw-bold text-dark fs-14"
                     >
                         {activeTabObj?.label || 'Information'}
                     </span>
@@ -256,11 +237,15 @@ const EmployeeInformationTabs = ({
                     <div className="flex-shrink-0 ms-auto ms-sm-0">
                         <RichActionDropdown
                             label="Switch Section"
-                            icon="solar:layers-minimalistic-bold-duotone"
+                            icon="solar:layers-minimalistic-broken"
                             variant="soft-primary"
-                            size="sm"
+                            size="xs"
+                            style={{
+                                padding: '4px 10px',
+                                fontSize: '0.78rem',
+                            }}
                             align="end"
-                            menuWidth="260px"
+                            menuWidth="240px"
                             items={filteredTabs.map(tab => ({
                                 label: tab.label,
                                 icon: tab.icon,
@@ -272,7 +257,7 @@ const EmployeeInformationTabs = ({
                 )}
             </div>
             <div className="p-3 p-md-4">
-                <div style={{ maxHeight: '600px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+                <div style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
                     {activeTabObj ? activeTabObj.content() : (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.
