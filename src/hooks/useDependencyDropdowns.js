@@ -157,8 +157,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 const parentConf = configRef.current[optKey];
                 const parentVal = depValuesRef.current[optKey];
                 if (parentConf && parentConf.queryParamKey && parentVal) {
-                    const cleanVal = String(parentVal).split(',')[0].trim();
-                    paramsObj[parentConf.queryParamKey] = cleanVal;
+                    paramsObj[parentConf.queryParamKey] = parentVal;
                 }
             });
         }
@@ -309,9 +308,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                                 if (parentConf) {
                                     const parentVal = depValues[currentKey];
                                     if (parentConf.queryParamKey && parentVal) {
-                                        // If comma-separated, use the first selected ID for dependent filters that require single integer
-                                        const cleanVal = String(parentVal).split(',')[0].trim();
-                                        params[parentConf.queryParamKey] = cleanVal;
+                                        params[parentConf.queryParamKey] = parentVal;
                                     }
                                     currentKey = parentConf.dependsOn;
                                 } else {
@@ -495,7 +492,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         if (parentConf) {
                             const parentVal = depValuesRef.current[currentKey];
                             if (parentConf.queryParamKey && parentVal) {
-                                params[parentConf.queryParamKey] = String(parentVal).split(',')[0].trim();
+                                params[parentConf.queryParamKey] = parentVal;
                             }
                             currentKey = parentConf.dependsOn;
                         } else {
