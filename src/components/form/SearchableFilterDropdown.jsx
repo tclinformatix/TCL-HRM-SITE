@@ -47,10 +47,20 @@ const SearchableFilterDropdown = ({
   const [localLoadingMore, setLocalLoadingMore] = useState(false);
 
   // Sync prop changes
+  // Sync prop changes
   useEffect(() => {
     setLocalHasMore(hasMore);
     setLocalNextUrl(nextUrl);
   }, [hasMore, nextUrl]);
+
+  // Reset local state when options prop or disabled changes
+  useEffect(() => {
+    setLocalOptions([]);
+    setLocalPage(1);
+    setSearch('');
+    setLocalHasMore(hasMore);
+    setLocalNextUrl(nextUrl);
+  }, [options, disabled, hasMore, nextUrl]);
 
   // Load async data
   const loadData = useCallback(async (searchQuery, pageNum, append = false) => {
@@ -61,15 +71,17 @@ const SearchableFilterDropdown = ({
       setLocalLoading(true);
     }
     try {
-      const res = await fetchOptions(searchQuery, pageNum, append ? localNextUrl : null);
+      const urlToUse = append ? (localNextUrl || nextUrl) : null;
+      const res = await fetchOptions(searchQuery, pageNum, urlToUse);
       const newResults = res?.results || [];
       const hasNext = Boolean(res?.next);
 
       setLocalOptions((prev) => {
         if (append) {
-          const existingIds = new Set(prev.map((o) => String(o.id ?? o.value)));
+          const baseList = prev.length > 0 ? prev : (searchQuery.trim() ? [] : (Array.isArray(options) ? options : []));
+          const existingIds = new Set(baseList.map((o) => String(o.id ?? o.value)));
           const filteredNew = newResults.filter((o) => !existingIds.has(String(o.id ?? o.value)));
-          return [...prev, ...filteredNew];
+          return [...baseList, ...filteredNew];
         }
         return newResults;
       });
@@ -82,17 +94,20 @@ const SearchableFilterDropdown = ({
       setLocalLoading(false);
       setLocalLoadingMore(false);
     }
-  }, [fetchOptions, localNextUrl]);
+  }, [fetchOptions, localNextUrl, nextUrl, options]);
+
+  const effectiveHasMore = Boolean(search.trim() ? localHasMore : (localHasMore || hasMore));
 
   // Handle Load More click
   const handleLoadMore = useCallback((e) => {
     if (e && e.stopPropagation) e.stopPropagation();
-    if (fetchOptions && localHasMore && !localLoadingMore) {
+    const canLoad = Boolean(search.trim() ? localHasMore : (localHasMore || hasMore));
+    if (fetchOptions && canLoad && !localLoadingMore) {
       loadData(search, localPage + 1, true);
     } else if (typeof onLoadMore === 'function') {
       onLoadMore();
     }
-  }, [fetchOptions, localHasMore, localLoadingMore, loadData, search, localPage, onLoadMore]);
+  }, [fetchOptions, localHasMore, hasMore, localLoadingMore, loadData, search, localPage, onLoadMore]);
 
   // Normalize selected IDs into an array of strings
   const selectedIds = useMemo(() => {
@@ -108,13 +123,13 @@ const SearchableFilterDropdown = ({
     return [];
   }, [value]);
 
-  // Source options: localOptions if fetched, otherwise options prop
+  // Source options: if actively searching with fetchOptions, use localOptions; otherwise use options prop
   const sourceOptions = useMemo(() => {
-    if (fetchOptions && localOptions.length > 0) {
+    if (fetchOptions && search.trim()) {
       return localOptions;
     }
     return options;
-  }, [fetchOptions, localOptions, options]);
+  }, [fetchOptions, search, localOptions, options]);
 
   // Normalize options into standard format { id, name, subtitle }
   const normalizedItems = useMemo(() => {
@@ -134,14 +149,24 @@ const SearchableFilterDropdown = ({
     });
   }, [sourceOptions]);
 
-  // Map of selected items for quick access
+  // Map of selected items for quick access (filtering only valid options for current context)
   const selectedItems = useMemo(() => {
-    return normalizedItems.filter((item) => selectedIds.includes(String(item.id)));
+    if (selectedIds.length === 0) return [];
+    if (normalizedItems.length > 0) {
+      // Only keep selected items that exist in the available options for this filter context
+      const matched = normalizedItems.filter((item) => selectedIds.includes(String(item.id).trim()) || selectedIds.includes(String(item.value).trim()));
+      if (matched.length > 0) {
+        return matched;
+      }
+    }
+    // While options are loading initially (normalizedItems is empty), provide temporary placeholders
+    return selectedIds.map((id) => ({ id: String(id), name: String(id), subtitle: '', isFallback: true }));
   }, [normalizedItems, selectedIds]);
 
   // Filter items in memory for frontend search
   const filteredItems = useMemo(() => {
-    if (!search.trim() || fetchOptions) return normalizedItems;
+    if (!search.trim()) return normalizedItems;
+    if (fetchOptions) return normalizedItems;
     const q = search.toLowerCase();
     return normalizedItems.filter(
       (item) =>
@@ -263,18 +288,26 @@ const SearchableFilterDropdown = ({
     setSearch(val);
     if (!isStatic && fetchOptions) {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-      searchTimerRef.current = setTimeout(() => {
-        loadData(val, 1, false);
-      }, 300);
+      if (!val.trim()) {
+        setLocalOptions([]);
+        setLocalPage(1);
+        setLocalHasMore(hasMore);
+        setLocalNextUrl(nextUrl);
+      } else {
+        searchTimerRef.current = setTimeout(() => {
+          loadData(val, 1, false);
+        }, 300);
+      }
     }
   };
 
   const handleClearSearch = () => {
     setSearch('');
-    if (!isStatic && fetchOptions) {
-      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-      loadData('', 1, false);
-    }
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    setLocalOptions([]);
+    setLocalPage(1);
+    setLocalHasMore(hasMore);
+    setLocalNextUrl(nextUrl);
   };
 
   const allFilteredSelected = filteredItems.length > 0 && filteredItems.every((item) => selectedIds.includes(String(item.id)));
@@ -621,7 +654,7 @@ const SearchableFilterDropdown = ({
               )}
 
               {/* Load More Pagination */}
-              {Boolean(fetchOptions ? localHasMore : hasMore) && (
+              {Boolean(fetchOptions ? effectiveHasMore : (hasMore || onLoadMore)) && (
                 <div className="text-center pt-2 pb-1" style={{ borderTop: '1px solid var(--bs-border-color, #eee)' }}>
                   <button
                     type="button"
