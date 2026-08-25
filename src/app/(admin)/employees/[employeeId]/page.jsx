@@ -1190,9 +1190,9 @@ const EmployeeDetailsPage = () => {
 
 
 
-                <Row className="gy-4">
+                <Row className="gy-4 align-items-stretch">
                     {/* Left Column: Sidebar Profile */}
-                    <Col lg={4} className="align-self-start">
+                    <Col lg={4} className="d-flex flex-column">
                         <EmployeeProfileCard
                             employee={employeeData}
                             uiPermissions={uiPermissions}
@@ -1201,7 +1201,7 @@ const EmployeeDetailsPage = () => {
                     </Col>
 
                     {/* Right Column: Information & Statistics */}
-                    <Col lg={8}>
+                    <Col lg={8} className="d-flex flex-column">
                         <EmployeeInformationTabs
                             employee={employeeData}
                             salaryStructureData={salaryStructureData}

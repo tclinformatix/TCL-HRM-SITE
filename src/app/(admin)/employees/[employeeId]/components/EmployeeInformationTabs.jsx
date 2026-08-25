@@ -204,7 +204,7 @@ const EmployeeInformationTabs = ({
 
     return (
         <div
-            className="mb-3"
+            className="h-100 d-flex flex-column"
             style={{
                 borderRadius: '8px',
                 border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -256,8 +256,8 @@ const EmployeeInformationTabs = ({
                     </div>
                 )}
             </div>
-            <div className="p-3 p-md-4">
-                <div style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+            <div className="p-3 p-md-4 flex-grow-1 d-flex flex-column">
+                <div className="flex-grow-1" style={{ maxHeight: '650px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
                     {activeTabObj ? activeTabObj.content() : (
                         <Alert variant="warning" className="mb-0">
                             You do not have permission to view any details of this employee.
