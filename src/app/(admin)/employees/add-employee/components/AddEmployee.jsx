@@ -1632,23 +1632,23 @@ const AddEmployee = ({
 
   const tabFields = {
     basic: [
-      'employee_id',
-      'employee_first_name',
-      'employee_middle_name',
-      'employee_last_name',
       'employee_company',
       'employee_appointment_location',
       'employee_working_location',
       'employee_salary_location',
       'employee_department',
       'employee_designation',
+      'employee_id',
       'employee_status',
-      'employee_hiring_date',
-      'employee_joining_date',
       'employee_resigned_date',
       'employee_termination_date',
       'employee_retired_date',
       'employee_inactive_date',
+      'employee_first_name',
+      'employee_middle_name',
+      'employee_last_name',
+      'employee_hiring_date',
+      'employee_joining_date',
     ],
     personal: [
       'employee_gender',
@@ -1722,6 +1722,72 @@ const AddEmployee = ({
     ],
   };
 
+  const scrollToFirstError = (fieldNames = []) => {
+    setTimeout(() => {
+      const scrollContainer = document.querySelector('.onb-custom-scrollbar');
+      let targetEl = null;
+
+      // 1. Look for fields with error in provided list
+      for (const fieldName of fieldNames) {
+        const el = document.querySelector(
+          `[data-name="${fieldName}"], [name="${fieldName}"], #${fieldName}, [data-field="${fieldName}"]`
+        );
+        if (el) {
+          targetEl = el.closest('.col-12, .col-lg-6, .col-lg-12, .col-md-6, .mb-2, .mb-3, .form-group') || el;
+          break;
+        }
+      }
+
+      // 2. Fallback to first invalid element in DOM
+      if (!targetEl) {
+        const invalidEl = document.querySelector(
+          '.invalid-feedback:not([style*="display: none"]), .is-invalid, [aria-invalid="true"]'
+        );
+        if (invalidEl) {
+          targetEl = invalidEl.closest('.col-12, .col-lg-6, .col-lg-12, .col-md-6, .mb-2, .mb-3, .form-group') || invalidEl;
+        }
+      }
+
+      if (targetEl) {
+        // Step 1: Smooth scroll to the target element in both container & window
+        if (scrollContainer) {
+          const containerRect = scrollContainer.getBoundingClientRect();
+          const targetRect = targetEl.getBoundingClientRect();
+          const targetScrollTop = scrollContainer.scrollTop + (targetRect.top - containerRect.top) - 30;
+          scrollContainer.scrollTo({
+            top: Math.max(0, targetScrollTop),
+            behavior: 'smooth'
+          });
+        }
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+
+        // Step 2: Highlight pulse immediately to draw user focus
+        const controlBox = targetEl.querySelector('.form-control, .universal-dropdown-control') || targetEl;
+        controlBox.classList.add('error-field-active-pulse');
+        setTimeout(() => controlBox.classList.remove('error-field-active-pulse'), 1600);
+
+        // Step 3: Activate the field AFTER scroll completes (~350ms) so position is stable and scroll is uninterrupted
+        setTimeout(() => {
+          const clickableControl = targetEl.querySelector(
+            '.form-control:not([disabled]):not(input), .universal-dropdown-control:not(.disabled)'
+          );
+          const focusableInput = targetEl.querySelector(
+            'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
+          );
+
+          if (clickableControl) {
+            clickableControl.click();
+          } else if (focusableInput && focusableInput.type !== 'file') {
+            focusableInput.focus({ preventScroll: true });
+            if (typeof focusableInput.select === 'function' && focusableInput.type === 'text') {
+              focusableInput.select();
+            }
+          }
+        }, 360);
+      }
+    }, 50);
+  };
+
   const handleNextStep = async () => {
     const currentTabKey = tabs[currentStepIndex]?.key;
     const fieldsToValidate = tabFields[currentTabKey] || [];
@@ -1739,6 +1805,8 @@ const AddEmployee = ({
     if (hasValidationError) {
       const errorMsg = tabValidationErrors[currentTabKey] || 'Please complete all required fields correctly before proceeding.';
       showToast(errorMsg, 'danger');
+      const errFields = fieldsToValidate.filter(f => !!errors[f]);
+      scrollToFirstError(errFields);
       return; // Remain on the current step
     }
 
@@ -1746,7 +1814,8 @@ const AddEmployee = ({
     if (currentTabKey === 'contact' && emergencyContacts.length > 0) {
       for (const ec of emergencyContacts) {
         if (ec.employee_emergency_contact_no && !isValidPhoneNumber(ec.employee_emergency_contact_no)) {
-          showToast(`Emergency contact "${ec.employee_emergency_contact_name || 'Contact'}" must have a valid phone number (7-15 digits)`, 'danger');
+          showToast(`Emergency contact "${ec.employee_emergency_contact_name || 'Contact'}" must have a valid phone number (6-20 digits)`, 'danger');
+          scrollToFirstError(['employee_emergency_contact_no']);
           return;
         }
       }
@@ -1801,8 +1870,26 @@ const AddEmployee = ({
     }
   };
 
+  const onFormError = (formErrors) => {
+    const errorKeys = Object.keys(formErrors || {});
+    if (errorKeys.length === 0) return;
+
+    // Find which tab contains the first error
+    for (const [tabKey, fields] of Object.entries(tabFields)) {
+      const matchingKey = fields.find(f => errorKeys.includes(f));
+      if (matchingKey) {
+        setActiveTab(tabKey);
+        showToast(`Please fix the errors in ${tabs.find(t => t.key === tabKey)?.label || tabKey}`, 'danger');
+        scrollToFirstError([matchingKey, ...errorKeys]);
+        return;
+      }
+    }
+
+    scrollToFirstError(errorKeys);
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit, onFormError)}>
       <style>{`
         .step-fade-in {
           animation: stepFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -1816,6 +1903,22 @@ const AddEmployee = ({
             opacity: 1;
             transform: translateY(0);
           }
+        }
+
+        @keyframes errorFieldPulse {
+          0% {
+            box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0.5);
+          }
+          50% {
+            box-shadow: 0 0 0 6px rgba(var(--bs-primary-rgb, 96, 74, 227), 0.25);
+          }
+          100% {
+            box-shadow: 0 0 0 0 rgba(var(--bs-primary-rgb, 96, 74, 227), 0);
+          }
+        }
+        .error-field-active-pulse {
+          animation: errorFieldPulse 1.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+          border-color: var(--bs-primary, #604ae3) !important;
         }
 
         /* Focus transitions — blue-indigo accent matching profile page */

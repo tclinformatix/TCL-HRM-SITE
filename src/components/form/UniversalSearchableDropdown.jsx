@@ -773,7 +773,7 @@ const UniversalSearchableDropdown = ({
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className={`position-relative w-100 ${className}`} style={{ minWidth: 0 }} ref={dropdownRef}>
+    <div className={`position-relative w-100 ${className}`} style={{ minWidth: 0 }} ref={dropdownRef} data-name={name} name={name}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
