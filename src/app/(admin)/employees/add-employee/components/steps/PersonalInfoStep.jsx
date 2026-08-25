@@ -148,7 +148,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_religion" className="form-label fw-semibold text-dark fs-13">Religion *</label>
+          <label htmlFor="employee_religion" className="form-label fw-semibold text-dark fs-13">Religion</label>
           <Controller
             name="employee_religion"
             control={control}
@@ -162,7 +162,7 @@ const PersonalInfoStep = ({
                 placeholder="Select Religion"
                 name="employee_religion"
                 disabled={uiPermissions.isReadOnly}
-                isClearable={false}
+                isClearable={true}
               />
             )}
           />
@@ -204,7 +204,7 @@ const PersonalInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-dark fs-13">Blood Group *</label>
+          <label htmlFor="employee_blood_group" className="form-label fw-semibold text-dark fs-13">Blood Group</label>
           <Controller
             name="employee_blood_group"
             control={control}
@@ -218,7 +218,7 @@ const PersonalInfoStep = ({
                 placeholder="Select Blood Group"
                 name="employee_blood_group"
                 disabled={uiPermissions.isReadOnly}
-                isClearable={false}
+                isClearable={true}
               />
             )}
           />

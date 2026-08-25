@@ -388,7 +388,7 @@ const BasicInfoStep = ({
             control={control}
             name="employee_last_name"
             placeholder="Enter Last Name"
-            label="Last Name *"
+            label="Last Name"
             error={errors.employee_last_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
