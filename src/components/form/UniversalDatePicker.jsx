@@ -415,6 +415,7 @@ const UniversalDatePicker = ({
           paddingLeft: size === 'sm' ? '8px' : '12px',
           paddingRight: size === 'sm' ? '8px' : '12px',
           fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+          backgroundImage: 'none',
           borderColor: showCalendar || isFocused ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
           boxShadow: showCalendar || isFocused ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
