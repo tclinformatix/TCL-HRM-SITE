@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import BaseURL from '@/components/utils/BaseURL';
@@ -15,6 +15,12 @@ const EducationInfoStep = ({
   uiPermissions = {},
   handleFileChange
 }) => {
+  const selectedDegree = useWatch({
+    control,
+    name: 'employee_highest_achieved_degree',
+    defaultValue: 'Bachelor'
+  });
+
   const [eduUtils, setEduUtils] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -115,7 +121,9 @@ const EducationInfoStep = ({
 
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">PSC Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            PSC Certificate {selectedDegree === 'PSC' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -127,7 +135,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">JSC Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            JSC Certificate {selectedDegree === 'JSC' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -139,7 +149,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">SSC Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            SSC Certificate {selectedDegree === 'SSC' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -151,7 +163,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">HSC Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            HSC Certificate {selectedDegree === 'HSC' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -163,7 +177,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Diploma Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            Diploma Certificate {selectedDegree === 'Diploma' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -175,7 +191,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Bachelor Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            Bachelor Certificate {selectedDegree === 'Bachelor' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -187,7 +205,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">Master Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            Master Certificate {selectedDegree === 'Master' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
@@ -199,7 +219,9 @@ const EducationInfoStep = ({
       </Col>
       <Col lg={6}>
         <div className="mb-2">
-          <label className="form-label fw-semibold text-dark fs-13">PhD Certificate</label>
+          <label className="form-label fw-semibold text-dark fs-13">
+            PhD Certificate {selectedDegree === 'PhD' && <span className="text-danger">* (Required)</span>}
+          </label>
           <Form.Control
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"

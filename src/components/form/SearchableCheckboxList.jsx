@@ -1,6 +1,7 @@
-'use client'
+'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Form, Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -40,6 +41,46 @@ const SearchableCheckboxList = ({
   const searchTimerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
+  const triggerRef = useRef(null)
+  const menuRef = useRef(null)
+  const [menuStyle, setMenuStyle] = useState({})
+  const [openUpward, setOpenUpward] = useState(false)
+
+  const calculatePosition = useCallback(() => {
+    if (!triggerRef.current) return
+
+    const rect = triggerRef.current.getBoundingClientRect()
+    const viewportPadding = 8
+    const minMenuHeight = 180
+    const preferredMenuHeight = 320
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
+    const spaceAbove = rect.top - viewportPadding
+    const shouldOpenUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+    setOpenUpward(shouldOpenUpward)
+
+    const maxAvailableHeight = Math.max(1, shouldOpenUpward ? spaceAbove : spaceBelow)
+    const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
+
+    const clientWidth = document.documentElement.clientWidth
+    const menuWidth = Math.max(rect.width, 280)
+    const wouldOverflowRight = rect.left + menuWidth > clientWidth - viewportPadding
+    const horizontalStyle = wouldOverflowRight
+      ? { right: `${clientWidth - rect.right}px` }
+      : { left: `${Math.max(rect.left, viewportPadding)}px` }
+
+    setMenuStyle({
+      position: 'fixed',
+      top: shouldOpenUpward ? 'auto' : `${rect.bottom + 4}px`,
+      bottom: shouldOpenUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
+      ...horizontalStyle,
+      width: `${Math.min(rect.width, clientWidth - 2 * viewportPadding)}px`,
+      minWidth: `${Math.min(280, clientWidth - 2 * viewportPadding)}px`,
+      maxWidth: 'min(500px, 95vw)',
+      zIndex: 99999,
+      maxHeight: `${Math.floor(computedMaxHeight)}px`,
+      overflowY: 'auto',
+    })
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -48,15 +89,37 @@ const SearchableCheckboxList = ({
   }, [])
 
   useEffect(() => {
-    if (!dropdown) return
+    if (!isOpen || !dropdown) return
+
+    calculatePosition()
+
+    const handleScrollOrResize = (e) => {
+      if (menuRef.current && menuRef.current.contains(e?.target)) return
+      calculatePosition()
+    }
+
+    window.addEventListener('resize', handleScrollOrResize)
+    window.addEventListener('scroll', handleScrollOrResize, true)
+
+    return () => {
+      window.removeEventListener('resize', handleScrollOrResize)
+      window.removeEventListener('scroll', handleScrollOrResize, true)
+    }
+  }, [isOpen, dropdown, calculatePosition])
+
+  useEffect(() => {
+    if (!dropdown || !isOpen) return
     const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      if (
+        triggerRef.current && !triggerRef.current.contains(event.target) &&
+        menuRef.current && !menuRef.current.contains(event.target)
+      ) {
         setIsOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [dropdown])
+  }, [dropdown, isOpen])
 
   const allSelectedList = useMemo(() => {
     return items.filter((item) => selectedIds.includes(String(item.id)))
@@ -384,6 +447,7 @@ const SearchableCheckboxList = ({
         <div className="searchable-checkbox-dropdown-wrapper">
           {/* Combined Trigger Box with inline pills */}
           <div
+            ref={triggerRef}
             className={`form-control d-flex align-items-center justify-content-between cursor-pointer flex-wrap gap-2 ${
               disabled ? 'bg-light text-muted' : ''
             }`}
@@ -444,22 +508,41 @@ const SearchableCheckboxList = ({
               <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} className="text-muted fs-16" />
             </div>
           </div>
-          {/* Dropdown Menu Container */}
+          {/* Dropdown Menu Container rendered in Portal to prevent clipping in modals */}
           {isOpen && (
-            <div
-              className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                width: '100%',
-                maxWidth: 'min(480px, 100vw)',
-                zIndex: 1050,
-                marginTop: '4px',
-              }}
-            >
-              {renderInnerContent()}
-            </div>
+            typeof document !== 'undefined'
+              ? createPortal(
+                  <div
+                    ref={menuRef}
+                    className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
+                    style={{
+                      ...menuStyle,
+                      backgroundColor: 'var(--bs-card-bg, #fff)',
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {renderInnerContent()}
+                  </div>,
+                  document.body
+                )
+              : (
+                  <div
+                    ref={menuRef}
+                    className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      width: '100%',
+                      maxWidth: 'min(480px, 100vw)',
+                      zIndex: 1050,
+                      marginTop: '4px',
+                      backgroundColor: 'var(--bs-card-bg, #fff)',
+                    }}
+                  >
+                    {renderInnerContent()}
+                  </div>
+                )
           )}
         </div>
       ) : (
@@ -972,6 +1055,18 @@ const SearchableCheckboxList = ({
         html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive.item-selected {
           background-color: rgba(96, 75, 235, 0.25) !important;
           border-left-color: #b8aeff !important;
+        }
+
+        /* ── Dropdown Menu Box Styling ── */
+        .dropdown-menu-box {
+          background-color: var(--bs-card-bg, #ffffff) !important;
+          border: 1px solid var(--bs-border-color, #e2e8f0) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        }
+        html[data-bs-theme='dark'] .dropdown-menu-box {
+          background-color: var(--bs-card-bg, #1e2227) !important;
+          border-color: var(--bs-border-color, #2e343b) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
         }
 
         /* ── Selection Pills Scrollable Container ── */

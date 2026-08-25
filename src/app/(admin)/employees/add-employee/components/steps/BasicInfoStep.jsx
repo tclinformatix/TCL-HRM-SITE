@@ -265,7 +265,8 @@ const BasicInfoStep = ({
                     fontWeight: 'bold',
                     letterSpacing: '0.04em',
                     paddingRight: '40px',
-                    cursor: 'not-allowed'
+                    cursor: 'not-allowed',
+                    backgroundImage: 'none',
                   }}
                 />
               )}
@@ -387,7 +388,7 @@ const BasicInfoStep = ({
             control={control}
             name="employee_last_name"
             placeholder="Enter Last Name"
-            label="Last Name *"
+            label="Last Name"
             error={errors.employee_last_name?.message}
             disabled={uiPermissions.isReadOnly}
           />

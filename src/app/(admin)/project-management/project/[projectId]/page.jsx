@@ -117,9 +117,7 @@ const ProjectWorksPage = () => {
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
             <>
-                <PageTitle title="Project Details" />
-
-
+                <PageTitle title={data ? `Project Details - ${data?.project_name ?? projectId}` : 'Project Details'} />
 
                 {loading && (
                     <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
@@ -127,7 +125,6 @@ const ProjectWorksPage = () => {
 
                 {data && !loading && (
                     <>
-                        <title>{`NEXORA | Project Details - ${data?.project_name ?? projectId}`}</title>
                         <DetailsPageHeader
                             record={{
                                 ...data,

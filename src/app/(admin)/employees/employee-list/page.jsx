@@ -11,20 +11,26 @@ import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import { employeeApi } from './utils/employeeApi';
+import { useModal } from '@/hooks/useModalView';
+import { employeeApi, employeeBulkApi } from './utils/employeeApi';
 import EmployeeFilters from './components/EmployeeFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useEmployeeTableConfig } from './hooks/useEmployeeTableConfig';
 import ExportEmployeeReportModal from './modals/ExportEmployeeReportModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const EmployeeListPage = () => {
-    const FEATURE_NAME = 'employee-list';
+    const FEATURE_NAME = 'employee';
     const router = useRouter();
     const [showExportModal, setShowExportModal] = useState(false);
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
 
     // ── 1. RBAC Permissions ──────────────────────────────────────────────────
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     // ── 2. Cascading Dropdown Schema ──────────────────────────────────────────
@@ -70,14 +76,6 @@ const EmployeeListPage = () => {
             label: 'Status',
             valueKey: 'id',
             labelKey: 'name',
-            options: [
-                { id: 'Active', name: 'Active', value: 'Active', label: 'Active' },
-                { id: 'Inactive', name: 'Inactive', value: 'Inactive', label: 'Inactive' },
-                { id: 'On Leave', name: 'On Leave', value: 'On Leave', label: 'On Leave' },
-                { id: 'Resigned', name: 'Resigned', value: 'Resigned', label: 'Resigned' },
-                { id: 'Terminated', name: 'Terminated', value: 'Terminated', label: 'Terminated' },
-                { id: 'Retired', name: 'Retired', value: 'Retired', label: 'Retired' },
-            ],
         },
     }), []);
 
@@ -195,6 +193,8 @@ const EmployeeListPage = () => {
                             can={can}
                             onCreateClick={() => router.push('/employees/add-employee')}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                             onExportClick={() => setShowExportModal(true)}
                             utilsLoading={initLoading}
                         />
@@ -236,6 +236,24 @@ const EmployeeListPage = () => {
                     selectedCompany={company}
                     companies={companies}
                     uiPermissions={can}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={employeeBulkApi}
+                    company={company}
+                    can={can}
+                    title="Bulk Upload Employees"
+                    onCompleted={() => fetchEmployees(company, pageNo, pageSize, activeFilters)}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={employeeBulkApi}
+                    company={company}
+                    title="Employee Bulk Upload History"
                 />
             </ModuleStateGuard>
         </PageAccessGuard>
