@@ -9,6 +9,8 @@ const OnboardingFooter = ({
   totalSteps,
   handlePrevStep,
   handleNextStep,
+  handleSkipStep,
+  isOptionalStep = false,
   loading,
   uiPermissions = {},
   handleCancel,
@@ -34,6 +36,19 @@ const OnboardingFooter = ({
           >
             Back
           </AppButton>
+
+          {isOptionalStep && (
+            <AppButton
+              variant="soft-warning"
+              className="flex-grow-1 px-3 px-sm-4"
+              onClick={handleSkipStep}
+              type="button"
+              disabled={loading}
+              icon="solar:forward-2-broken"
+            >
+              Skip
+            </AppButton>
+          )}
 
           {currentStepIndex < totalSteps - 1 && (
             <AppButton

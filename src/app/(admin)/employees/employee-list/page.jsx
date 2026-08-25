@@ -70,6 +70,14 @@ const EmployeeListPage = () => {
             label: 'Status',
             valueKey: 'id',
             labelKey: 'name',
+            options: [
+                { id: 'Active', name: 'Active', value: 'Active', label: 'Active' },
+                { id: 'Inactive', name: 'Inactive', value: 'Inactive', label: 'Inactive' },
+                { id: 'On Leave', name: 'On Leave', value: 'On Leave', label: 'On Leave' },
+                { id: 'Resigned', name: 'Resigned', value: 'Resigned', label: 'Resigned' },
+                { id: 'Terminated', name: 'Terminated', value: 'Terminated', label: 'Terminated' },
+                { id: 'Retired', name: 'Retired', value: 'Retired', label: 'Retired' },
+            ],
         },
     }), []);
 
@@ -79,7 +87,10 @@ const EmployeeListPage = () => {
         companyId: company,
         loading: initLoading,
         handleCompanyChange,
-    } = useCompanyFilter(() => employeeApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+    } = useCompanyFilter(
+        () => employeeApi.getUtils({ static: 'true' }).then((r) => r.companies || []),
+        { urlKey: 'company_id' }
+    );
 
     // ── 4. Setup cascading dropdown filters & standard URL sync ──────────────
     const {

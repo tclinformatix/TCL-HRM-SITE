@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const ExperienceStep = ({
   control,
+  errors = {},
   uiPermissions = {},
   handleFileChange
 }) => {
@@ -29,6 +30,7 @@ const ExperienceStep = ({
             name="employee_previous_organization_name"
             placeholder="Enter Previous Organization Name"
             label="Previous Organization Name"
+            error={errors.employee_previous_organization_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -40,6 +42,7 @@ const ExperienceStep = ({
             name="employee_previous_organization_designation"
             placeholder="Enter Previous Designation"
             label="Previous Designation"
+            error={errors.employee_previous_organization_designation?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -51,6 +54,7 @@ const ExperienceStep = ({
             name="employee_previous_organization_joining_date"
             type="date"
             label="Previous Job Joining Date"
+            error={errors.employee_previous_organization_joining_date?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -62,6 +66,7 @@ const ExperienceStep = ({
             name="employee_previous_organization_leaving_date"
             type="date"
             label="Previous Job Leaving Date"
+            error={errors.employee_previous_organization_leaving_date?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>

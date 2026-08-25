@@ -51,8 +51,6 @@ const AddEmployee = ({
 }) => {
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   // Employee ID generation states
   const [isGeneratingId, setIsGeneratingId] = useState(false);
@@ -205,7 +203,11 @@ const AddEmployee = ({
     employee_fathers_name: yup.string().required('Father\'s name is required'),
     employee_mothers_name: yup.string().required('Mother\'s name is required'),
     employee_marital_status: yup.string().required('Marital status is required'),
-    employee_spouse_name: yup.string(),
+    employee_spouse_name: yup.string().when('employee_marital_status', {
+      is: (val) => val && typeof val === 'string' && val.toLowerCase() === 'married',
+      then: (schema) => schema.required('Spouse name is required when married').trim(),
+      otherwise: (schema) => schema.nullable().transform(v => v || ''),
+    }),
     employee_blood_group: yup.string().required('Blood group is required'),
     employee_date_of_birth: yup.date().typeError('Date of birth is required').required('Date of birth is required'),
     employee_religion: yup.string().required('Religion is required'),
@@ -231,29 +233,69 @@ const AddEmployee = ({
     employee_highest_achieved_degree: yup.string().required('Highest degree is required'),
     employee_highest_achieving_institution_name: yup.string().required('Institution name is required'),
 
-    // Work Experience (all optional)
-    employee_previous_organization_name: yup.string(),
-    employee_previous_organization_designation: yup.string(),
-    employee_previous_organization_joining_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
-    employee_previous_organization_leaving_date: yup.date().nullable().transform((value, originalValue) => {
-      return originalValue === '' ? null : value;
-    }),
+    // Work Experience (conditional validation)
+    employee_previous_organization_name: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .test('req-if-exp-entered', 'Previous organization name is required if any previous employment detail is provided', function(value) {
+        const { employee_previous_organization_designation, employee_previous_organization_joining_date, employee_previous_organization_leaving_date } = this.parent;
+        const hasAnyExp = !!(employee_previous_organization_designation || employee_previous_organization_joining_date || employee_previous_organization_leaving_date);
+        if (hasAnyExp && !value) return false;
+        return true;
+      }),
+    employee_previous_organization_designation: yup.string().nullable().transform(v => (v === '' ? null : v)),
+    employee_previous_organization_joining_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .test('req-if-leaving-date', 'Previous job joining date is required if leaving date is provided', function(value) {
+        const { employee_previous_organization_leaving_date } = this.parent;
+        if (employee_previous_organization_leaving_date && !value) return false;
+        return true;
+      }),
+    employee_previous_organization_leaving_date: yup.date().nullable()
+      .transform((value, originalValue) => (originalValue === '' || originalValue === null ? null : value))
+      .test('exp-leave-after-join', 'Previous job leaving date cannot be before joining date', function(value) {
+        const { employee_previous_organization_joining_date } = this.parent;
+        if (employee_previous_organization_joining_date && value) {
+          return new Date(value) >= new Date(employee_previous_organization_joining_date);
+        }
+        return true;
+      }),
 
     // Nationality Information
     employee_nationality: yup.string().required('Nationality is required'),
-    employee_national_id: yup.string(),
-    employee_passport_number: yup.string(),
-    employe_ssn: yup.string(),
+    employee_national_id: yup.string().nullable().transform(v => (v === '' ? null : v)),
+    employee_passport_number: yup.string().nullable().transform(v => (v === '' ? null : v)),
+    employe_ssn: yup.string().nullable().transform(v => (v === '' ? null : v)),
 
-    // Bank Information (ALL OPTIONAL - NO REQUIRED FIELDS)
-    bank_name: yup.string(),
-    branch_name: yup.string(),
-    account_number: yup.string(),
-    account_type: yup.string(),
-    account_holder_name: yup.string(),
-    bank_address: yup.string(),
+    // Bank Information (Conditional: required if any bank detail is entered)
+    bank_name: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .test('req-bank-name', 'Bank name is required if bank details are entered', function(value) {
+        const { branch_name, account_number, account_holder_name, bank_address } = this.parent;
+        const hasAny = !!(branch_name || account_number || account_holder_name || bank_address);
+        if (hasAny && !value) return false;
+        return true;
+      }),
+    branch_name: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .test('req-branch-name', 'Branch name is required if bank details are entered', function(value) {
+        const { bank_name, account_number, account_holder_name, bank_address } = this.parent;
+        const hasAny = !!(bank_name || account_number || account_holder_name || bank_address);
+        if (hasAny && !value) return false;
+        return true;
+      }),
+    account_number: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .test('req-account-number', 'Account number is required if bank details are entered', function(value) {
+        const { bank_name, branch_name, account_holder_name, bank_address } = this.parent;
+        const hasAny = !!(bank_name || branch_name || account_holder_name || bank_address);
+        if (hasAny && !value) return false;
+        return true;
+      }),
+    account_type: yup.string().nullable().transform(v => (v === '' ? null : v)),
+    account_holder_name: yup.string().nullable().transform(v => (v === '' ? null : v))
+      .test('req-account-holder', 'Account holder name is required if bank details are entered', function(value) {
+        const { bank_name, branch_name, account_number, bank_address } = this.parent;
+        const hasAny = !!(bank_name || branch_name || account_number || bank_address);
+        if (hasAny && !value) return false;
+        return true;
+      }),
+    bank_address: yup.string().nullable().transform(v => (v === '' ? null : v)),
 
     // Medical History
     asthma_history: yup.boolean(),
@@ -289,6 +331,20 @@ const AddEmployee = ({
       return originalValue === '' ? null : value;
     }),
     schedule_is_current: yup.boolean(),
+  }).test('identity-doc-check', 'At least one identity document (National ID, Passport, or SSN) is required', function(values) {
+    const { employee_national_id, employee_passport_number, employe_ssn } = values;
+    const hasDoc = !!(
+      (employee_national_id && String(employee_national_id).trim() !== '') ||
+      (employee_passport_number && String(employee_passport_number).trim() !== '') ||
+      (employe_ssn && String(employe_ssn).trim() !== '')
+    );
+    if (!hasDoc) {
+      return this.createError({
+        path: 'employee_national_id',
+        message: 'At least one identity document (National ID, Passport Number, or SSN) is required'
+      });
+    }
+    return true;
   }).test('salary-override-check', 'Cannot provide both custom base salary and hourly rate', function(values) {
     const { custom_base_salary, custom_hourly_rate } = values;
     if (custom_base_salary && custom_hourly_rate) {
@@ -332,8 +388,7 @@ const AddEmployee = ({
   });
 
   const showPermissionAlert = (action) => {
-    setError(`You do not have permission to ${action} employees`);
-    setTimeout(() => setError(''), 3000);
+    showToast(`You do not have permission to ${action} employees`, 'danger');
   };
 
   // Employee ID generation function
@@ -625,7 +680,10 @@ const AddEmployee = ({
     }
 
     // Personal Info validation
-    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group','employee_religion', 'employee_date_of_birth'];
+    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_religion', 'employee_date_of_birth'];
+    if (formData.employee_marital_status && typeof formData.employee_marital_status === 'string' && formData.employee_marital_status.toLowerCase() === 'married') {
+      personalRequired.push('employee_spouse_name');
+    }
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
       errors.personal = getMissingFieldsMessage(personalErrors);
@@ -663,14 +721,57 @@ const AddEmployee = ({
       completed.education = true;
     }
 
-    // Work experience is completely optional
-    completed.work_experience = true;
+    // Work experience validation
+    const hasWorkExp = !!(
+      formData.employee_previous_organization_name ||
+      formData.employee_previous_organization_designation ||
+      formData.employee_previous_organization_joining_date ||
+      formData.employee_previous_organization_leaving_date ||
+      selectedFiles?.employee_previous_organization_experience_certificate
+    );
+
+    if (hasWorkExp) {
+      if (!formData.employee_previous_organization_name || String(formData.employee_previous_organization_name).trim() === '') {
+        errors.work_experience = 'Previous organization name is required if any previous employment detail is provided';
+        completed.work_experience = false;
+      } else if (formData.employee_previous_organization_leaving_date && !formData.employee_previous_organization_joining_date) {
+        errors.work_experience = 'Previous job joining date is required if leaving date is provided';
+        completed.work_experience = false;
+      } else if (
+        formData.employee_previous_organization_joining_date &&
+        formData.employee_previous_organization_leaving_date &&
+        new Date(formData.employee_previous_organization_leaving_date) < new Date(formData.employee_previous_organization_joining_date)
+      ) {
+        errors.work_experience = 'Previous job leaving date cannot be before joining date';
+        completed.work_experience = false;
+      } else {
+        completed.work_experience = true;
+      }
+    } else {
+      completed.work_experience = true;
+    }
 
     // Nationality Info validation
     const nationalityRequired = ['employee_nationality'];
     const nationalityErrors = nationalityRequired.filter(field => !formData[field] || formData[field] === '');
+
+    const hasIdentityDoc = !!(
+      (formData.employee_national_id && String(formData.employee_national_id).trim() !== '') ||
+      (formData.employee_passport_number && String(formData.employee_passport_number).trim() !== '') ||
+      (formData.employe_ssn && String(formData.employe_ssn).trim() !== '')
+    );
+
     if (nationalityErrors.length > 0) {
       errors.nationality = getMissingFieldsMessage(nationalityErrors);
+      completed.nationality = false;
+    } else if (!hasIdentityDoc) {
+      errors.nationality = 'At least one identity document (National ID, Passport Number, or SSN) is required';
+      completed.nationality = false;
+    } else if (selectedFiles?.employee_national_id_scanned_copy && (!formData.employee_national_id || String(formData.employee_national_id).trim() === '')) {
+      errors.nationality = 'National ID Number is required when National ID scanned copy is uploaded';
+      completed.nationality = false;
+    } else if (selectedFiles?.employee_passport_scanned_copy && (!formData.employee_passport_number || String(formData.employee_passport_number).trim() === '')) {
+      errors.nationality = 'Passport Number is required when Passport scanned copy is uploaded';
       completed.nationality = false;
     } else {
       completed.nationality = true;
@@ -678,7 +779,28 @@ const AddEmployee = ({
 
     completed.medical = true;
     completed.police_case = true;
-    completed.bank = true;
+
+    // Bank Info validation
+    const hasBankDetails = !!(
+      (formData.bank_name && String(formData.bank_name).trim() !== '') ||
+      (formData.branch_name && String(formData.branch_name).trim() !== '') ||
+      (formData.account_number && String(formData.account_number).trim() !== '') ||
+      (formData.account_holder_name && String(formData.account_holder_name).trim() !== '') ||
+      (formData.bank_address && String(formData.bank_address).trim() !== '')
+    );
+
+    if (hasBankDetails) {
+      const bankRequired = ['bank_name', 'branch_name', 'account_number', 'account_holder_name'];
+      const bankErrors = bankRequired.filter(field => !formData[field] || String(formData[field]).trim() === '');
+      if (bankErrors.length > 0) {
+        errors.bank = getMissingFieldsMessage(bankErrors);
+        completed.bank = false;
+      } else {
+        completed.bank = true;
+      }
+    } else {
+      completed.bank = true;
+    }
 
     // Salary Structure validation
     const salaryStructureRequired = ['salary_structure', 'salary_effective_from'];
@@ -876,7 +998,7 @@ const AddEmployee = ({
         return validation.completed;
       });
     }
-  }, [watchedFields, setFormData, setCompletedTabs]);
+  }, [watchedFields, selectedFiles, setFormData, setCompletedTabs]);
 
 
 
@@ -889,7 +1011,7 @@ const AddEmployee = ({
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) { // 5MB limit
-        setError('Photo file size must be less than 5MB');
+        showToast('Photo file size must be less than 5MB', 'danger');
         return;
       }
 
@@ -915,7 +1037,7 @@ const AddEmployee = ({
     }
 
     if (file && file.size > 10 * 1024 * 1024) { // 10MB limit for documents
-      setError(`${fieldName} file size must be less than 10MB`);
+      showToast(`${fieldName} file size must be less than 10MB`, 'danger');
       return;
     }
 
@@ -971,8 +1093,6 @@ const AddEmployee = ({
       }
 
       setLoading(true);
-      setError('');
-      setSuccess('');
 
       // Step 1: Create basic employee information with photo
       const basicData = {
@@ -1209,8 +1329,7 @@ const AddEmployee = ({
       }
 
       // Show exactly ONE clean success toast message
-      showToast('Employee created successfully!', 'success');
-      setSuccess('Employee created successfully! Redirecting...');
+      showToast('Employee created successfully! Redirecting...', 'success');
 
       // Clean navigation to newly created employee page
       setTimeout(() => {
@@ -1221,7 +1340,6 @@ const AddEmployee = ({
       if (typeof window !== 'undefined') {
         window.__suppressInterceptorToast = false;
       }
-      setError(error.message || 'Failed to create employee. Please try again.');
       showToast(error.message || 'Failed to create employee. Please try again.', 'danger');
     } finally {
       setLoading(false);
@@ -1289,6 +1407,7 @@ const AddEmployee = ({
   const renderWorkExperience = () => (
     <ExperienceStep
       control={control}
+      errors={errors}
       uiPermissions={uiPermissions}
       handleFileChange={handleFileChange}
     />
@@ -1297,6 +1416,7 @@ const AddEmployee = ({
   const renderNationalityInformation = () => (
     <NationalityStep
       control={control}
+      errors={errors}
       isActive={activeTab === 'nationality'}
       uiPermissions={uiPermissions}
       handleFileChange={handleFileChange}
@@ -1313,6 +1433,7 @@ const AddEmployee = ({
   const renderPoliceCaseInformation = () => (
     <PoliceCaseStep
       control={control}
+      setValue={setValue}
       uiPermissions={uiPermissions}
     />
   );
@@ -1320,6 +1441,7 @@ const AddEmployee = ({
   const renderBankInformation = () => (
     <BankInfoStep
       control={control}
+      errors={errors}
       isActive={activeTab === 'bank'}
       uiPermissions={uiPermissions}
     />
@@ -1387,17 +1509,19 @@ const AddEmployee = ({
   };
 
   const tabs = [
+    // Required Steps (Top)
     { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation, description: 'Company & branch selections' },
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation, description: 'DOB, gender & marital status' },
     { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation, description: 'Address & emergency info' },
     { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation, description: 'Degrees & academic level' },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
     { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation, description: 'Passport & citizen details' },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
     { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure, description: 'Base salary & allowances' },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' }
+    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' },
+    // Optional Steps
+    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
+    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
+    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
+    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' }
   ];
 
   const allRequiredFilled = mandatorySteps.every(step => localCompletedTabs[step] === true);
@@ -1449,38 +1573,11 @@ const AddEmployee = ({
       'employee_highest_achieved_degree',
       'employee_highest_achieving_institution_name',
     ],
-    work_experience: [
-      'employee_previous_organization_name',
-      'employee_previous_organization_designation',
-      'employee_previous_organization_joining_date',
-      'employee_previous_organization_leaving_date',
-    ],
     nationality: [
       'employee_nationality',
       'employee_national_id',
       'employee_passport_number',
       'employe_ssn',
-    ],
-    medical: [
-      'asthma_history',
-      'diabetes_history',
-      'heart_disease_history',
-      'epilepsy_history',
-      'kidney_disease_history',
-      'blood_pressure_history',
-      'allergy_history',
-    ],
-    police_case: [
-      'police_case_history',
-      'police_case_description',
-    ],
-    bank: [
-      'bank_name',
-      'branch_name',
-      'account_number',
-      'account_type',
-      'account_holder_name',
-      'bank_address',
     ],
     salary_structure: [
       'salary_structure',
@@ -1495,6 +1592,33 @@ const AddEmployee = ({
       'schedule_effective_from',
       'schedule_effective_to',
       'schedule_is_current',
+    ],
+    work_experience: [
+      'employee_previous_organization_name',
+      'employee_previous_organization_designation',
+      'employee_previous_organization_joining_date',
+      'employee_previous_organization_leaving_date',
+    ],
+    bank: [
+      'bank_name',
+      'branch_name',
+      'account_number',
+      'account_type',
+      'account_holder_name',
+      'bank_address',
+    ],
+    medical: [
+      'asthma_history',
+      'diabetes_history',
+      'heart_disease_history',
+      'epilepsy_history',
+      'kidney_disease_history',
+      'blood_pressure_history',
+      'allergy_history',
+    ],
+    police_case: [
+      'police_case_history',
+      'police_case_description',
     ],
   };
 
@@ -1526,6 +1650,44 @@ const AddEmployee = ({
           return;
         }
       }
+    }
+
+    if (currentStepIndex < tabs.length - 1) {
+      setActiveTab(tabs[currentStepIndex + 1].key);
+    }
+  };
+
+  const handleSkipStep = () => {
+    const currentTabKey = tabs[currentStepIndex]?.key;
+
+    // Reset optional step values
+    if (currentTabKey === 'work_experience') {
+      setValue('employee_previous_organization_name', '');
+      setValue('employee_previous_organization_designation', '');
+      setValue('employee_previous_organization_joining_date', null);
+      setValue('employee_previous_organization_leaving_date', null);
+      setSelectedFiles(prev => ({
+        ...prev,
+        employee_previous_organization_experience_certificate: null
+      }));
+    } else if (currentTabKey === 'bank') {
+      setValue('bank_name', '');
+      setValue('branch_name', '');
+      setValue('account_number', '');
+      setValue('account_type', 'Salary');
+      setValue('account_holder_name', '');
+      setValue('bank_address', '');
+    } else if (currentTabKey === 'medical') {
+      setValue('asthma_history', false);
+      setValue('diabetes_history', false);
+      setValue('heart_disease_history', false);
+      setValue('epilepsy_history', false);
+      setValue('kidney_disease_history', false);
+      setValue('blood_pressure_history', false);
+      setValue('allergy_history', '');
+    } else if (currentTabKey === 'police_case') {
+      setValue('police_case_history', false);
+      setValue('police_case_description', '');
     }
 
     if (currentStepIndex < tabs.length - 1) {
@@ -1759,20 +1921,37 @@ const AddEmployee = ({
             height: auto !important;
           }
         }
-      `}</style>
-      {error && (
-        <Alert variant="danger" className="mb-3">
-          <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-          {error}
-        </Alert>
-      )}
 
-      {success && (
-        <Alert variant="success" className="mb-3">
-          <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
-          {success}
-        </Alert>
-      )}
+        /* Custom Vertical Scrollbar */
+        .onb-custom-scrollbar {
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(96, 74, 227, 0.3) transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(96, 74, 227, 0.25);
+          border-radius: 999px;
+          transition: background-color 0.2s ease;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(96, 74, 227, 0.5);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar {
+          scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(129, 140, 248, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(129, 140, 248, 0.55);
+        }
+      `}</style>
 
       {/* Decorative Page Background Blur Spheres — blue-indigo tinted */}
       <div 
@@ -1810,11 +1989,10 @@ const AddEmployee = ({
 
       <Card className="overflow-hidden shadow-sm border-0 responsive-card position-relative" style={{ zIndex: 1 }}>
         <CardBody className="p-0 h-100 responsive-card-body">
-          <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
+          <Tab.Container activeKey={activeTab}>
             <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>
               <OnboardingSidebar
                 activeTab={activeTab}
-                setActiveTab={setActiveTab}
                 tabs={tabs}
                 localCompletedTabs={localCompletedTabs}
                 tabErrors={tabErrors}
@@ -1858,7 +2036,7 @@ const AddEmployee = ({
                 </div>
 
                 {/* Scrollable Form Content */}
-                <div className="flex-grow-1 overflow-auto px-4 py-2 hide-scrollbar" style={{ minHeight: 0 }}>
+                <div className="flex-grow-1 overflow-auto px-4 py-2 onb-custom-scrollbar" style={{ minHeight: 0 }}>
                   {/* Active Panel Content */}
                   <Tab.Content className="pe-1">
                     {tabs.map(tab => (
@@ -1876,6 +2054,8 @@ const AddEmployee = ({
                   totalSteps={tabs.length}
                   handlePrevStep={handlePrevStep}
                   handleNextStep={handleNextStep}
+                  handleSkipStep={handleSkipStep}
+                  isOptionalStep={!mandatorySteps.includes(tabs[currentStepIndex]?.key)}
                   loading={loading}
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}

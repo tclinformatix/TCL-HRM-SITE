@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import TextFormInput from '@/components/form/TextFormInput';
 import BaseURL from '@/components/utils/BaseURL';
@@ -14,6 +14,13 @@ const PersonalInfoStep = ({
   isActive = false,
   uiPermissions = {}
 }) => {
+  const maritalStatus = useWatch({
+    control,
+    name: 'employee_marital_status',
+    defaultValue: 'Single'
+  });
+  const isMarried = maritalStatus && typeof maritalStatus === 'string' && maritalStatus.toLowerCase() === 'married';
+
   const [personalUtils, setPersonalUtils] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -188,7 +195,8 @@ const PersonalInfoStep = ({
             control={control}
             name="employee_spouse_name"
             placeholder="Enter Spouse Name"
-            label="Spouse Name (if married)"
+            label={isMarried ? "Spouse Name *" : "Spouse Name (if married)"}
+            error={errors.employee_spouse_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
