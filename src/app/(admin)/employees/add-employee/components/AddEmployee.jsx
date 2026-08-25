@@ -1921,6 +1921,36 @@ const AddEmployee = ({
             height: auto !important;
           }
         }
+
+        /* Custom Vertical Scrollbar */
+        .onb-custom-scrollbar {
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(96, 74, 227, 0.3) transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(96, 74, 227, 0.25);
+          border-radius: 999px;
+          transition: background-color 0.2s ease;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(96, 74, 227, 0.5);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar {
+          scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(129, 140, 248, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(129, 140, 248, 0.55);
+        }
       `}</style>
 
       {/* Decorative Page Background Blur Spheres — blue-indigo tinted */}
@@ -2006,7 +2036,7 @@ const AddEmployee = ({
                 </div>
 
                 {/* Scrollable Form Content */}
-                <div className="flex-grow-1 overflow-auto px-4 py-2 hide-scrollbar" style={{ minHeight: 0 }}>
+                <div className="flex-grow-1 overflow-auto px-4 py-2 onb-custom-scrollbar" style={{ minHeight: 0 }}>
                   {/* Active Panel Content */}
                   <Tab.Content className="pe-1">
                     {tabs.map(tab => (

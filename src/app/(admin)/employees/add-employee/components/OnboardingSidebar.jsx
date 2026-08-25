@@ -355,6 +355,36 @@ const OnboardingSidebar = ({
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
         }
+
+        /* Custom Vertical Scrollbar */
+        .onb-custom-scrollbar {
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(96, 74, 227, 0.3) transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(96, 74, 227, 0.25);
+          border-radius: 999px;
+          transition: background-color 0.2s ease;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(96, 74, 227, 0.5);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar {
+          scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(129, 140, 248, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(129, 140, 248, 0.55);
+        }
       `}</style>
 
       {/* Mobile Horizontal Stepper */}
@@ -423,7 +453,7 @@ const OnboardingSidebar = ({
 
           {/* Stepper list */}
           <div 
-            className="d-flex flex-column pb-3 px-3 overflow-auto hide-scrollbar flex-grow-1"
+            className="d-flex flex-column pb-3 px-3 overflow-auto onb-custom-scrollbar flex-grow-1"
             style={{ minHeight: 0, gap: '8px' }}
           >
             {tabs.map((tab) => {
