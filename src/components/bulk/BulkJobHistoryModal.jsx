@@ -59,7 +59,6 @@ const BulkJobHistoryModal = ({ show, onHide, api, company, title = 'Bulk Upload 
         <Modal.Title className="fs-16 fw-semibold text-primary">{title}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {error ? <div className="text-danger fs-13 mb-2">{error}</div> : null}
         <div className="table-responsive">
           <Table size="sm" bordered hover className="mb-0">
             <thead className="bg-light">

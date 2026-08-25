@@ -282,9 +282,6 @@ const BulkUploadModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {error ? <Alert variant="danger" className="fs-13">{error}</Alert> : null}
-        {optionsError ? <Alert variant="danger" className="fs-13">{optionsError}</Alert> : null}
-
         {/* ── Choose: spec, format, template, file ───────────────────────── */}
         {stage === STAGE.CHOOSE ? (
           loadingOptions ? (
