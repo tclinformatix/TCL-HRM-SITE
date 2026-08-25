@@ -180,6 +180,7 @@ const CUSTOM_LABELS = {
   po_approved: 'PO Approved',
   viewed: 'Viewed',
   published: 'Published',
+  active: 'Active',
   deleted: 'Deleted',
   inactive: 'Inactive',
   pending_inspection: 'Pending Inspection',
@@ -222,7 +223,7 @@ const prettify = (v) => {
   if (CUSTOM_LABELS[lowercaseVal]) {
     return CUSTOM_LABELS[lowercaseVal]
   }
-  return String(v ?? '')
+  return lowercaseVal
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
