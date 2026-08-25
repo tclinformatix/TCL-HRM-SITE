@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -15,14 +15,16 @@ import { employeeApi } from './utils/employeeApi';
 import EmployeeFilters from './components/EmployeeFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useEmployeeTableConfig } from './hooks/useEmployeeTableConfig';
+import ExportEmployeeReportModal from './modals/ExportEmployeeReportModal';
 
 const EmployeeListPage = () => {
     const FEATURE_NAME = 'employee-list';
     const router = useRouter();
+    const [showExportModal, setShowExportModal] = useState(false);
 
     // ── 1. RBAC Permissions ──────────────────────────────────────────────────
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export',
     ]);
 
     // ── 2. Cascading Dropdown Schema ──────────────────────────────────────────
@@ -179,8 +181,10 @@ const EmployeeListPage = () => {
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
+                            can={can}
                             onCreateClick={() => router.push('/employees/add-employee')}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            onExportClick={() => setShowExportModal(true)}
                             utilsLoading={initLoading}
                         />
 
@@ -214,6 +218,14 @@ const EmployeeListPage = () => {
                 </Row>
 
                 <ModuleActionModals recordActions={recordActions} />
+
+                <ExportEmployeeReportModal
+                    show={showExportModal}
+                    onHide={() => setShowExportModal(false)}
+                    selectedCompany={company}
+                    companies={companies}
+                    uiPermissions={can}
+                />
             </ModuleStateGuard>
         </PageAccessGuard>
     );

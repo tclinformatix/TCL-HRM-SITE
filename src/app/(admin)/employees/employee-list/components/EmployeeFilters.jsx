@@ -1,9 +1,10 @@
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import SearchableFilterDropdown from '@/components/form/SearchableFilterDropdown';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const EmployeeFilters = ({
     companyOptions = [],
@@ -16,17 +17,15 @@ const EmployeeFilters = ({
     appliedFilters = [],
     canCreate = false,
     canAuditViewModel = false,
+    can = {},
     onCreateClick,
     onOpenHistory,
+    onExportClick,
     utilsLoading = false,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
     };
-
-    // Extract status and other dependent dropdown fields
-    const depFields = fields.filter((f) => f.queryParamKey !== 'status');
-    const statusField = fields.find((f) => f.queryParamKey === 'status');
 
     return (
         <FilterContainer
@@ -34,8 +33,8 @@ const EmployeeFilters = ({
             appliedFilters={appliedFilters}
             onRemoveFilter={handleRemoveFilter}
         >
-            <Row className="align-items-end g-2">
-                <Col xs={12} md={3}>
+            <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-end">
+                <Col>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -45,43 +44,28 @@ const EmployeeFilters = ({
                     />
                 </Col>
 
-                {depFields.map((field) => (
-                    <Col xs={12} md={2} key={field.queryParamKey}>
-                        <UniversalSearchableDropdown
-                            label={field.label}
-                            options={field.options}
-                            fetchOptions={field.fetchOptions}
-                            value={field.value}
-                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
-                            placeholder={field.placeholder}
-                            showIcon={false}
-                            disabled={field.disabled}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={field.hasMore}
-                            nextUrl={field.nextUrl}
-                        />
-                    </Col>
-                ))}
+                {fields.map((field) => {
+                    const isStatic = field.apiKey === 'static' || field.queryParamKey === 'status';
 
-                {statusField && (
-                    <Col xs={12} md={2}>
-                        <UniversalSearchableDropdown
-                            label={statusField.label}
-                            options={statusField.options}
-                            fetchOptions={statusField.fetchOptions}
-                            value={statusField.value}
-                            onChange={(e) => onFilterChange(statusField.queryParamKey, e.target.value)}
-                            placeholder={statusField.placeholder}
-                            showIcon={false}
-                            disabled={statusField.disabled}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={statusField.hasMore}
-                            nextUrl={statusField.nextUrl}
-                        />
-                    </Col>
-                )}
+                    return (
+                        <Col key={field.queryParamKey}>
+                            <SearchableFilterDropdown
+                                label={field.label}
+                                options={field.options}
+                                value={field.value}
+                                queryParamKey={field.queryParamKey}
+                                onFilterChange={onFilterChange}
+                                placeholder={field.placeholder}
+                                disabled={field.disabled}
+                                isStatic={isStatic}
+                                fetchOptions={isStatic ? null : field.fetchOptions}
+                                hasMore={field.hasMore}
+                                nextUrl={field.nextUrl}
+                                emptyText={`No ${field.label.toLowerCase()} found`}
+                            />
+                        </Col>
+                    );
+                })}
             </Row>
 
             <Row className="mt-2">
@@ -96,7 +80,18 @@ const EmployeeFilters = ({
                         createDisabled={!company || utilsLoading}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        {(can?.export || can?.excel_export || can?.excelExport) && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportClick}
+                                disabled={!company || utilsLoading}
+                                icon="solar:download-minimalistic-broken"
+                            >
+                                Export Report
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

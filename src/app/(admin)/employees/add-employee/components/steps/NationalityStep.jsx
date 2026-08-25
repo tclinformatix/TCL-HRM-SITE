@@ -10,6 +10,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const NationalityStep = ({
   control,
+  errors = {},
   isActive = false,
   uiPermissions = {},
   handleFileChange
@@ -97,6 +98,7 @@ const NationalityStep = ({
             name="employee_national_id"
             placeholder="National ID Number"
             label="National ID Number"
+            error={errors.employee_national_id?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -108,6 +110,7 @@ const NationalityStep = ({
             name="employee_passport_number"
             placeholder="Passport Number"
             label="Passport Number"
+            error={errors.employee_passport_number?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -119,6 +122,7 @@ const NationalityStep = ({
             name="employe_ssn"
             placeholder="Social Security Number"
             label="SSN"
+            error={errors.employe_ssn?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>

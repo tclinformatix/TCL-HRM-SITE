@@ -45,6 +45,23 @@ export const employeeApi = {
         return handleApiError(response);
     },
 
+    exportReport: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+        }
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/employee/employee/export-report/${queryString ? `?${queryString}` : ''}`;
+        const response = await fetch(url, {
+            headers: getHeaders(),
+        });
+        return response;
+    },
+
     get: async (params = {}) => {
         let paramsObj = {};
         if (typeof params === 'object' && params !== null) {

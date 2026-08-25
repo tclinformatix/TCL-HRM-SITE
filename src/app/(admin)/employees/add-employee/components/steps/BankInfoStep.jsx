@@ -12,6 +12,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const BankInfoStep = ({
   control,
+  errors = {},
   isActive = false,
   uiPermissions = {}
 }) => {
@@ -77,6 +78,7 @@ const BankInfoStep = ({
             name="bank_name"
             placeholder="Enter Bank Name"
             label="Bank Name"
+            error={errors.bank_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -88,6 +90,7 @@ const BankInfoStep = ({
             name="branch_name"
             placeholder="Enter Branch Name"
             label="Branch Name"
+            error={errors.branch_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -111,6 +114,7 @@ const BankInfoStep = ({
             name="account_number"
             placeholder="Enter Account Number"
             label="Account Number"
+            error={errors.account_number?.message}
             disabled={uiPermissions.isReadOnly}
           />
         </div>
@@ -144,6 +148,7 @@ const BankInfoStep = ({
             name="account_holder_name"
             placeholder="Enter Account Holder Name"
             label="Account Holder Name"
+            error={errors.account_holder_name?.message}
             disabled={uiPermissions.isReadOnly}
           />
           <Form.Text className="text-muted fs-11 mt-1 d-block">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Badge } from 'react-bootstrap';
 import Image from 'next/image';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 const EmployeeAvatar = ({ photo, name }) => {
     const [imgError, setImgError] = useState(false);
@@ -97,20 +97,8 @@ export const useEmployeeTableConfig = ({ onView, onDelete, onHistory }) => {
             {
                 key: 'employee_status',
                 label: 'Status',
-                align: 'center',
-                render: (val) => {
-                    let bg = 'success';
-                    if (val === 'Inactive') bg = 'secondary';
-                    else if (val === 'On Leave') bg = 'warning';
-                    else if (val === 'Resigned' || val === 'Terminated') bg = 'danger';
-                    else if (val === 'Retired') bg = 'info';
-
-                    return (
-                        <Badge bg={bg} className="bg-opacity-10 text-dark-emphasis border border-light-subtle px-2 py-1 fs-12">
-                            {val || 'Active'}
-                        </Badge>
-                    );
-                },
+                align: 'left',
+                render: (val) => <StatusBadge value={val || 'Active'} />,
             },
         ],
         []

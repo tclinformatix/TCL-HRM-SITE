@@ -18,8 +18,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyUUID) => {
-    if (!companyUUID) return {}
-    const response = await bankApi.getBankUtils(companyUUID)
+    const response = await bankApi.getBankUtils(companyUUID || '')
     return response
   }, [])
 

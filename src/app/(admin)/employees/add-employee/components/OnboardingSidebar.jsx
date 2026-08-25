@@ -130,15 +130,9 @@ const OnboardingSidebar = ({
           border-radius: 10px;
           background-color: #ffffff;
           border: 1px solid #e2e8f0;
-          cursor: pointer;
+          cursor: default;
           transition: all 0.2s ease;
           position: relative;
-        }
-        .onb-step-item:hover {
-          border-color: #cbd5e1;
-          background-color: #ffffff;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
         .onb-step-item.active-step {
           background-color: #ffffff !important;
@@ -343,7 +337,7 @@ const OnboardingSidebar = ({
           background-color: #ffffff;
           border: 1px solid #e2e8f0;
           transition: all 0.2s ease;
-          cursor: pointer;
+          cursor: default;
         }
         .onb-mobile-step-item.active-mobile-step {
           background-color: rgba(96, 74, 227, 0.1);
@@ -360,6 +354,36 @@ const OnboardingSidebar = ({
 
         .hide-scrollbar::-webkit-scrollbar {
           display: none;
+        }
+
+        /* Custom Vertical Scrollbar */
+        .onb-custom-scrollbar {
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(96, 74, 227, 0.3) transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(96, 74, 227, 0.25);
+          border-radius: 999px;
+          transition: background-color 0.2s ease;
+        }
+        .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(96, 74, 227, 0.5);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar {
+          scrollbar-color: rgba(129, 140, 248, 0.35) transparent;
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(129, 140, 248, 0.3);
+        }
+        [data-bs-theme="dark"] .onb-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(129, 140, 248, 0.55);
         }
       `}</style>
 
@@ -379,7 +403,6 @@ const OnboardingSidebar = ({
               <div 
                 key={tab.key}
                 className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
-                onClick={() => setActiveTab(tab.key)}
               >
                 <div
                   className={`onb-step-icon-wrap state-${state}`}
@@ -430,7 +453,7 @@ const OnboardingSidebar = ({
 
           {/* Stepper list */}
           <div 
-            className="d-flex flex-column pb-3 px-3 overflow-auto hide-scrollbar flex-grow-1"
+            className="d-flex flex-column pb-3 px-3 overflow-auto onb-custom-scrollbar flex-grow-1"
             style={{ minHeight: 0, gap: '8px' }}
           >
             {tabs.map((tab) => {
@@ -440,7 +463,6 @@ const OnboardingSidebar = ({
                 <div
                   key={tab.key}
                   className={`onb-step-item ${isActive ? 'active-step' : ''}`}
-                  onClick={() => setActiveTab(tab.key)}
                 >
                   {/* Step Icon Badge */}
                   <div className={`onb-step-icon-wrap state-${state}`}>

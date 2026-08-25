@@ -578,12 +578,25 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
                 const opts = dropdownOptions[key] || field.options || [];
-                const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
-                filters.push({
-                    key: field.queryParamKey,
-                    label: field.label,
-                    value: matchedOpt ? matchedOpt.label : String(field.fallback || activeVal),
-                });
+                const valList = String(activeVal).split(',').map((s) => s.trim()).filter(Boolean);
+                if (valList.length > 1) {
+                    const matchedLabels = valList.map((v) => {
+                        const matchedOpt = opts.find((item) => String(item.value ?? item.id) === v);
+                        return matchedOpt ? (matchedOpt.label || matchedOpt.name || v) : v;
+                    });
+                    filters.push({
+                        key: field.queryParamKey,
+                        label: field.label,
+                        value: matchedLabels.join(', '),
+                    });
+                } else if (valList.length === 1) {
+                    const matchedOpt = opts.find((item) => String(item.value ?? item.id) === String(valList[0]));
+                    filters.push({
+                        key: field.queryParamKey,
+                        label: field.label,
+                        value: matchedOpt ? (matchedOpt.label || matchedOpt.name || valList[0]) : String(field.fallback || valList[0]),
+                    });
+                }
             }
         });
         return filters;
