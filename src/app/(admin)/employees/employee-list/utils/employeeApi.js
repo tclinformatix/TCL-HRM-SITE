@@ -4,7 +4,7 @@ import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = BASE_URL;
 
-export const employeeBulkApi = createBulkApi('/api/employee/employee/bulk');
+export const employeeBulkApi = createBulkApi('/api/employee/employee/bulk', BASE_URL);
 
 
 const getHeaders = () => {

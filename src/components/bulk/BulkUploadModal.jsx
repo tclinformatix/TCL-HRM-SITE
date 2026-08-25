@@ -109,13 +109,24 @@ const BulkUploadModal = ({
         if (allowed) setFormat(allowed.value)
       })
       .catch((err) => {
-        if (!cancelled) setOptionsError(err.message || 'Could not load the upload options.')
+        if (!cancelled) {
+          const msg = err.message || 'Could not load the upload options.'
+          setOptionsError(msg)
+          showToast(msg, 'danger')
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingOptions(false)
       })
     return () => { cancelled = true }
   }, [show, company, api])
+
+  // Toast on job error
+  useEffect(() => {
+    if (error) {
+      showToast(error, 'danger')
+    }
+  }, [error])
 
   // Fully reset when the modal closes, so reopening never shows a stale job.
   useEffect(() => {

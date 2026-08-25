@@ -43,7 +43,9 @@ const BulkJobHistoryModal = ({ show, onHide, api, company, title = 'Bulk Upload 
       setJobs(response?.data || [])
       setPagination(response?.pagination || null)
     } catch (err) {
-      setError(err.message || 'Could not load the upload history.')
+      const msg = err.message || 'Could not load the upload history.'
+      setError(msg)
+      showToast(msg, 'danger')
     } finally {
       setLoading(false)
     }

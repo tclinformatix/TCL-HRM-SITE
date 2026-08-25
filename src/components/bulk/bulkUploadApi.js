@@ -15,7 +15,7 @@
  * strips the boundary the browser would otherwise add, and the upload silently
  * arrives empty.
  */
-import { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { downloadBlobResponse } from '@/utils/downloadBlob'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
@@ -60,8 +60,8 @@ export const BULK_FORMATS = {
   json: { segment: 'json', label: 'JSON', extension: '.json', accept: '.json' },
 }
 
-export const createBulkApi = (basePath) => {
-  const url = (suffix) => `${ERP_BASE_URL}${basePath}${suffix}`
+export const createBulkApi = (basePath, baseUrl = ERP_BASE_URL) => {
+  const url = (suffix) => `${baseUrl}${basePath}${suffix}`
   const segment = (format) => (BULK_FORMATS[format] || BULK_FORMATS.xlsx).segment
 
   return {

@@ -21,7 +21,7 @@ import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const EmployeeListPage = () => {
-    const FEATURE_NAME = 'employee-list';
+    const FEATURE_NAME = 'employee';
     const router = useRouter();
     const [showExportModal, setShowExportModal] = useState(false);
     const bulkUploadModal = useModal();
@@ -76,14 +76,6 @@ const EmployeeListPage = () => {
             label: 'Status',
             valueKey: 'id',
             labelKey: 'name',
-            options: [
-                { id: 'Active', name: 'Active', value: 'Active', label: 'Active' },
-                { id: 'Inactive', name: 'Inactive', value: 'Inactive', label: 'Inactive' },
-                { id: 'On Leave', name: 'On Leave', value: 'On Leave', label: 'On Leave' },
-                { id: 'Resigned', name: 'Resigned', value: 'Resigned', label: 'Resigned' },
-                { id: 'Terminated', name: 'Terminated', value: 'Terminated', label: 'Terminated' },
-                { id: 'Retired', name: 'Retired', value: 'Retired', label: 'Retired' },
-            ],
         },
     }), []);
 
@@ -201,8 +193,8 @@ const EmployeeListPage = () => {
                             can={can}
                             onCreateClick={() => router.push('/employees/add-employee')}
                             onOpenHistory={recordActions.modelHistoryModal.show}
-                            onBulkUpload={bulkUploadModal.openModal}
-                            onBulkHistory={bulkHistoryModal.openModal}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                             onExportClick={() => setShowExportModal(true)}
                             utilsLoading={initLoading}
                         />
