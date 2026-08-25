@@ -2,14 +2,21 @@
 
 import React from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const PoliceCaseStep = ({
   control,
+  setValue,
   uiPermissions = {}
 }) => {
+  const hasPoliceCaseHistory = useWatch({
+    control,
+    name: 'police_case_history',
+    defaultValue: false
+  });
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -47,7 +54,7 @@ const PoliceCaseStep = ({
         </div>
       </Col>
 
-      <Col lg={6}>
+      <Col lg={12}>
         <div className="mb-2">
           <Controller
             name="police_case_history"
@@ -58,25 +65,34 @@ const PoliceCaseStep = ({
                 id="police_case_history"
                 label="Any Police Case History"
                 checked={field.value || false}
-                onChange={(e) => field.onChange(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  field.onChange(checked);
+                  if (!checked && setValue) {
+                    setValue('police_case_description', '');
+                  }
+                }}
                 disabled={uiPermissions.isReadOnly}
               />
             )}
           />
         </div>
       </Col>
-      <Col lg={12} className="mt-3">
-        <div className="mb-2">
-          <TextAreaFormInput
-            control={control}
-            name="police_case_description"
-            label="Police Case Description (if any)"
-            rows={4}
-            placeholder="Describe any police case history or leave blank if none"
-            disabled={uiPermissions.isReadOnly}
-          />
-        </div>
-      </Col>
+
+      {hasPoliceCaseHistory && (
+        <Col lg={12} className="mt-2">
+          <div className="mb-2">
+            <TextAreaFormInput
+              control={control}
+              name="police_case_description"
+              label="Police Case Description"
+              rows={4}
+              placeholder="Describe any police case history"
+              disabled={uiPermissions.isReadOnly}
+            />
+          </div>
+        </Col>
+      )}
     </Row>
   );
 };
