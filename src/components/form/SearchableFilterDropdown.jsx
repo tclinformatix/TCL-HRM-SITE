@@ -332,7 +332,10 @@ const SearchableFilterDropdown = ({
           style={{
             height: '38px',
             minHeight: '38px',
-            padding: '6px 36px 6px 12px',
+            paddingLeft: '12px',
+            paddingRight: hasSelections ? '56px' : '32px',
+            paddingTop: '6px',
+            paddingBottom: '6px',
             borderRadius: '8px',
             border: '1px solid var(--bs-border-color)',
             cursor: disabled ? 'not-allowed' : 'pointer',
@@ -340,6 +343,7 @@ const SearchableFilterDropdown = ({
             borderColor: isOpen ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
             transition: 'all 0.2s ease',
             overflow: 'hidden',
+            position: 'relative',
           }}
         >
           {/* Summary Text / Badge Display */}
@@ -353,7 +357,7 @@ const SearchableFilterDropdown = ({
                 {selectedItems[0].name}
               </span>
             ) : (
-              <div className="d-flex align-items-center gap-2 overflow-hidden flex-grow-1" style={{ minWidth: 0 }}>
+              <div className="d-flex align-items-center gap-1.5 overflow-hidden flex-grow-1" style={{ minWidth: 0 }}>
                 <span className="fs-13 fw-semibold text-dark text-truncate">
                   {selectedItems[0].name}
                 </span>
@@ -409,11 +413,10 @@ const SearchableFilterDropdown = ({
                     </Popover>
                   }
                 >
-                  <span onClick={(e) => e.stopPropagation()} className="d-inline-flex align-items-center">
+                  <span onClick={(e) => e.stopPropagation()} className="d-inline-flex align-items-center flex-shrink-0">
                     <Badge
                       bg="primary-subtle"
                       className="text-primary border border-primary-subtle px-2 py-0.5 fs-11 rounded-pill flex-shrink-0 fw-semibold cursor-pointer"
-                      style={{ marginLeft: '2px' }}
                     >
                       +{selectedItems.length - 1}
                     </Badge>
@@ -425,22 +428,28 @@ const SearchableFilterDropdown = ({
 
           {/* Right Action Icons (Clear + Chevron) */}
           <div
-            className="d-flex align-items-center gap-1.5"
+            className="d-flex align-items-center"
             style={{
               position: 'absolute',
               right: '10px',
               top: '50%',
               transform: 'translateY(-50%)',
+              gap: '6px',
               zIndex: 5,
             }}
           >
             {hasSelections && (
               <span
-                className="text-muted hover-text-danger cursor-pointer d-flex align-items-center p-0.5"
+                className="text-muted hover-text-danger cursor-pointer d-flex align-items-center justify-content-center p-0.5 rounded-circle"
                 title="Clear selection"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (!disabled) emitChange([]);
+                }}
+                style={{
+                  width: '18px',
+                  height: '18px',
+                  transition: 'color 0.15s ease',
                 }}
               >
                 <IconifyIcon icon="solar:close-circle-broken" className="fs-15" />
@@ -448,7 +457,8 @@ const SearchableFilterDropdown = ({
             )}
             <IconifyIcon
               icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
-              className="text-muted fs-15"
+              className="text-muted fs-14 flex-shrink-0"
+              style={{ pointerEvents: 'none' }}
             />
           </div>
         </div>
