@@ -18,8 +18,7 @@ import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
 const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyUUID) => {
-    if (!companyUUID) return {}
-    const response = await bankApi.getBankAccountUtils(companyUUID)
+    const response = await bankApi.getBankAccountUtils(companyUUID || '')
     return response
   }, [])
 

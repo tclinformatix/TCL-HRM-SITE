@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
   const columns = useMemo(
@@ -20,6 +21,12 @@ export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
         key: 'status',
         label: 'Status',
         align: 'center',
+        render: (v, record) => (
+          <StatusBadge
+            value={v}
+            status_display={record?.status_display || record?.status_label}
+          />
+        ),
       },
     ],
     [],
