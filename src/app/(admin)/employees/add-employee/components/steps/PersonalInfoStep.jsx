@@ -116,6 +116,7 @@ const PersonalInfoStep = ({
             name="employee_date_of_birth"
             type="date"
             label="Date of Birth *"
+            max={new Date(new Date().getFullYear() - 18, new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]}
             error={errors.employee_date_of_birth?.message}
             disabled={uiPermissions.isReadOnly}
           />

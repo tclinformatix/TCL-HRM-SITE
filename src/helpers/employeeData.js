@@ -134,7 +134,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
     }
 
     const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/create-employee/`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -1193,9 +1193,9 @@ export const getPaginatedEmployees = async ({
         const boundedData =
           normalizedData.results.length > pageSize
             ? {
-                ...normalizedData,
-                results: normalizedData.results.slice(0, pageSize),
-              }
+              ...normalizedData,
+              results: normalizedData.results.slice(0, pageSize),
+            }
             : normalizedData
 
         if (normalizedData.results.length <= pageSize) {

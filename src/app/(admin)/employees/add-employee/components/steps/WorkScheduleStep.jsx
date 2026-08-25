@@ -32,10 +32,19 @@ const WorkScheduleStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredWorkShifts.map(shift => ({ id: shift.id, display: `${shift.name} (${shift.start_time} - ${shift.end_time})${shift.flexible_hours ? ' - Flexible Hours' : ''}${shift.is_night_shift ? ' - Night Shift' : ''}` }))}
+                options={filteredWorkShifts.map((shift) => {
+                  const labelStr = `${shift.name || 'Shift'} (${shift.start_time || ''} - ${shift.end_time || ''})${shift.flexible_hours ? ' - Flexible Hours' : ''}${shift.is_night_shift ? ' - Night Shift' : ''}`;
+                  return {
+                    id: String(shift.id),
+                    value: String(shift.id),
+                    label: labelStr,
+                    name: labelStr,
+                    display: labelStr,
+                  };
+                })}
                 valueKey="id"
-                labelKey="display"
-                value={field.value}
+                labelKey="label"
+                value={field.value ? String(field.value) : ''}
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Work Shift"
                 name="employee_workshift"

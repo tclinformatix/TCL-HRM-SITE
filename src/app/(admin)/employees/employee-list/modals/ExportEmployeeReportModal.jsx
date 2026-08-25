@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
+import { Row, Col, Form, Dropdown, Button, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -18,6 +19,8 @@ const ExportEmployeeReportModal = ({
     companies = [],
     uiPermissions = {},
 }) => {
+    const searchParams = useSearchParams();
+
     // Permission checks
     const canExportPdf = uiPermissions?.canExport || uiPermissions?.export || false;
     const canExportExcel = uiPermissions?.canExportExcel || uiPermissions?.excel_export || uiPermissions?.excelExport || false;
@@ -37,16 +40,14 @@ const ExportEmployeeReportModal = ({
     const [departments, setDepartments] = useState([]);
     const [statuses, setStatuses] = useState([]);
 
-    // Loading & error state
+    // Loading state
     const [loadingUtils, setLoadingUtils] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState('');
 
     // Reset and fetch utils data when modal opens
     const fetchModalUtils = useCallback(async () => {
         if (!selectedCompany) return;
         setLoadingUtils(true);
-        setError('');
 
         try {
             const [reportTypesRes, locationsRes, departmentsRes, staticRes] = await Promise.allSettled([
@@ -94,10 +95,17 @@ const ExportEmployeeReportModal = ({
             }
 
             // 4. Statuses (Static)
+            let statusList = [
+                { id: 'Active', name: 'Active' },
+                { id: 'Inactive', name: 'Inactive' },
+                { id: 'On Leave', name: 'On Leave' },
+                { id: 'Resigned', name: 'Resigned' },
+                { id: 'Terminated', name: 'Terminated' },
+                { id: 'Retired', name: 'Retired' },
+            ];
             if (staticRes.status === 'fulfilled' && staticRes.value) {
-                const statusData = staticRes.value.status || staticRes.value.statuses || staticRes.value.status_choices || [];
-                let statusList = [];
-                if (Array.isArray(statusData)) {
+                const statusData = staticRes.value.status || staticRes.value.statuses || staticRes.value.status_choices;
+                if (Array.isArray(statusData) && statusData.length > 0) {
                     statusList = statusData.map((item) => {
                         if (typeof item === 'object' && item !== null) {
                             return {
@@ -107,17 +115,17 @@ const ExportEmployeeReportModal = ({
                         }
                         return { id: String(item), name: String(item) };
                     });
-                } else if (typeof statusData === 'object' && statusData !== null) {
+                } else if (typeof statusData === 'object' && statusData !== null && Object.keys(statusData).length > 0) {
                     statusList = Object.entries(statusData).map(([val, name]) => ({
                         id: String(val),
                         name: String(name),
                     }));
                 }
-                setStatuses(statusList);
             }
+            setStatuses(statusList);
         } catch (err) {
             console.error('Error fetching export report modal utils:', err);
-            setError('Failed to load export options. Please try again.');
+            showToast('Failed to load export options. Please try again.', 'danger');
         } finally {
             setLoadingUtils(false);
         }
@@ -125,15 +133,26 @@ const ExportEmployeeReportModal = ({
 
     useEffect(() => {
         if (show) {
-            setSelectedLocations([]);
-            setSelectedDepartments([]);
-            setSelectedStatuses([]);
-            setHiringStartDate('');
-            setHiringEndDate('');
-            setError('');
+            // Autofill from URL search params
+            const locParam = searchParams.get('location_id') || searchParams.get('location') || '';
+            const deptParam = searchParams.get('department_id') || searchParams.get('department') || '';
+            const statusParam = searchParams.get('status') || '';
+            const startParam = searchParams.get('hiring_start_date') || searchParams.get('start_date') || '';
+            const endParam = searchParams.get('hiring_end_date') || searchParams.get('end_date') || '';
+
+            const parseIds = (param) => {
+                if (!param) return [];
+                return param.split(',').map((s) => s.trim()).filter(Boolean);
+            };
+
+            setSelectedLocations(parseIds(locParam));
+            setSelectedDepartments(parseIds(deptParam));
+            setSelectedStatuses(parseIds(statusParam));
+            setHiringStartDate(startParam);
+            setHiringEndDate(endParam);
             fetchModalUtils();
         }
-    }, [show, fetchModalUtils]);
+    }, [show, searchParams, fetchModalUtils]);
 
     const handleExport = async (format) => {
         if (!selectedCompany) {
@@ -147,7 +166,6 @@ const ExportEmployeeReportModal = ({
         }
 
         setSubmitting(true);
-        setError('');
 
         try {
             const params = {
@@ -183,7 +201,6 @@ const ExportEmployeeReportModal = ({
         } catch (err) {
             console.error('Export report error:', err);
             const msg = err?.message || 'Failed to export report.';
-            setError(msg);
             showToast(msg, 'danger');
         } finally {
             setSubmitting(false);
@@ -279,13 +296,6 @@ const ExportEmployeeReportModal = ({
                     Generate and download employee report for <strong>{companyName}</strong>
                 </p>
             </div>
-
-            {error && (
-                <Alert variant="danger" className="py-2 px-3 fs-13 mb-3 d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:danger-circle-bold" className="fs-18 flex-shrink-0" />
-                    <div>{error}</div>
-                </Alert>
-            )}
 
             {loadingUtils ? (
                 <div className="text-center py-4 text-muted fs-13">
@@ -408,19 +418,25 @@ const ExportEmployeeReportModal = ({
                         />
                     </Col>
 
-                    {/* Export Details Alert */}
+                    {/* Export Details info note */}
                     <Col xs={12}>
-                        <Alert variant="info" className="mb-0 py-2 px-3 border-info border-opacity-25 bg-info bg-opacity-10 text-dark fs-12">
-                            <div className="d-flex align-items-start gap-2">
-                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-16 mt-0.5 flex-shrink-0" />
+                        <div
+                            className="rounded-3 p-3 bg-light border fs-12"
+                            style={{
+                                backgroundColor: 'var(--bs-tertiary-bg, rgba(var(--bs-primary-rgb), 0.04))',
+                                borderColor: 'var(--bs-border-color)',
+                            }}
+                        >
+                            <div className="d-flex align-items-start gap-2.5">
+                                <IconifyIcon icon="solar:info-circle-broken" className="text-primary fs-18 mt-0.5 flex-shrink-0" />
                                 <div>
-                                    <span className="fw-semibold">Export Details:</span>
-                                    <div className="text-muted fs-11 mt-0.5">
+                                    <div className="fw-semibold text-dark mb-1">Export Details:</div>
+                                    <div className="text-muted fs-12 lh-sm">
                                         The exported file will contain employee records filtered by the configured criteria. If no locations, departments, or statuses are selected, all matching records will be exported.
                                     </div>
                                 </div>
                             </div>
-                        </Alert>
+                        </div>
                     </Col>
                 </Row>
             )}
