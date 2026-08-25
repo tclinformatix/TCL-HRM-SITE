@@ -130,15 +130,9 @@ const OnboardingSidebar = ({
           border-radius: 10px;
           background-color: #ffffff;
           border: 1px solid #e2e8f0;
-          cursor: pointer;
+          cursor: default;
           transition: all 0.2s ease;
           position: relative;
-        }
-        .onb-step-item:hover {
-          border-color: #cbd5e1;
-          background-color: #ffffff;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
         .onb-step-item.active-step {
           background-color: #ffffff !important;
@@ -343,7 +337,7 @@ const OnboardingSidebar = ({
           background-color: #ffffff;
           border: 1px solid #e2e8f0;
           transition: all 0.2s ease;
-          cursor: pointer;
+          cursor: default;
         }
         .onb-mobile-step-item.active-mobile-step {
           background-color: rgba(96, 74, 227, 0.1);
@@ -379,7 +373,6 @@ const OnboardingSidebar = ({
               <div 
                 key={tab.key}
                 className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
-                onClick={() => setActiveTab(tab.key)}
               >
                 <div
                   className={`onb-step-icon-wrap state-${state}`}
@@ -440,7 +433,6 @@ const OnboardingSidebar = ({
                 <div
                   key={tab.key}
                   className={`onb-step-item ${isActive ? 'active-step' : ''}`}
-                  onClick={() => setActiveTab(tab.key)}
                 >
                   {/* Step Icon Badge */}
                   <div className={`onb-step-icon-wrap state-${state}`}>

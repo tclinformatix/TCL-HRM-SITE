@@ -205,7 +205,11 @@ const AddEmployee = ({
     employee_fathers_name: yup.string().required('Father\'s name is required'),
     employee_mothers_name: yup.string().required('Mother\'s name is required'),
     employee_marital_status: yup.string().required('Marital status is required'),
-    employee_spouse_name: yup.string(),
+    employee_spouse_name: yup.string().when('employee_marital_status', {
+      is: (val) => val && typeof val === 'string' && val.toLowerCase() === 'married',
+      then: (schema) => schema.required('Spouse name is required when married').trim(),
+      otherwise: (schema) => schema.nullable().transform(v => v || ''),
+    }),
     employee_blood_group: yup.string().required('Blood group is required'),
     employee_date_of_birth: yup.date().typeError('Date of birth is required').required('Date of birth is required'),
     employee_religion: yup.string().required('Religion is required'),
@@ -625,7 +629,10 @@ const AddEmployee = ({
     }
 
     // Personal Info validation
-    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group','employee_religion', 'employee_date_of_birth'];
+    const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_blood_group', 'employee_religion', 'employee_date_of_birth'];
+    if (formData.employee_marital_status && typeof formData.employee_marital_status === 'string' && formData.employee_marital_status.toLowerCase() === 'married') {
+      personalRequired.push('employee_spouse_name');
+    }
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
       errors.personal = getMissingFieldsMessage(personalErrors);
@@ -1387,17 +1394,19 @@ const AddEmployee = ({
   };
 
   const tabs = [
+    // Required Steps (Top)
     { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation, description: 'Company & branch selections' },
     { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation, description: 'DOB, gender & marital status' },
     { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation, description: 'Address & emergency info' },
     { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation, description: 'Degrees & academic level' },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
     { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation, description: 'Passport & citizen details' },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
     { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure, description: 'Base salary & allowances' },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' }
+    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule, description: 'Active shifts & schedules' },
+    // Optional Steps
+    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, description: 'Previous job histories' },
+    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation, description: 'Accounts details for payroll' },
+    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory, description: 'BP, allergies & illnesses' },
+    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation, description: 'Background legal records' }
   ];
 
   const allRequiredFilled = mandatorySteps.every(step => localCompletedTabs[step] === true);
@@ -1449,38 +1458,11 @@ const AddEmployee = ({
       'employee_highest_achieved_degree',
       'employee_highest_achieving_institution_name',
     ],
-    work_experience: [
-      'employee_previous_organization_name',
-      'employee_previous_organization_designation',
-      'employee_previous_organization_joining_date',
-      'employee_previous_organization_leaving_date',
-    ],
     nationality: [
       'employee_nationality',
       'employee_national_id',
       'employee_passport_number',
       'employe_ssn',
-    ],
-    medical: [
-      'asthma_history',
-      'diabetes_history',
-      'heart_disease_history',
-      'epilepsy_history',
-      'kidney_disease_history',
-      'blood_pressure_history',
-      'allergy_history',
-    ],
-    police_case: [
-      'police_case_history',
-      'police_case_description',
-    ],
-    bank: [
-      'bank_name',
-      'branch_name',
-      'account_number',
-      'account_type',
-      'account_holder_name',
-      'bank_address',
     ],
     salary_structure: [
       'salary_structure',
@@ -1495,6 +1477,33 @@ const AddEmployee = ({
       'schedule_effective_from',
       'schedule_effective_to',
       'schedule_is_current',
+    ],
+    work_experience: [
+      'employee_previous_organization_name',
+      'employee_previous_organization_designation',
+      'employee_previous_organization_joining_date',
+      'employee_previous_organization_leaving_date',
+    ],
+    bank: [
+      'bank_name',
+      'branch_name',
+      'account_number',
+      'account_type',
+      'account_holder_name',
+      'bank_address',
+    ],
+    medical: [
+      'asthma_history',
+      'diabetes_history',
+      'heart_disease_history',
+      'epilepsy_history',
+      'kidney_disease_history',
+      'blood_pressure_history',
+      'allergy_history',
+    ],
+    police_case: [
+      'police_case_history',
+      'police_case_description',
     ],
   };
 
@@ -1526,6 +1535,44 @@ const AddEmployee = ({
           return;
         }
       }
+    }
+
+    if (currentStepIndex < tabs.length - 1) {
+      setActiveTab(tabs[currentStepIndex + 1].key);
+    }
+  };
+
+  const handleSkipStep = () => {
+    const currentTabKey = tabs[currentStepIndex]?.key;
+
+    // Reset optional step values
+    if (currentTabKey === 'work_experience') {
+      setValue('employee_previous_organization_name', '');
+      setValue('employee_previous_organization_designation', '');
+      setValue('employee_previous_organization_joining_date', null);
+      setValue('employee_previous_organization_leaving_date', null);
+      setSelectedFiles(prev => ({
+        ...prev,
+        employee_previous_organization_experience_certificate: null
+      }));
+    } else if (currentTabKey === 'bank') {
+      setValue('bank_name', '');
+      setValue('branch_name', '');
+      setValue('account_number', '');
+      setValue('account_type', 'Salary');
+      setValue('account_holder_name', '');
+      setValue('bank_address', '');
+    } else if (currentTabKey === 'medical') {
+      setValue('asthma_history', false);
+      setValue('diabetes_history', false);
+      setValue('heart_disease_history', false);
+      setValue('epilepsy_history', false);
+      setValue('kidney_disease_history', false);
+      setValue('blood_pressure_history', false);
+      setValue('allergy_history', '');
+    } else if (currentTabKey === 'police_case') {
+      setValue('police_case_history', false);
+      setValue('police_case_description', '');
     }
 
     if (currentStepIndex < tabs.length - 1) {
@@ -1810,11 +1857,10 @@ const AddEmployee = ({
 
       <Card className="overflow-hidden shadow-sm border-0 responsive-card position-relative" style={{ zIndex: 1 }}>
         <CardBody className="p-0 h-100 responsive-card-body">
-          <Tab.Container activeKey={activeTab} onSelect={setActiveTab}>
+          <Tab.Container activeKey={activeTab}>
             <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>
               <OnboardingSidebar
                 activeTab={activeTab}
-                setActiveTab={setActiveTab}
                 tabs={tabs}
                 localCompletedTabs={localCompletedTabs}
                 tabErrors={tabErrors}
@@ -1876,6 +1922,8 @@ const AddEmployee = ({
                   totalSteps={tabs.length}
                   handlePrevStep={handlePrevStep}
                   handleNextStep={handleNextStep}
+                  handleSkipStep={handleSkipStep}
+                  isOptionalStep={!mandatorySteps.includes(tabs[currentStepIndex]?.key)}
                   loading={loading}
                   uiPermissions={uiPermissions}
                   handleCancel={handleCancel}
