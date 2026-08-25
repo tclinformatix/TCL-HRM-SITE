@@ -18,7 +18,6 @@ const defaultContextValue = {
   fetchUnread: () => {},
   loadMore: () => {},
   fetchNotificationsWS: () => {},
-  fetchInitialDataFromAPI: () => {},
   markAsRead: async () => {},
 }
 
@@ -51,42 +50,6 @@ export const AppNotificationProvider = ({ children }) => {
     // BaseURL might not have the host, let's parse it
     const host = BaseURL.replace(/^https?:\/\//, '')
     return `${protocol}//${host}/ws/notifications/?token=${token}`
-  }, [getToken])
-
-  const fetchInitialDataFromAPI = useCallback(async () => {
-    const token = getToken()
-    if (!token) {
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    try {
-      const [allResp, unreadResp] = await Promise.all([
-        fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=1`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        }),
-        fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=1`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        }),
-      ])
-
-      if (allResp.ok && unreadResp.ok) {
-        const allData = await allResp.json()
-        const unreadData = await unreadResp.json()
-
-        setAllNotificationsData(allData)
-        setAllNotifications(allData.results || [])
-
-        setUnreadNotificationsData(unreadData)
-        setUnreadNotifications(unreadData.results || [])
-        setUnreadCount(unreadData.count || (unreadData.results ? unreadData.results.length : 0))
-      }
-    } catch (error) {
-      console.error('Error fetching initial notifications via REST:', error)
-    } finally {
-      setLoading(false)
-    }
   }, [getToken])
 
   const [loadingMore, setLoadingMore] = useState(false)
@@ -301,10 +264,8 @@ export const AppNotificationProvider = ({ children }) => {
       console.error('WebSocket error', err)
       setLoading(false)
       setLoadingMore(false)
-      // Fallback to REST API if WS fails
-      fetchInitialDataFromAPI()
     }
-  }, [getWsUrl, getToken, fetchNotificationsWS, fetchInitialDataFromAPI])
+  }, [getWsUrl, getToken, fetchNotificationsWS])
 
   const loadMore = useCallback(
     async (unreadOnly = false) => {
@@ -322,7 +283,7 @@ export const AppNotificationProvider = ({ children }) => {
 
       setLoadingMore(true)
 
-      // 1. Send WS request if available
+      // Send pagination request over WebSocket
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         fetchNotificationsWS({
           page: nextPage,
@@ -332,74 +293,15 @@ export const AppNotificationProvider = ({ children }) => {
           append: true,
           is_load_more: true,
         })
-      }
-
-      // 2. Fetch via REST API for immediate fallback and consistency
-      try {
-        const token = getToken()
-        if (!token) {
-          setLoadingMore(false)
-          return
-        }
-
-        const endpoint = unreadOnly
-          ? `${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=${nextPage}&page_size=20`
-          : `${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=${nextPage}&page_size=20`
-
-        const resp = await fetch(endpoint, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        })
-
-        if (resp.ok) {
-          const data = await resp.json()
-          const results = data.results || []
-
-          if (results.length > 0) {
-            if (unreadOnly) {
-              setUnreadNotifications((prev) => {
-                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-                return [...prev, ...uniqueNew]
-              })
-              setUnreadNotificationsData((prev) => ({
-                ...(prev || {}),
-                ...data,
-                current_page: nextPage,
-                results: [
-                  ...(prev?.results || []),
-                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-                ],
-              }))
-            } else {
-              setAllNotifications((prev) => {
-                const existingIds = new Set(prev.map((n) => n.id || n.notification?.id))
-                const uniqueNew = results.filter((n) => !existingIds.has(n.id || n.notification?.id))
-                return [...prev, ...uniqueNew]
-              })
-              setAllNotificationsData((prev) => ({
-                ...(prev || {}),
-                ...data,
-                current_page: nextPage,
-                results: [
-                  ...(prev?.results || []),
-                  ...results.filter((n) => !(prev?.results || []).some((p) => (p.id || p.notification?.id) === (n.id || n.notification?.id))),
-                ],
-              }))
-            }
-          }
-        }
-      } catch (err) {
-        console.error('Error loading more notifications:', err)
-      } finally {
-        setLoadingMore(false)
+      } else {
+        connect()
       }
     },
-    [allNotifications, unreadNotifications, allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, getToken],
+    [allNotifications, unreadNotifications, allNotificationsData, unreadNotificationsData, loadingMore, fetchNotificationsWS, connect],
   )
 
   useEffect(() => {
-    // Initial fetch from REST as immediate bootstrap + WS connection for real-time
-    fetchInitialDataFromAPI()
+    // Pure WebSocket real-time connection
     connect()
     return () => {
       if (wsRef.current) {
@@ -409,7 +311,7 @@ export const AppNotificationProvider = ({ children }) => {
         clearTimeout(reconnectTimeoutRef.current)
       }
     }
-  }, [connect, fetchInitialDataFromAPI])
+  }, [connect])
 
   const fetchAll = useCallback((params = {}) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -515,7 +417,6 @@ export const AppNotificationProvider = ({ children }) => {
         fetchUnread,
         loadMore,
         fetchNotificationsWS,
-        fetchInitialDataFromAPI,
         markAsRead,
       }}>
       {children}
