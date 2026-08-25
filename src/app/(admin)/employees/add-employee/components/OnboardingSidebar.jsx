@@ -130,14 +130,27 @@ const OnboardingSidebar = ({
           border-radius: 10px;
           background-color: #ffffff;
           border: 1px solid #e2e8f0;
-          cursor: default;
           transition: all 0.2s ease;
           position: relative;
+        }
+        .onb-step-item.clickable-step {
+          cursor: pointer !important;
+        }
+        .onb-step-item.clickable-step:hover {
+          background-color: #f1f5f9;
+          border-color: #cbd5e1;
+          transform: translateX(2px);
+        }
+        .onb-step-item.non-clickable-step {
+          cursor: not-allowed !important;
+          opacity: 0.65;
         }
         .onb-step-item.active-step {
           background-color: #ffffff !important;
           border: 1.5px solid var(--bs-primary, #604ae3) !important;
           box-shadow: 0 3px 12px rgba(96, 74, 227, 0.1) !important;
+          cursor: default !important;
+          opacity: 1 !important;
         }
         .onb-step-item.active-step::before {
           content: '';
@@ -241,9 +254,15 @@ const OnboardingSidebar = ({
           background-color: #1e293b;
           border-color: #334155;
         }
-        [data-bs-theme="dark"] .onb-step-item:hover {
-          background-color: #283548;
-          border-color: #475569;
+        [data-bs-theme="dark"] .onb-step-item.clickable-step:hover {
+          background-color: #283548 !important;
+          border-color: #475569 !important;
+        }
+        [data-bs-theme="dark"] .onb-step-item.clickable-step:hover .onb-step-title {
+          color: #ffffff !important;
+        }
+        [data-bs-theme="dark"] .onb-step-item.clickable-step:hover .onb-step-desc {
+          color: #cbd5e1 !important;
         }
         [data-bs-theme="dark"] .onb-step-item.active-step {
           background-color: rgba(99, 102, 241, 0.12) !important;
@@ -397,12 +416,24 @@ const OnboardingSidebar = ({
           }}
         >
           {tabs.map((tab) => {
-            const { isActive, isMandatory, state, iconName } = getTabState(tab);
+            const { isActive, isMandatory, state, iconName, isCompleted, isFilled } = getTabState(tab);
+            const isCompletedStep = isCompleted || isFilled;
+            const isClickable = isCompletedStep && !isActive;
 
             return (
               <div 
                 key={tab.key}
                 className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
+                onClick={() => {
+                  if (isClickable && typeof setActiveTab === 'function') {
+                    setActiveTab(tab.key);
+                  }
+                }}
+                style={{
+                  cursor: isClickable ? 'pointer' : (isActive ? 'default' : 'not-allowed'),
+                  opacity: (!isCompletedStep && !isActive) ? 0.65 : 1,
+                }}
+                title={isClickable ? `Go to ${tab.label}` : (isActive ? `Current Step` : `Complete previous steps to access`)}
               >
                 <div
                   className={`onb-step-icon-wrap state-${state}`}
@@ -457,12 +488,20 @@ const OnboardingSidebar = ({
             style={{ minHeight: 0, gap: '8px' }}
           >
             {tabs.map((tab) => {
-              const { isActive, isMandatory, state, badgeText, badgeStyle, iconName } = getTabState(tab);
+              const { isActive, isMandatory, state, badgeText, badgeStyle, iconName, isCompleted, isFilled } = getTabState(tab);
+              const isCompletedStep = isCompleted || isFilled;
+              const isClickable = isCompletedStep && !isActive;
 
               return (
                 <div
                   key={tab.key}
-                  className={`onb-step-item ${isActive ? 'active-step' : ''}`}
+                  className={`onb-step-item ${isActive ? 'active-step' : ''} ${isClickable ? 'clickable-step' : (isActive ? '' : 'non-clickable-step')}`}
+                  onClick={() => {
+                    if (isClickable && typeof setActiveTab === 'function') {
+                      setActiveTab(tab.key);
+                    }
+                  }}
+                  title={isClickable ? `Go to ${tab.label}` : (isActive ? `Current Step` : `Complete previous steps to access`)}
                 >
                   {/* Step Icon Badge */}
                   <div className={`onb-step-icon-wrap state-${state}`}>

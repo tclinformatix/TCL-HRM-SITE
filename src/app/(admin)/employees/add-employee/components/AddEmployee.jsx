@@ -1911,6 +1911,7 @@ const AddEmployee = ({
             <Row className="g-0 flex-wrap flex-md-nowrap responsive-row" style={{ minHeight: 0 }}>
               <OnboardingSidebar
                 activeTab={activeTab}
+                setActiveTab={setActiveTab}
                 tabs={tabs}
                 localCompletedTabs={localCompletedTabs}
                 tabErrors={tabErrors}
