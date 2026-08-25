@@ -41,6 +41,7 @@ const EmployeeInformationTabs = ({
         'employee-personal-information': ['view'],
         'employee-nationality-information': ['view'],
         'employee-contact-information': ['view'],
+        'employee-emergency-contact-information': ['view'],
         'employee-educational-information': ['view'],
         'employee-work-experience': ['view'],
         'employee-bank-information': ['view'],
@@ -79,7 +80,7 @@ const EmployeeInformationTabs = ({
             key: 'contact',
             label: 'Contact & Address',
             icon: 'solar:phone-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-contact-information', 'view'),
+            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee-contact-information', 'view') || hasTabPermission('employee-emergency-contact-information', 'view')),
             content: () => (
                 <ContactInfoTab
                     employee={employee}

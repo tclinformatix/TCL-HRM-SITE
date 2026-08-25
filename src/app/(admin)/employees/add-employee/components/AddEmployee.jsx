@@ -49,8 +49,9 @@ const AddEmployee = ({
   const [workShifts, setWorkShifts] = useState([]);
   const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
   const [emergencyContacts, setEmergencyContacts] = useState([]);
+  const [relationshipChoices, setRelationshipChoices] = useState([]);
 
-  // Fetch work shifts on mount
+  // Fetch work shifts and emergency utils on mount
   useEffect(() => {
     const fetchWorkShifts = async () => {
       try {
@@ -69,7 +70,33 @@ const AddEmployee = ({
         console.error('[AddEmployee] Failed to fetch work shifts:', err);
       }
     };
+
+    const fetchEmergencyUtils = async () => {
+      try {
+        const token = secureTokenManager.getToken('access_token');
+        if (!token) return;
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        };
+        const res = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/utils/?static=true`, { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.emergency_contact_relationship_choice) {
+            const options = Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
+              value: k,
+              label: v
+            }));
+            setRelationshipChoices(options);
+          }
+        }
+      } catch (err) {
+        console.error('[AddEmployee] Failed to fetch emergency utils:', err);
+      }
+    };
+
     fetchWorkShifts();
+    fetchEmergencyUtils();
   }, []);
 
   // Photo and file states
@@ -625,7 +652,7 @@ const AddEmployee = ({
     const newContact = {
       id: Date.now(), // Temporary ID for frontend
       employee_emergency_contact_name: '',
-      employee_emergency_contact_relationship: 'Others',
+      employee_emergency_contact_relationship: relationshipChoices[0]?.value || '',
       employee_emergency_contact_no: '',
       employee_emergency_contact_address: ''
     };
@@ -820,6 +847,33 @@ const AddEmployee = ({
     } else if (new Set(contactDigits).size !== contactDigits.length) {
       errors.contact = 'Personal, alternative, and office contact numbers must be distinct from each other';
       completed.contact = false;
+    } else if (emergencyContacts && emergencyContacts.length > 0) {
+      let ecError = null;
+      for (let i = 0; i < emergencyContacts.length; i++) {
+        const ec = emergencyContacts[i];
+        if (!ec.employee_emergency_contact_name?.trim()) {
+          ecError = `Emergency Contact #${i + 1} Name is required`;
+          break;
+        }
+        if (!ec.employee_emergency_contact_relationship) {
+          ecError = `Emergency Contact #${i + 1} Relationship is required`;
+          break;
+        }
+        if (!ec.employee_emergency_contact_no?.trim()) {
+          ecError = `Emergency Contact #${i + 1} Contact Number is required`;
+          break;
+        }
+        if (!isValidPhoneNumber(ec.employee_emergency_contact_no)) {
+          ecError = `Emergency Contact #${i + 1} must have a valid phone number (6-20 digits)`;
+          break;
+        }
+      }
+      if (ecError) {
+        errors.contact = ecError;
+        completed.contact = false;
+      } else {
+        completed.contact = true;
+      }
     } else {
       completed.contact = true;
     }
@@ -1488,6 +1542,7 @@ const AddEmployee = ({
       errors={errors}
       uiPermissions={uiPermissions}
       emergencyContacts={emergencyContacts}
+      relationshipChoices={relationshipChoices}
       addEmergencyContact={addEmergencyContact}
       removeEmergencyContact={removeEmergencyContact}
       updateEmergencyContact={updateEmergencyContact}

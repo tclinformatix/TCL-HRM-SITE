@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Table, Spinner, Alert } from 'react-bootstrap';
+import { Table } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AppButton from '@/components/ui/AppButton';
@@ -70,6 +70,14 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
         });
     };
 
+    if (loading) {
+        return null;
+    }
+
+    if (error || historyList.length === 0) {
+        return null;
+    }
+
     return (
         <div
             className="mb-4"
@@ -93,11 +101,9 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                     <span className="fw-bold text-dark fs-14">
                         Status Change History
                     </span>
-                    {!loading && historyList.length > 0 && (
-                        <span className="badge bg-light text-secondary border font-monospace fs-11 ms-1 px-2 py-1">
-                            {historyList.length} {historyList.length === 1 ? 'record' : 'records'}
-                        </span>
-                    )}
+                    <span className="badge bg-light text-secondary border font-monospace fs-11 ms-1 px-2 py-1">
+                        {historyList.length} {historyList.length === 1 ? 'record' : 'records'}
+                    </span>
                 </div>
 
                 <div>
@@ -115,25 +121,7 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
 
             {/* Body */}
             <div className="p-0">
-                {loading ? (
-                    <div className="text-center py-4">
-                        <Spinner animation="border" size="sm" variant="primary" />
-                        <span className="ms-2 text-muted fs-13">Loading status change history...</span>
-                    </div>
-                ) : error ? (
-                    <div className="p-3">
-                        <Alert variant="danger" className="mb-0 fs-13 py-2">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                            {error}
-                        </Alert>
-                    </div>
-                ) : historyList.length === 0 ? (
-                    <div className="text-center py-4 text-muted fs-13">
-                        <IconifyIcon icon="solar:info-circle-broken" className="fs-24 text-secondary mb-1 d-block mx-auto" />
-                        No status change records found for this employee.
-                    </div>
-                ) : (
-                    <div className="table-responsive">
+                <div className="table-responsive">
                         <Table hover className="table-nowrap mb-0 align-middle">
                             <thead
                                 style={{
@@ -200,7 +188,6 @@ const EmployeeStatusHistoryCard = ({ employeeId }) => {
                             </tbody>
                         </Table>
                     </div>
-                )}
             </div>
         </div>
     );
