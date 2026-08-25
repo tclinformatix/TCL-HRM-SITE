@@ -1214,8 +1214,14 @@ const AddEmployee = ({
       // Step 10: Salary Structure Assignment
       if (data.salary_structure) {
         formData.append('salary_structure', data.salary_structure);
-        if (data.salary_effective_from) formData.append('salary_effective_from', formatDate(data.salary_effective_from));
-        if (data.salary_effective_to) formData.append('salary_effective_to', formatDate(data.salary_effective_to));
+        const salaryEffFrom = data.effective_from || data.salary_effective_from;
+        if (salaryEffFrom) {
+          formData.append('effective_from', formatDate(salaryEffFrom));
+        }
+        const salaryEffTo = data.effective_to || data.salary_effective_to;
+        if (salaryEffTo) {
+          formData.append('effective_to', formatDate(salaryEffTo));
+        }
         if (data.custom_base_salary) formData.append('custom_base_salary', data.custom_base_salary);
         if (data.custom_hourly_rate) formData.append('custom_hourly_rate', data.custom_hourly_rate);
         if (data.salary_remarks) formData.append('salary_remarks', data.salary_remarks);

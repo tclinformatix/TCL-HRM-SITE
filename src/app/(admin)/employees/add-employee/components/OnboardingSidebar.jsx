@@ -67,9 +67,11 @@ const OnboardingSidebar = ({
   // Resolve visual status for each tab
   const getTabState = (tab) => {
     const isActive = activeTab === tab.key;
-    const isCompleted = !!localCompletedTabs[tab.key] && !tabErrors[tab.key];
     const isMandatory = mandatorySteps.includes(tab.key);
     const isFilled = !isMandatory && isOptionalTabFilled(tab.key, watchedFields);
+    const isCompleted = isMandatory
+      ? (!!localCompletedTabs[tab.key] && !tabErrors[tab.key])
+      : isFilled;
 
     let state = 'pending'; // 'active' | 'completed' | 'required' | 'pending'
     let badgeText = isMandatory ? 'Required' : 'Optional';
@@ -78,7 +80,7 @@ const OnboardingSidebar = ({
 
     if (isActive) {
       state = 'active';
-      badgeText = isMandatory ? 'Active' : 'Active';
+      badgeText = 'Active';
       badgeStyle = 'badge-active';
     } else if (isMandatory) {
       if (isCompleted) {
@@ -93,7 +95,7 @@ const OnboardingSidebar = ({
         iconName = 'solar:danger-circle-bold';
       }
     } else {
-      if (isFilled) {
+      if (isCompleted) {
         state = 'completed';
         badgeText = 'Completed';
         badgeStyle = 'badge-completed';
@@ -416,14 +418,13 @@ const OnboardingSidebar = ({
           }}
         >
           {tabs.map((tab) => {
-            const { isActive, isMandatory, state, iconName, isCompleted, isFilled } = getTabState(tab);
-            const isCompletedStep = isCompleted || isFilled;
-            const isClickable = isCompletedStep && !isActive;
+            const { isActive, isMandatory, state, iconName, isCompleted } = getTabState(tab);
+            const isClickable = isCompleted && !isActive;
 
             return (
               <div 
                 key={tab.key}
-                className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''}`}
+                className={`d-flex align-items-center gap-2 py-1.5 px-3 rounded-pill flex-shrink-0 onb-mobile-step-item ${isActive ? 'active-mobile-step' : ''} ${isClickable ? 'clickable-step' : (isActive ? '' : 'non-clickable-step')}`}
                 onClick={() => {
                   if (isClickable && typeof setActiveTab === 'function') {
                     setActiveTab(tab.key);
@@ -431,7 +432,7 @@ const OnboardingSidebar = ({
                 }}
                 style={{
                   cursor: isClickable ? 'pointer' : (isActive ? 'default' : 'not-allowed'),
-                  opacity: (!isCompletedStep && !isActive) ? 0.65 : 1,
+                  opacity: (!isCompleted && !isActive) ? 0.65 : 1,
                 }}
                 title={isClickable ? `Go to ${tab.label}` : (isActive ? `Current Step` : `Complete previous steps to access`)}
               >
@@ -488,9 +489,8 @@ const OnboardingSidebar = ({
             style={{ minHeight: 0, gap: '8px' }}
           >
             {tabs.map((tab) => {
-              const { isActive, isMandatory, state, badgeText, badgeStyle, iconName, isCompleted, isFilled } = getTabState(tab);
-              const isCompletedStep = isCompleted || isFilled;
-              const isClickable = isCompletedStep && !isActive;
+              const { isActive, isMandatory, state, badgeText, badgeStyle, iconName, isCompleted } = getTabState(tab);
+              const isClickable = isCompleted && !isActive;
 
               return (
                 <div
