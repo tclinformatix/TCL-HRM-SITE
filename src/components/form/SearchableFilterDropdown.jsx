@@ -357,8 +357,8 @@ const SearchableFilterDropdown = ({
                 {selectedItems[0].name}
               </span>
             ) : (
-              <div className="d-flex align-items-center gap-1.5 overflow-hidden flex-grow-1" style={{ minWidth: 0 }}>
-                <span className="fs-13 fw-semibold text-dark text-truncate">
+              <div className="d-flex align-items-center justify-content-between gap-1.5 overflow-hidden flex-grow-1" style={{ minWidth: 0 }}>
+                <span className="fs-13 fw-semibold text-dark text-truncate me-1">
                   {selectedItems[0].name}
                 </span>
                 <OverlayTrigger
@@ -413,7 +413,7 @@ const SearchableFilterDropdown = ({
                     </Popover>
                   }
                 >
-                  <span onClick={(e) => e.stopPropagation()} className="d-inline-flex align-items-center flex-shrink-0">
+                  <span onClick={(e) => e.stopPropagation()} className="d-inline-flex align-items-center flex-shrink-0 ms-auto">
                     <Badge
                       bg="primary-subtle"
                       className="text-primary border border-primary-subtle px-2 py-0.5 fs-11 rounded-pill flex-shrink-0 fw-semibold cursor-pointer"
