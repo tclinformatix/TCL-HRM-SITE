@@ -243,6 +243,7 @@ const EmployeeListPage = () => {
                     onHide={bulkUploadModal.hide}
                     api={employeeBulkApi}
                     company={company}
+                    can={can}
                     title="Bulk Upload Employees"
                     onCompleted={() => fetchEmployees(company, pageNo, pageSize, activeFilters)}
                 />
