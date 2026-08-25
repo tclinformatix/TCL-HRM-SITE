@@ -165,17 +165,17 @@ const ManualAttendancePage = () => {
           const checkOut = emp.attendance_record.check_out_time
           checkInTime = checkIn
             ? new Date(checkIn).toLocaleTimeString('en-US', {
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit',
-              })
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+            })
             : ''
           checkOutTime = checkOut
             ? new Date(checkOut).toLocaleTimeString('en-US', {
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit',
-              })
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+            })
             : ''
         }
         return {
@@ -201,6 +201,8 @@ const ManualAttendancePage = () => {
           leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
           applied_for_leave: emp.attendance_record?.leave_details?.applied_for_leave || false,
           leave_link: emp.attendance_record?.leave_details?.link || '',
+          applied_for_regularization: emp.attendance_record?.regularization_details?.applied_for_regularization || false,
+          regularization_link: emp.attendance_record?.regularization_details?.link || '',
         }
       })
     },
@@ -237,17 +239,17 @@ const ManualAttendancePage = () => {
           const checkOut = emp.attendance_record.check_out_time
           checkInTime = checkIn
             ? new Date(checkIn).toLocaleTimeString('en-US', {
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit',
-              })
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+            })
             : ''
           checkOutTime = checkOut
             ? new Date(checkOut).toLocaleTimeString('en-US', {
-                hour12: false,
-                hour: '2-digit',
-                minute: '2-digit',
-              })
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+            })
             : ''
         }
         return {
@@ -273,6 +275,8 @@ const ManualAttendancePage = () => {
           leave_type_name: emp.attendance_record?.leave?.leave_type_name || '',
           applied_for_leave: emp.attendance_record?.leave_details?.applied_for_leave || false,
           leave_link: emp.attendance_record?.leave_details?.link || '',
+          applied_for_regularization: emp.attendance_record?.regularization_details?.applied_for_regularization || false,
+          regularization_link: emp.attendance_record?.regularization_details?.link || '',
         }
       })
       setDataList(mapped)
@@ -391,7 +395,7 @@ const ManualAttendancePage = () => {
         window.__pendingInterceptorToasts.forEach((t) => t.cancel())
         window.__pendingInterceptorToasts = []
       }
-      
+
       const { summary = {} } = res || {}
       const errorsCount = summary.errors_count || 0
       const successfulCreations = summary.total_created || 0
@@ -470,7 +474,7 @@ const ManualAttendancePage = () => {
 
         showToast(res?.message || 'Attendance record created successfully', 'success')
         setEditingId(null)
-        
+
         // Optimistically update the list locally to trigger row re-render immediately
         setDataList((prev) =>
           prev.map((item) => {
@@ -530,7 +534,7 @@ const ManualAttendancePage = () => {
       await manualAttendanceApi.update(payload)
       showToast('Attendance record updated successfully', 'success')
       setEditingId(null)
-      
+
       // Optimistically update the list locally to trigger row re-render immediately
       setDataList((prev) =>
         prev.map((item) => {
@@ -601,113 +605,113 @@ const ManualAttendancePage = () => {
           }
         `}</style>
         <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Manual Attendance"
-      >
-        <PageTitle title="Manual Attendance" />
+          apiError={apiError}
+          setApiError={setApiError}
+          initLoading={permissionsLoading || initLoading}
+          subName="Attendance"
+          title="Manual Attendance"
+        >
+          <PageTitle title="Manual Attendance" />
 
-        <Row>
-          <Col xl={12}>
-            <ManualAttendanceFilters
-              companyOptions={companies}
-              company={company}
-              onCompanyChange={handleCompanyChange}
-              fields={fields}
-              filters={activeFilters}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleClearFilters}
-              activeFilterCount={activeFilterCount}
-              appliedFilters={appliedFilters}
-              canCreate={can.create}
-              onCreateClick={handleGeneralCreate}
-              canBulkUpload={can.bulkUpload}
-              onBulkUploadClick={handleOpenBulkUpload}
-              selectedEmployeeLabel={selectedEmployeeLabel}
-              onShowHistory={recordActions.modelHistoryModal.show}
-              canShowHistory={can.auditViewModel}
-            />
+          <Row>
+            <Col xl={12}>
+              <ManualAttendanceFilters
+                companyOptions={companies}
+                company={company}
+                onCompanyChange={handleCompanyChange}
+                fields={fields}
+                filters={activeFilters}
+                onFilterChange={handleFilterChange}
+                onResetFilters={handleClearFilters}
+                activeFilterCount={activeFilterCount}
+                appliedFilters={appliedFilters}
+                canCreate={can.create}
+                onCreateClick={handleGeneralCreate}
+                canBulkUpload={can.bulkUpload}
+                onBulkUploadClick={handleOpenBulkUpload}
+                selectedEmployeeLabel={selectedEmployeeLabel}
+                onShowHistory={recordActions.modelHistoryModal.show}
+                canShowHistory={can.auditViewModel}
+              />
 
-            <SmartTableSection
-              data={filteredData}
-              columns={columns}
-              actions={actions}
-              can={can}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              searchPlaceholder="Search by employee name, id..."
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
-              company={company}
-              isNavigation={false}
-              onRowClick={(record) => {
-                if (record.id === editingId || record.is_locked) return
-                const userCanEdit = record?.existing_record ? !!can?.update : !!can?.create
-                if (!userCanEdit) return
+              <SmartTableSection
+                data={filteredData}
+                columns={columns}
+                actions={actions}
+                can={can}
+                pagination={pagination}
+                tableLoading={tableLoading}
+                searchText={searchText}
+                onSearchChange={setSearchText}
+                searchPlaceholder="Search by employee name, id..."
+                pageSize={pageSize}
+                onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                onPageChange={(p) => patchUrl({ page: String(p) })}
+                company={company}
+                isNavigation={false}
+                onRowClick={(record) => {
+                  if (record.id === editingId || record.is_locked) return
+                  const userCanEdit = record?.existing_record ? !!can?.update : !!can?.create
+                  if (!userCanEdit) return
 
-                const parseTime = (timeStr) => {
-                  if (!timeStr) return ''
-                  const parts = timeStr.split(':')
-                  if (parts.length >= 2) {
-                    return `${parts[0]}:${parts[1]}`
+                  const parseTime = (timeStr) => {
+                    if (!timeStr) return ''
+                    const parts = timeStr.split(':')
+                    if (parts.length >= 2) {
+                      return `${parts[0]}:${parts[1]}`
+                    }
+                    return timeStr
                   }
-                  return timeStr
-                }
-                setEditingId(record.id)
-                setEditingData({
-                  status: record.status || 'present',
-                  check_in_time: parseTime(record.check_in_time),
-                  check_out_time: parseTime(record.check_out_time),
-                  check_in_location: record.check_in_location || '',
-                  check_out_location: record.check_out_location || '',
-                  manually_attendance_notes: record.manually_attendance_notes || '',
-                  leave_id: record.original_leave_id || record.leave_id || '',
-                })
-              }}
-            />
-          </Col>
-        </Row>
+                  setEditingId(record.id)
+                  setEditingData({
+                    status: record.status || 'present',
+                    check_in_time: parseTime(record.check_in_time),
+                    check_out_time: parseTime(record.check_out_time),
+                    check_in_location: record.check_in_location || '',
+                    check_out_location: record.check_out_location || '',
+                    manually_attendance_notes: record.manually_attendance_notes || '',
+                    leave_id: record.original_leave_id || record.leave_id || '',
+                  })
+                }}
+              />
+            </Col>
+          </Row>
 
-        <CreateManualAttendanceModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreateSubmit}
-          companies={companies}
-          companyId={company}
-          preselectedDate={selectedDate}
-          preselectedEmployee={preselectedEmployee}
-          submitting={modalSubmitting}
-          locationId={activeFilters.location_id}
-          departmentId={activeFilters.department_id}
-          statusOptions={statusOptions}
-        />
+          <CreateManualAttendanceModal
+            show={createModal.open}
+            onHide={createModal.hide}
+            onSubmit={handleCreateSubmit}
+            companies={companies}
+            companyId={company}
+            preselectedDate={selectedDate}
+            preselectedEmployee={preselectedEmployee}
+            submitting={modalSubmitting}
+            locationId={activeFilters.location_id}
+            departmentId={activeFilters.department_id}
+            statusOptions={statusOptions}
+          />
 
 
 
-        <BulkAttendanceResultModal
-          show={!!bulkResult}
-          onHide={() => setBulkResult(null)}
-          result={bulkResult}
-        />
+          <BulkAttendanceResultModal
+            show={!!bulkResult}
+            onHide={() => setBulkResult(null)}
+            result={bulkResult}
+          />
 
-        <BulkUploadModal
-          show={bulkUploadModal.open}
-          onHide={bulkUploadModal.hide}
-          onDownloadTemplate={handleDownloadTemplate}
-          onUpload={handleBulkUpload}
-          submitting={bulkUploading}
-          downloading={bulkDownloading}
-          error={bulkUploadError}
-          title="Bulk Upload Attendance"
-        />
+          <BulkUploadModal
+            show={bulkUploadModal.open}
+            onHide={bulkUploadModal.hide}
+            onDownloadTemplate={handleDownloadTemplate}
+            onUpload={handleBulkUpload}
+            submitting={bulkUploading}
+            downloading={bulkDownloading}
+            error={bulkUploadError}
+            title="Bulk Upload Attendance"
+          />
 
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
+          <ModuleActionModals recordActions={recordActions} />
+        </ModuleStateGuard>
       </>
     </PageAccessGuard>
   )
