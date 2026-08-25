@@ -248,6 +248,16 @@ const SalaryAdvanceDetailsPage = () => {
         basePath="/api/service_payroll/salary-advances"
         recordId={details?.id}
       />
+
+      <SignatoryApprovalButton
+        signatory_details={details?.signatory_details || {}}
+        signatory_history={details?.signatory_history || {}}
+        objectId={details?.id}
+        modelName="salaryadvance"
+        status={details?.status}
+        onActionSuccess={loadRequest}
+        isHrm={true}
+      />
     </>
   );
 
@@ -342,21 +352,6 @@ const SalaryAdvanceDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
-
-              <Col xs={12}>
-                <hr className="my-2" />
-                <div className="d-flex justify-content-end">
-                  <SignatoryApprovalButton
-                    signatory_details={details?.signatory_details || {}}
-                    signatory_history={details?.signatory_history || {}}
-                    objectId={details?.id}
-                    modelName="salaryadvance"
-                    status={details?.status}
-                    onActionSuccess={loadRequest}
-                    isHrm={true}
-                  />
-                </div>
-              </Col>
             </DetailsCard>
           </Col>
         </Row>
