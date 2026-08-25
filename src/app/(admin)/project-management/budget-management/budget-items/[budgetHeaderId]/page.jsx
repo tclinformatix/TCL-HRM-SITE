@@ -200,7 +200,7 @@ const BudgetItemsPage = () => {
     return (
         <PageAccessGuard featureName="budget-items" requiredAction="view">
             <>
-                <PageTitle title="Budget Items" />
+                <PageTitle title={data ? `Budget Items - ${data?.title ?? budgetHeaderId}` : 'Budget Items'} />
 
                 {loading && (
                     <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
@@ -208,7 +208,6 @@ const BudgetItemsPage = () => {
 
                 {data && !loading && (
                     <>
-                        <title>{`NEXORA | Budget Items - ${data?.title ?? budgetHeaderId}`}</title>
                         <DetailsPageHeader
                             record={{
                                 ...data,

@@ -1341,8 +1341,7 @@ const AssetDetailsPage = () => {
   return (
     <PageAccessGuard featureName="asset" requiredAction="view">
       <>
-        <title>{asset?.name ? `NEXORA | Asset Details - ${asset.name}` : 'NEXORA | Asset Details'}</title>
-        <PageTitle title="Asset Details" />
+        <PageTitle title={asset?.name ? `Asset Details - ${asset.name}` : 'Asset Details'} />
 
         <div className="asset-details-actions">
           <DetailsPageHeader
