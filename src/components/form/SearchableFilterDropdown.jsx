@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { Form, Badge, Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap';
+import { Form, Badge, Spinner, OverlayTrigger, Popover } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
@@ -151,7 +151,10 @@ const SearchableFilterDropdown = ({
     );
   }, [normalizedItems, search, fetchOptions]);
 
-  // Sort items so selected ones appear at the top
+  const scrollListRef = useRef(null);
+  const scrollAnchorRef = useRef(null);
+
+  // Sort items so selected ones appear at the top in real-time
   const displayItems = useMemo(() => {
     if (selectedIds.length === 0) return filteredItems;
     const selected = [];
@@ -165,6 +168,22 @@ const SearchableFilterDropdown = ({
     });
     return [...selected, ...unselected];
   }, [filteredItems, selectedIds]);
+
+  // Maintain the exact scroll position when an item moves to the top
+  useEffect(() => {
+    if (scrollAnchorRef.current && scrollListRef.current) {
+      const { scrollTop, isSelecting, wasScrolled } = scrollAnchorRef.current;
+      const listEl = scrollListRef.current;
+      if (wasScrolled) {
+        if (isSelecting) {
+          listEl.scrollTop = scrollTop + 38;
+        } else {
+          listEl.scrollTop = Math.max(0, scrollTop - 38);
+        }
+      }
+      scrollAnchorRef.current = null;
+    }
+  }, [selectedIds]);
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -205,13 +224,24 @@ const SearchableFilterDropdown = ({
     }
   }, [onChange, onFilterChange, queryParamKey]);
 
-  // Toggle single item
+  // Toggle single item with scroll compensation
   const handleToggle = useCallback((id) => {
     if (disabled) return;
     const idStr = String(id);
-    const next = selectedIds.includes(idStr)
-      ? selectedIds.filter((item) => item !== idStr)
-      : [...selectedIds, idStr];
+    const isSelecting = !selectedIds.includes(idStr);
+
+    if (scrollListRef.current) {
+      const listEl = scrollListRef.current;
+      scrollAnchorRef.current = {
+        scrollTop: listEl.scrollTop,
+        wasScrolled: listEl.scrollTop > 5,
+        isSelecting,
+      };
+    }
+
+    const next = isSelecting
+      ? [...selectedIds, idStr]
+      : selectedIds.filter((item) => item !== idStr);
     emitChange(next);
   }, [disabled, selectedIds, emitChange]);
 
@@ -295,29 +325,55 @@ const SearchableFilterDropdown = ({
                   {selectedItems[0].name}
                 </span>
                 <OverlayTrigger
-                  placement="top"
+                  placement="auto"
+                  trigger={['hover', 'focus']}
                   overlay={
-                    <Tooltip
-                      id={`tooltip-${queryParamKey || label || 'filter'}`}
-                      style={{ maxWidth: '380px', width: 'max-content' }}
+                    <Popover
+                      id={`popover-${queryParamKey || label || 'filter'}`}
+                      className="filter-selected-popover shadow-lg border"
+                      style={{
+                        maxWidth: '420px',
+                        width: 'max-content',
+                        borderRadius: '8px',
+                        zIndex: 9999,
+                      }}
                     >
-                      <div style={{ textAlign: 'left', padding: '2px 4px' }}>
-                        <div className="fw-semibold mb-1 pb-1 border-bottom border-secondary border-opacity-25" style={{ fontSize: '11px', opacity: 0.9 }}>
-                          Selected ({selectedItems.length}):
-                        </div>
-                        <div className="d-flex flex-wrap gap-1 mt-1" style={{ maxWidth: '340px' }}>
+                      <Popover.Header
+                        as="div"
+                        className="d-flex align-items-center justify-content-between py-1.5 px-2.5 bg-light border-bottom"
+                        style={{ borderTopLeftRadius: '7px', borderTopRightRadius: '7px' }}
+                      >
+                        <span className="fw-semibold text-secondary text-uppercase fs-11" style={{ letterSpacing: '0.4px' }}>
+                          Selected ({selectedItems.length})
+                        </span>
+                      </Popover.Header>
+                      <Popover.Body className="p-2">
+                        <div
+                          className="d-flex flex-wrap gap-1"
+                          style={{
+                            maxWidth: '380px',
+                            maxHeight: '160px',
+                            overflowY: 'auto',
+                            scrollbarWidth: 'thin',
+                          }}
+                        >
                           {selectedItems.map((item) => (
                             <span
                               key={item.id}
-                              className="badge bg-white text-dark border px-2 py-1 fs-11 fw-medium text-truncate"
-                              style={{ maxWidth: '160px' }}
+                              className="d-inline-flex align-items-center rounded-pill px-2 py-0.5 fs-11 fw-medium"
+                              style={{
+                                backgroundColor: 'rgba(96, 75, 235, 0.08)',
+                                border: '1px solid rgba(96, 75, 235, 0.25)',
+                                color: 'var(--bs-primary, #604beb)',
+                                maxWidth: '180px',
+                              }}
                             >
-                              {item.name}
+                              <span className="text-truncate">{item.name}</span>
                             </span>
                           ))}
                         </div>
-                      </div>
-                    </Tooltip>
+                      </Popover.Body>
+                    </Popover>
                   }
                 >
                   <span onClick={(e) => e.stopPropagation()} className="d-inline-flex align-items-center">
@@ -455,6 +511,7 @@ const SearchableFilterDropdown = ({
 
             {/* Options Checklist (Matching UniversalSearchableDropdown Design) */}
             <div
+              ref={scrollListRef}
               className="scrollable-options-list"
               style={{
                 maxHeight: '260px',
