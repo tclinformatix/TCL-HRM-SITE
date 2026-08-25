@@ -46,21 +46,24 @@ const SearchableFilterDropdown = ({
   const [localLoading, setLocalLoading] = useState(false);
   const [localLoadingMore, setLocalLoadingMore] = useState(false);
 
-  // Sync prop changes
-  // Sync prop changes
+  // Sync pagination props when they update
   useEffect(() => {
     setLocalHasMore(hasMore);
-    setLocalNextUrl(nextUrl);
-  }, [hasMore, nextUrl]);
+  }, [hasMore]);
 
-  // Reset local state when options prop or disabled changes
   useEffect(() => {
-    setLocalOptions([]);
-    setLocalPage(1);
-    setSearch('');
-    setLocalHasMore(hasMore);
     setLocalNextUrl(nextUrl);
-  }, [options, disabled, hasMore, nextUrl]);
+  }, [nextUrl]);
+
+  // Clean search input and local state when dropdown closes
+  useEffect(() => {
+    if (!isOpen) {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      setSearch('');
+      setLocalOptions([]);
+      setLocalPage(1);
+    }
+  }, [isOpen]);
 
   // Load async data
   const loadData = useCallback(async (searchQuery, pageNum, append = false) => {
@@ -705,4 +708,4 @@ const SearchableFilterDropdown = ({
   );
 };
 
-export default SearchableFilterDropdown;
+export default React.memo(SearchableFilterDropdown);
