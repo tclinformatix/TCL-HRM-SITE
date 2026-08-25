@@ -675,5 +675,63 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch salary structure assignment model history');
+    },
+
+    // ==========================================
+    // EMERGENCY CONTACT INFORMATION APIS
+    // ==========================================
+    async getEmergencyContactUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch emergency contact utils');
+    },
+
+    async getEmergencyContactsList(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/${employeeId}/list/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch emergency contacts list');
+    },
+
+    async createEmergencyContact(body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/create/`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to create emergency contact');
+    },
+
+    async updateEmergencyContact(contactId, body) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/${contactId}/update/`, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(body)
+        });
+        return handleResponse(response, 'Failed to update emergency contact');
+    },
+
+    async deleteEmergencyContact(contactId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/${contactId}/delete/`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (response.status === 204) return true;
+        return handleResponse(response, 'Failed to delete emergency contact');
+    },
+
+    async getEmergencyContactHistory(employeeId) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/${employeeId}/history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch emergency contact history');
+    },
+
+    async getEmergencyContactModelHistory() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/model-history/`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch emergency contact model history');
     }
 };

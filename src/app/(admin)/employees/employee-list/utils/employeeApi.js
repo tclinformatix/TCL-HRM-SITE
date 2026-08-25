@@ -1,7 +1,10 @@
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import BASE_URL from '@/components/utils/BaseURL';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
-const API_BASE_URL = BASE_URL
+const API_BASE_URL = BASE_URL;
+
+export const employeeBulkApi = createBulkApi('/api/employee/employee/bulk', BASE_URL);
 
 
 const getHeaders = () => {
@@ -160,6 +163,14 @@ export const employeeApi = {
         const url = id
             ? `${API_BASE_URL}/api/employee/employee/nationality-information/${id}/history/`
             : `${API_BASE_URL}/api/employee/employee/nationality-information/model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    getEmergencyContactInfoHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/employee/employee/emergency-contact-information/${id}/history/`
+            : `${API_BASE_URL}/api/employee/employee/emergency-contact-information/model-history/`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

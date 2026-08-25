@@ -498,7 +498,7 @@ const EmployeeProfileCard = ({
     return (
         <>
             <div
-                className="mb-4"
+                className="h-100 d-flex flex-column"
                 style={{
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -623,13 +623,13 @@ const EmployeeProfileCard = ({
 
                 {/* ── INFO BODY ── */}
                 <div
-                    className="py-1 border-top"
+                    className="py-1 border-top flex-grow-1 d-flex flex-column"
                     style={{
                         borderColor: isDark ? '#334155' : '#f1f5f9',
                         background: isDark ? '#1e293b' : '#fafafa'
                     }}
                 >
-                    <div className="d-flex flex-column py-1">
+                    <div className="d-flex flex-column py-1 flex-grow-1 justify-content-between">
                         {[
                             { label: 'Company', value: getCompanyName(), icon: 'solar:buildings-2-broken' },
                             { label: 'Department', value: getDepartmentName(), icon: 'solar:users-group-rounded-broken' },
@@ -642,7 +642,7 @@ const EmployeeProfileCard = ({
                         ].map((item, index, arr) => (
                             <div
                                 key={item.label}
-                                className={`d-flex justify-content-between align-items-center py-2 px-3 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
+                                className={`d-flex justify-content-between align-items-center py-2 px-3 flex-grow-1 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
                                 style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
                             >
                                 <div className="d-flex align-items-center gap-2">

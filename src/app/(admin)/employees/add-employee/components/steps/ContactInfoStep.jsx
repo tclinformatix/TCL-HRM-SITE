@@ -13,6 +13,7 @@ const ContactInfoStep = ({
   errors,
   uiPermissions = {},
   emergencyContacts = [],
+  relationshipChoices = [],
   addEmergencyContact,
   removeEmergencyContact,
   updateEmergencyContact
@@ -185,7 +186,7 @@ const ContactInfoStep = ({
                       <div className="mb-2">
                         <label className="form-label fw-semibold text-dark fs-13">Relationship *</label>
                         <UniversalSearchableDropdown
-                          options={['Father', 'Mother', 'Brother', 'Sister', 'Spouse', 'Friend', 'Others'].map(v => ({ value: v, label: v }))}
+                          options={relationshipChoices}
                           valueKey="value"
                           labelKey="label"
                           value={contact.employee_emergency_contact_relationship}

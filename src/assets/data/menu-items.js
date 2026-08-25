@@ -235,6 +235,12 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'employee-emergency-contact-information',
+        label: 'Employee Emergency Contact Information',
+        parentKey: 'employees',
+        hideInMenu: true,
+      },
+      {
         key: 'employee-educational-information',
         label: 'Employee Educational Information',
         parentKey: 'employees',
