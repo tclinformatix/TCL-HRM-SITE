@@ -265,7 +265,8 @@ const BasicInfoStep = ({
                     fontWeight: 'bold',
                     letterSpacing: '0.04em',
                     paddingRight: '40px',
-                    cursor: 'not-allowed'
+                    cursor: 'not-allowed',
+                    backgroundImage: 'none',
                   }}
                 />
               )}
