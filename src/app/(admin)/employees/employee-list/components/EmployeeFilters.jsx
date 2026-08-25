@@ -4,6 +4,7 @@ import SearchableFilterDropdown from '@/components/form/SearchableFilterDropdown
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import AppButton from '@/components/ui/AppButton';
 
 const EmployeeFilters = ({
@@ -20,6 +21,8 @@ const EmployeeFilters = ({
     can = {},
     onCreateClick,
     onOpenHistory,
+    onBulkUpload,
+    onBulkHistory,
     onExportClick,
     utilsLoading = false,
 }) => {
@@ -81,6 +84,12 @@ const EmployeeFilters = ({
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
                     >
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload}
+                            onHistory={onBulkHistory}
+                            disabled={!company || utilsLoading}
+                        />
                         {(can?.export || can?.excel_export || can?.excelExport) && (
                             <AppButton
                                 variant="outline-primary"

@@ -1,7 +1,10 @@
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import BASE_URL from '@/components/utils/BaseURL';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
-const API_BASE_URL = BASE_URL
+const API_BASE_URL = BASE_URL;
+
+export const employeeBulkApi = createBulkApi('/api/employee/employee/bulk');
 
 
 const getHeaders = () => {
