@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -51,6 +51,14 @@ const ReportHub = ({
   // Filter keys whose value changes the *options* of other filters, so the
   // option sources are re-fetched when one of them moves.
   dependentFilterKeys = [],
+  // An extra catalogue group whose reports render their own component instead of
+  // the generic filters + preview + export flow. Each of its reports carries an
+  // `interactive` component alongside the usual `slug`/`title`/`description`, and
+  // receives `{ companyId, companyOptions, onCompanyChange, can }`. Used for
+  // drill-down explorers that predate the section-spec engine and are genuinely
+  // interactive rather than exportable — see the accounting reports hub. Omitting
+  // it leaves every existing hub behaving exactly as before.
+  interactiveGroup = null,
 }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -117,6 +125,10 @@ const ReportHub = ({
 
   const companyOptions = useOpt(companies, 'id', companyNameKey)
 
+  const allGroups = useMemo(
+    () => (interactiveGroup ? [...groups, interactiveGroup] : groups),
+    [groups, interactiveGroup])
+
   const handleCompanyChange = (id) => {
     setCompany(id)
     patchUrl({ company: id })
@@ -149,9 +161,13 @@ const ReportHub = ({
     .filter((filter) => filter.required)
     .some((filter) => !filterValues[filter.key])
 
+  // An interactive report renders its own component and fetches its own data, so
+  // there is no section-spec preview to request and nothing to export from here.
+  const Interactive = activeReport?.interactive || null
+
   // ── preview load ──────────────────────────────────────────────────────────
   const loadPreview = useCallback(async () => {
-    if (!activeReport || !company || missingRequired) return
+    if (!activeReport || activeReport.interactive || !company || missingRequired) return
     setPreviewLoading(true)
     setPreviewError('')
     try {
@@ -194,7 +210,7 @@ const ReportHub = ({
                   </h4>
                   <p className="text-muted mb-0 fs-13">{catalogueBlurb}</p>
                 </div>
-                <ReportCatalogue groups={groups} onSelect={openReport} />
+                <ReportCatalogue groups={allGroups} onSelect={openReport} />
               </>
             ) : (
               <>
@@ -203,7 +219,7 @@ const ReportHub = ({
                   title={activeReport.title}
                   subTitle={activeReport.description}
                   onBack={closeReport}
-                  extraActions={(
+                  extraActions={!Interactive && (
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}
@@ -215,36 +231,47 @@ const ReportHub = ({
                   )}
                 />
 
-                <ReportFilterPanel
-                  report={activeReport}
-                  companyId={company}
-                  companyOptions={companyOptions}
-                  onCompanyChange={handleCompanyChange}
-                  options={filterOptions}
-                  values={filterValues}
-                  onChange={handleFilterChange}
-                  reportApi={reportApi}
-                />
-
-                {!company ? (
-                  <div className="text-center py-5 text-muted">Select a company to run this report.</div>
-                ) : missingRequired ? (
-                  <div className="text-center py-5 text-muted">
-                    Choose {requiredPrompt} to run this report.
-                  </div>
-                ) : previewError ? (
-                  <div className="alert alert-danger d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
-                    {previewError}
-                  </div>
-                ) : previewLoading && !preview ? (
-                  <div className="text-center py-5 text-muted">
-                    <div className="spinner-border spinner-border-sm me-2" /> Building the report…
-                  </div>
+                {Interactive ? (
+                  <Interactive
+                    companyId={company}
+                    companyOptions={companyOptions}
+                    onCompanyChange={handleCompanyChange}
+                    can={can}
+                  />
                 ) : (
-                  <div className={previewLoading ? 'opacity-50' : ''}>
-                    <ReportPreview preview={preview} onPageChange={setDetailPage} />
-                  </div>
+                  <>
+                    <ReportFilterPanel
+                      report={activeReport}
+                      companyId={company}
+                      companyOptions={companyOptions}
+                      onCompanyChange={handleCompanyChange}
+                      options={filterOptions}
+                      values={filterValues}
+                      onChange={handleFilterChange}
+                      reportApi={reportApi}
+                    />
+
+                    {!company ? (
+                      <div className="text-center py-5 text-muted">Select a company to run this report.</div>
+                    ) : missingRequired ? (
+                      <div className="text-center py-5 text-muted">
+                        Choose {requiredPrompt} to run this report.
+                      </div>
+                    ) : previewError ? (
+                      <div className="alert alert-danger d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
+                        {previewError}
+                      </div>
+                    ) : previewLoading && !preview ? (
+                      <div className="text-center py-5 text-muted">
+                        <div className="spinner-border spinner-border-sm me-2" /> Building the report…
+                      </div>
+                    ) : (
+                      <div className={previewLoading ? 'opacity-50' : ''}>
+                        <ReportPreview preview={preview} onPageChange={setDetailPage} />
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}

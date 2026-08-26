@@ -11,7 +11,6 @@ const API_BASE_URL = BaseURL;
 const PUBLIC_MENU_ITEMS = [
     'analytics', // Dashboard analytics is public
     'settings',  // Settings page is also public
-    'accounting-reports', //Remove 'accounting-reports' from PUBLIC_MENU_ITEMS in useMenuPermissions.js. in production
     // TEMP: Planning & Forecasting slugs are not yet seeded in the permission registry.
     // Expose the module's menu entries publicly for now so it is accessible during build-out.
     // TODO: remove these once the planning slugs are registered in service_permission.

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
@@ -45,7 +46,15 @@ const ReportFilterPanel = ({
     .map((filter) => {
       const raw = values[filter.key]
       let label = String(raw)
-      if (filter.remote) {
+      if (filter.type === 'multiselect') {
+        // The stored value is a comma-separated id list, which is meaningless as a chip —
+        // show how many are picked and let the open list show which.
+        const picked = String(raw).split(',').filter(Boolean)
+        const names = optionsFor(filter.source)
+        label = picked.length === 1
+          ? (names.find((option) => option.value === picked[0])?.label || picked[0])
+          : `${picked.length} selected`
+      } else if (filter.remote) {
         label = pickedLabels[filter.key] || label
       } else if (filter.source) {
         label = optionsFor(filter.source).find((option) => option.value === String(raw))?.label || label
@@ -71,7 +80,38 @@ const ReportFilterPanel = ({
     changeValue(key, filter?.type === 'boolean' ? false : '')
   }
 
+  // A multiselect's value travels as a comma-separated id list, which is what
+  // `buildReportQuery` puts on the wire and what the backend splits on. Keeping it a
+  // string rather than an array means the URL, the chip and the query all agree.
+  const toggleMulti = (filter, id) => {
+    const picked = String(values[filter.key] || '').split(',').filter(Boolean)
+    const next = picked.includes(id)
+      ? picked.filter((entry) => entry !== id)
+      : [...picked, id]
+    changeValue(filter.key, next.join(','))
+  }
+
   const renderFilter = (filter) => {
+    if (filter.type === 'multiselect') {
+      const picked = String(values[filter.key] || '').split(',').filter(Boolean)
+      const items = optionsFor(filter.source).map((option) => ({
+        id: option.value, name: option.label,
+      }))
+      return (
+        <SearchableCheckboxList
+          items={items}
+          selectedIds={picked}
+          onToggle={(id) => toggleMulti(filter, id)}
+          onSelectAll={(ids, select) =>
+            changeValue(filter.key, select ? ids.join(',') : '')}
+          label={filter.label}
+          placeholder={filter.placeholder || 'Search…'}
+          emptyText="No options available"
+          showIdBadge={false}
+          className="w-100"
+        />
+      )
+    }
     if (filter.type === 'select' && filter.remote) {
       const parent = filter.dependsOn && filters.find((entry) => entry.key === filter.dependsOn)
       const locked = Boolean(parent) && !values[filter.dependsOn]
