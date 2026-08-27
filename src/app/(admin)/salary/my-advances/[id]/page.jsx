@@ -24,7 +24,7 @@ import formatDate from '@/utils/formatDate'
 import { employeeSalaryAdvanceRequestApi } from '../../../employees/employee-salary-advance-request/utils/employeeSalaryAdvanceRequestApi'
 import EditAdvanceRequestModal from '../../../employees/employee-salary-advance-request/modals/EditAdvanceRequestModal'
 import RecoveryScheduleTab from '../../salary-advance-management/components/RecoveryScheduleTab'
-import PortfolioKpiTile from '../../../loan/my-loans/components/PortfolioKpiTile'
+import KpiTile from '@/components/ui/KpiTile'
 
 const FEATURE_NAME = 'my-advances'
 const LIST_URL = '/salary/my-advances'
@@ -211,7 +211,7 @@ const MyAdvanceDetailsPage = () => {
 
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Advance Amount"
               value={formatCurrency(details?.advance_amount)}
               icon="solar:card-send-broken"
@@ -220,7 +220,7 @@ const MyAdvanceDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Recovered"
               value={formatCurrency(details?.total_recovered)}
               icon="solar:card-recive-broken"
@@ -229,7 +229,7 @@ const MyAdvanceDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Outstanding"
               value={formatCurrency(details?.remaining_balance)}
               icon="solar:wallet-money-broken"
@@ -238,7 +238,7 @@ const MyAdvanceDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Per Period"
               value={formatCurrency(details?.installment_amount)}
               icon="solar:calendar-mark-broken"

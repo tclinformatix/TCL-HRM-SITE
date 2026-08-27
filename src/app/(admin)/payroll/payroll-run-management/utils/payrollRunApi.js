@@ -189,6 +189,20 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /**
+     * The company's disbursement defaults — which method and account the modal opens on, and
+     * whether it may be overridden at all.
+     *
+     * Returns the model defaults with `configured: false` when the company has never saved
+     * the form, so the caller never has to distinguish "no settings" from "settings that
+     * happen to match the defaults" — every other reader falls back to exactly these values.
+     */
+    getDisbursementSettings: async (companyId) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll/disbursement-settings/?company_id=${companyId}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     markPaid: async (id, data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/mark-paid/`;
         const response = await fetch(url, {

@@ -2,10 +2,16 @@ import os
 import re
 import json
 
-# Whitelist of actions from models.py Action.CHOICE_LIST
+# Actions this scan will record. Anything not listed is dropped silently, so a verb missing
+# here does not appear in permission_mapping.json and reads as a page that needs no
+# permission — which is how `disburse` went unmapped while three viewsets enforced it.
+#
+# The authority is HRM's `manage_permissions/constants.py` ACTION_LABELS. `Action.name`
+# stopped being a `choices` field, so this is no longer generated from anything; when a new
+# verb is added there, add it here too.
 VALID_ACTIONS = {
     'assign', 'view', 'pending_request', 'create', 'calculate', 'update', 'delete', 
-    'export', 'import', 'approve', 'finalize', 'mark-as-pay', 'reject', 'analysis', 
+    'export', 'import', 'approve', 'finalize', 'mark-as-pay', 'disburse', 'reject', 'analysis', 
     'generate', 'preview', 'reverse', 'return-item', 'excel_export', 'bulk_upload', 
     'override', 'export-system-generated', 'view_salary_appraisals', 'view_salary_requests', 
     'lock_unlock_attendance', 'create_hrm_user', 'location-permission', 'audit-view', 

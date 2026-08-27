@@ -513,6 +513,22 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
       },
       {
+        key: 'bank-advice',
+        label: 'Bank Advice',
+        url: '/payroll/bank-advice',
+        parentKey: 'payroll',
+      },
+      {
+        // Reached from the Bank Advice page's Templates button, not from the
+        // sidebar — but it still needs a key, because a page with no menu entry
+        // has no feature the permission reconciler can grant.
+        key: 'bank-advice-templates',
+        label: 'Bank Advice Templates',
+        url: '/payroll/bank-advice-templates',
+        parentKey: 'payroll',
+        hideInMenu: true,
+      },
+      {
         key: 'payroll-reports',
         label: 'Payroll Reports',
         url: '/payroll/payroll-reports',

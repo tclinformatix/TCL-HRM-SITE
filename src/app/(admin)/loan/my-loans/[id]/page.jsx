@@ -27,7 +27,7 @@ import { employeeLoanApi } from '../../../employees/employee-loan-request/utils/
 import EditEmployeeLoanModal from '../../../employees/employee-loan-request/modals/EditEmployeeLoanModal'
 import RepaymentScheduleTab from '../../loan-management/components/RepaymentScheduleTab'
 import AmortizationScheduleTab from '../../loan-management/components/AmortizationScheduleTab'
-import PortfolioKpiTile from '../components/PortfolioKpiTile'
+import KpiTile from '@/components/ui/KpiTile'
 
 const FEATURE_NAME = 'my-loans'
 const LIST_URL = '/loan/my-loans'
@@ -262,7 +262,7 @@ const MyLoanDetailsPage = () => {
         {/* The four figures a borrower opens their own loan to read. */}
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Loan Amount"
               value={formatCurrency(details?.loan_amount)}
               icon="solar:card-send-broken"
@@ -271,7 +271,7 @@ const MyLoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Repaid"
               value={formatCurrency(details?.total_paid)}
               icon="solar:card-recive-broken"
@@ -280,7 +280,7 @@ const MyLoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Outstanding"
               value={formatCurrency(details?.remaining_balance)}
               icon="solar:wallet-money-broken"
@@ -289,7 +289,7 @@ const MyLoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Per Period"
               value={formatCurrency(details?.installment_amount)}
               icon="solar:calendar-mark-broken"

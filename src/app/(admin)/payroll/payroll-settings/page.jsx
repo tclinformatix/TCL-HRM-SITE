@@ -14,6 +14,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
 import PayrollSettingsFilters from './components/PayrollSettingsFilters';
 import SettingsCard from './components/SettingsCard';
+import DisbursementSettingsCard from './components/DisbursementSettingsCard';
 
 // Module-Specific API and Modals
 import { payrollSettingsApi } from './utils/payrollSettingsApi';
@@ -436,6 +437,14 @@ export default function PayrollSettingsPage() {
                         </Col>
                     </Row>
                 )}
+
+                {/* How this company pays its people, by default. A separate model from the
+                    payroll settings above — and readable even before those are initialized,
+                    because disbursement has its own defaults already in effect. */}
+                <DisbursementSettingsCard
+                    companyId={company}
+                    canUpdate={can?.update || can?.create}
+                />
 
                 {/* Create & Edit Settings Overlay Modals */}
                 <CreatePayrollSettingsModal
