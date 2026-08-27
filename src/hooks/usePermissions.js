@@ -10,6 +10,34 @@ const API_BASE_URL = BaseURL;
 const globalPermissionsCache = {};
 const globalOngoingRequests = new Set();
 
+// Every result has to land in globalPermissionsCache, not only in the calling
+// hook's state. The two hooks on a page share globalOngoingRequests, so the
+// second one to ask for a key defers to the first's in-flight request and then
+// reads the answer back out of here. While this was written to state only, that
+// read was always undefined -> false, and whichever hook mounted second saw
+// every permission denied.
+const rememberPermissions = (updates) => {
+    Object.assign(globalPermissionsCache, updates);
+};
+
+// Emptied in place rather than reassigned, so the object every permissionsRef
+// points at stays the shared one.
+const forgetPermissions = () => {
+    Object.keys(globalPermissionsCache).forEach(key => delete globalPermissionsCache[key]);
+};
+
+// Cache keys are feature_action_company, with no user in them, and the cache now
+// outlives the hooks that filled it. Whoever it was filled for is tracked here so
+// signing in as someone else cannot inherit the previous user's answers.
+let globalCacheOwner = null;
+
+const claimCacheFor = (userId) => {
+    if (globalCacheOwner === userId) return;
+    forgetPermissions();
+    globalOngoingRequests.clear();
+    globalCacheOwner = userId;
+};
+
 export const usePermissions = () => {
     const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
     const [permissions, setPermissions] = useState(() => ({ ...globalPermissionsCache }));
@@ -37,6 +65,8 @@ export const usePermissions = () => {
 
             // ✅ NEW LOGIC: Use username first, then employee_id as fallback
             const userId = localStorage.getItem('username') || localStorage.getItem('employee_id') || 'admin';
+
+            claimCacheFor(userId);
 
             const companyId = localStorage.getItem('company_id');
             const accessToken = secureTokenManager.getToken('access_token');
@@ -69,6 +99,7 @@ export const usePermissions = () => {
                 results[actionName] = true;
                 cacheUpdates[permissionKey] = true;
             });
+            rememberPermissions(cacheUpdates);
             setPermissions(prev => ({
                 ...prev,
                 ...cacheUpdates
@@ -150,6 +181,7 @@ export const usePermissions = () => {
                         cacheUpdates[permissionKey] = hasPermission;
                     });
 
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -161,6 +193,7 @@ export const usePermissions = () => {
                         results[actionName] = false;
                         cacheUpdates[permissionKey] = false;
                     });
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -174,6 +207,7 @@ export const usePermissions = () => {
                     results[actionName] = false;
                     cacheUpdates[permissionKey] = false;
                 });
+                rememberPermissions(cacheUpdates);
                 setPermissions(prev => ({
                     ...prev,
                     ...cacheUpdates
@@ -227,6 +261,7 @@ export const usePermissions = () => {
                     cacheUpdates[permissionKey] = true;
                 });
             });
+            rememberPermissions(cacheUpdates);
             setPermissions(prev => ({
                 ...prev,
                 ...cacheUpdates
@@ -308,6 +343,7 @@ export const usePermissions = () => {
                         cacheUpdates[permissionKey] = hasPermission;
                     });
 
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -319,6 +355,7 @@ export const usePermissions = () => {
                         results[featureName][actionName] = false;
                         cacheUpdates[permissionKey] = false;
                     });
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -332,6 +369,7 @@ export const usePermissions = () => {
                     results[featureName][actionName] = false;
                     cacheUpdates[permissionKey] = false;
                 });
+                rememberPermissions(cacheUpdates);
                 setPermissions(prev => ({
                     ...prev,
                     ...cacheUpdates
@@ -369,7 +407,9 @@ export const usePermissions = () => {
     const clearCache = useCallback(() => {
         // console.log('🗑️ Clearing permission cache');
         setPermissions({});
-        permissionsRef.current = {};
+        forgetPermissions();
+        globalCacheOwner = null;
+        permissionsRef.current = globalPermissionsCache;
         ongoingRequestsRef.current.clear();
         userDataRef.current = null; // ✅ CLEAR USER DATA CACHE
         setError(null);
