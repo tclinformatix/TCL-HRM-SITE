@@ -890,7 +890,7 @@ const AssetSubCategoryDetailsPage = (props) => {
             onRowClick={(row) => {
               const companyId =
                 parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
-              router.push(`/asset-management/asset/${row.id}?company_id=${companyId}&from=asset-sub-category&source_id=${subCategoryId}`)
+              router.push(`/asset-management/asset/${row.id}?company=${companyId}&from=asset-sub-category&source_id=${subCategoryId}`)
             }}
             searchActions={
               assetCan.create && (
