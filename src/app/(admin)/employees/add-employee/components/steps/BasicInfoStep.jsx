@@ -18,6 +18,12 @@ const BasicInfoStep = ({
   filteredLocations = [],
   filteredDepartments = [],
   filteredDesignations = [],
+  dropdownOptions = {},
+  dropdownFetchers = {},
+  hasMoreMap = {},
+  loadingMoreMap = {},
+  handleLoadMore = () => {},
+  nextUrlMap = {},
   uiPermissions = {},
   employeeStatus,
   isGeneratingId,
@@ -32,6 +38,27 @@ const BasicInfoStep = ({
   handlePhotoChange,
   localPhotoPreview
 }) => {
+  const locationsList = (dropdownOptions?.location && dropdownOptions.location.length > 0)
+    ? dropdownOptions.location
+    : filteredLocations.map(loc => ({
+        value: String(loc.id ?? loc.value ?? ''),
+        label: String(loc.location_code ? `${loc.name} - ${loc.location_code}` : (loc.name || loc.label || loc.display || ''))
+      }));
+
+  const departmentsList = (dropdownOptions?.department && dropdownOptions.department.length > 0)
+    ? dropdownOptions.department
+    : filteredDepartments.map(dept => ({
+        value: String(dept.id ?? dept.value ?? ''),
+        label: String(dept.name || dept.label || dept.title || '')
+      }));
+
+  const designationsList = (dropdownOptions?.designation && dropdownOptions.designation.length > 0)
+    ? dropdownOptions.designation
+    : filteredDesignations.map(desig => ({
+        value: String(desig.id ?? desig.value ?? ''),
+        label: String(desig.title || desig.name || desig.label || '')
+      }));
+
   return (
     <Row className="g-3">
       {/* Sleek Selection Guideline Banner */}
@@ -107,9 +134,9 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
-                valueKey="id"
-                labelKey="display"
+                options={locationsList}
+                valueKey="value"
+                labelKey="label"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Location"
@@ -117,13 +144,18 @@ const BasicInfoStep = ({
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
                 required={true}
                 isInvalid={!!errors.employee_appointment_location}
+                hasMore={hasMoreMap?.location}
+                nextUrl={nextUrlMap?.location}
+                loadingMore={loadingMoreMap?.location}
+                fetchOptions={dropdownFetchers?.location}
+                onLoadMore={() => handleLoadMore?.('location')}
               />
             )}
           />
           {errors.employee_appointment_location && (
             <div className="invalid-feedback d-block">{errors.employee_appointment_location.message}</div>
           )}
-          {selectedCompany && filteredLocations.length === 0 && (
+          {selectedCompany && locationsList.length === 0 && !hasMoreMap?.location && (
             <Form.Text className="text-warning fs-11">No locations available for this company</Form.Text>
           )}
         </div>
@@ -137,9 +169,9 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
-                valueKey="id"
-                labelKey="display"
+                options={locationsList}
+                valueKey="value"
+                labelKey="label"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Location"
@@ -147,6 +179,11 @@ const BasicInfoStep = ({
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
                 required={true}
                 isInvalid={!!errors.employee_working_location}
+                hasMore={hasMoreMap?.location}
+                nextUrl={nextUrlMap?.location}
+                loadingMore={loadingMoreMap?.location}
+                fetchOptions={dropdownFetchers?.location}
+                onLoadMore={() => handleLoadMore?.('location')}
               />
             )}
           />
@@ -164,9 +201,9 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredLocations.map(loc => ({ id: loc.id, display: loc.location_code ? `${loc.name} - ${loc.location_code}` : loc.name }))}
-                valueKey="id"
-                labelKey="display"
+                options={locationsList}
+                valueKey="value"
+                labelKey="label"
                 value={field.value || ''}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -175,6 +212,11 @@ const BasicInfoStep = ({
                 placeholder="Select Salary Location"
                 name="employee_salary_location"
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
+                hasMore={hasMoreMap?.location}
+                nextUrl={nextUrlMap?.location}
+                loadingMore={loadingMoreMap?.location}
+                fetchOptions={dropdownFetchers?.location}
+                onLoadMore={() => handleLoadMore?.('location')}
               />
             )}
           />
@@ -189,9 +231,9 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredDepartments}
-                valueKey="id"
-                labelKey="name"
+                options={departmentsList}
+                valueKey="value"
+                labelKey="label"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Department"
@@ -199,13 +241,18 @@ const BasicInfoStep = ({
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
                 required={true}
                 isInvalid={!!errors.employee_department}
+                hasMore={hasMoreMap?.department}
+                nextUrl={nextUrlMap?.department}
+                loadingMore={loadingMoreMap?.department}
+                fetchOptions={dropdownFetchers?.department}
+                onLoadMore={() => handleLoadMore?.('department')}
               />
             )}
           />
           {errors.employee_department && (
             <div className="invalid-feedback d-block">{errors.employee_department.message}</div>
           )}
-          {selectedCompany && filteredDepartments.length === 0 && (
+          {selectedCompany && departmentsList.length === 0 && !hasMoreMap?.department && (
             <Form.Text className="text-warning fs-11">No departments available for this company</Form.Text>
           )}
         </div>
@@ -219,9 +266,9 @@ const BasicInfoStep = ({
             control={control}
             render={({ field }) => (
               <UniversalSearchableDropdown
-                options={filteredDesignations}
-                valueKey="id"
-                labelKey="title"
+                options={designationsList}
+                valueKey="value"
+                labelKey="label"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
                 placeholder="Select Designation"
@@ -229,13 +276,18 @@ const BasicInfoStep = ({
                 disabled={!selectedCompany || uiPermissions.isReadOnly}
                 required={true}
                 isInvalid={!!errors.employee_designation}
+                hasMore={hasMoreMap?.designation}
+                nextUrl={nextUrlMap?.designation}
+                loadingMore={loadingMoreMap?.designation}
+                fetchOptions={dropdownFetchers?.designation}
+                onLoadMore={() => handleLoadMore?.('designation')}
               />
             )}
           />
           {errors.employee_designation && (
             <div className="invalid-feedback d-block">{errors.employee_designation.message}</div>
           )}
-          {selectedCompany && filteredDesignations.length === 0 && (
+          {selectedCompany && designationsList.length === 0 && !hasMoreMap?.designation && (
             <Form.Text className="text-warning fs-11">No designations available for this company</Form.Text>
           )}
         </div>

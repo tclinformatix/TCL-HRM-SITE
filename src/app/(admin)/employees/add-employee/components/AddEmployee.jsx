@@ -27,6 +27,8 @@ import * as yup from 'yup';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { showToast } from '@/utils/toast';
 
 const AddEmployee = ({
@@ -1080,7 +1082,82 @@ const AddEmployee = ({
   const selectedDepartment = watch('employee_department');
   const selectedAppointmentLocation = watch('employee_appointment_location');
   const selectedWorkingLocation = watch('employee_working_location');
+  const selectedSalaryLocation = watch('employee_salary_location');
   const employeeStatus = watch('employee_status');
+
+  // Dependency dropdowns for Basic Information step (Company, Locations, Department, Designation)
+  const {
+    options: basicDropdownOptions,
+    fetchers: basicDropdownFetchers,
+    hasMoreMap: basicHasMoreMap,
+    loadingMoreMap: basicLoadingMoreMap,
+    handleLoadMore: handleBasicLoadMore,
+    nextUrlMap: basicNextUrlMap,
+  } = useDependencyDropdowns(
+    employeeApi.getUtils,
+    {
+      company: {
+        value: selectedCompany,
+        queryParamKey: 'company_id',
+        apiKey: 'static',
+        responseKey: 'companies',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      location: {
+        value: selectedCompany ? 'true' : '',
+        dependsOn: 'company',
+        apiKey: 'location',
+        responseKey: 'locations',
+        searchParam: 'location_search',
+        pageParam: 'location_page',
+        valueKey: 'id',
+        labelKey: (loc) => loc.location_code ? `${loc.name} - ${loc.location_code}` : (loc.name || loc.label || loc.display || ''),
+      },
+      department: {
+        value: selectedCompany ? 'true' : '',
+        dependsOn: 'company',
+        optionalDependsOn: 'working_location',
+        apiKey: 'department',
+        responseKey: 'departments',
+        searchParam: 'department_search',
+        pageParam: 'department_page',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      designation: {
+        value: selectedCompany ? 'true' : '',
+        dependsOn: 'company',
+        apiKey: 'designation',
+        responseKey: 'designations',
+        searchParam: 'designation_search',
+        pageParam: 'designation_page',
+        valueKey: 'id',
+        labelKey: 'title',
+      },
+    },
+    { syncUrl: false }
+  );
+
+  // Dependency dropdowns for Emergency Contact Relationships
+  const {
+    options: emergencyDropdownOptions,
+    fetchers: emergencyDropdownFetchers,
+    hasMoreMap: emergencyHasMoreMap,
+    loadingMoreMap: emergencyLoadingMoreMap,
+    handleLoadMore: handleEmergencyLoadMore,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getEmergencyContactDetailsUtils,
+    {
+      relationship: {
+        apiKey: 'static',
+        responseKey: 'emergency_contact_relationship_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      }
+    },
+    { syncUrl: false }
+  );
 
   // Auto-generate employee ID when company and location change
   useEffect(() => {
@@ -1098,52 +1175,6 @@ const AddEmployee = ({
       setValue('employee_company', String(company));
     }
   }, [company, setValue, watch]);
-
-  // Fetch locations from basic-utils API
-  useEffect(() => {
-    if (!selectedCompany) {
-      setFilteredLocations([]);
-      return;
-    }
-    employeeApi.getUtils({ location: 'true', company_id: selectedCompany })
-      .then(res => {
-        const list = res?.locations?.results || res?.locations || [];
-        setFilteredLocations(list);
-      })
-      .catch(err => console.error('Failed to fetch locations:', err));
-  }, [selectedCompany]);
-
-  // Fetch designations from basic-utils API
-  useEffect(() => {
-    if (!selectedCompany) {
-      setFilteredDesignations([]);
-      return;
-    }
-    employeeApi.getUtils({ designation: 'true', company_id: selectedCompany })
-      .then(res => {
-        const list = res?.designations?.results || res?.designations || [];
-        setFilteredDesignations(list);
-      })
-      .catch(err => console.error('Failed to fetch designations:', err));
-  }, [selectedCompany]);
-
-  // Fetch departments from basic-utils API (depends on working location)
-  useEffect(() => {
-    if (!selectedCompany) {
-      setFilteredDepartments([]);
-      return;
-    }
-    const params = { department: 'true', company_id: selectedCompany };
-    if (selectedWorkingLocation) {
-      params.location_id = selectedWorkingLocation;
-    }
-    employeeApi.getUtils(params)
-      .then(res => {
-        const list = res?.departments?.results || res?.departments || [];
-        setFilteredDepartments(list);
-      })
-      .catch(err => console.error('Failed to fetch departments:', err));
-  }, [selectedCompany, selectedWorkingLocation]);
 
   // Track previous company to detect actual changes
   const prevCompanyRef = useRef(null);
@@ -1501,7 +1532,6 @@ const AddEmployee = ({
   };
 
   // Render functions for each tab
-  // Render functions for each tab
   const renderBasicInformation = () => (
     <BasicInfoStep
       control={control}
@@ -1511,6 +1541,12 @@ const AddEmployee = ({
       filteredLocations={filteredLocations}
       filteredDepartments={filteredDepartments}
       filteredDesignations={filteredDesignations}
+      dropdownOptions={basicDropdownOptions}
+      dropdownFetchers={basicDropdownFetchers}
+      hasMoreMap={basicHasMoreMap}
+      loadingMoreMap={basicLoadingMoreMap}
+      handleLoadMore={handleBasicLoadMore}
+      nextUrlMap={basicNextUrlMap}
       uiPermissions={uiPermissions}
       employeeStatus={employeeStatus}
       isGeneratingId={isGeneratingId}
@@ -1542,7 +1578,12 @@ const AddEmployee = ({
       errors={errors}
       uiPermissions={uiPermissions}
       emergencyContacts={emergencyContacts}
-      relationshipChoices={relationshipChoices}
+      relationshipChoices={emergencyDropdownOptions.relationship || relationshipChoices}
+      dropdownOptions={emergencyDropdownOptions}
+      dropdownFetchers={emergencyDropdownFetchers}
+      hasMoreMap={emergencyHasMoreMap}
+      loadingMoreMap={emergencyLoadingMoreMap}
+      handleLoadMore={handleEmergencyLoadMore}
       addEmergencyContact={addEmergencyContact}
       removeEmergencyContact={removeEmergencyContact}
       updateEmergencyContact={updateEmergencyContact}

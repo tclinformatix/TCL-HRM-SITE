@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Row, Col, Spinner } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import TextFormInput from '@/components/form/TextFormInput';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const PersonalInfoStep = ({
   control,
@@ -21,53 +21,51 @@ const PersonalInfoStep = ({
   });
   const isMarried = maritalStatus && typeof maritalStatus === 'string' && maritalStatus.toLowerCase() === 'married';
 
-  const [personalUtils, setPersonalUtils] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (isActive && !personalUtils && !loading) {
-      (async () => {
-        setLoading(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?static=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setPersonalUtils(data || {});
-          }
-        } catch (err) {
-          console.error('[PersonalInfoStep] Failed to fetch utils:', err);
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-  }, [isActive, personalUtils, loading]);
-
   const {
-    gender_choice_list = {},
-    marital_choice = {},
-    religion_choice = {},
-    blood_group_choice = {}
-  } = personalUtils || {};
+    options: dropdownOptions,
+    fetchers: dropdownFetchers,
+    hasMoreMap,
+    loadingMoreMap,
+    handleLoadMore,
+    nextUrlMap,
+    loading: dropdownLoading,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getPersonalDetailsUtils,
+    {
+      gender: {
+        apiKey: 'static',
+        responseKey: 'gender_choice_list',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      marital_status: {
+        apiKey: 'static',
+        responseKey: 'marital_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      religion: {
+        apiKey: 'static',
+        responseKey: 'religion_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+      blood_group: {
+        apiKey: 'static',
+        responseKey: 'blood_group_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      },
+    },
+    { syncUrl: false }
+  );
 
-  const getOptions = (choices) => {
-    return Object.entries(choices || {}).map(([key, val]) => ({
-      value: key,
-      label: val
-    }));
-  };
+  const genderOptions = dropdownOptions.gender || [];
+  const maritalOptions = dropdownOptions.marital_status || [];
+  const religionOptions = dropdownOptions.religion || [];
+  const bloodGroupOptions = dropdownOptions.blood_group || [];
 
-  const genderOptions = getOptions(gender_choice_list);
-  const maritalOptions = getOptions(marital_choice);
-  const religionOptions = getOptions(religion_choice);
-  const bloodGroupOptions = getOptions(blood_group_choice);
-
-  if (isActive && loading && !personalUtils) {
+  if (isActive && dropdownLoading && genderOptions.length === 0) {
     return (
       <div className="d-flex flex-column align-items-center justify-content-center py-5">
         <Spinner animation="border" variant="primary" className="mb-2" />
@@ -104,6 +102,11 @@ const PersonalInfoStep = ({
                 name="employee_gender"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.gender}
+                nextUrl={nextUrlMap?.gender}
+                loadingMore={loadingMoreMap.gender}
+                fetchOptions={dropdownFetchers?.gender}
+                onLoadMore={() => handleLoadMore('gender')}
               />
             )}
           />
@@ -163,6 +166,11 @@ const PersonalInfoStep = ({
                 name="employee_religion"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
+                hasMore={hasMoreMap.religion}
+                nextUrl={nextUrlMap?.religion}
+                loadingMore={loadingMoreMap.religion}
+                fetchOptions={dropdownFetchers?.religion}
+                onLoadMore={() => handleLoadMore('religion')}
               />
             )}
           />
@@ -185,6 +193,11 @@ const PersonalInfoStep = ({
                 name="employee_marital_status"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.marital_status}
+                nextUrl={nextUrlMap?.marital_status}
+                loadingMore={loadingMoreMap.marital_status}
+                fetchOptions={dropdownFetchers?.marital_status}
+                onLoadMore={() => handleLoadMore('marital_status')}
               />
             )}
           />
@@ -219,6 +232,11 @@ const PersonalInfoStep = ({
                 name="employee_blood_group"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={true}
+                hasMore={hasMoreMap.blood_group}
+                nextUrl={nextUrlMap?.blood_group}
+                loadingMore={loadingMoreMap.blood_group}
+                fetchOptions={dropdownFetchers?.blood_group}
+                onLoadMore={() => handleLoadMore('blood_group')}
               />
             )}
           />

@@ -14,10 +14,19 @@ const ContactInfoStep = ({
   uiPermissions = {},
   emergencyContacts = [],
   relationshipChoices = [],
+  dropdownOptions = {},
+  dropdownFetchers = {},
+  hasMoreMap = {},
+  loadingMoreMap = {},
+  handleLoadMore = () => {},
   addEmergencyContact,
   removeEmergencyContact,
   updateEmergencyContact
 }) => {
+  const choices = (dropdownOptions?.relationship && dropdownOptions.relationship.length > 0)
+    ? dropdownOptions.relationship
+    : relationshipChoices;
+
   return (
     <Row className="g-3">
       {/* Section Header */}
@@ -186,7 +195,7 @@ const ContactInfoStep = ({
                       <div className="mb-2">
                         <label className="form-label fw-semibold text-dark fs-13">Relationship *</label>
                         <UniversalSearchableDropdown
-                          options={relationshipChoices}
+                          options={choices}
                           valueKey="value"
                           labelKey="label"
                           value={contact.employee_emergency_contact_relationship}
@@ -195,6 +204,10 @@ const ContactInfoStep = ({
                           placeholder="Select Relationship"
                           name={`relationship_${contact.id}`}
                           isClearable={false}
+                          hasMore={hasMoreMap?.relationship}
+                          loadingMore={loadingMoreMap?.relationship}
+                          fetchOptions={dropdownFetchers?.relationship}
+                          onLoadMore={() => handleLoadMore?.('relationship')}
                         />
                       </div>
                     </Col>

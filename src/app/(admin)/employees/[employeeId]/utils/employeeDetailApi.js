@@ -22,6 +22,21 @@ const handleResponse = async (response, defaultErrorMsg) => {
     throw new Error(errData.error || errData.message || errData.detail || defaultErrorMsg);
 };
 
+const formatQueryParams = (params = { static: 'true' }) => {
+    if (typeof params === 'string') return params ? `?${params}` : '';
+    if (params && typeof params === 'object') {
+        const sp = new URLSearchParams();
+        Object.entries(params).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '') {
+                sp.append(k, v);
+            }
+        });
+        const str = sp.toString();
+        return str ? `?${str}` : '';
+    }
+    return '';
+};
+
 export const employeeDetailAPI = {
     // ==========================================
     // BASIC / EMPLOYMENT INFORMATION APIS
@@ -78,8 +93,8 @@ export const employeeDetailAPI = {
     // ==========================================
     // PERSONAL INFORMATION APIS
     // ==========================================
-    async getPersonalDetailsUtils() {
-        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/?static=true`, {
+    async getPersonalDetailsUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/personal-information/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch personal utils');
@@ -136,11 +151,18 @@ export const employeeDetailAPI = {
     // ==========================================
     // CONTACT INFORMATION APIS
     // ==========================================
-    async getContactDetailsUtils() {
-        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/utils/?static=true`, {
+    async getContactDetailsUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/contact-information/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch contact utils');
+    },
+
+    async getEmergencyContactDetailsUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/utils/${formatQueryParams(params)}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch emergency contact utils');
     },
 
     async getContactDetails(employeeId) {
@@ -194,8 +216,8 @@ export const employeeDetailAPI = {
     // ==========================================
     // EDUCATIONAL INFORMATION APIS
     // ==========================================
-    async getEducationalDetailsUtils() {
-        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/utils/?static=true`, {
+    async getEducationalDetailsUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/educational-information/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch educational utils');
@@ -310,8 +332,8 @@ export const employeeDetailAPI = {
     // ==========================================
     // NATIONALITY INFORMATION APIS
     // ==========================================
-    async getNationalityDetailsUtils() {
-        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/utils/?static=true`, {
+    async getNationalityDetailsUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/nationality-information/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch nationality utils');
@@ -498,8 +520,8 @@ export const employeeDetailAPI = {
         return handleResponse(response, 'Failed to fetch bank info');
     },
 
-    async getBankInfoUtils() {
-        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/?static=true`, {
+    async getBankInfoUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch bank info utils');
@@ -549,8 +571,8 @@ export const employeeDetailAPI = {
     // ==========================================
     // SALARY STRUCTURE APIS
     // ==========================================
-    async getSalaryStructureUtils(queryStr = 'static=true') {
-        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?${queryStr}`, {
+    async getSalaryStructureUtils(params = { static: 'true' }) {
+        const response = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/${formatQueryParams(params)}`, {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch salary structure utils');
