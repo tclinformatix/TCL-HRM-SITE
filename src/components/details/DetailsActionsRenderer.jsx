@@ -16,6 +16,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard'
+import { useLayoutContext } from '@/context/useLayoutContext'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 
@@ -905,6 +906,16 @@ export default function DetailsActionsRenderer({
 
   const isAnyActionRunning = localSubmitting || deleting || exportingPdf || exportingExcel
 
+  let isDark = false
+  try {
+    const layout = useLayoutContext()
+    isDark = layout?.theme === 'dark'
+  } catch {
+    isDark = false
+  }
+
+  const [hoveredItemId, setHoveredItemId] = useState(null)
+
   return (
     <>
       {asDropdown ? (
@@ -939,29 +950,62 @@ export default function DetailsActionsRenderer({
               className="border shadow-lg p-1"
               style={{
                 minWidth: '185px',
-                zIndex: 1055,
+                zIndex: 1065,
                 borderRadius: '10px',
+                borderColor: isDark ? '#334155' : '#e2e8f0',
+                background: isDark ? '#1e293b' : '#ffffff',
+                boxShadow: isDark
+                  ? '0 12px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+                  : '0 12px 30px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               }}
             >
               {dropdownSections.map((group, groupIdx) => (
                 <React.Fragment key={groupIdx}>
-                  {groupIdx > 0 && <Dropdown.Divider className="my-1" />}
+                  {groupIdx > 0 && (
+                    <Dropdown.Divider
+                      className="my-1"
+                      style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+                    />
+                  )}
                   {group.map((item, itemIdx) => {
                     if (item.customRender) {
                       return <React.Fragment key={item.id || itemIdx}>{item.customRender()}</React.Fragment>
                     }
                     const isDanger = item.category === 'danger'
+                    const itemId = item.id || itemIdx
+                    const isHovered = hoveredItemId === itemId
+
+                    let itemBg = 'transparent'
+                    let itemColor = isDark ? '#f1f5f9' : '#0f172a'
+
+                    if (isDanger) {
+                      itemColor = '#ef4444'
+                      if (isHovered && !item.disabled && !item.loading) {
+                        itemBg = isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)'
+                      }
+                    } else {
+                      if (isHovered && !item.disabled && !item.loading) {
+                        itemBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(96, 74, 227, 0.08)'
+                        itemColor = isDark ? '#ffffff' : '#4338ca'
+                      }
+                    }
+
                     return (
                       <Dropdown.Item
-                        key={item.id || itemIdx}
+                        key={itemId}
                         onClick={item.onClick}
+                        onMouseEnter={() => setHoveredItemId(itemId)}
+                        onMouseLeave={() => setHoveredItemId(null)}
                         disabled={item.disabled || item.loading}
-                        className={`d-flex align-items-center gap-2 py-1.5 px-2 rounded-2 ${
-                          isDanger ? 'text-danger' : ''
-                        }`}
+                        className="d-flex align-items-center gap-2 py-1.5 px-2.5 rounded-2"
                         style={{
-                          transition: 'all 0.15s ease',
+                          backgroundColor: itemBg,
+                          color: itemColor,
+                          transition: 'all 0.12s ease',
                           cursor: item.disabled ? 'not-allowed' : 'pointer',
+                          opacity: item.disabled ? 0.45 : 1,
+                          fontWeight: 500,
+                          fontSize: '13px',
                         }}
                       >
                         {item.icon && (
