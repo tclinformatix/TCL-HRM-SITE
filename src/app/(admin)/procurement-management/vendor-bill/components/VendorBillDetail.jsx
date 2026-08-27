@@ -136,7 +136,7 @@ const taxColumns = [
  * Vendor Bill details — overview, three-way match, line items, amounts,
  * tax breakdown, posted journal reference, lifecycle actions, and approvals.
  */
-const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
+const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, showAlert, onBack }) => {
   const [bill, setBill] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -203,12 +203,8 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
     })
   }
 
-  if (loading) {
-    return <LoadingComponent subName="Procurement" title="Vendor Bill" message="Loading bill..." />
-  }
-
-  if (!bill) {
-    return <div className="p-4 text-muted">Vendor Bill not found.</div>
+  if (permissionsLoading || loading || !bill) {
+    return <LoadingComponent subName="Procurement" title="Vendor Bill" message="Loading details…" />
   }
 
   const lifecycleActions = uiPermissions.canUpdate ? allowedActions(bill) : []

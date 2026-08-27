@@ -108,24 +108,17 @@ const ProjectWorksPage = () => {
     const done = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
     const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading) {
-        return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
-    }
+    const isInitialLoading = permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading || loading || !data;
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
-            <>
-                <PageTitle title={data ? `Project Details - ${data?.project_name ?? projectId}` : 'Project Details'} />
+            {isInitialLoading ? (
+                <LoadingComponent subName="Project Management" title="Project Details" message="Loading details…" />
+            ) : (
+                <>
+                    <PageTitle title={data ? `Project Details - ${data?.project_name ?? projectId}` : 'Project Details'} />
 
-                {loading && (
-                    <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
-                )}
-
-                {data && !loading && (
-                    <>
-                        <DetailsPageHeader
+                    <DetailsPageHeader
                             record={{
                                 ...data,
                                 name: data?.project_name,
@@ -229,7 +222,6 @@ const ProjectWorksPage = () => {
                         />
                     </>
                 )}
-            </>
         </PageAccessGuard>
     );
 };

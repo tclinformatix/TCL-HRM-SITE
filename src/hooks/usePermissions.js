@@ -6,19 +6,24 @@ import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
+// Module-level global cache shared across all hooks and guards in the session
+const globalPermissionsCache = {};
+const globalOngoingRequests = new Set();
+
 export const usePermissions = () => {
-    const [permissions, setPermissions] = useState({});
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+    const [permissions, setPermissions] = useState(() => ({ ...globalPermissionsCache }));
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
     // Use refs to avoid re-renders and track ongoing requests
-    const permissionsRef = useRef({});
-    const ongoingRequestsRef = useRef(new Set());
+    const permissionsRef = useRef(globalPermissionsCache);
+    const ongoingRequestsRef = useRef(globalOngoingRequests);
     const userDataRef = useRef(null);
 
     // Update ref when permissions state changes
     useEffect(() => {
-        permissionsRef.current = permissions;
+        permissionsRef.current = globalPermissionsCache;
     }, [permissions]);
 
     // ✅ UPDATED: Get user ID based on user type (uses username with fallback to employee_id)
@@ -391,14 +396,22 @@ export const usePermissions = () => {
 // ✅ OPTIMIZED: usePagePermissions with single load
 export const usePagePermissions = (featureName, actionNames = ['view', 'create', 'update', 'delete'], companyId = null) => {
     const { checkMultiplePermissions, isSuperUser } = usePermissions();
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+
+    // Initialize synchronously if superuser
+    const [permissions, setPermissions] = useState(() => {
+        if (isSuper) {
+            return actionNames.reduce((acc, a) => ({ ...acc, [a]: true }), {});
+        }
+        return {};
+    });
+    const [loading, setLoading] = useState(!isSuper);
     const [error, setError] = useState(null);
 
     // Use refs to avoid including unstable values in effect deps
     const actionNamesRef = useRef(actionNames);
     const featureNameRef = useRef(featureName);
-    const initializedRef = useRef(false);
+    const initializedRef = useRef(isSuper);
 
     // Keep refs in sync with latest values
     useEffect(() => {
@@ -410,9 +423,9 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         if (featureNameRef.current !== featureName) {
             featureNameRef.current = featureName;
             initializedRef.current = false;
-            setLoading(true);
+            setLoading(!isSuper);
         }
-    }, [featureName]);
+    }, [featureName, isSuper]);
 
     useEffect(() => {
         let mounted = true;
@@ -483,12 +496,26 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
 // ✅ NEW: useBulkPagePermissions for checking multiple features at once
 export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
     const { checkBulkPermissions, isSuperUser } = usePermissions();
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+
+    const [permissions, setPermissions] = useState(() => {
+        if (isSuper && featuresConfig) {
+            const superuserPermissions = {};
+            Object.entries(featuresConfig).forEach(([featureName, actions]) => {
+                superuserPermissions[featureName] = {};
+                (actions || []).forEach(action => {
+                    superuserPermissions[featureName][action] = true;
+                });
+            });
+            return superuserPermissions;
+        }
+        return {};
+    });
+    const [loading, setLoading] = useState(!isSuper);
     const [error, setError] = useState(null);
 
     const featuresConfigRef = useRef(featuresConfig);
-    const initializedRef = useRef(false);
+    const initializedRef = useRef(isSuper);
 
     useEffect(() => {
         featuresConfigRef.current = featuresConfig;

@@ -18,16 +18,13 @@ const VendorBillDetailPage = () => {
     router.push(`/procurement-management/vendor-bill${company ? `?company_id=${company}` : ''}`)
   }, [router, company])
 
-  if (permissionsLoading) {
-    return <LoadingComponent subName="Procurement" title="Vendor Bill Details" message="Checking permissions..." />
-  }
-
   return (
     <>
       <PageTitle title="Vendor Bill Details" />
       <VendorBillDetail
         billId={billId}
         uiPermissions={uiPermissions}
+        permissionsLoading={permissionsLoading}
         showAlert={showAlert}
         onBack={handleBack}
       />

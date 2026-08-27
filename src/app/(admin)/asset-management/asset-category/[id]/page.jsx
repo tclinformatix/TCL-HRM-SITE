@@ -18,7 +18,6 @@ import { useAssetTableConfig } from '../../asset/hooks/useAssetTableConfig'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
@@ -48,9 +47,7 @@ const AssetCategoryDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const categoryId = params?.id
-  const patchUrl = useUrlFilter()
-
-  const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
+  const parentCompanyId = searchParams?.get('company') || searchParams?.get('company_id') || searchParams?.get('companyId')
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, can: categoryCan } = useModulePermissions('asset-category', [
@@ -367,10 +364,6 @@ const AssetCategoryDetailsPage = () => {
       })
 
       const resolvedCompanyId = details?.company
-      if (resolvedCompanyId && !parentCompanyId) {
-        patchUrl('company_id', resolvedCompanyId)
-      }
-
       const companyId = parentCompanyId || resolvedCompanyId
       if (companyId) {
         const utils = await assetCategoryApi.getUtils(companyId)
@@ -625,12 +618,12 @@ const AssetCategoryDetailsPage = () => {
   }, [requirementLevels])
 
   // ── Render loading state ───────────────────────────────────────────────────
-  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
+  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading || !category) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Category Details"
-        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
+        message="Loading details…"
       />
     )
   }

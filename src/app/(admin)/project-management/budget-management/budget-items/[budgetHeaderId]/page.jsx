@@ -191,24 +191,17 @@ const BudgetItemsPage = () => {
             : `/project-management/boq-management/boq-items?company=${resolvedCompanyId}`)
         : `/project-management/budget-management?company_id=${resolvedCompanyId}`;
 
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permLoading || budgetMgmtPermLoading) {
-        return <LoadingComponent subName="Budgeting" title="Budget Items" message="Checking Permissions…" />;
-    }
+    const isInitialLoading = permLoading || budgetMgmtPermLoading || loading || !data;
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="budget-items" requiredAction="view">
-            <>
-                <PageTitle title={data ? `Budget Items - ${data?.title ?? budgetHeaderId}` : 'Budget Items'} />
+            {isInitialLoading ? (
+                <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading details…" />
+            ) : (
+                <>
+                    <PageTitle title={data ? `Budget Items - ${data?.title ?? budgetHeaderId}` : 'Budget Items'} />
 
-                {loading && (
-                    <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
-                )}
-
-                {data && !loading && (
-                    <>
-                        <DetailsPageHeader
+                    <DetailsPageHeader
                             record={{
                                 ...data,
                                 name: data?.title,
@@ -276,7 +269,6 @@ const BudgetItemsPage = () => {
                         </Row>
                     </>
                 )}
-            </>
         </PageAccessGuard>
     );
 };

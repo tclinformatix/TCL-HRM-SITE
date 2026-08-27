@@ -19,6 +19,7 @@ import DeleteConfirmationModal from './modals/DeleteConfirmationModal';
 import PayrollExportModal from './modals/PayrollExportModal';
 import { Card, CardBody, Col, Row, Alert, Modal, Form, Spinner, CardHeader, Badge, Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import AppModal from '@/components/ui/AppModal';
 import ReportSelectionModal from '@/app/(admin)/attendance/record-attendance/modals/ReportSelectionModal';
@@ -986,12 +987,10 @@ const EmployeeDetailsPage = () => {
     };
 
     useEffect(() => {
-        if (employeeId && !permissionsLoading && uiPermissions.canView) {
+        if (employeeId) {
             fetchEmployeeDetails();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
         }
-    }, [employeeId, permissionsLoading, uiPermissions.canView, fetchEmployeeDetails]);
+    }, [employeeId, fetchEmployeeDetails]);
 
     const handleRetry = () => {
         fetchEmployeeDetails();
@@ -1030,114 +1029,41 @@ const EmployeeDetailsPage = () => {
         return nameParts.length > 0 ? nameParts.join(' ') : 'Employee';
     };
 
-    // ✅ PERMISSIONS: Permission loading check
-    if (permissionsLoading) {
-        return (
-            <>
-                <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Alert variant="info" className="d-flex align-items-center justify-content-center">
-                                    <div className="spinner-border spinner-border-sm me-2" role="status" />
-                                    Checking permissions...
-                                </Alert>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Loading employee details...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (error) {
-        return (
-            // ✅ PERMISSIONS: Still wrap with PageAccessGuard for consistent behavior
-            <PageAccessGuard featureName="employee-list" requiredAction="view">
-                <>
-                    <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
-                                    <h5 className="text-danger">Error Loading Employee</h5>
-                                    <p className="text-muted mb-3">{error}</p>
-                                    <div className="d-flex gap-2 justify-content-center">
-                                        {uiPermissions.canView && (
-                                            <AppButton variant="primary" onClick={handleRetry}>
-                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                Try Again
-                                            </AppButton>
-                                        )}
-                                        <AppButton variant="outline-secondary" onClick={handleBackToList}>
-                                            <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                            Back to List
-                                        </AppButton>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </>
-            </PageAccessGuard>
-        );
-    }
-
-    if (!employeeData) {
-        return (
-            <PageAccessGuard featureName="employee-list" requiredAction="view">
-                <>
-                    <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardBody className="text-center py-5">
-                                    <IconifyIcon icon="solar:user-broken" className="fs-48 text-muted mb-3" />
-                                    <h5 className="text-muted">Employee Not Found</h5>
-                                    <p className="text-muted mb-3">The employee with ID &quot;{employeeId}&quot; could not be found.</p>
-                                    <AppButton variant="outline-secondary" onClick={handleBackToList}>
-                                        <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                        Back to List
-                                    </AppButton>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                </>
-            </PageAccessGuard>
-        );
-    }
-
-
-
     return (
-        // ✅ PERMISSIONS: PageAccessGuard wrapper
-        <PageAccessGuard featureName="employee-list" requiredAction="view">
-            <>
+        <PageAccessGuard featureName="employee-list" requiredAction="view" loadingComponent={<LoadingComponent message="Loading details…" />}>
+            {permissionsLoading || loading || !employeeData ? (
+                error ? (
+                    <>
+                        <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
+                        <Row>
+                            <Col xl={12}>
+                                <Card>
+                                    <CardBody className="text-center py-5">
+                                        <IconifyIcon icon="solar:danger-circle-broken" className="fs-48 text-danger mb-3" />
+                                        <h5 className="text-danger">Error Loading Employee</h5>
+                                        <p className="text-muted mb-3">{error}</p>
+                                        <div className="d-flex gap-2 justify-content-center">
+                                            {uiPermissions.canView && (
+                                                <AppButton variant="primary" onClick={handleRetry}>
+                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                    Try Again
+                                                </AppButton>
+                                            )}
+                                            <AppButton variant="outline-secondary" onClick={handleBackToList}>
+                                                <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
+                                                Back to List
+                                            </AppButton>
+                                        </div>
+                                    </CardBody>
+                                </Card>
+                            </Col>
+                        </Row>
+                    </>
+                ) : (
+                    <LoadingComponent message="Loading details…" />
+                )
+            ) : (
+                <>
                 <DetailsPageHeader
                     record={employeeData}
                     can={can}
@@ -1292,6 +1218,7 @@ const EmployeeDetailsPage = () => {
                     submitting={payrollExportLoading}
                 />
             </>
+            )}
         </PageAccessGuard>
     );
 };
