@@ -624,6 +624,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Designation"
                                             name="employee_designation"
                                             disabled={submittingBasic}
+                                            hasMore={!!designationsNextUrl}
+                                            loadingMore={loadingMoreDesignations}
+                                            onLoadMore={handleLoadMoreDesignations}
                                         />
                                     </Form.Group>
                                 </Col>
