@@ -50,7 +50,15 @@ const AddEmployee = ({
 
   const [workShifts, setWorkShifts] = useState([]);
   const [filteredWorkShifts, setFilteredWorkShifts] = useState([]);
-  const [emergencyContacts, setEmergencyContacts] = useState([]);
+  const [emergencyContacts, setEmergencyContacts] = useState([
+    {
+      id: 1,
+      employee_emergency_contact_name: '',
+      employee_emergency_contact_relationship: '',
+      employee_emergency_contact_no: '',
+      employee_emergency_contact_address: ''
+    }
+  ]);
   const [relationshipChoices, setRelationshipChoices] = useState([]);
 
   // Fetch work shifts and emergency utils on mount
@@ -667,6 +675,11 @@ const AddEmployee = ({
       return;
     }
 
+    if (emergencyContacts.length <= 1) {
+      showToast('At least one emergency contact is required', 'warning');
+      return;
+    }
+
     setEmergencyContacts(prev => prev.filter(contact => contact.id !== contactId));
   };
 
@@ -849,7 +862,10 @@ const AddEmployee = ({
     } else if (new Set(contactDigits).size !== contactDigits.length) {
       errors.contact = 'Personal, alternative, and office contact numbers must be distinct from each other';
       completed.contact = false;
-    } else if (emergencyContacts && emergencyContacts.length > 0) {
+    } else if (!emergencyContacts || emergencyContacts.length === 0) {
+      errors.contact = 'At least one emergency contact is required';
+      completed.contact = false;
+    } else {
       let ecError = null;
       for (let i = 0; i < emergencyContacts.length; i++) {
         const ec = emergencyContacts[i];
@@ -876,8 +892,6 @@ const AddEmployee = ({
       } else {
         completed.contact = true;
       }
-    } else {
-      completed.contact = true;
     }
 
     // 4. Education Info validation
@@ -1268,7 +1282,7 @@ const AddEmployee = ({
         return validation.completed;
       });
     }
-  }, [watchedFields, selectedFiles, setFormData, setCompletedTabs]);
+  }, [watchedFields, selectedFiles, emergencyContacts, setFormData, setCompletedTabs]);
 
 
 
@@ -1907,11 +1921,27 @@ const AddEmployee = ({
     }
 
     // Validate emergency contact numbers if any are entered
-    if (currentTabKey === 'contact' && emergencyContacts.length > 0) {
-      for (const ec of emergencyContacts) {
-        if (ec.employee_emergency_contact_no && !isValidPhoneNumber(ec.employee_emergency_contact_no)) {
-          showToast(`Emergency contact "${ec.employee_emergency_contact_name || 'Contact'}" must have a valid phone number (6-20 digits)`, 'danger');
-          scrollToFirstError(['employee_emergency_contact_no']);
+    if (currentTabKey === 'contact') {
+      if (!emergencyContacts || emergencyContacts.length === 0) {
+        showToast('At least one emergency contact is required', 'danger');
+        return;
+      }
+      for (let i = 0; i < emergencyContacts.length; i++) {
+        const ec = emergencyContacts[i];
+        if (!ec.employee_emergency_contact_name?.trim()) {
+          showToast(`Emergency Contact #${i + 1} Name is required`, 'danger');
+          return;
+        }
+        if (!ec.employee_emergency_contact_relationship) {
+          showToast(`Emergency Contact #${i + 1} Relationship is required`, 'danger');
+          return;
+        }
+        if (!ec.employee_emergency_contact_no?.trim()) {
+          showToast(`Emergency Contact #${i + 1} Contact Number is required`, 'danger');
+          return;
+        }
+        if (!isValidPhoneNumber(ec.employee_emergency_contact_no)) {
+          showToast(`Emergency Contact #${i + 1} must have a valid phone number (6-20 digits)`, 'danger');
           return;
         }
       }

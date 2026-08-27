@@ -132,7 +132,7 @@ const ContactInfoStep = ({
         <div className="d-flex justify-content-between align-items-center mb-1">
           <div className="d-flex align-items-center gap-2">
             <span className="rounded-pill" style={{ width: '4px', height: '14px', backgroundColor: 'var(--bs-primary, #604ae3)' }}></span>
-            <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Emergency Contacts</h6>
+            <h6 className="m-0 fs-12 fw-bold text-uppercase tracking-wider text-muted" style={{ letterSpacing: '0.04em' }}>Emergency Contacts *</h6>
           </div>
           {!uiPermissions.isReadOnly && (
             <AppButton
@@ -153,19 +153,19 @@ const ContactInfoStep = ({
         <div className="mb-2">
           {emergencyContacts.length === 0 ? (
             <div 
-              className="d-flex align-items-center gap-3 p-3 rounded-3 border text-muted fs-11"
-              style={{ backgroundColor: 'rgba(96, 74, 227, 0.01)', borderColor: 'rgba(96, 74, 227, 0.08)' }}
+              className="d-flex align-items-center gap-3 p-3 rounded-3 border border-warning text-warning fs-12"
+              style={{ backgroundColor: 'rgba(255, 193, 7, 0.05)' }}
             >
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-16 text-primary flex-shrink-0" />
-              <span>No emergency contacts added yet. Click &quot;Add Contact&quot; to add emergency contact information.</span>
+              <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 flex-shrink-0 text-warning" />
+              <span>At least one emergency contact is required. Click &quot;Add Contact&quot; to add emergency contact information.</span>
             </div>
           ) : (
             emergencyContacts.map((contact, index) => (
               <Card key={contact.id} className="mb-3 border shadow-none" style={{ borderColor: 'rgba(96, 74, 227, 0.08)' }}>
                 <CardBody className="p-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h6 className="mb-0 fs-12 fw-bold text-muted">Emergency Contact #{index + 1}</h6>
-                    {!uiPermissions.isReadOnly && (
+                    <h6 className="mb-0 fs-12 fw-bold text-muted">Emergency Contact #{index + 1} *</h6>
+                    {!uiPermissions.isReadOnly && emergencyContacts.length > 1 && (
                       <AppButton
                         variant="soft-danger"
                         size="sm"
