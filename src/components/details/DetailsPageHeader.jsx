@@ -75,6 +75,13 @@ const DetailsPageHeader = ({
   actions,
   onExportPdf,
   onExportExcel,
+
+  // Dropdown props
+  asDropdown = true,
+  actionsDropdownLabel = 'Actions',
+  actionsDropdownIcon = 'solar:menu-dots-bold',
+  actionsDropdownVariant = 'soft-primary',
+  extraDropdownItems = [],
 }) => {
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
@@ -210,6 +217,11 @@ const DetailsPageHeader = ({
                     className={className}
                     onExportPdf={onExportPdf}
                     onExportExcel={onExportExcel}
+                    asDropdown={asDropdown}
+                    actionsDropdownLabel={actionsDropdownLabel}
+                    actionsDropdownIcon={actionsDropdownIcon}
+                    actionsDropdownVariant={actionsDropdownVariant}
+                    extraDropdownItems={extraDropdownItems}
                   />
 
                   {postActions}
