@@ -1197,6 +1197,7 @@ const EmployeeDetailsPage = () => {
                             employee={employeeData}
                             uiPermissions={uiPermissions}
                             onRefresh={() => fetchEmployeeDetails(true)}
+                            activeTab={activeTab}
                         />
                     </Col>
 

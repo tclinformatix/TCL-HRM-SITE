@@ -19,7 +19,8 @@ import { useLayoutContext } from '@/context/useLayoutContext';
 const EmployeeProfileCard = ({
     employee,
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
-    onRefresh
+    onRefresh,
+    activeTab
 }) => {
     const params = useParams();
     const employeeId = params.employeeId;
@@ -31,11 +32,29 @@ const EmployeeProfileCard = ({
     const isDark = theme === 'dark';
 
     const fileInputRef = useRef(null);
+    const cardRef = useRef(null);
+    const [fixedHeight, setFixedHeight] = useState(null);
+
     const [isHovered, setIsHovered] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     const [photoError, setPhotoError] = useState(false);
     const [localPreview, setLocalPreview] = useState(null);
     const [photoVersion, setPhotoVersion] = useState(Date.now());
+
+    useEffect(() => {
+        if (activeTab === 'personal_info' && cardRef.current && !fixedHeight) {
+            // Wait slightly for DOM to settle its stretched height
+            const timer = setTimeout(() => {
+                if (cardRef.current) {
+                    const height = cardRef.current.offsetHeight;
+                    if (height > 0) {
+                        setFixedHeight(`${height}px`);
+                    }
+                }
+            }, 150);
+            return () => clearTimeout(timer);
+        }
+    }, [activeTab, fixedHeight]);
 
     useEffect(() => {
         setPhotoError(false);
@@ -70,6 +89,8 @@ const EmployeeProfileCard = ({
     const [companiesList, setCompaniesList] = useState([]);
     const [departmentsList, setDepartmentsList] = useState([]);
     const [designationsList, setDesignationsList] = useState([]);
+    const [designationsNextUrl, setDesignationsNextUrl] = useState(null);
+    const [loadingMoreDesignations, setLoadingMoreDesignations] = useState(false);
     const [locationsList, setLocationsList] = useState([]);
     const [loadingUtils, setLoadingUtils] = useState(false);
     const [hasFetchedUtils, setHasFetchedUtils] = useState(false);
@@ -118,15 +139,35 @@ const EmployeeProfileCard = ({
     useEffect(() => {
         if (!showEditModal || !form.employee_company) {
             setDesignationsList([]);
+            setDesignationsNextUrl(null);
             return;
         }
         employeeApi.getUtils({ designation: 'true', company_id: form.employee_company })
             .then(res => {
                 const list = res?.designations?.results || res?.designations || [];
                 setDesignationsList(list);
+                setDesignationsNextUrl(res?.designations?.next || null);
             })
             .catch(err => console.error('[EmployeeProfileCard] Failed to fetch designations:', err));
     }, [showEditModal, form.employee_company]);
+
+    const handleLoadMoreDesignations = async () => {
+        if (!designationsNextUrl || loadingMoreDesignations) return;
+        setLoadingMoreDesignations(true);
+        try {
+            const urlObj = new URL(designationsNextUrl);
+            const page = urlObj.searchParams.get('page');
+            const res = await employeeApi.getUtils({ designation: 'true', company_id: form.employee_company, page });
+            
+            const newList = res?.designations?.results || res?.designations || [];
+            setDesignationsList(prev => [...prev, ...newList]);
+            setDesignationsNextUrl(res?.designations?.next || null);
+        } catch (err) {
+            console.error('[EmployeeProfileCard] Failed to load more designations:', err);
+        } finally {
+            setLoadingMoreDesignations(false);
+        }
+    };
 
     // Fetch filtered departments based on selected company & working location
     useEffect(() => {
@@ -507,8 +548,10 @@ const EmployeeProfileCard = ({
     return (
         <>
             <div
-                className="d-flex flex-column"
+                ref={cardRef}
+                className={`d-flex flex-column ${(!fixedHeight && activeTab === 'personal_info') ? 'h-100' : ''}`}
                 style={{
+                    height: fixedHeight || 'auto',
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                     background: isDark ? '#1e293b' : '#ffffff',
@@ -779,6 +822,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Designation"
                                         name="employee_designation"
                                         disabled={isSubmitting}
+                                        hasMore={!!designationsNextUrl}
+                                        loadingMore={loadingMoreDesignations}
+                                        onLoadMore={handleLoadMoreDesignations}
                                     />
                                 </Form.Group>
                             </Col>

@@ -76,6 +76,8 @@ const BasicInfoTab = ({
     const [companiesList, setCompaniesList] = useState([]);
     const [departmentsList, setDepartmentsList] = useState([]);
     const [designationsList, setDesignationsList] = useState([]);
+    const [designationsNextUrl, setDesignationsNextUrl] = useState(null);
+    const [loadingMoreDesignations, setLoadingMoreDesignations] = useState(false);
     const [locationsList, setLocationsList] = useState([]);
     const [loadingBasicUtils, setLoadingBasicUtils] = useState(false);
     const [hasFetchedBasicUtils, setHasFetchedBasicUtils] = useState(false);
@@ -128,15 +130,35 @@ const BasicInfoTab = ({
     useEffect(() => {
         if (!isEditingBasic || !basicForm.employee_company) {
             setDesignationsList([]);
+            setDesignationsNextUrl(null);
             return;
         }
         employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company })
             .then(res => {
                 const list = res?.designations?.results || res?.designations || [];
                 setDesignationsList(list);
+                setDesignationsNextUrl(res?.designations?.next || null);
             })
             .catch(err => console.error('[BasicInfoTab] Failed to fetch designations:', err));
     }, [isEditingBasic, basicForm.employee_company]);
+
+    const handleLoadMoreDesignations = async () => {
+        if (!designationsNextUrl || loadingMoreDesignations) return;
+        setLoadingMoreDesignations(true);
+        try {
+            const urlObj = new URL(designationsNextUrl);
+            const page = urlObj.searchParams.get('page');
+            const res = await employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company, page });
+            
+            const newList = res?.designations?.results || res?.designations || [];
+            setDesignationsList(prev => [...prev, ...newList]);
+            setDesignationsNextUrl(res?.designations?.next || null);
+        } catch (err) {
+            console.error('[BasicInfoTab] Failed to load more designations:', err);
+        } finally {
+            setLoadingMoreDesignations(false);
+        }
+    };
 
     // Fetch filtered departments based on selected company & working location
     useEffect(() => {
