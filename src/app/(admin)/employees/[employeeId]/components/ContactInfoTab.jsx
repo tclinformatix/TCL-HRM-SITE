@@ -11,6 +11,7 @@ import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -897,31 +898,15 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
             </AppModal>
 
             {/* Emergency Contact Delete Confirmation Modal */}
-            <AppModal
+            <DeleteConfirmModal
                 show={showDeleteEmergencyModal}
                 onHide={() => !deletingEmergency && setShowDeleteEmergencyModal(false)}
-                onSubmit={handleConfirmDeleteEmergency}
-                title={
-                    <span className="text-danger d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:danger-triangle-broken" />
-                        Delete Emergency Contact
-                    </span>
-                }
-                size="sm"
-                submitLabel="Yes, Delete"
-                submitVariant="danger"
-                submitIcon="solar:trash-bin-trash-broken"
-                submitDisabled={deletingEmergency}
+                onConfirm={handleConfirmDeleteEmergency}
+                title="Delete Emergency Contact"
+                message="Are you sure you want to delete emergency contact?"
+                itemName={contactToDelete?.employee_emergency_contact_name}
                 submitting={deletingEmergency}
-                cancelLabel="Cancel"
-            >
-                <div className="text-center py-2">
-                    <p className="fs-13 text-muted mb-2">
-                        Are you sure you want to delete emergency contact <strong>{contactToDelete?.employee_emergency_contact_name}</strong>?
-                    </p>
-                    <small className="text-muted">This action cannot be undone.</small>
-                </div>
-            </AppModal>
+            />
 
             {/* Contact Record History Modal */}
             {showRecordHistoryModal && (

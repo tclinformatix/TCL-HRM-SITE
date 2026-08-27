@@ -474,6 +474,10 @@ const BasicInfoTab = ({
     const religionOptions = getOptions(religion_choice);
     const bloodGroupOptions = getOptions(blood_group_choice);
 
+    if (!permissionsLoading && !can.view) {
+        return null;
+    }
+
     return (
         <div className="w-100">
             <div className="d-flex flex-column gap-3">
@@ -754,43 +758,36 @@ const BasicInfoTab = ({
                         </Form>
                     }
                 >
-                    {!can.view ? (
-                        <Alert variant="danger" className="mb-0">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            You do not have permission to view employment information.
-                        </Alert>
-                    ) : (
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                            gap: '16px 20px'
-                        }}>
-                            {[
-                                { label: 'Employee ID', value: employee.employee_id, mono: true },
-                                { label: 'Employment Status', custom: <EmployeeStatusBadge status={employee.employee_status} /> },
-                                { label: 'Company', value: getCompanyName() },
-                                { label: 'Department', value: getDepartmentName() },
-                                { label: 'Designation', value: getDesignationName() },
-                                { label: 'Appointment Location', value: getAppointmentLocationName() },
-                                { label: 'Working Location', value: getWorkingLocationName() },
-                                { label: 'Salary Location', value: getSalaryLocationName() },
-                                { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
-                                { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
-                                ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
-                                ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
-                                ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
-                                ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
-                            ].map((f, i) => (
-                                <EmployeeDetailField
-                                    key={i}
-                                    label={f.label}
-                                    value={f.value}
-                                    custom={f.custom}
-                                    mono={f.mono}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Employee ID', value: employee.employee_id, mono: true },
+                            { label: 'Employment Status', custom: <EmployeeStatusBadge status={employee.employee_status} /> },
+                            { label: 'Company', value: getCompanyName() },
+                            { label: 'Department', value: getDepartmentName() },
+                            { label: 'Designation', value: getDesignationName() },
+                            { label: 'Appointment Location', value: getAppointmentLocationName() },
+                            { label: 'Working Location', value: getWorkingLocationName() },
+                            { label: 'Salary Location', value: getSalaryLocationName() },
+                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
+                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
+                            ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
+                            ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
+                            ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
+                            ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
+                        ].map((f, i) => (
+                            <EmployeeDetailField
+                                key={i}
+                                label={f.label}
+                                value={f.value}
+                                custom={f.custom}
+                                mono={f.mono}
+                            />
+                        ))}
+                    </div>
                 </EmployeeSectionCard>
 
                 {/* ══════════════════════════════════════════════════
@@ -981,37 +978,30 @@ const BasicInfoTab = ({
                         </Form>
                     }
                 >
-                    {!can.view ? (
-                        <Alert variant="danger" className="mb-0">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            You do not have permission to view personal information.
-                        </Alert>
-                    ) : (
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                            gap: '16px 20px'
-                        }}>
-                            {[
-                                { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
-                                { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
-                                { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
-                                { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
-                                { label: 'Religion', value: employee.personal_information?.employee_religion || 'Not Set' },
-                                { label: 'Marital Status', value: employee.personal_information?.employee_marital_status || 'Not Set' },
-                                ...(employee.personal_information?.employee_marital_status === 'Married'
-                                    ? [{ label: 'Spouse Name', value: employee.personal_information?.employee_spouse_name || 'Not Set' }]
-                                    : []),
-                                { label: 'Blood Group', value: employee.personal_information?.employee_blood_group || 'Not Set' }
-                            ].map((f, i) => (
-                                <EmployeeDetailField
-                                    key={i}
-                                    label={f.label}
-                                    value={f.value}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
+                            { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
+                            { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
+                            { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
+                            { label: 'Religion', value: employee.personal_information?.employee_religion || 'Not Set' },
+                            { label: 'Marital Status', value: employee.personal_information?.employee_marital_status || 'Not Set' },
+                            ...(employee.personal_information?.employee_marital_status === 'Married'
+                                ? [{ label: 'Spouse Name', value: employee.personal_information?.employee_spouse_name || 'Not Set' }]
+                                : []),
+                            { label: 'Blood Group', value: employee.personal_information?.employee_blood_group || 'Not Set' }
+                        ].map((f, i) => (
+                            <EmployeeDetailField
+                                key={i}
+                                label={f.label}
+                                value={f.value}
+                            />
+                        ))}
+                    </div>
                 </EmployeeSectionCard>
 
             </div>
