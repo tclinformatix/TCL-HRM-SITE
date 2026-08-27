@@ -45,6 +45,13 @@ const SearchableCheckboxList = ({
   const menuRef = useRef(null)
   const [menuStyle, setMenuStyle] = useState({})
   const [openUpward, setOpenUpward] = useState(false)
+  const [portalTarget, setPortalTarget] = useState(null)
+
+  useEffect(() => {
+    if (!dropdown || !isOpen || typeof document === 'undefined') return
+    const modalRoot = triggerRef.current?.closest('.modal-content') || triggerRef.current?.closest('.modal')
+    setPortalTarget(modalRoot || document.body)
+  }, [dropdown, isOpen])
 
   const calculatePosition = useCallback(() => {
     if (!triggerRef.current) return
@@ -94,7 +101,7 @@ const SearchableCheckboxList = ({
     calculatePosition()
 
     const handleScrollOrResize = (e) => {
-      if (menuRef.current && menuRef.current.contains(e?.target)) return
+      if (menuRef.current && e?.target instanceof Node && menuRef.current.contains(e.target)) return
       calculatePosition()
     }
 
@@ -110,9 +117,11 @@ const SearchableCheckboxList = ({
   useEffect(() => {
     if (!dropdown || !isOpen) return
     const handleClickOutside = (event) => {
+      const targetNode = event?.target instanceof Node ? event.target : null
+      if (!targetNode) return
       if (
-        triggerRef.current && !triggerRef.current.contains(event.target) &&
-        menuRef.current && !menuRef.current.contains(event.target)
+        triggerRef.current && !triggerRef.current.contains(targetNode) &&
+        menuRef.current && !menuRef.current.contains(targetNode)
       ) {
         setIsOpen(false)
       }
@@ -292,6 +301,8 @@ const SearchableCheckboxList = ({
                 }, 300)
               }
             }}
+            onKeyDown={(e) => e.stopPropagation()}
+            autoFocus
             disabled={disabled}
           />
           {search && (
@@ -523,7 +534,7 @@ const SearchableCheckboxList = ({
                   >
                     {renderInnerContent()}
                   </div>,
-                  document.body
+                  portalTarget || document.body
                 )
               : (
                   <div
