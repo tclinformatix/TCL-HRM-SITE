@@ -85,11 +85,11 @@ const TreeTableView = ({
                         ))}
                         {actions.length > 0 && (
                             <th
-                                className="sticky-action-header"
+                                className="sticky-action-header text-end pe-3"
                                 style={{
-                                    textAlign: 'center',
-                                    width: asDropdown ? 56 : '12%',
-                                    minWidth: asDropdown ? 56 : undefined,
+                                    textAlign: 'end',
+                                    width: asDropdown ? 72 : '12%',
+                                    minWidth: asDropdown ? 72 : undefined,
                                 }}
                             >
                                 Actions
@@ -190,13 +190,14 @@ const TreeTableView = ({
 
                                 {actions.length > 0 && (
                                     <td
-                                        className="sticky-action-col text-center"
+                                        className="sticky-action-col text-end pe-3"
                                         style={{
                                             paddingTop: '6px',
                                             paddingBottom: '6px',
                                             whiteSpace: 'nowrap',
-                                            width: asDropdown ? 56 : '12%',
-                                            minWidth: asDropdown ? 56 : undefined,
+                                            width: asDropdown ? 72 : '12%',
+                                            minWidth: asDropdown ? 72 : undefined,
+                                            textAlign: 'end',
                                         }}
                                         onClick={(e) => e.stopPropagation()}
                                     >

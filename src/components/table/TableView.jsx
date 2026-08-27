@@ -1089,13 +1089,14 @@ const TableView = ({
 
           {hasActions && (
             <td
-              className="sticky-action-col text-center"
+              className="sticky-action-col text-end pe-3"
               style={{
                 whiteSpace: 'nowrap',
-                width: asDropdown ? 56 : 1,
-                minWidth: asDropdown ? 56 : 1,
+                width: asDropdown ? 72 : 1,
+                minWidth: asDropdown ? 72 : 1,
                 paddingTop: '6px',
                 paddingBottom: '6px',
+                textAlign: 'end',
               }}
               onClick={(e) => e.stopPropagation?.()}
             >
@@ -1171,12 +1172,12 @@ const TableView = ({
             ))}
             {hasActions && (
               <th
-                className="sticky-action-header"
+                className="sticky-action-header text-end pe-3"
                 style={{
                   ...thStyle,
-                  textAlign: 'center',
-                  width: asDropdown ? 56 : undefined,
-                  minWidth: asDropdown ? 56 : undefined,
+                  textAlign: 'end',
+                  width: asDropdown ? 72 : undefined,
+                  minWidth: asDropdown ? 72 : undefined,
                 }}
               >
                 Actions
