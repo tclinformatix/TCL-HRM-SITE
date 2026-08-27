@@ -27,27 +27,26 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: contactPermissionsLoading, can: canContact } = useModulePermissions('employee-contact-information');
-    const { loading: emergencyPermissionsLoading, can: canEmergency } = useModulePermissions('employee-emergency-contact-information');
+    const { loading: employeePermissionsLoading, can: canEmployee } = useModulePermissions('employee');
 
     const contactPermissions = {
         ...parentPermissions,
-        canView: contactPermissionsLoading ? true : (canContact.view || parentPermissions?.canView !== false),
-        canCreate: contactPermissionsLoading ? false : (canContact.create || parentPermissions?.canCreate),
-        canUpdate: contactPermissionsLoading ? false : (canContact.update || parentPermissions?.canUpdate),
-        canDelete: contactPermissionsLoading ? false : (canContact.delete || parentPermissions?.canDelete),
-        canAuditView: contactPermissionsLoading ? false : (canContact.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: contactPermissionsLoading ? false : (canContact.auditViewModel || parentPermissions?.canAuditViewModel)
+        canView: employeePermissionsLoading ? true : (canEmployee.view || parentPermissions?.canView !== false),
+        canCreate: employeePermissionsLoading ? false : (canEmployee.create || parentPermissions?.canCreate),
+        canUpdate: employeePermissionsLoading ? false : (canEmployee.update || parentPermissions?.canUpdate),
+        canDelete: employeePermissionsLoading ? false : (canEmployee.delete || parentPermissions?.canDelete),
+        canAuditView: employeePermissionsLoading ? false : (canEmployee.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: employeePermissionsLoading ? false : (canEmployee.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     const emergencyPermissions = {
         ...parentPermissions,
-        canView: emergencyPermissionsLoading ? true : (canEmergency.view || parentPermissions?.canView !== false),
-        canCreate: emergencyPermissionsLoading ? false : (canEmergency.create || parentPermissions?.canCreate),
-        canUpdate: emergencyPermissionsLoading ? false : (canEmergency.update || parentPermissions?.canUpdate),
-        canDelete: emergencyPermissionsLoading ? false : (canEmergency.delete || parentPermissions?.canDelete),
-        canAuditView: emergencyPermissionsLoading ? false : (canEmergency.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: emergencyPermissionsLoading ? false : (canEmergency.auditViewModel || parentPermissions?.canAuditViewModel)
+        canView: employeePermissionsLoading ? true : (canEmployee.view || parentPermissions?.canView !== false),
+        canCreate: employeePermissionsLoading ? false : (canEmployee.create || parentPermissions?.canCreate),
+        canUpdate: employeePermissionsLoading ? false : (canEmployee.update || parentPermissions?.canUpdate),
+        canDelete: employeePermissionsLoading ? false : (canEmployee.delete || parentPermissions?.canDelete),
+        canAuditView: employeePermissionsLoading ? false : (canEmployee.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: employeePermissionsLoading ? false : (canEmployee.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     // ==========================================

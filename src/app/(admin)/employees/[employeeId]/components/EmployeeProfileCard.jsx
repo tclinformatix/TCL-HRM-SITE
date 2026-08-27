@@ -26,10 +26,9 @@ const EmployeeProfileCard = ({
 
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
         'employee': ['update'],
-        'employees': ['update'],
-        'employee-personal-information': ['update']
+        'employees': ['update']
     });
-    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || hasSubPermission('employee-personal-information', 'update'));
+    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update'));
 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
@@ -278,7 +277,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_working_location_name) return employee.employee_working_location_name;
         if (employee.employee_working_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -287,7 +286,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
         if (employee.employee_salary_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -296,7 +295,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
         if (employee.employee_appointment_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -493,7 +492,7 @@ const EmployeeProfileCard = ({
     const getCompanyOptions = () => companiesList.map(c => ({ value: c.id?.toString(), label: c.name }));
     const getDepartmentOptions = () => departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }));
     const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
-    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }));
+    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }));
 
     return (
         <>

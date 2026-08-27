@@ -19,17 +19,18 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
     const isDark = theme === 'dark';
 
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-medical-history': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
+        'employee': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+        'employees': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
         ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-medical-history', 'view'),
-        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'create'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'delete'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-medical-history', 'audit-view-model')
+        canView: subPermissionsLoading ? true : (hasSubPermission('employee', 'view') || hasSubPermission('employees', 'view') || parentPermissions?.canView !== false),
+        canCreate: subPermissionsLoading ? false : (hasSubPermission('employee', 'create') || hasSubPermission('employees', 'create') || parentPermissions?.canCreate),
+        canUpdate: subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || parentPermissions?.canUpdate),
+        canDelete: subPermissionsLoading ? false : (hasSubPermission('employee', 'delete') || hasSubPermission('employees', 'delete') || parentPermissions?.canDelete),
+        canAuditView: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view') || hasSubPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
+        canAuditViewModel: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view-model') || hasSubPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
     };
 
     const [isEditingMedical, setIsEditingMedical] = useState(false);

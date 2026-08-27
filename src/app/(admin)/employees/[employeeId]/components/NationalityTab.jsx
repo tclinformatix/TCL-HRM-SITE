@@ -21,15 +21,16 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     const isDark = theme === 'dark';
 
     const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-nationality-information': ['view', 'update', 'audit-view', 'audit-view-model']
+        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
+        'employees': ['view', 'update', 'audit-view', 'audit-view-model']
     });
 
     const uiPermissions = {
         ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-nationality-information', 'view'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'update'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-nationality-information', 'audit-view-model')
+        canView: subPermissionsLoading ? true : (hasSubPermission('employee', 'view') || hasSubPermission('employees', 'view') || parentPermissions?.canView !== false),
+        canUpdate: subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || parentPermissions?.canUpdate),
+        canAuditView: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view') || hasSubPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
+        canAuditViewModel: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view-model') || hasSubPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
     };
 
     const [isEditingNationality, setIsEditingNationality] = useState(false);

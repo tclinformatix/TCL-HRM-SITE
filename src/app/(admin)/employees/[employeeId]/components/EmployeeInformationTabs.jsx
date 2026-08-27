@@ -38,25 +38,16 @@ const EmployeeInformationTabs = ({
     const { loading: tabsPermissionsLoading, hasPermission: hasTabPermission } = useBulkPagePermissions({
         'employee': ['view'],
         'employees': ['view'],
-        'employee-personal-information': ['view'],
-        'employee-nationality-information': ['view'],
-        'employee-contact-information': ['view'],
-        'employee-emergency-contact-information': ['view'],
-        'employee-educational-information': ['view'],
-        'employee-work-experience': ['view'],
-        'employee-bank-information': ['view'],
-        'employee-medical-history': ['view'],
-        'employee-police-case-information': ['view'],
-        'employee-work-schedule': ['view'],
-        'employee-salary-structure': ['view'],
     });
+
+    const canViewTabs = tabsPermissionsLoading ? true : (hasTabPermission('employee', 'view') || hasTabPermission('employees', 'view') || uiPermissions?.canView !== false);
 
     const tabs = [
         {
             key: 'personal_info',
             label: 'Basic Info',
             icon: 'solar:user-id-broken',
-            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee', 'view') || hasTabPermission('employees', 'view') || hasTabPermission('employee-personal-information', 'view')),
+            visible: canViewTabs,
             content: () => (
                 <BasicInfoTab
                     employee={employee}
@@ -68,7 +59,7 @@ const EmployeeInformationTabs = ({
             key: 'nationality',
             label: 'Nationality & ID',
             icon: 'solar:global-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-nationality-information', 'view'),
+            visible: canViewTabs,
             content: () => (
                 <NationalityTab
                     employee={employee}
@@ -80,7 +71,7 @@ const EmployeeInformationTabs = ({
             key: 'contact',
             label: 'Contact & Address',
             icon: 'solar:phone-broken',
-            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee-contact-information', 'view') || hasTabPermission('employee-emergency-contact-information', 'view')),
+            visible: canViewTabs,
             content: () => (
                 <ContactInfoTab
                     employee={employee}
@@ -92,21 +83,17 @@ const EmployeeInformationTabs = ({
             key: 'education_career',
             label: 'Education & Career',
             icon: 'solar:case-broken',
-            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee-educational-information', 'view') || hasTabPermission('employee-work-experience', 'view')),
+            visible: canViewTabs,
             content: () => (
                 <div className="d-flex flex-column gap-3">
-                    {hasTabPermission('employee-educational-information', 'view') && (
-                        <EducationTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                        />
-                    )}
-                    {hasTabPermission('employee-work-experience', 'view') && (
-                        <ExperienceTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                        />
-                    )}
+                    <EducationTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
+                    <ExperienceTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
                 </div>
             )
         },
@@ -114,7 +101,7 @@ const EmployeeInformationTabs = ({
             key: 'bank',
             label: 'Bank Details',
             icon: 'solar:card-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-bank-information', 'view'),
+            visible: canViewTabs,
             content: () => (
                 <BankInfoTab
                     employee={employee}
@@ -126,7 +113,7 @@ const EmployeeInformationTabs = ({
             key: 'salary',
             label: 'Salary Structure',
             icon: 'solar:dollar-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-salary-structure', 'view'),
+            visible: canViewTabs,
             content: () => (
                 <SalaryStructureCard
                     employee={employee}
@@ -140,7 +127,7 @@ const EmployeeInformationTabs = ({
             key: 'schedule',
             label: 'Work Schedule',
             icon: 'solar:clock-circle-broken',
-            visible: tabsPermissionsLoading ? true : hasTabPermission('employee-work-schedule', 'view'),
+            visible: canViewTabs,
             content: () => (
                 <EmployeeWorkSchedule
                     employeeId={employee.employee_id}
@@ -154,21 +141,17 @@ const EmployeeInformationTabs = ({
             key: 'compliance_health',
             label: 'Compliance & Health',
             icon: 'solar:shield-broken',
-            visible: tabsPermissionsLoading ? true : (hasTabPermission('employee-medical-history', 'view') || hasTabPermission('employee-police-case-information', 'view')),
+            visible: canViewTabs,
             content: () => (
                 <div className="d-flex flex-column gap-3">
-                    {hasTabPermission('employee-medical-history', 'view') && (
-                        <MedicalHistoryTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                        />
-                    )}
-                    {hasTabPermission('employee-police-case-information', 'view') && (
-                        <PoliceCaseTab
-                            employee={employee}
-                            onRefresh={onRefresh}
-                        />
-                    )}
+                    <MedicalHistoryTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
+                    <PoliceCaseTab
+                        employee={employee}
+                        onRefresh={onRefresh}
+                    />
                 </div>
             )
         }

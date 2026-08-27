@@ -32,7 +32,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [isExpandedMode, setIsExpandedMode] = useState(false)
 
   const { hasPermission, loading: permissionLoading } = usePagePermissions(
-    modelName === 'Employee' ? 'employee-personal-information' : null,
+    modelName === 'Employee' ? 'employee' : null,
     ['audit-view-model']
   )
 
