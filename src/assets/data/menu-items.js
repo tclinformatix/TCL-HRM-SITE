@@ -832,15 +832,13 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        // The single reports hub. It replaced the former 'Financial Reports' (whose
+        // account-movement drill-down is now an Interactive Explorer inside it) and
+        // 'Payables Reports' (whose four tabs are now catalogue reports with real
+        // PDF and Excel exports). `payables-reports` is gone as a feature slug.
         key: 'accounting-reports',
-        label: 'Financial Reports',
+        label: 'Accounting Reports',
         url: '/accounting/accounting-reports',
-        parentKey: 'accounting',
-      },
-      {
-        key: 'payables-reports',
-        label: 'Payables Reports',
-        url: '/accounting/payables-reports',
         parentKey: 'accounting',
       },
       {

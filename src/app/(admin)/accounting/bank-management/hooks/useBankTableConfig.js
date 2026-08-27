@@ -1,7 +1,15 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
 
-export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
+/**
+ * Columns and row actions for the Banks table.
+ *
+ * The row itself and the view action both drill into the bank's accounts —
+ * "open this bank" means "show me what it holds". Branches are a separate,
+ * explicitly-labelled action, because registering one is an administrative
+ * side-task rather than the thing a user came to the row to do.
+ */
+export const useBankTableConfig = ({ openEdit, onOpenAccounts, onManageBranches, canManageBranches = true, canAddBranches = false }) => {
   const columns = useMemo(
     () => [
       {
@@ -18,6 +26,30 @@ export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
       { key: 'swift_code', label: 'SWIFT', render: (v) => <small className="text-muted">{v || '—'}</small> },
       { key: 'country', label: 'Country', render: (v) => v || '—' },
       {
+        // Branches are optional, so a bank without any is nudged, never flagged
+        // as an error: a muted prompt that opens the same dialog the action
+        // column does, and a plain count once there is something to count.
+        key: 'branch_count',
+        label: 'Branches',
+        align: 'center',
+        render: (value, record) => {
+          const count = Number(value ?? 0)
+          if (count > 0) return <span className="badge bg-light text-dark border">{count}</span>
+          if (!canAddBranches) return <span className="text-muted">—</span>
+          return (
+            <button
+              type="button"
+              className="btn btn-link btn-sm p-0 text-muted text-decoration-none fs-12"
+              onClick={(e) => {
+                e.stopPropagation()
+                onManageBranches?.(record)
+              }}>
+              + Add
+            </button>
+          )
+        },
+      },
+      {
         key: 'status',
         label: 'Status',
         align: 'center',
@@ -29,22 +61,37 @@ export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
         ),
       },
     ],
-    [],
+    [onManageBranches, canAddBranches],
   )
 
   const actions = useMemo(
-    () => [
-      {
-        key: 'view',
-        label: 'View Branches',
-        onClick: onManageBranches,
-      },
-      {
-        key: 'edit',
-        onClick: openEdit,
-      },
-    ],
-    [openEdit, onManageBranches],
+    () => {
+      const rowActions = [
+        {
+          key: 'view',
+          label: 'View Accounts',
+          title: 'View this bank\u2019s accounts',
+          onClick: onOpenAccounts,
+          visible: Boolean(onOpenAccounts),
+        },
+        {
+          key: 'edit',
+          onClick: openEdit,
+        },
+      ]
+      if (canManageBranches) {
+        rowActions.push({
+          key: 'branches',
+          label: 'Branches',
+          title: canAddBranches ? 'View or add bank branches' : 'View bank branches',
+          icon: 'solar:map-point-add-broken',
+          variant: 'soft-primary',
+          onClick: onManageBranches,
+        })
+      }
+      return rowActions
+    },
+    [openEdit, onOpenAccounts, onManageBranches, canManageBranches, canAddBranches],
   )
 
   return { columns, actions }
