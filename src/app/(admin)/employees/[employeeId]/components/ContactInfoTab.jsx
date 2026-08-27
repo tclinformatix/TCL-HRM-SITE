@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Form, Card, CardBody, Badge, Spinner } from 'react-bootstrap';
+import { Row, Col, Form, Card, CardBody, Badge, Spinner, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import AppModal from '@/components/ui/AppModal';
@@ -53,6 +53,7 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
     // ==========================================
     // EMERGENCY CONTACT INFORMATION STATE
     // ==========================================
+    const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
     const [emergencyContacts, setEmergencyContacts] = useState([]);
     const [loadingEmergencyContacts, setLoadingEmergencyContacts] = useState(false);
     const [relationshipChoices, setRelationshipChoices] = useState([]);
@@ -645,7 +646,15 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                     flexWrap: 'wrap',
                     gap: 10
                 }}>
-                    <div className="d-flex align-items-center gap-2">
+                    <div 
+                        className="d-flex align-items-center gap-2" 
+                        style={{ cursor: 'pointer' }} 
+                        onClick={() => setIsEmergencyOpen(!isEmergencyOpen)}
+                    >
+                        <IconifyIcon 
+                            icon={isEmergencyOpen ? "solar:alt-arrow-down-broken" : "solar:alt-arrow-right-broken"} 
+                            className="fs-18 text-muted me-1" 
+                        />
                         <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-17 text-primary" />
                         <span style={{ fontWeight: 600, fontSize: '0.875rem', color: isDark ? '#f1f5f9' : '#111827' }}>
                             Emergency Contact Information
@@ -690,7 +699,9 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                 </div>
 
                 {/* Emergency Contact Body */}
-                <div style={{ padding: '16px 18px' }}>
+                <Collapse in={isEmergencyOpen}>
+                    <div>
+                        <div style={{ padding: '16px 18px' }}>
                     {loadingEmergencyContacts ? (
                         <div className="text-center py-4">
                             <Spinner animation="border" size="sm" className="me-2 text-primary" />
@@ -809,7 +820,9 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                             ))}
                         </Row>
                     )}
-                </div>
+                        </div>
+                    </div>
+                </Collapse>
             </div>
             )}
 
