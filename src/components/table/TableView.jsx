@@ -1,91 +1,185 @@
 'use client'
 
 import { memo, useMemo, useState } from 'react'
-import Button from '@/components/ui/AppButton';
-import { Spinner } from 'react-bootstrap'
+import { Dropdown, Spinner } from 'react-bootstrap'
+import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import ViewButton from '@/components/ui/buttons/ViewButton'
+import { useLayoutContext } from '@/context/useLayoutContext'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ActionButton
+// Standard Actions Definition
 // ─────────────────────────────────────────────────────────────────────────────
-const STANDARD_ACTIONS = {
+export const STANDARD_ACTIONS = {
   view: {
     label: 'View',
     icon: 'solar:eye-broken',
     variant: 'soft-info',
-    title: 'View Details'
+    iconColor: 'text-info',
+    title: 'View Details',
   },
   edit: {
     label: 'Edit',
     icon: 'solar:pen-2-broken',
     variant: 'soft-warning',
-    title: 'Edit'
+    iconColor: 'text-primary',
+    title: 'Edit',
   },
   delete: {
     label: 'Delete',
     icon: 'solar:trash-bin-trash-broken',
     variant: 'soft-danger',
-    title: 'Delete'
+    iconColor: 'text-danger',
+    title: 'Delete',
+    category: 'danger',
   },
   history: {
     label: 'History',
     icon: 'solar:history-broken',
     variant: 'soft-secondary',
-    title: 'History'
+    iconColor: 'text-secondary',
+    title: 'History',
   },
   acknowledge: {
     label: 'Acknowledge',
     icon: 'solar:check-read-broken',
     variant: 'soft-info',
-    title: 'Acknowledge'
+    iconColor: 'text-info',
+    title: 'Acknowledge',
   },
   resolve: {
     label: 'Resolve',
     icon: 'solar:check-circle-broken',
     variant: 'soft-success',
-    title: 'Resolve'
+    iconColor: 'text-success',
+    title: 'Resolve',
   },
   submit: {
     label: 'Submit',
     icon: 'solar:check-circle-broken',
     variant: 'soft-success',
-    title: 'Submit'
+    iconColor: 'text-success',
+    title: 'Submit',
+  },
+  submitApproval: {
+    label: 'Submit for Approval',
+    icon: 'solar:arrow-right-up-broken',
+    variant: 'soft-success',
+    iconColor: 'text-success',
+    title: 'Submit for Approval',
+  },
+  approve: {
+    label: 'Approve',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    iconColor: 'text-success',
+    title: 'Approve',
+  },
+  reject: {
+    label: 'Reject',
+    icon: 'solar:close-circle-broken',
+    variant: 'soft-danger',
+    iconColor: 'text-danger',
+    title: 'Reject',
+    category: 'danger',
+  },
+  reverse: {
+    label: 'Reverse',
+    icon: 'solar:restart-broken',
+    variant: 'soft-danger',
+    iconColor: 'text-danger',
+    title: 'Reverse',
+    category: 'danger',
+  },
+  cancel: {
+    label: 'Cancel',
+    icon: 'solar:close-circle-broken',
+    variant: 'soft-danger',
+    iconColor: 'text-danger',
+    title: 'Cancel',
+    category: 'danger',
+  },
+  reopen: {
+    label: 'Reopen for Revision',
+    icon: 'solar:restart-broken',
+    variant: 'soft-warning',
+    iconColor: 'text-warning',
+    title: 'Reopen for Revision',
+  },
+  revise: {
+    label: 'Revise',
+    icon: 'solar:pen-new-square-broken',
+    variant: 'soft-warning',
+    iconColor: 'text-warning',
+    title: 'Revise',
   },
   assess: {
     label: 'Assess',
     icon: 'solar:tuning-square-broken',
     variant: 'soft-info',
-    title: 'Assess'
+    iconColor: 'text-info',
+    title: 'Assess',
   },
   close: {
     label: 'Close',
     icon: 'solar:check-circle-broken',
     variant: 'soft-success',
-    title: 'Close'
+    iconColor: 'text-success',
+    title: 'Close',
   },
   budgeting: {
     label: 'Budget Management',
     icon: 'solar:dollar-minimalistic-broken',
     variant: 'soft-info',
-    title: 'Budget Management'
+    iconColor: 'text-info',
+    title: 'Budget Management',
   },
   raiseForPo: {
     label: 'Raise for PO',
     icon: 'solar:file-send-broken',
     variant: 'soft-primary',
-    title: 'Raise for PO'
+    iconColor: 'text-primary',
+    title: 'Raise for PO',
   },
   clone: {
     label: 'Clone',
     icon: 'solar:copy-broken',
     variant: 'soft-primary',
-    title: 'Clone'
-  }
+    iconColor: 'text-primary',
+    title: 'Clone',
+  },
+  download: {
+    label: 'Download',
+    icon: 'solar:download-minimalistic-broken',
+    variant: 'soft-primary',
+    iconColor: 'text-primary',
+    title: 'Download',
+  },
+  export: {
+    label: 'Export',
+    icon: 'solar:download-minimalistic-broken',
+    variant: 'soft-primary',
+    iconColor: 'text-primary',
+    title: 'Export',
+  },
+  exportPdf: {
+    label: 'Export PDF',
+    icon: 'solar:file-text-broken',
+    variant: 'soft-danger',
+    iconColor: 'text-danger',
+    title: 'Export PDF',
+  },
+  exportExcel: {
+    label: 'Export Excel',
+    icon: 'solar:document-add-broken',
+    variant: 'soft-success',
+    iconColor: 'text-success',
+    title: 'Export Excel',
+  },
 }
 
 // Canonical row-action render order: neutral/utility actions leftmost, negative/undo actions
@@ -93,11 +187,360 @@ const STANDARD_ACTIONS = {
 // positive action). Enforced regardless of the order the `actions` prop lists them in, so
 // every table renders consistently. Unknown/custom keys fall through to the end (rightmost).
 const ROW_ACTION_ORDER = [
-  'view', 'edit', 'clone', 'export', 'exportPdf', // neutral / utility
-  'cancel', 'delete', 'history', // negative / undo / history
-  'save', 'acknowledge', 'assess', 'resolve', 'submit', 'close', 'budgeting', 'raiseForPo', // forward / positive
+  'view',
+  'edit',
+  'clone',
+  'download',
+  'export',
+  'exportPdf',
+  'exportExcel',
+  'reopen',
+  'revise',
+  'cancel',
+  'reject',
+  'reverse',
+  'delete',
+  'history',
+  'save',
+  'acknowledge',
+  'assess',
+  'resolve',
+  'submit',
+  'submitApproval',
+  'approve',
+  'close',
+  'budgeting',
+  'raiseForPo',
 ]
 
+// ─────────────────────────────────────────────────────────────────────────────
+// RowActionsDropdown (Unified Dropdown for Table Actions Column)
+// ─────────────────────────────────────────────────────────────────────────────
+export const RowActionsDropdown = memo(({
+  actions = [],
+  record,
+  can,
+  icon = 'solar:menu-dots-bold',
+  variant,
+  size = 'sm',
+}) => {
+  let isDark = false
+  try {
+    const layout = useLayoutContext()
+    isDark = layout?.theme === 'dark'
+  } catch {
+    isDark = false
+  }
+
+  const [isOpen, setIsOpen] = useState(false)
+  const [loadingKey, setLoadingKey] = useState(null)
+  const [hoveredKey, setHoveredKey] = useState(null)
+
+  // Filter visible actions for this specific row
+  const visibleActions = useMemo(() => {
+    return actions.filter((action) => {
+      // 1. Explicit permission or needs override
+      if (action.permission && can) {
+        if (!can[action.permission]) return false
+      }
+      if (action.needs && can) {
+        if (!can[action.needs]) return false
+      }
+
+      // 2. Global / standard permission gate
+      let globalVisible = true
+      if (action.visible !== undefined) {
+        globalVisible = typeof action.visible === 'function' ? action.visible(record) : action.visible !== false
+      } else if (can) {
+        if (action.key === 'edit') {
+          globalVisible = !!can.update
+        } else if (action.key === 'delete') {
+          globalVisible = !!can.delete
+        } else if (action.key === 'history') {
+          globalVisible = !!(can.auditView || can.auditViewModel)
+        } else if (action.key === 'view') {
+          globalVisible = !!can.view
+        } else if (action.key === 'submit' || action.key === 'submitApproval') {
+          globalVisible = !!can.submit
+        } else if (action.key === 'approve') {
+          globalVisible = !!(can.approve || can.submit)
+        } else if (action.key === 'reject') {
+          globalVisible = !!(can.reject || can.submit)
+        } else if (action.key === 'reverse') {
+          globalVisible = !!can.reverse
+        } else if (action.key === 'cancel') {
+          globalVisible = !!can.cancel
+        } else if (action.key === 'reopen') {
+          globalVisible = !!(can.update || can.submit)
+        } else if (action.key === 'revise') {
+          globalVisible = !!can.submit
+        } else if (action.key === 'raiseForPo') {
+          globalVisible = !!can.raiseForPo
+        } else if (action.key === 'acknowledge') {
+          globalVisible = !!can.acknowledge
+        } else if (action.key === 'resolve') {
+          globalVisible = !!can.resolve
+        } else if (action.key === 'assess') {
+          globalVisible = !!can.assess
+        } else if (action.key === 'close') {
+          globalVisible = !!can.close
+        } else if (action.key === 'clone') {
+          globalVisible = !!can.create
+        } else if (['export', 'exportPdf', 'exportExcel', 'download'].includes(action.key)) {
+          globalVisible = can.export !== undefined ? !!can.export : true
+        }
+      }
+
+      if (!globalVisible) return false
+
+      // 3. Per-row condition
+      if (typeof action.visibleWhen === 'function' && !action.visibleWhen(record)) {
+        return false
+      }
+
+      return true
+    })
+  }, [actions, record, can])
+
+  if (visibleActions.length === 0) return null
+
+  // Categorize actions: standard vs destructive (delete, cancel, reject, reverse)
+  const isDestructive = (a) =>
+    a.key === 'delete' ||
+    a.key === 'cancel' ||
+    a.key === 'reject' ||
+    a.key === 'reverse' ||
+    a.category === 'danger' ||
+    a.variant === 'soft-danger' ||
+    a.variant === 'danger'
+
+  const standardActions = visibleActions.filter((a) => !isDestructive(a))
+  const dangerActions = visibleActions.filter((a) => isDestructive(a))
+
+  const handleActionClick = async (action, e) => {
+    e?.stopPropagation?.()
+
+    const isLoading =
+      (typeof action.loading === 'function' ? action.loading(record) : action.loading) ||
+      loadingKey === (action.key || action.label)
+    const isDisabled =
+      (typeof action.disabled === 'function' ? action.disabled(record) : action.disabled) ||
+      isLoading
+
+    if (isDisabled) return
+
+    const key = action.key || action.label || 'action'
+    const isNavigationAction =
+      (action.key === 'view' || action.key === 'budgeting' || action.label?.toLowerCase() === 'view') &&
+      action.isNavigation !== false
+
+    if (isNavigationAction) {
+      setLoadingKey(key)
+      const timeoutId = setTimeout(() => {
+        setLoadingKey(null)
+      }, 3000)
+
+      try {
+        const result = action.onClick?.(record)
+        if (result instanceof Promise) {
+          await result
+          clearTimeout(timeoutId)
+          setLoadingKey(null)
+        }
+      } catch (err) {
+        console.error('Action onClick error:', err)
+        clearTimeout(timeoutId)
+        setLoadingKey(null)
+      }
+    } else {
+      try {
+        const result = action.onClick?.(record)
+        if (result instanceof Promise) {
+          setLoadingKey(key)
+          await result
+        }
+      } catch (err) {
+        console.error('Action onClick error:', err)
+      } finally {
+        setLoadingKey(null)
+      }
+    }
+  }
+
+  const getActionColor = (actionKey, isDanger) => {
+    if (isDanger) return '#ef4444'
+    switch (actionKey) {
+      case 'view':
+      case 'acknowledge':
+      case 'assess':
+      case 'budgeting':
+        return isDark ? '#38bdf8' : '#0284c7'
+      case 'edit':
+      case 'clone':
+      case 'raiseForPo':
+      case 'download':
+      case 'export':
+        return isDark ? '#a78bfa' : '#6366f1'
+      case 'submit':
+      case 'submitApproval':
+      case 'approve':
+      case 'resolve':
+      case 'close':
+      case 'exportExcel':
+        return '#10b981'
+      case 'reopen':
+      case 'revise':
+        return '#f59e0b'
+      case 'history':
+        return isDark ? '#94a3b8' : '#64748b'
+      default:
+        return isDark ? '#94a3b8' : '#64748b'
+    }
+  }
+
+  const renderDropdownItem = (action) => {
+    if (typeof action.customRender === 'function') {
+      return (
+        <div key={action.key || 'custom'} onClick={(e) => e.stopPropagation()}>
+          {action.customRender(record)}
+        </div>
+      )
+    }
+
+    const standard = STANDARD_ACTIONS[action.key] || {}
+    const label = action.label ?? standard.label ?? action.title ?? action.key ?? 'Action'
+    const itemIcon = action.icon ?? standard.icon
+    const isDanger = isDestructive(action)
+    const key = action.key || action.label || label
+
+    const isLoading =
+      (typeof action.loading === 'function' ? action.loading(record) : action.loading) ||
+      loadingKey === key
+    const isDisabled =
+      (typeof action.disabled === 'function' ? action.disabled(record) : action.disabled) ||
+      isLoading
+
+    const isHovered = hoveredKey === key
+    const iconColor = getActionColor(action.key, isDanger)
+
+    let itemBg = 'transparent'
+    let itemColor = isDark ? '#f1f5f9' : '#0f172a'
+
+    if (isDanger) {
+      itemColor = '#ef4444'
+      if (isHovered && !isDisabled) {
+        itemBg = isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)'
+      }
+    } else {
+      if (isHovered && !isDisabled) {
+        itemBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(96, 74, 227, 0.08)'
+        itemColor = isDark ? '#ffffff' : '#4338ca'
+      }
+    }
+
+    return (
+      <Dropdown.Item
+        key={key}
+        onClick={(e) => handleActionClick(action, e)}
+        onMouseEnter={() => setHoveredKey(key)}
+        onMouseLeave={() => setHoveredKey(null)}
+        disabled={isDisabled}
+        className="d-flex align-items-center gap-2 py-1.5 px-2.5 rounded-2"
+        style={{
+          backgroundColor: itemBg,
+          color: itemColor,
+          transition: 'all 0.12s ease',
+          cursor: isDisabled ? 'not-allowed' : 'pointer',
+          opacity: isDisabled ? 0.45 : 1,
+          fontWeight: 500,
+          fontSize: '13px',
+        }}
+      >
+        {itemIcon && (
+          <IconifyIcon
+            icon={itemIcon}
+            className="fs-16 flex-shrink-0"
+            style={{ color: iconColor }}
+          />
+        )}
+        <span className="flex-grow-1 text-truncate">
+          {label}
+        </span>
+        {isLoading && (
+          <Spinner
+            animation="border"
+            size="sm"
+            className="ms-auto flex-shrink-0"
+            style={{ width: '12px', height: '12px' }}
+          />
+        )}
+      </Dropdown.Item>
+    )
+  }
+
+  return (
+    <div
+      className="d-inline-block position-relative"
+      style={{
+        zIndex: isOpen ? 1060 : 'auto',
+      }}
+    >
+      <Dropdown
+        align="end"
+        className="d-inline-block"
+        onToggle={(nextShow) => setIsOpen(nextShow)}
+      >
+        <Dropdown.Toggle
+          variant="link"
+          size={size}
+          className="arrow-none d-inline-flex align-items-center justify-content-center p-0 border-0 text-decoration-none shadow-none"
+          style={{
+            width: '28px',
+            height: '28px',
+            borderRadius: '6px',
+            background: isOpen
+              ? (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(96, 74, 227, 0.12)')
+              : (isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.04)'),
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)',
+            color: isOpen ? (isDark ? '#ffffff' : '#604ae3') : (isDark ? '#94a3b8' : '#64748b'),
+            transition: 'all 0.15s ease',
+          }}
+          title="Actions"
+        >
+          <IconifyIcon icon={icon} className="fs-16" />
+        </Dropdown.Toggle>
+
+        <Dropdown.Menu
+          className="border shadow-lg p-1"
+          style={{
+            minWidth: '150px',
+            zIndex: 1065,
+            borderRadius: '8px',
+            borderColor: isDark ? '#334155' : '#e2e8f0',
+            background: isDark ? '#1e293b' : '#ffffff',
+            boxShadow: isDark
+              ? '0 12px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+              : '0 12px 28px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+          }}
+        >
+          {standardActions.map(renderDropdownItem)}
+          {standardActions.length > 0 && dangerActions.length > 0 && (
+            <Dropdown.Divider
+              className="my-1"
+              style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+            />
+          )}
+          {dangerActions.map(renderDropdownItem)}
+        </Dropdown.Menu>
+      </Dropdown>
+    </div>
+  )
+})
+RowActionsDropdown.displayName = 'RowActionsDropdown'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ActionButton (Fallback flat button renderer)
+// ─────────────────────────────────────────────────────────────────────────────
 const ActionButton = memo(({ action, record, can }) => {
   const standard = STANDARD_ACTIONS[action.key] || {}
 
@@ -109,7 +552,7 @@ const ActionButton = memo(({ action, record, can }) => {
 
   const {
     visible,
-    visibleWhen, // ← NEW: per-row guard (record) => boolean
+    visibleWhen,
     onClick,
     disabled = false,
     loading = false,
@@ -119,7 +562,11 @@ const ActionButton = memo(({ action, record, can }) => {
 
   // 1. Global permission gate — if false, never render for any row
   let globalVisible = true
-  if (visible !== undefined) {
+  if (action.permission && can) {
+    if (!can[action.permission]) globalVisible = false
+  } else if (action.needs && can) {
+    if (!can[action.needs]) globalVisible = false
+  } else if (visible !== undefined) {
     globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
   } else if (can) {
     if (action.key === 'edit') {
@@ -130,7 +577,19 @@ const ActionButton = memo(({ action, record, can }) => {
       globalVisible = !!(can.auditView || can.auditViewModel)
     } else if (action.key === 'view') {
       globalVisible = !!can.view
-    } else if (action.key === 'submit') {
+    } else if (action.key === 'submit' || action.key === 'submitApproval') {
+      globalVisible = !!can.submit
+    } else if (action.key === 'approve') {
+      globalVisible = !!(can.approve || can.submit)
+    } else if (action.key === 'reject') {
+      globalVisible = !!(can.reject || can.submit)
+    } else if (action.key === 'reverse') {
+      globalVisible = !!can.reverse
+    } else if (action.key === 'cancel') {
+      globalVisible = !!can.cancel
+    } else if (action.key === 'reopen') {
+      globalVisible = !!(can.update || can.submit)
+    } else if (action.key === 'revise') {
       globalVisible = !!can.submit
     } else if (action.key === 'raiseForPo') {
       globalVisible = !!can.raiseForPo
@@ -144,6 +603,8 @@ const ActionButton = memo(({ action, record, can }) => {
       globalVisible = !!can.close
     } else if (action.key === 'clone') {
       globalVisible = !!can.create
+    } else if (['export', 'exportPdf', 'exportExcel', 'download'].includes(action.key)) {
+      globalVisible = can.export !== undefined ? !!can.export : true
     }
   }
 
@@ -161,11 +622,11 @@ const ActionButton = memo(({ action, record, can }) => {
 
   const handleClick = async () => {
     if (isDisabled) return
-    
+
     const isNavigationAction =
       (action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view') &&
       action.isNavigation !== false
-    
+
     if (isNavigationAction) {
       setClickedLoading(true)
       const timeoutId = setTimeout(() => {
@@ -226,16 +687,21 @@ const ActionButton = memo(({ action, record, can }) => {
         disabled={isDisabled}
         className="d-inline-flex align-items-center justify-content-center"
         style={{
- width: '32px',
-height: '32px',
-padding: 0,
-pointerEvents: isDisabled ? 'none' : 'auto' 
-}}>
+          width: '32px',
+          height: '32px',
+          padding: 0,
+          pointerEvents: isDisabled ? 'none' : 'auto',
+        }}
+      >
         {isLoading ? (
-          <Spinner animation="border" size="sm" style={{
- width: '1rem',
-height: '1rem' 
-}} />
+          <Spinner
+            animation="border"
+            size="sm"
+            style={{
+              width: '1rem',
+              height: '1rem',
+            }}
+          />
         ) : (
           icon && <IconifyIcon icon={icon} className="fs-18" />
         )}
@@ -277,10 +743,13 @@ const TableView = ({
    * Renders a <tfoot> row after all data rows.
    */
   footerCells = null,
-  underlineColumn = '', // ← NEW: specify column key to underline on row hover
-  can = null, // ← NEW: pass can object for standard permission checking
+  underlineColumn = '', // ← specify column key to underline on row hover
+  can = null, // ← pass can object for standard permission checking
   wrapperStyle = null,
   isNavigation = true,
+  asDropdown = true, // ← unified dropdown mode (default: true)
+  actionsDropdownIcon = 'solar:menu-dots-bold',
+  actionsDropdownVariant = 'light',
 }) => {
   const orderedActions = useMemo(() => {
     return [...actions].sort((a, b) => {
@@ -499,16 +968,32 @@ const TableView = ({
           })}
 
           {hasActions && (
-            <td className="sticky-action-col" style={{
-              whiteSpace: 'nowrap',
-              width: 1,
-              minWidth: 1
-            }} onClick={(e) => e.stopPropagation?.()}>
-              <div className="d-flex gap-1 align-items-center justify-content-end">
-                {orderedActions.map((action) => (
-                  <ActionButton key={action.key} action={action} record={record} can={can} />
-                ))}
-              </div>
+            <td
+              className="sticky-action-col text-center"
+              style={{
+                whiteSpace: 'nowrap',
+                width: asDropdown ? 56 : 1,
+                minWidth: asDropdown ? 56 : 1,
+                paddingTop: '6px',
+                paddingBottom: '6px',
+              }}
+              onClick={(e) => e.stopPropagation?.()}
+            >
+              {asDropdown ? (
+                <RowActionsDropdown
+                  actions={orderedActions}
+                  record={record}
+                  can={can}
+                  icon={actionsDropdownIcon}
+                  variant={actionsDropdownVariant}
+                />
+              ) : (
+                <div className="d-flex gap-1 align-items-center justify-content-end">
+                  {orderedActions.map((action) => (
+                    <ActionButton key={action.key} action={action} record={record} can={can} />
+                  ))}
+                </div>
+              )}
             </td>
           )}
         </tr>
@@ -556,10 +1041,19 @@ const TableView = ({
                 {col.label}
               </th>
             ))}
-            {hasActions && <th className="sticky-action-header" style={{
-            ...thStyle,
-            textAlign: 'center' 
-            }}>Actions</th>}
+            {hasActions && (
+              <th
+                className="sticky-action-header"
+                style={{
+                  ...thStyle,
+                  textAlign: 'center',
+                  width: asDropdown ? 56 : undefined,
+                  minWidth: asDropdown ? 56 : undefined,
+                }}
+              >
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>

@@ -115,6 +115,11 @@ html[data-bs-theme='dark'] {
     z-index: 10 !important;
     border-left: 1px solid var(--bs-border-color, #e2e8f0) !important;
     box-shadow: -4px 0 8px -4px rgba(0,0,0,0.15), inset 0 0 0 9999px var(--bs-table-accent-bg, transparent) !important;
+
+    &:has(.show),
+    &.dropdown-open {
+        z-index: 1060 !important;
+    }
 }
 
 // Details Page Header Actions responsive wrapper styling
