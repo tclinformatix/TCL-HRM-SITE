@@ -247,21 +247,11 @@ const CertificateUploadItem = ({
     );
 };
 
-const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const EducationTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingEducation, setIsEditingEducation] = useState(false);
     const [submittingEducation, setSubmittingEducation] = useState(false);
@@ -408,14 +398,14 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 onCancel={handleCancelEditEducation}
                 onSave={handleSaveEducation}
                 submitting={submittingEducation}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.educational_information}
                 editLabel="Edit Info"
                 addLabel="Add Info"
                 extraActions={
                     <>
-                        {uiPermissions.canAuditView && (
+                        {can.auditView && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -424,7 +414,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                                 type="button"
                             />
                         )}
-                        {uiPermissions.canAuditViewModel && (
+                        {can.auditViewModel && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -515,7 +505,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

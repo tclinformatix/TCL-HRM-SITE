@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -15,26 +15,53 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
-const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const BankInfoTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingBank, setIsEditingBank] = useState(false);
     const [submittingBank, setSubmittingBank] = useState(false);
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
+
+    const [bankUtils, setBankUtils] = useState(null);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        (async () => {
+            setLoadingUtils(true);
+            try {
+                const data = await employeeDetailAPI.getBankInfoUtils();
+                if (isMounted) {
+                    setBankUtils(data || {});
+                }
+            } catch (err) {
+                console.error('[BankInfoTab] Failed to fetch bank utils:', err);
+            } finally {
+                if (isMounted) {
+                    setLoadingUtils(false);
+                }
+            }
+        })();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const accountTypeOptions = useMemo(() => {
+        const choices = bankUtils?.account_type_choice || bankUtils?.account_type_choices;
+        if (!choices) return [];
+        if (Array.isArray(choices)) {
+            return choices.map(opt => typeof opt === 'object' ? opt : { value: opt, label: opt });
+        }
+        return Object.entries(choices).map(([key, val]) => ({
+            value: key,
+            label: typeof val === 'string' ? val : (val?.label || key)
+        }));
+    }, [bankUtils]);
 
     const [bankForm, setBankForm] = useState({
         bank_name: '',
@@ -42,24 +69,10 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
         bank_address: '',
         account_holder_name: '',
         account_number: '',
-        account_type: 'Salary'
+        account_type: ''
     });
 
     if (!employee) return null;
-
-    const accountTypeChoices = [
-        'Savings',
-        'Salary',
-        'Joint',
-        'Business',
-        'Corporate',
-        'NRI',
-        'Student',
-        'Zero Balance',
-        'Recurring Deposit',
-        'Current',
-        'Fixed Deposit'
-    ];
 
     const handleStartEditBank = () => {
         const info = employee.bank_information || {};
@@ -69,7 +82,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
             bank_address: info.bank_address || '',
             account_holder_name: info.account_holder_name || '',
             account_number: info.account_number || '',
-            account_type: info.account_type || 'Salary'
+            account_type: info.account_type || accountTypeOptions[0]?.value || ''
         });
         setIsEditingBank(true);
     };
@@ -151,8 +164,8 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                 onCancel={handleCancelEditBank}
                 onSave={handleSaveBank}
                 submitting={submittingBank}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.bank_information}
                 editLabel="Edit Info"
                 addLabel="Add Info"
@@ -207,14 +220,14 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Account Type</Form.Label>
                             <UniversalSearchableDropdown
-                                options={accountTypeChoices.map(type => ({ value: type, label: type }))}
+                                options={accountTypeOptions}
                                 value={bankForm.account_type}
                                 onChange={(e) => setBankForm(prev => ({ ...prev, account_type: e.target.value }))}
                                 valueKey="value"
                                 labelKey="label"
                                 placeholder="Select Account Type"
                                 isClearable={false}
-                                disabled={submittingBank}
+                                disabled={submittingBank || loadingUtils}
                             />
                         </Form.Group>
                     </Col>
@@ -252,7 +265,7 @@ const BankInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {
 
     const bankInfo = employee.bank_information || {};
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

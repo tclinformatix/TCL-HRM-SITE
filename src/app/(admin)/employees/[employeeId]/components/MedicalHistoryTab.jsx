@@ -14,21 +14,11 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 
-const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const MedicalHistoryTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingMedical, setIsEditingMedical] = useState(false);
     const [submittingMedical, setSubmittingMedical] = useState(false);
@@ -126,8 +116,8 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                 onCancel={handleCancelEditMedical}
                 onSave={handleSaveMedical}
                 submitting={submittingMedical}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.medical_history}
                 editLabel="Edit Info"
                 addLabel="Add Info"
@@ -338,7 +328,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
 
     const medInfo = employee.medical_history || {};
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -368,7 +358,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditingMedical && uiPermissions.canAuditView && (
+                    {!isEditingMedical && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -377,7 +367,7 @@ const MedicalHistoryTab = ({ employee, onRefresh, uiPermissions: parentPermissio
                             type="button"
                         />
                     )}
-                    {!isEditingMedical && uiPermissions.canAuditViewModel && (
+                    {!isEditingMedical && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

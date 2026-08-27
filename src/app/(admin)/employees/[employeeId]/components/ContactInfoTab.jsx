@@ -23,31 +23,11 @@ const isValidPhoneNumber = (value) => {
     return phoneRegex.test(value.trim()) && digitsOnly.length >= 6 && digitsOnly.length <= 20;
 };
 
-const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const ContactInfoTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: employeePermissionsLoading, can: canEmployee } = useModulePermissions('employee');
-
-    const contactPermissions = {
-        ...parentPermissions,
-        canView: employeePermissionsLoading ? true : (canEmployee.view || parentPermissions?.canView !== false),
-        canCreate: employeePermissionsLoading ? false : (canEmployee.create || parentPermissions?.canCreate),
-        canUpdate: employeePermissionsLoading ? false : (canEmployee.update || parentPermissions?.canUpdate),
-        canDelete: employeePermissionsLoading ? false : (canEmployee.delete || parentPermissions?.canDelete),
-        canAuditView: employeePermissionsLoading ? false : (canEmployee.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: employeePermissionsLoading ? false : (canEmployee.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
-
-    const emergencyPermissions = {
-        ...parentPermissions,
-        canView: employeePermissionsLoading ? true : (canEmployee.view || parentPermissions?.canView !== false),
-        canCreate: employeePermissionsLoading ? false : (canEmployee.create || parentPermissions?.canCreate),
-        canUpdate: employeePermissionsLoading ? false : (canEmployee.update || parentPermissions?.canUpdate),
-        canDelete: employeePermissionsLoading ? false : (canEmployee.delete || parentPermissions?.canDelete),
-        canAuditView: employeePermissionsLoading ? false : (canEmployee.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: employeePermissionsLoading ? false : (canEmployee.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     // ==========================================
     // CONTACT INFORMATION STATE
@@ -353,29 +333,31 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                     onCancel={handleCancelEditContact}
                     onSave={handleSaveContact}
                     submitting={submittingContact}
-                    canUpdate={contactPermissions.canUpdate}
-                    canCreate={contactPermissions.canCreate}
+                    canUpdate={can.update}
+                    canCreate={can.create}
                     hasData={!!employee.contact_information}
                     editLabel="Edit Info"
                     addLabel="Add Info"
                     extraActions={
                         <>
-                            {contactPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
                                     onClick={() => setShowRecordHistoryModal(true)}
                                     label="Contact Info History"
                                     type="button"
+                                    disabled={submittingContact}
                                 />
                             )}
-                            {contactPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
                                     onClick={() => setShowModelHistoryModal(true)}
                                     label="Audit History"
                                     type="button"
+                                    disabled={submittingContact}
                                 />
                             )}
                         </>
@@ -519,7 +501,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
         );
     };
 
-    if (!employeePermissionsLoading && !contactPermissions.canView && !emergencyPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <div className="p-3 text-muted fs-13 d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:info-circle-broken" className="text-secondary fs-16 flex-shrink-0" />
@@ -531,7 +513,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     return (
         <div className="w-100 d-flex flex-column gap-4">
             {/* 1. Contact & Address Information Card */}
-            {contactPermissions.canView && (
+            {can.view && (
                 <div style={{
                     borderRadius: '8px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -644,7 +626,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
             )}
 
             {/* 2. Emergency Contact Information Section */}
-            {emergencyPermissions.canView && (
+            {can.view && (
                 <div style={{
                     borderRadius: '8px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
@@ -675,7 +657,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                     </div>
 
                     <div className="d-flex flex-wrap gap-2 align-items-center">
-                        {emergencyPermissions.canAuditView && (
+                        {can.auditView && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -684,7 +666,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                 type="button"
                             />
                         )}
-                        {emergencyPermissions.canAuditViewModel && (
+                        {can.auditViewModel && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -693,7 +675,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                 type="button"
                             />
                         )}
-                        {(emergencyPermissions.canCreate || emergencyPermissions.canUpdate) && (
+                        {(can.create || can.update) && (
                             <AppButton
                                 variant="outline-primary"
                                 size="xs"
@@ -731,7 +713,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                             <p className="text-muted fs-12 mb-3" style={{ maxWidth: 360 }}>
                                 Add primary and secondary emergency contacts who can be reached in urgent situations.
                             </p>
-                            {(emergencyPermissions.canCreate || emergencyPermissions.canUpdate) && (
+                            {(can.create || can.update) && (
                                 <AppButton
                                     variant="primary"
                                     size="sm"
@@ -769,9 +751,9 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                                 </div>
                                             </div>
 
-                                            {(emergencyPermissions.canUpdate || emergencyPermissions.canDelete) && (
+                                            {(can.update || can.delete) && (
                                                 <div className="d-flex align-items-center gap-1">
-                                                    {emergencyPermissions.canUpdate && (
+                                                    {can.update && (
                                                         <button
                                                             type="button"
                                                             onClick={() => handleOpenEditEmergency(contact)}
@@ -782,7 +764,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                                             <IconifyIcon icon="solar:pen-2-broken" className="fs-15 text-primary" />
                                                         </button>
                                                     )}
-                                                    {emergencyPermissions.canDelete && (
+                                                    {can.delete && (
                                                         <button
                                                             type="button"
                                                             onClick={() => handlePromptDeleteEmergency(contact)}

@@ -19,23 +19,12 @@ const EmployeeWorkSchedule = ({
     employeeId,
     scheduleData,
     hasSchedule,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [shifts, setShifts] = useState([]);
@@ -153,7 +142,7 @@ const EmployeeWorkSchedule = ({
     };
 
     const renderHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        if (!can.update) return null;
 
         return (
             <CardEditActions
@@ -162,7 +151,7 @@ const EmployeeWorkSchedule = ({
                 onCancel={handleCancelEdit}
                 onSave={handleSave}
                 submitting={submitting || loadingShifts}
-                canUpdate={uiPermissions.canUpdate}
+                canUpdate={can.update}
                 editLabel="Edit Info"
             />
         );
@@ -179,11 +168,20 @@ const EmployeeWorkSchedule = ({
         }
 
         return (
-            <Form onSubmit={handleSave}>
+            <Form onSubmit={handleSave} className="w-100">
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
                     <UniversalSearchableDropdown
-                        options={shifts.map(shift => ({ value: shift.id?.toString(), label: `${shift.name} (${formatTime(shift.start_time)} - ${formatTime(shift.end_time)})` }))}
+                        options={shifts.map(shift => {
+                            const details = [];
+                            if (shift.start_time && shift.end_time) {
+                                details.push(`${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)}`);
+                            }
+                            return {
+                                value: shift.id?.toString(),
+                                label: `${shift.name} (${details.join(', ') || 'No timing'})`
+                            };
+                        })}
                         value={scheduleForm.workshift}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, workshift: e.target.value }))}
                         valueKey="value"
@@ -230,7 +228,7 @@ const EmployeeWorkSchedule = ({
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -260,7 +258,7 @@ const EmployeeWorkSchedule = ({
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditing && uiPermissions.canAuditView && (
+                    {!isEditing && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -269,7 +267,7 @@ const EmployeeWorkSchedule = ({
                             type="button"
                         />
                     )}
-                    {!isEditing && uiPermissions.canAuditViewModel && (
+                    {!isEditing && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

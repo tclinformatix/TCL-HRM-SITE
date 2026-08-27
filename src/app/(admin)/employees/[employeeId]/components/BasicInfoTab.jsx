@@ -20,28 +20,13 @@ import { useLayoutContext } from '@/context/useLayoutContext';
 
 const BasicInfoTab = ({
     employee,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
     // Permissions for Employee
-    const { loading: permissionsLoading, can } = useModulePermissions('employee', ['view', 'update', 'audit-view', 'audit-view-model']);
-
-    const basicPermissions = {
-        canView: permissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
-
-    const personalPermissions = {
-        canView: permissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     // Separate editing and submitting states
     const [isEditingBasic, setIsEditingBasic] = useState(false);
@@ -506,11 +491,11 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingBasic(false)}
                     onSave={handleSaveBasic}
                     submitting={submittingBasic}
-                    canUpdate={basicPermissions.canUpdate}
+                    canUpdate={can.update}
                     editLabel="Edit Info"
                     extraActions={
                         <>
-                            {basicPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -519,7 +504,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {basicPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -821,12 +806,12 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingPersonal(false)}
                     onSave={handleSavePersonal}
                     submitting={submittingPersonal}
-                    canUpdate={personalPermissions.canUpdate}
-                    canCreate={personalPermissions.canUpdate}
+                    canUpdate={can.update}
+                    canCreate={can.create || can.update}
                     hasData={!!employee.personal_information}
                     extraActions={
                         <>
-                            {personalPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -835,7 +820,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {personalPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"

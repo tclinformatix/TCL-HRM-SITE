@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -16,19 +16,11 @@ import CardEditActions from '@/components/ui/CardEditActions';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
-const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const NationalityTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'update', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingNationality, setIsEditingNationality] = useState(false);
     const [submittingNationality, setSubmittingNationality] = useState(false);
@@ -36,8 +28,45 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
+    const [natUtils, setNatUtils] = useState(null);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        (async () => {
+            setLoadingUtils(true);
+            try {
+                const data = await employeeDetailAPI.getNationalityDetailsUtils();
+                if (isMounted) {
+                    setNatUtils(data || {});
+                }
+            } catch (err) {
+                console.error('[NationalityTab] Failed to fetch nationality utils:', err);
+            } finally {
+                if (isMounted) {
+                    setLoadingUtils(false);
+                }
+            }
+        })();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const nationalityOptions = useMemo(() => {
+        const choices = natUtils?.nationality_choice;
+        if (!choices) return [];
+        if (Array.isArray(choices)) {
+            return choices.map(opt => typeof opt === 'object' ? opt : { value: opt, label: opt });
+        }
+        return Object.entries(choices).map(([key, val]) => ({
+            value: key,
+            label: typeof val === 'string' ? val : (val?.label || key)
+        }));
+    }, [natUtils]);
+
     const [nationalityForm, setNationalityForm] = useState({
-        employee_nationality: 'Bangladeshi',
+        employee_nationality: '',
         employee_national_id: '',
         employee_passport_number: '',
         employe_ssn: ''
@@ -51,22 +80,10 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
     if (!employee) return null;
 
-    const nationalityChoices = [
-        'Bangladeshi',
-        'Indian',
-        'Emirati',
-        'Nepali',
-        'Bhutanese',
-        'Sri Lankan',
-        'Pakistani',
-        'Afghani',
-        'Other'
-    ];
-
     const handleStartEditNationality = () => {
         const info = employee.nationality_information || {};
         setNationalityForm({
-            employee_nationality: info.employee_nationality || 'Bangladeshi',
+            employee_nationality: info.employee_nationality || nationalityOptions[0]?.value || '',
             employee_national_id: info.employee_national_id || '',
             employee_passport_number: info.employee_passport_number || '',
             employe_ssn: info.employe_ssn || ''
@@ -187,14 +204,14 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                 onCancel={handleCancelEditNationality}
                 onSave={handleSaveNationality}
                 submitting={submittingNationality}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.nationality_information}
                 editLabel="Edit Info"
                 addLabel="Add Info"
                 extraActions={
                     <>
-                        {uiPermissions.canAuditView && (
+                        {can.auditView && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -203,7 +220,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                                 type="button"
                             />
                         )}
-                        {uiPermissions.canAuditViewModel && (
+                        {can.auditViewModel && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -226,14 +243,14 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Nationality *</Form.Label>
                             <UniversalSearchableDropdown
-                                options={nationalityChoices.map(nat => ({ value: nat, label: nat }))}
+                                options={nationalityOptions}
                                 value={nationalityForm.employee_nationality}
                                 onChange={(e) => setNationalityForm(prev => ({ ...prev, employee_nationality: e.target.value }))}
                                 valueKey="value"
                                 labelKey="label"
                                 placeholder="Select Nationality"
                                 isClearable={false}
-                                disabled={submittingNationality}
+                                disabled={submittingNationality || loadingUtils}
                             />
                         </Form.Group>
                     </Col>
@@ -347,7 +364,7 @@ const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
 
     const natInfo = employee.nationality_information || {};
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

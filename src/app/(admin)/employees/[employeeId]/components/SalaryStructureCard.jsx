@@ -20,23 +20,12 @@ const SalaryStructureCard = ({
     employee,
     salaryStructureData,
     loading,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);
@@ -187,8 +176,8 @@ const SalaryStructureCard = ({
                 onCancel={handleCancelEdit}
                 onSave={handleSave}
                 submitting={submitting || loadingChoices}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!salaryStructureData}
                 editLabel="Edit Info"
                 addLabel="Add Info"
@@ -318,7 +307,7 @@ const SalaryStructureCard = ({
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -348,7 +337,7 @@ const SalaryStructureCard = ({
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditing && uiPermissions.canAuditView && (
+                    {!isEditing && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -357,7 +346,7 @@ const SalaryStructureCard = ({
                             type="button"
                         />
                     )}
-                    {!isEditing && uiPermissions.canAuditViewModel && (
+                    {!isEditing && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

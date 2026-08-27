@@ -14,21 +14,11 @@ import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 
-const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const PoliceCaseTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingPolice, setIsEditingPolice] = useState(false);
     const [submittingPolice, setSubmittingPolice] = useState(false);
@@ -102,8 +92,8 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                 onCancel={handleCancelEditPolice}
                 onSave={handleSavePolice}
                 submitting={submittingPolice}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.police_case_information}
                 editLabel="Edit Info"
                 addLabel="Add Info"
@@ -156,7 +146,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
 
     const info = employee.police_case_information || {};
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -186,7 +176,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditingPolice && uiPermissions.canAuditView && (
+                    {!isEditingPolice && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -195,7 +185,7 @@ const PoliceCaseTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                             type="button"
                         />
                     )}
-                    {!isEditingPolice && uiPermissions.canAuditViewModel && (
+                    {!isEditingPolice && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
