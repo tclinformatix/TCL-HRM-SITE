@@ -539,7 +539,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const modalTitle = (
     <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
-      <span className="text-nowrap">Audit Trail History</span>
+      <span className="text-nowrap">Feature Audit History</span>
       {(modelName || filteredHistoryData?.model_name) && (
         <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
           {modelName || filteredHistoryData.model_name}

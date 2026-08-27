@@ -19,7 +19,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 const AuditHistoryButton = ({
   fetchData,
   modelName = 'Record',
-  label = 'History',
+  label = 'Record Audit History',
   icon = 'solar:history-broken',
   variant = 'soft-secondary',
   show = true,

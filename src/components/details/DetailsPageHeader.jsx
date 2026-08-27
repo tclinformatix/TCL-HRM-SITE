@@ -130,7 +130,7 @@ const DetailsPageHeader = ({
 
   canSubmit,
   deleteLabel = 'Delete',
-  historyLabel = 'History',
+  historyLabel = 'Record Audit History',
   deleteVariant = 'soft-danger',
   historyVariant = 'soft-secondary',
   submitIcon = 'solar:check-circle-broken',

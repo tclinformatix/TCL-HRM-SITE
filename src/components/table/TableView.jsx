@@ -1,7 +1,8 @@
 'use client'
 
-import { memo, useMemo, useState } from 'react'
-import { Dropdown, Spinner } from 'react-bootstrap'
+import { memo, useMemo, useState, useEffect, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
+import { Spinner } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
@@ -38,11 +39,11 @@ export const STANDARD_ACTIONS = {
     category: 'danger',
   },
   history: {
-    label: 'History',
+    label: 'Record Audit History',
     icon: 'solar:history-broken',
     variant: 'soft-secondary',
     iconColor: 'text-secondary',
-    title: 'History',
+    title: 'Record Audit History',
   },
   acknowledge: {
     label: 'Acknowledge',
@@ -223,6 +224,8 @@ export const RowActionsDropdown = memo(({
   icon = 'solar:menu-dots-bold',
   variant,
   size = 'sm',
+  rowIndex = 0,
+  totalRows = 1,
 }) => {
   let isDark = false
   try {
@@ -235,6 +238,9 @@ export const RowActionsDropdown = memo(({
   const [isOpen, setIsOpen] = useState(false)
   const [loadingKey, setLoadingKey] = useState(null)
   const [hoveredKey, setHoveredKey] = useState(null)
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
+  const buttonRef = useRef(null)
+  const menuRef = useRef(null)
 
   // Filter visible actions for this specific row
   const visibleActions = useMemo(() => {
@@ -293,7 +299,15 @@ export const RowActionsDropdown = memo(({
 
       if (!globalVisible) return false
 
-      // 3. Per-row condition
+      // 3. Status-based gates
+      if (action.showForStatuses && record?.status && !action.showForStatuses.includes(record.status)) {
+        return false
+      }
+      if (action.hideForStatuses && record?.status && action.hideForStatuses.includes(record.status)) {
+        return false
+      }
+
+      // 4. Per-row condition
       if (typeof action.visibleWhen === 'function' && !action.visibleWhen(record)) {
         return false
       }
@@ -302,70 +316,100 @@ export const RowActionsDropdown = memo(({
     })
   }, [actions, record, can])
 
-  if (visibleActions.length === 0) return null
-
   // Categorize actions: standard vs destructive (delete, cancel, reject, reverse)
-  const isDestructive = (a) =>
-    a.key === 'delete' ||
-    a.key === 'cancel' ||
-    a.key === 'reject' ||
-    a.key === 'reverse' ||
-    a.category === 'danger' ||
-    a.variant === 'soft-danger' ||
-    a.variant === 'danger'
+  const isDestructive = useCallback((a) => {
+    return (
+      a.key === 'delete' ||
+      a.key === 'cancel' ||
+      a.key === 'reject' ||
+      a.key === 'reverse' ||
+      a.category === 'danger' ||
+      a.variant === 'soft-danger' ||
+      a.variant === 'danger'
+    )
+  }, [])
 
-  const standardActions = visibleActions.filter((a) => !isDestructive(a))
-  const dangerActions = visibleActions.filter((a) => isDestructive(a))
+  const standardActions = useMemo(() => {
+    return visibleActions.filter((a) => !isDestructive(a))
+  }, [visibleActions, isDestructive])
 
-  const handleActionClick = async (action, e) => {
+  const dangerActions = useMemo(() => {
+    return visibleActions.filter((a) => isDestructive(a))
+  }, [visibleActions, isDestructive])
+
+  const updatePosition = useCallback(() => {
+    if (!buttonRef.current) return
+    const rect = buttonRef.current.getBoundingClientRect()
+    const menuWidth = 195
+    const estimatedHeight = Math.min(visibleActions.length * 44 + 20, 320)
+    const spaceBelow = window.innerHeight - rect.bottom
+    const spaceAbove = rect.top
+
+    let top = rect.bottom + 4
+    if (spaceBelow < estimatedHeight && spaceAbove > spaceBelow) {
+      top = Math.max(10, rect.top - estimatedHeight - 4)
+    }
+
+    let left = rect.right - menuWidth
+    if (left < 10) left = 10
+
+    setMenuPos({ top, left })
+  }, [visibleActions.length])
+
+  const handleToggle = (e) => {
     e?.stopPropagation?.()
-
-    const isLoading =
-      (typeof action.loading === 'function' ? action.loading(record) : action.loading) ||
-      loadingKey === (action.key || action.label)
-    const isDisabled =
-      (typeof action.disabled === 'function' ? action.disabled(record) : action.disabled) ||
-      isLoading
-
-    if (isDisabled) return
-
-    const key = action.key || action.label || 'action'
-    const isNavigationAction =
-      (action.key === 'view' || action.key === 'budgeting' || action.label?.toLowerCase() === 'view') &&
-      action.isNavigation !== false
-
-    if (isNavigationAction) {
-      setLoadingKey(key)
-      const timeoutId = setTimeout(() => {
-        setLoadingKey(null)
-      }, 3000)
-
-      try {
-        const result = action.onClick?.(record)
-        if (result instanceof Promise) {
-          await result
-          clearTimeout(timeoutId)
-          setLoadingKey(null)
-        }
-      } catch (err) {
-        console.error('Action onClick error:', err)
-        clearTimeout(timeoutId)
-        setLoadingKey(null)
-      }
+    if (!isOpen) {
+      updatePosition()
+      setIsOpen(true)
     } else {
-      try {
-        const result = action.onClick?.(record)
-        if (result instanceof Promise) {
-          setLoadingKey(key)
-          await result
-        }
-      } catch (err) {
-        console.error('Action onClick error:', err)
-      } finally {
-        setLoadingKey(null)
-      }
+      setIsOpen(false)
     }
   }
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleOutsideClick = (e) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(e.target)
+      ) {
+        setIsOpen(false)
+      }
+    }
+
+    const handleScrollOrResize = () => {
+      setIsOpen(false)
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick, true)
+    document.addEventListener('scroll', handleScrollOrResize, true)
+    window.addEventListener('resize', handleScrollOrResize)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick, true)
+      document.removeEventListener('scroll', handleScrollOrResize, true)
+      window.removeEventListener('resize', handleScrollOrResize)
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (isOpen && menuRef.current && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect()
+      const menuRect = menuRef.current.getBoundingClientRect()
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+
+      if (spaceBelow < menuRect.height && spaceAbove > spaceBelow) {
+        setMenuPos((prev) => ({
+          ...prev,
+          top: Math.max(10, rect.top - menuRect.height - 4),
+        }))
+      }
+    }
+  }, [isOpen])
 
   const getActionColors = (actionKey, isDanger) => {
     if (isDanger) {
@@ -436,6 +480,30 @@ export const RowActionsDropdown = memo(({
     }
   }
 
+  if (visibleActions.length === 0) return null
+
+  const handleActionClick = async (action, e) => {
+    e?.stopPropagation?.()
+    const key = action.key || action.label
+    const isDisabled = typeof action.disabled === 'function' ? action.disabled(record) : !!action.disabled
+    if (isDisabled) return
+
+    const onClick = action.onClick
+    if (onClick) {
+      try {
+        const result = onClick(record, e)
+        if (result instanceof Promise) {
+          setLoadingKey(key)
+          await result
+        }
+      } catch (err) {
+        console.error('RowAction error:', err)
+      } finally {
+        setLoadingKey(null)
+      }
+    }
+  }
+
   const renderDropdownItem = (action) => {
     if (typeof action.customRender === 'function') {
       return (
@@ -467,13 +535,18 @@ export const RowActionsDropdown = memo(({
       : themeColors.textColor
 
     return (
-      <Dropdown.Item
+      <div
         key={key}
-        onClick={(e) => handleActionClick(action, e)}
+        role="button"
+        tabIndex={isDisabled ? -1 : 0}
+        onClick={(e) => {
+          if (!isDisabled) {
+            handleActionClick(action, e)
+            setIsOpen(false)
+          }
+        }}
         onMouseEnter={() => setHoveredKey(key)}
         onMouseLeave={() => setHoveredKey(null)}
-        disabled={isDisabled}
-        className="d-flex align-items-center rounded-2"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -488,8 +561,7 @@ export const RowActionsDropdown = memo(({
           opacity: isDisabled ? 0.45 : 1,
           fontWeight: 500,
           fontSize: '13.5px',
-          letterSpacing: '-0.1px',
-          lineHeight: '1.4',
+          borderRadius: '8px',
         }}
       >
         {itemIcon && (
@@ -501,16 +573,12 @@ export const RowActionsDropdown = memo(({
               borderRadius: '7px',
               backgroundColor: themeColors.badgeBg,
               color: themeColors.icon,
-              transition: 'transform 0.15s ease',
-              transform: isHovered && !isDisabled ? 'scale(1.08)' : 'scale(1)',
             }}
           >
             <IconifyIcon icon={itemIcon} className="fs-16" />
           </div>
         )}
-        <span className="flex-grow-1 text-truncate" style={{ paddingRight: '4px' }}>
-          {label}
-        </span>
+        <span className="flex-grow-1 text-truncate">{label}</span>
         {isLoading && (
           <Spinner
             animation="border"
@@ -519,69 +587,72 @@ export const RowActionsDropdown = memo(({
             style={{ width: '13px', height: '13px' }}
           />
         )}
-      </Dropdown.Item>
+      </div>
     )
   }
 
-  return (
-    <div
-      className="d-inline-block position-relative"
-      style={{
-        zIndex: isOpen ? 1060 : 'auto',
-      }}
-    >
-      <Dropdown
-        align="end"
-        className="d-inline-block"
-        onToggle={(nextShow) => setIsOpen(nextShow)}
+  const menuContent = isOpen && typeof document !== 'undefined' ? (
+    createPortal(
+      <div
+        ref={menuRef}
+        className="border shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'fixed',
+          top: `${menuPos.top}px`,
+          left: `${menuPos.left}px`,
+          minWidth: '195px',
+          zIndex: 99999,
+          borderRadius: '12px',
+          padding: '6px 6px',
+          borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
+          background: isDark ? '#1e293b' : '#ffffff',
+          boxShadow: isDark
+            ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+            : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+        }}
       >
-        <Dropdown.Toggle
-          variant="link"
-          size={size}
-          className="arrow-none d-inline-flex align-items-center justify-content-center p-0 border-0 text-decoration-none shadow-none"
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            background: isOpen
-              ? (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(96, 74, 227, 0.12)')
-              : (isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.04)'),
-            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)',
-            color: isOpen ? (isDark ? '#ffffff' : '#604ae3') : (isDark ? '#94a3b8' : '#64748b'),
-            transition: 'all 0.15s ease',
-          }}
-          title="Actions"
-        >
-          <IconifyIcon icon={icon} className="fs-16" />
-        </Dropdown.Toggle>
+        {standardActions.map(renderDropdownItem)}
+        {standardActions.length > 0 && dangerActions.length > 0 && (
+          <div
+            style={{
+              height: '1px',
+              backgroundColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)',
+              margin: '6px 4px',
+            }}
+          />
+        )}
+        {dangerActions.map(renderDropdownItem)}
+      </div>,
+      document.body
+    )
+  ) : null
 
-        <Dropdown.Menu
-          className="border shadow-lg"
-          style={{
-            minWidth: '195px',
-            zIndex: 1065,
-            borderRadius: '12px',
-            padding: '6px 6px',
-            borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
-            background: isDark ? '#1e293b' : '#ffffff',
-            boxShadow: isDark
-              ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-              : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
-          }}
-        >
-          {standardActions.map(renderDropdownItem)}
-          {standardActions.length > 0 && dangerActions.length > 0 && (
-            <Dropdown.Divider
-              className="my-1"
-              style={{
-                borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)',
-                margin: '6px 4px',
-              }}
-            />
-          )}
-          {dangerActions.map(renderDropdownItem)}
-        </Dropdown.Menu>
-      </Dropdown>
+  return (
+    <div className="d-inline-block position-relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={handleToggle}
+        className="d-inline-flex align-items-center justify-content-center p-0 border-0 shadow-none"
+        style={{
+          width: '28px',
+          height: '28px',
+          borderRadius: '6px',
+          background: isOpen
+            ? (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(96, 74, 227, 0.12)')
+            : (isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.04)'),
+          border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)',
+          color: isOpen ? (isDark ? '#ffffff' : '#604ae3') : (isDark ? '#94a3b8' : '#64748b'),
+          transition: 'all 0.15s ease',
+          cursor: 'pointer',
+        }}
+        title="Actions"
+      >
+        <IconifyIcon icon={icon} className="fs-16" />
+      </button>
+
+      {menuContent}
     </div>
   )
 })
@@ -1035,6 +1106,8 @@ const TableView = ({
                   can={can}
                   icon={actionsDropdownIcon}
                   variant={actionsDropdownVariant}
+                  rowIndex={idx}
+                  totalRows={data?.length || 1}
                 />
               ) : (
                 <div className="d-flex gap-1 align-items-center justify-content-end">
@@ -1051,7 +1124,13 @@ const TableView = ({
   }
 
   return (
-    <div className="table-responsive" style={wrapperStyle}>
+    <div
+      className="table-responsive"
+      style={{
+        minHeight: (data && data.length > 0 && data.length <= 3) ? '180px' : undefined,
+        ...wrapperStyle,
+      }}
+    >
       <table
         className={['table align-middle text-nowrap table-hover mb-0', striped ? 'table-striped' : '', bordered ? 'table-bordered' : '']
           .filter(Boolean)

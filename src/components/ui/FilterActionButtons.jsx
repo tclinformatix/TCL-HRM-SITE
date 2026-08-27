@@ -39,7 +39,7 @@ const FilterActionButtons = React.forwardRef(({
   // Model History Button Config
   showHistory = false,
   onHistory,
-  historyLabel = 'Audit History',
+  historyLabel = 'Feature Audit History',
   historyIcon = 'solar:clipboard-check-broken',
   historyVariant = 'soft-secondary',
   historyDisabled = false,

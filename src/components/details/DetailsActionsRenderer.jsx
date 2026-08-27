@@ -81,7 +81,7 @@ export default function DetailsActionsRenderer({
 
   historyFetchData,
   historyModelName = '',
-  historyLabel = 'History',
+  historyLabel = 'Record Audit History',
   historyVariant = 'soft-secondary',
 
   // Custom permission and visibility overrides

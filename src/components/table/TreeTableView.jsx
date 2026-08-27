@@ -69,7 +69,12 @@ const TreeTableView = ({
     };
 
     return (
-        <div className="table-responsive">
+        <div
+            className="table-responsive"
+            style={{
+                minHeight: (data && data.length > 0 && data.length <= 3) ? '180px' : undefined,
+            }}
+        >
             <table className="table align-middle text-nowrap table-hover mb-0">
                 <thead>
                     <tr>
@@ -93,7 +98,7 @@ const TreeTableView = ({
                     </tr>
                 </thead>
                 <tbody>
-                    {data.map((row) => {
+                    {data.map((row, index) => {
                         const hasChildren = !!row.has_children;
                         const isExpanded = expandedIds.has(row.id);
                         const isLoading = loadingIds.has(row.id);
@@ -202,6 +207,8 @@ const TreeTableView = ({
                                                 can={can}
                                                 icon={actionsDropdownIcon}
                                                 variant={actionsDropdownVariant}
+                                                rowIndex={index}
+                                                totalRows={data?.length || 1}
                                             />
                                         ) : (
                                             <div className="d-flex gap-1 align-items-center justify-content-end">
