@@ -24,7 +24,7 @@ import EditAdvanceRequestModal from '../../employees/employee-salary-advance-req
 import RecoveryScheduleTab from '../salary-advance-management/components/RecoveryScheduleTab'
 import EmployeeAdvanceHistoryTab from '../salary-advance-management/components/EmployeeAdvanceHistoryTab'
 
-import PortfolioKpiTile from '../../loan/my-loans/components/PortfolioKpiTile'
+import KpiTile from '@/components/ui/KpiTile'
 import PendingRequestsTab from '../../loan/my-loans/components/PendingRequestsTab'
 import ActiveLoanSelector from '../../loan/my-loans/components/ActiveLoanSelector'
 
@@ -237,7 +237,7 @@ const MyAdvancesPage = () => {
 
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Outstanding"
               value={formatCurrency(summary?.total_outstanding)}
               icon="solar:wallet-money-broken"
@@ -246,7 +246,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Next Recovery"
               value={formatCurrency(nextDeduction?.total_due)}
               icon="solar:calendar-mark-broken"
@@ -255,7 +255,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Advanced"
               value={formatCurrency(summary?.total_taken)}
               icon="solar:card-send-broken"
@@ -264,7 +264,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Recovered"
               value={formatCurrency(summary?.total_recovered)}
               icon="solar:card-recive-broken"

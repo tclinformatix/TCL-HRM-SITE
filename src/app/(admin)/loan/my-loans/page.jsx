@@ -24,7 +24,7 @@ import EditEmployeeLoanModal from '../../employees/employee-loan-request/modals/
 import RepaymentScheduleTab from '../loan-management/components/RepaymentScheduleTab'
 import EmployeeLoanHistoryTab from '../loan-management/components/EmployeeLoanHistoryTab'
 
-import PortfolioKpiTile from './components/PortfolioKpiTile'
+import KpiTile from '@/components/ui/KpiTile'
 import PendingRequestsTab from './components/PendingRequestsTab'
 import ActiveLoanSelector from './components/ActiveLoanSelector'
 
@@ -246,7 +246,7 @@ const MyLoansPage = () => {
             that is about to happen. */}
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Outstanding"
               value={formatCurrency(summary?.total_outstanding)}
               icon="solar:wallet-money-broken"
@@ -255,7 +255,7 @@ const MyLoansPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Next Deduction"
               value={formatCurrency(nextDeduction?.total_due)}
               icon="solar:calendar-mark-broken"
@@ -264,7 +264,7 @@ const MyLoansPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Borrowed"
               value={formatCurrency(summary?.total_taken)}
               icon="solar:card-send-broken"
@@ -273,7 +273,7 @@ const MyLoansPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Repaid"
               value={formatCurrency(summary?.total_recovered)}
               icon="solar:card-recive-broken"

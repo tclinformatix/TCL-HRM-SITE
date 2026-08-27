@@ -26,10 +26,12 @@ import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 // Replaces the local MarkAsPaidModal: disbursing needs an amount, a date and a bank
 // account, and those are the same three questions a loan disbursement asks.
 import DisburseModal from '@/components/accounting/DisburseModal';
+import { advancePaymentSources } from '@/utils/paymentSourceApi';
 import StatusBadge from '@/components/ui/StatusBadge';
 import RecoveryScheduleTab from '../components/RecoveryScheduleTab';
 import EmployeeAdvanceHistoryTab from '../components/EmployeeAdvanceHistoryTab';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
+import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
 
 const SUB_TABS = [
   {
@@ -62,6 +64,9 @@ const SalaryAdvanceDetailsPage = () => {
     'submit',
     'export',
     'excel_export',
+    // Paying money out is its own permission on the backend. The button was gated on
+    // `update`, so somebody who could edit an advance was offered an action the API refuses.
+    'disburse',
   ]);
 
   const [details, setDetails] = useState(null);
@@ -78,6 +83,8 @@ const SalaryAdvanceDetailsPage = () => {
   // What actually left the bank, and the ledger voucher it produced.
   const [disbursements, setDisbursements] = useState(null);
   const [disbursementsLoading, setDisbursementsLoading] = useState(false);
+  const [disbursementsError, setDisbursementsError] = useState(null);
+  const [voiding, setVoiding] = useState(false);
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
@@ -126,12 +133,14 @@ const SalaryAdvanceDetailsPage = () => {
   const loadDisbursements = useCallback(async () => {
     if (!requestId) return;
     setDisbursementsLoading(true);
+    setDisbursementsError(null);
     try {
       setDisbursements(await salaryAdvanceApi.getDisbursements(requestId));
-    } catch {
-      // A detail page should still render if the ledger is unreachable — the card simply
-      // does not appear, and the disbursement action reports the real error when used.
+    } catch (err) {
+      // Kept and shown, not swallowed — see the same change on the loan details page, where
+      // this exact catch is what made the Disburse button silently disappear for a release.
       setDisbursements(null);
+      setDisbursementsError(err?.message || "Could not read this advance's disbursements.");
     } finally {
       setDisbursementsLoading(false);
     }
@@ -190,6 +199,22 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
+  // Undo a disbursement that should not have happened. Reverses the voucher, cancels any
+  // cheque and returns its leaf, reverses the bank transaction — and is refused once payroll
+  // has recovered anything, because unwinding that is a payroll correction.
+  const handleVoidDisbursement = async (disbursementId, payload) => {
+    setVoiding(true);
+    try {
+      const res = await salaryAdvanceApi.voidDisbursement(disbursementId, payload);
+      showToast(voidOutcomeMessage(res), 'success');
+      await Promise.all([loadRequest(), loadDisbursements()]);
+    } catch (err) {
+      showToast(err.message || 'Failed to void the disbursement.', 'danger');
+    } finally {
+      setVoiding(false);
+    }
+  };
+
   // Opens the Advance Statement in its own tab rather than downloading a blob,
   // so the reader sees the document before deciding to save it.
   const handleDownloadStatement = useCallback(() => {
@@ -234,14 +259,22 @@ const SalaryAdvanceDetailsPage = () => {
   // download stays last, as the rightmost button.
   const postActions = (
     <>
-      {details?.can_mark_as_paid && can.update && (
+      {/* "Disburse", not "Mark as Paid". The old label described what the button did before
+          it posted anything: it flipped a status. It now hands money over, names the account
+          it left from, and writes a voucher — and the two are different enough that calling
+          it the old thing invites someone to press it expecting the old thing. */}
+      {details?.can_mark_as_paid && can.disburse && (
         <AppButton
           variant="soft-primary"
           size="sm"
           onClick={markAsPaidModal.show}
-          icon="solar:card-broken"
+          icon="solar:card-send-broken"
+          disabled={disbursementsLoading || Boolean(disbursementsError)}
+          title={disbursementsError
+            ? `${disbursementsError} Reload the page to try again.`
+            : undefined}
         >
-          Mark as Paid
+          Disburse
         </AppButton>
       )}
       <DownloadApplicationButton
@@ -488,8 +521,8 @@ const SalaryAdvanceDetailsPage = () => {
           </Col>
         </Row>
 
-        {/* Where the money went, and the ledger entry it produced. Renders nothing until
-            the advance has actually been disbursed. */}
+        {/* Where the money went, and the ledger entry it produced. Says so explicitly when
+            nothing has been disbursed yet — approval is not payment. */}
         <Row className="g-3 mt-1">
           <Col md={12}>
             <DisbursementVouchersCard
@@ -497,6 +530,9 @@ const SalaryAdvanceDetailsPage = () => {
               companyId={companyId}
               loading={disbursementsLoading}
               title="Disbursement & Ledger Voucher"
+              onVoid={handleVoidDisbursement}
+              voiding={voiding}
+              canVoid={can.disburse}
             />
           </Col>
         </Row>
@@ -520,7 +556,7 @@ const SalaryAdvanceDetailsPage = () => {
           submitting={markPaidLoading}
           title="Disburse Salary Advance"
           companyId={companyId}
-          fetchBankAccounts={salaryAdvanceApi.getErpBankAccounts}
+          sources={advancePaymentSources}
           subject={{
             outstanding: disbursements?.outstanding_to_disburse ?? details?.advance_amount,
             employeeName: details?.employee_details?.employee_full_name || details?.employee_name,
