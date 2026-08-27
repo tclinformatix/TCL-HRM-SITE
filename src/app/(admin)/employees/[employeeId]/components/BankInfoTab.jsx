@@ -295,7 +295,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditingBank && uiPermissions.canAuditView && (
+                    {!isEditingBank && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -304,7 +304,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                             type="button"
                         />
                     )}
-                    {!isEditingBank && uiPermissions.canAuditViewModel && (
+                    {!isEditingBank && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

@@ -322,7 +322,7 @@ const EmployeeProfileCard = ({
 
     // Direct Profile Picture Update
     const handleAvatarClick = () => {
-        if (!uiPermissions.canUpdate) return;
+        if (!canUpdate) return;
         fileInputRef.current?.click();
     };
 
