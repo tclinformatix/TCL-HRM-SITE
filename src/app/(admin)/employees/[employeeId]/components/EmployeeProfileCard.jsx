@@ -507,7 +507,7 @@ const EmployeeProfileCard = ({
     return (
         <>
             <div
-                className="h-100 d-flex flex-column"
+                className="d-flex flex-column"
                 style={{
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',

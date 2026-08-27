@@ -680,7 +680,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Resigned' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Resigned Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_resigned_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
@@ -694,7 +694,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Terminated' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Termination Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_termination_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_termination_date: e.target.value }))}
@@ -708,7 +708,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Retired' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Retired Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_retired_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_retired_date: e.target.value }))}
@@ -722,7 +722,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Inactive' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Inactive Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_inactive_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
@@ -834,7 +834,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Gender & Date of Birth */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Gender *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Gender <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={genderOptions.length > 0 ? genderOptions : [
                                                 { value: 'male', label: 'Male' },
@@ -853,7 +853,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Date of Birth *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
                                         <UniversalDatePicker
                                             value={personalForm.employee_date_of_birth}
                                             onChange={(e) => setPersonalForm(p => ({ ...p, employee_date_of_birth: e.target.value }))}
@@ -866,7 +866,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Father's Name & Mother's Name */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Father's Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Father's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_fathers_name}
@@ -879,7 +879,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Mother's Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Mother's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_mothers_name}
@@ -915,7 +915,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Marital Status *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={maritalOptions.length > 0 ? maritalOptions : [
                                                 { value: 'Single', label: 'Single' },
@@ -938,7 +938,7 @@ const BasicInfoTab = ({
                                 {personalForm.employee_marital_status === 'Married' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Spouse Name *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name <span className="text-danger">*</span></Form.Label>
                                             <Form.Control
                                                 type="text"
                                                 value={personalForm.employee_spouse_name}
