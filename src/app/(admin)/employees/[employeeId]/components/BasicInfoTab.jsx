@@ -17,6 +17,7 @@ import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const BasicInfoTab = ({
     employee,
@@ -72,111 +73,59 @@ const BasicInfoTab = ({
         employee_blood_group: ''
     });
 
-    // Lookup data states for Basic Info
-    const [companiesList, setCompaniesList] = useState([]);
-    const [departmentsList, setDepartmentsList] = useState([]);
-    const [designationsList, setDesignationsList] = useState([]);
-    const [designationsNextUrl, setDesignationsNextUrl] = useState(null);
-    const [loadingMoreDesignations, setLoadingMoreDesignations] = useState(false);
-    const [locationsList, setLocationsList] = useState([]);
-    const [loadingBasicUtils, setLoadingBasicUtils] = useState(false);
-    const [hasFetchedBasicUtils, setHasFetchedBasicUtils] = useState(false);
-
     // Lookup data states for Personal Info
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
-    // Reset hasFetchedBasicUtils when editing is toggled off
-    useEffect(() => {
-        if (!isEditingBasic) {
-            setHasFetchedBasicUtils(false);
-        }
-    }, [isEditingBasic]);
+    const {
+        options: dropdownOptions,
+        hasMoreMap,
+        loadingMoreMap,
+        handleLoadMore: loadMoreData,
+    } = useDependencyDropdowns(
+        employeeApi.getUtils,
+        {
+            company: {
+                value: basicForm.employee_company,
+                queryParamKey: 'company_id',
+                apiKey: 'static',
+                responseKey: 'companies',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            location: {
+                value: basicForm.employee_company ? 'true' : '', // To trigger fetch when company exists
+                dependsOn: 'company',
+                apiKey: 'location',
+                responseKey: 'locations',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            designation: {
+                value: basicForm.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                apiKey: 'designation',
+                responseKey: 'designations',
+                valueKey: 'id',
+                labelKey: 'title',
+            },
+            department: {
+                value: basicForm.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'department',
+                responseKey: 'departments',
+                valueKey: 'id',
+                labelKey: 'name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    // Fetch companies list (static) once when editing basic starts
-    useEffect(() => {
-        if (isEditingBasic && !hasFetchedBasicUtils && !loadingBasicUtils) {
-            (async () => {
-                setLoadingBasicUtils(true);
-                try {
-                    const utils = await employeeApi.getUtils({ static: 'true' });
-                    setCompaniesList(utils.companies || []);
-                    setHasFetchedBasicUtils(true);
-                } catch (err) {
-                    console.error('[BasicInfoTab] Failed to fetch companies:', err);
-                    setHasFetchedBasicUtils(true);
-                } finally {
-                    setLoadingBasicUtils(false);
-                }
-            })();
-        }
-    }, [isEditingBasic, hasFetchedBasicUtils, loadingBasicUtils]);
-
-    // Fetch filtered locations based on selected company
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setLocationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ location: 'true', company_id: basicForm.employee_company })
-            .then(res => {
-                const list = res?.locations?.results || res?.locations || [];
-                setLocationsList(list);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch locations:', err));
-    }, [isEditingBasic, basicForm.employee_company]);
-
-    // Fetch filtered designations based on selected company
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setDesignationsList([]);
-            setDesignationsNextUrl(null);
-            return;
-        }
-        employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company })
-            .then(res => {
-                const list = res?.designations?.results || res?.designations || [];
-                setDesignationsList(list);
-                setDesignationsNextUrl(res?.designations?.next || null);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch designations:', err));
-    }, [isEditingBasic, basicForm.employee_company]);
-
-    const handleLoadMoreDesignations = async () => {
-        if (!designationsNextUrl || loadingMoreDesignations) return;
-        setLoadingMoreDesignations(true);
-        try {
-            const urlObj = new URL(designationsNextUrl);
-            const page = urlObj.searchParams.get('page');
-            const res = await employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company, page });
-            
-            const newList = res?.designations?.results || res?.designations || [];
-            setDesignationsList(prev => [...prev, ...newList]);
-            setDesignationsNextUrl(res?.designations?.next || null);
-        } catch (err) {
-            console.error('[BasicInfoTab] Failed to load more designations:', err);
-        } finally {
-            setLoadingMoreDesignations(false);
-        }
-    };
-
-    // Fetch filtered departments based on selected company & working location
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setDepartmentsList([]);
-            return;
-        }
-        const params = { department: 'true', company_id: basicForm.employee_company };
-        if (basicForm.employee_working_location) {
-            params.location_id = basicForm.employee_working_location;
-        }
-        employeeApi.getUtils(params)
-            .then(res => {
-                const list = res?.departments?.results || res?.departments || [];
-                setDepartmentsList(list);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch departments:', err));
-    }, [isEditingBasic, basicForm.employee_company, basicForm.employee_working_location]);
+    const companiesList = dropdownOptions.company || [];
+    const locationsList = dropdownOptions.location || [];
+    const designationsList = dropdownOptions.designation || [];
+    const departmentsList = dropdownOptions.department || [];
 
     // Track previous company to detect changes and reset dependent fields
     const prevCompanyRef = useRef(null);
@@ -585,17 +534,22 @@ const BasicInfoTab = ({
 
                                 {/* Row 2: Company, Department, Designation */}
                                 <Col md={4}>
-                                    <CompanyFilter
-                                        options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
-                                        value={basicForm.employee_company}
-                                        onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
-                                        disabled={submittingBasic}
-                                        required={false}
-                                        isClearable={true}
-                                        label="Company"
-                                        placeholder="Select Company"
-                                        className="w-100"
-                                    />
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            value={basicForm.employee_company}
+                                            onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
+                                            placeholder="Select Company"
+                                            name="employee_company"
+                                            disabled={submittingBasic}
+                                            hasMore={hasMoreMap.company}
+                                            loadingMore={loadingMoreMap.company}
+                                            onLoadMore={() => loadMoreData('company')}
+                                        />
+                                    </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
@@ -609,6 +563,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Department"
                                             name="employee_department"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.department}
+                                            loadingMore={loadingMoreMap.department}
+                                            onLoadMore={() => loadMoreData('department')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -624,9 +581,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Designation"
                                             name="employee_designation"
                                             disabled={submittingBasic}
-                                            hasMore={!!designationsNextUrl}
-                                            loadingMore={loadingMoreDesignations}
-                                            onLoadMore={handleLoadMoreDesignations}
+                                            hasMore={hasMoreMap.designation}
+                                            loadingMore={loadingMoreMap.designation}
+                                            onLoadMore={() => loadMoreData('designation')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -644,6 +601,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_appointment_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -659,6 +619,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_working_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -674,6 +637,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_salary_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>

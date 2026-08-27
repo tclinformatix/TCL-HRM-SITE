@@ -15,6 +15,7 @@ import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const EmployeeProfileCard = ({
     employee,
@@ -86,106 +87,55 @@ const EmployeeProfileCard = ({
         employee_inactive_date: ''
     });
 
-    const [companiesList, setCompaniesList] = useState([]);
-    const [departmentsList, setDepartmentsList] = useState([]);
-    const [designationsList, setDesignationsList] = useState([]);
-    const [designationsNextUrl, setDesignationsNextUrl] = useState(null);
-    const [loadingMoreDesignations, setLoadingMoreDesignations] = useState(false);
-    const [locationsList, setLocationsList] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
-    const [hasFetchedUtils, setHasFetchedUtils] = useState(false);
+    const {
+        options: dropdownOptions,
+        hasMoreMap,
+        loadingMoreMap,
+        handleLoadMore: loadMoreData,
+    } = useDependencyDropdowns(
+        employeeApi.getUtils,
+        {
+            company: {
+                value: form.employee_company,
+                queryParamKey: 'company_id',
+                apiKey: 'static',
+                responseKey: 'companies',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            location: {
+                value: form.employee_company ? 'true' : '', // To trigger fetch when company exists
+                dependsOn: 'company',
+                apiKey: 'location',
+                responseKey: 'locations',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            designation: {
+                value: form.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                apiKey: 'designation',
+                responseKey: 'designations',
+                valueKey: 'id',
+                labelKey: 'title',
+            },
+            department: {
+                value: form.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'department',
+                responseKey: 'departments',
+                valueKey: 'id',
+                labelKey: 'name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    // Reset hasFetchedUtils when edit modal is closed
-    useEffect(() => {
-        if (!showEditModal) {
-            setHasFetchedUtils(false);
-        }
-    }, [showEditModal]);
-
-    // Fetch companies list (static) once when edit modal is shown
-    useEffect(() => {
-        if (showEditModal && !hasFetchedUtils && !loadingUtils) {
-            (async () => {
-                setLoadingUtils(true);
-                try {
-                    const utils = await employeeApi.getUtils({ static: 'true' });
-                    setCompaniesList(utils.companies || []);
-                    setHasFetchedUtils(true);
-                } catch (err) {
-                    console.error('[EmployeeProfileCard] Failed to fetch companies:', err);
-                    setHasFetchedUtils(true);
-                } finally {
-                    setLoadingUtils(false);
-                }
-            })();
-        }
-    }, [showEditModal, hasFetchedUtils, loadingUtils]);
-
-    // Fetch filtered locations based on selected company
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setLocationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ location: 'true', company_id: form.employee_company })
-            .then(res => {
-                const list = res?.locations?.results || res?.locations || [];
-                setLocationsList(list);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch locations:', err));
-    }, [showEditModal, form.employee_company]);
-
-    // Fetch filtered designations based on selected company
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setDesignationsList([]);
-            setDesignationsNextUrl(null);
-            return;
-        }
-        employeeApi.getUtils({ designation: 'true', company_id: form.employee_company })
-            .then(res => {
-                const list = res?.designations?.results || res?.designations || [];
-                setDesignationsList(list);
-                setDesignationsNextUrl(res?.designations?.next || null);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch designations:', err));
-    }, [showEditModal, form.employee_company]);
-
-    const handleLoadMoreDesignations = async () => {
-        if (!designationsNextUrl || loadingMoreDesignations) return;
-        setLoadingMoreDesignations(true);
-        try {
-            const urlObj = new URL(designationsNextUrl);
-            const page = urlObj.searchParams.get('page');
-            const res = await employeeApi.getUtils({ designation: 'true', company_id: form.employee_company, page });
-            
-            const newList = res?.designations?.results || res?.designations || [];
-            setDesignationsList(prev => [...prev, ...newList]);
-            setDesignationsNextUrl(res?.designations?.next || null);
-        } catch (err) {
-            console.error('[EmployeeProfileCard] Failed to load more designations:', err);
-        } finally {
-            setLoadingMoreDesignations(false);
-        }
-    };
-
-    // Fetch filtered departments based on selected company & working location
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setDepartmentsList([]);
-            return;
-        }
-        const params = { department: 'true', company_id: form.employee_company };
-        if (form.employee_working_location) {
-            params.location_id = form.employee_working_location;
-        }
-        employeeApi.getUtils(params)
-            .then(res => {
-                const list = res?.departments?.results || res?.departments || [];
-                setDepartmentsList(list);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch departments:', err));
-    }, [showEditModal, form.employee_company, form.employee_working_location]);
+    const companiesList = dropdownOptions.company || [];
+    const locationsList = dropdownOptions.location || [];
+    const designationsList = dropdownOptions.designation || [];
+    const departmentsList = dropdownOptions.department || [];
 
     // Track previous company to detect changes and reset dependent fields
     const prevCompanyRef = useRef(null);
@@ -782,7 +732,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getCompanyOptions()}
+                                        options={companiesList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_company}
@@ -790,6 +740,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Company"
                                         name="employee_company"
                                         disabled={isSubmitting}
+                                        hasMore={hasMoreMap.company}
+                                        loadingMore={loadingMoreMap.company}
+                                        onLoadMore={() => loadMoreData('company')}
                                     />
                                 </Form.Group>
                             </Col>
@@ -798,7 +751,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getDepartmentOptions()}
+                                        options={departmentsList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_department}
@@ -806,6 +759,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Department"
                                         name="employee_department"
                                         disabled={isSubmitting}
+                                        hasMore={hasMoreMap.department}
+                                        loadingMore={loadingMoreMap.department}
+                                        onLoadMore={() => loadMoreData('department')}
                                     />
                                 </Form.Group>
                             </Col>
@@ -814,7 +770,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getDesignationOptions()}
+                                        options={designationsList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_designation}
@@ -822,9 +778,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Designation"
                                         name="employee_designation"
                                         disabled={isSubmitting}
-                                        hasMore={!!designationsNextUrl}
-                                        loadingMore={loadingMoreDesignations}
-                                        onLoadMore={handleLoadMoreDesignations}
+                                        hasMore={hasMoreMap.designation}
+                                        loadingMore={loadingMoreMap.designation}
+                                        onLoadMore={() => loadMoreData('designation')}
                                     />
                                 </Form.Group>
                             </Col>
