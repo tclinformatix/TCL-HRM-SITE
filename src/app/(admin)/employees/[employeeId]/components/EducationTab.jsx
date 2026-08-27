@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -8,7 +8,6 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
-import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
@@ -38,53 +37,68 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
+    const [eduUtils, setEduUtils] = useState(null);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        (async () => {
+            setLoadingUtils(true);
+            try {
+                const data = await employeeDetailAPI.getEducationalDetailsUtils();
+                if (isMounted) {
+                    setEduUtils(data || {});
+                }
+            } catch (err) {
+                console.error('[EducationTab] Failed to fetch educational utils:', err);
+            } finally {
+                if (isMounted) {
+                    setLoadingUtils(false);
+                }
+            }
+        })();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const degreeOptions = useMemo(() => {
+        const choices = eduUtils?.educational_qualification_choice;
+        if (!choices) return [];
+        if (Array.isArray(choices)) {
+            return choices.map(opt => typeof opt === 'object' ? opt : { value: opt, label: opt });
+        }
+        return Object.entries(choices).map(([key, val]) => ({
+            value: key,
+            label: typeof val === 'string' ? val : (val?.label || key)
+        }));
+    }, [eduUtils]);
+
+    const certFields = useMemo(() => {
+        return degreeOptions.map(deg => ({
+            key: `employee_${deg.value.toLowerCase()}_certificate`,
+            label: deg.value === 'Bachelor' ? 'Bachelor/Undergrad Certificate' :
+                   deg.value === 'Master' ? 'Master/Postgrad Certificate' :
+                   `${deg.label || deg.value} Certificate`
+        }));
+    }, [degreeOptions]);
+
     const [educationForm, setEducationForm] = useState({
-        employee_highest_achieved_degree: 'Bachelor',
+        employee_highest_achieved_degree: '',
         employee_highest_achieving_institution_name: ''
     });
 
-    const [certificateFiles, setCertificateFiles] = useState({
-        employee_psc_certificate: null,
-        employee_jsc_certificate: null,
-        employee_ssc_certificate: null,
-        employee_hsc_certificate: null,
-        employee_diploma_certificate: null,
-        employee_bachelor_certificate: null,
-        employee_master_certificate: null,
-        employee_phd_certificate: null
-    });
+    const [certificateFiles, setCertificateFiles] = useState({});
 
     if (!employee) return null;
-
-    const degreeChoices = ['PSC', 'JSC', 'SSC', 'HSC', 'Diploma', 'Bachelor', 'Master', 'PhD'];
-
-    const certFields = [
-        { key: 'employee_psc_certificate', label: 'PSC Certificate' },
-        { key: 'employee_jsc_certificate', label: 'JSC Certificate' },
-        { key: 'employee_ssc_certificate', label: 'SSC Certificate' },
-        { key: 'employee_hsc_certificate', label: 'HSC Certificate' },
-        { key: 'employee_diploma_certificate', label: 'Diploma Certificate' },
-        { key: 'employee_bachelor_certificate', label: 'Bachelor/Undergrad Certificate' },
-        { key: 'employee_master_certificate', label: 'Master/Postgrad Certificate' },
-        { key: 'employee_phd_certificate', label: 'PhD Certificate' }
-    ];
 
     const handleStartEditEducation = () => {
         const info = employee.educational_information || {};
         setEducationForm({
-            employee_highest_achieved_degree: info.employee_highest_achieved_degree || 'Bachelor',
+            employee_highest_achieved_degree: info.employee_highest_achieved_degree || degreeOptions[0]?.value || '',
             employee_highest_achieving_institution_name: info.employee_highest_achieving_institution_name || ''
         });
-        setCertificateFiles({
-            employee_psc_certificate: null,
-            employee_jsc_certificate: null,
-            employee_ssc_certificate: null,
-            employee_hsc_certificate: null,
-            employee_diploma_certificate: null,
-            employee_bachelor_certificate: null,
-            employee_master_certificate: null,
-            employee_phd_certificate: null
-        });
+        setCertificateFiles({});
         setIsEditingEducation(true);
     };
 
@@ -201,14 +215,14 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Highest Degree *</Form.Label>
                             <UniversalSearchableDropdown
-                                options={degreeChoices.map(degree => ({ value: degree, label: degree }))}
+                                options={degreeOptions}
                                 value={educationForm.employee_highest_achieved_degree}
                                 onChange={(e) => setEducationForm(prev => ({ ...prev, employee_highest_achieved_degree: e.target.value }))}
                                 valueKey="value"
                                 labelKey="label"
                                 placeholder="Select Highest Degree"
                                 isClearable={false}
-                                disabled={submittingEducation}
+                                disabled={submittingEducation || loadingUtils}
                             />
                         </Form.Group>
                     </Col>
@@ -372,7 +386,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 <RecordHistoryModal
                     show={showRecordHistoryModal}
                     onHide={() => setShowRecordHistoryModal(false)}
-                    fetchData={() => employeeApi.getEducationalInfoHistory(employee.employee_id)}
+                    fetchData={() => employeeDetailAPI.getEducationalDetailsHistory(employee.employee_id)}
                     modelName="Educational Information"
                 />
             )}
@@ -382,8 +396,8 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 <HistoryViewModal
                     show={showModelHistoryModal}
                     onHide={() => setShowModelHistoryModal(false)}
-                    fetchData={() => employeeApi.getEducationalInfoHistory()}
-                    modelName="Employee"
+                    fetchData={() => employeeDetailAPI.getEducationalDetailsModelHistory()}
+                    modelName="Educational Information"
                 />
             )}
         </div>
