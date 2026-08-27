@@ -11,6 +11,10 @@ const API_BASE_URL = BaseURL;
 const PUBLIC_MENU_ITEMS = [
     'analytics', // Dashboard analytics is public
     'settings',  // Settings page is also public
+    // The Planning & Forecasting and accounting-reports slugs used to be listed here as a
+    // temporary bypass while they were unseeded. They are now registered features carrying
+    // real permissions, so listing them would hand every menu entry to everyone regardless
+    // of what was granted.
 ];
 
 export const useMenuPermissions = () => {

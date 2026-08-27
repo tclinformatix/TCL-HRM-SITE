@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -15,7 +15,7 @@ import useOpt from '@/hooks/useOpt'
 import { useBankTableConfig } from '../hooks/useBankTableConfig'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
-const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
+const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert, onOpenAccounts = null }) => {
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyUUID) => {
     if (!companyUUID) return {}
@@ -29,7 +29,11 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   } = useModuleUtils(
     fetchUtils,
     {
-      status: {},
+      // Declared as company-dependent so it is fetched with the company in
+      // hand. As a plain mount field it was resolved by the hook's zero-arg
+      // mount call, which `fetchUtils` short-circuits to `{}` — leaving the
+      // Status dropdown permanently empty and the filter unusable.
+      status: { default: {}, deps: [companyId] },
     },
     {
       companyId: companyId,
@@ -140,10 +144,31 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
     [],
   )
 
+  const openAccounts = useCallback(
+    (row) => {
+      if (onOpenAccounts) onOpenAccounts(row)
+      else onManageBranches(row)   // no accounts permission: the row still opens something useful
+    },
+    [onOpenAccounts, onManageBranches],
+  )
+
   const { columns, actions } = useBankTableConfig({
     openEdit,
+    onOpenAccounts: onOpenAccounts ? openAccounts : null,
     onManageBranches,
+    canManageBranches: uiPermissions.canView,
+    canAddBranches: uiPermissions.canCreate,
   })
+
+  // Branches are optional — a bank works fine without them, and the account
+  // form falls back to a free-text branch name. So this counts them and says so
+  // once, above the table, instead of blocking anything.
+  const banksMissingBranches = useMemo(
+    () => (uiPermissions.canCreate
+      ? banks.filter((bank) => Number(bank?.branch_count ?? 0) === 0).length
+      : 0),
+    [banks, uiPermissions.canCreate],
+  )
 
   const tablePermissions = {
     view: uiPermissions.canView,
@@ -187,6 +212,18 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
           </div>
         )}
 
+        {banksMissingBranches > 0 && (
+          <div className="bg-warning bg-opacity-10 text-body p-2 rounded mb-3 small d-flex align-items-start">
+            <IconifyIcon icon="solar:map-point-add-broken" className="me-2 mt-1 fs-16 flex-shrink-0 text-warning" />
+            <span>
+              <span className="fw-semibold">{banksMissingBranches}</span>
+              {banksMissingBranches === 1 ? ' bank has ' : ' banks have '}
+              no branches registered yet. Adding them is optional, but it lets bank accounts be tied
+              to a real branch and routing number instead of a typed-in name.
+            </span>
+          </div>
+        )}
+
         <SmartTableSection
           title="Banks"
           titleIcon="solar:buildings-2-broken"
@@ -203,7 +240,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
           pageSize={pageSize}
           onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
           onPageChange={(p) => patchUrl({ page: String(p) })}
-          onRowClick={onManageBranches}
+          onRowClick={openAccounts}
           rowClassName="entity-list-row cursor-pointer"
         />
 
@@ -223,6 +260,8 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
           bank={selected}
           onHide={() => setShowBranchesModal(false)}
           showAlert={showAlert}
+          canCreate={uiPermissions.canCreate}
+          onBranchAdded={() => fetchBanksList(companyId, pageNo, pageSize, activeFilters)}
         />
 
         <HistoryViewModal

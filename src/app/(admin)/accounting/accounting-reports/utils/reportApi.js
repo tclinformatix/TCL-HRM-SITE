@@ -1,3 +1,15 @@
+/**
+ * API client for the Account Movement Explorer — the drill-down view mounted as an
+ * Interactive Explorer inside the Accounting Reports hub.
+ *
+ * Every *catalogue* report goes through `accountingReportApi` (the shared
+ * `createReportApi('/api/accounting/reports')` engine client) instead. This file
+ * covers only the explorer's own endpoints, which predate that engine.
+ *
+ * The payables client that used to live here is gone: AP ageing, GR-IR, input VAT and
+ * AIT are now catalogue reports with real PDF and Excel exports.
+ */
+
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -141,49 +153,5 @@ export const reportApi = {
             throw new Error(error.error || error.detail || 'Failed to export report');
         }
         return response.blob();
-    },
-};
-
-// ==================== PAYABLES (AP / VAT / AIT / GR-IR) ====================
-//
-// Procurement→accounting integration reports. Backend:
-//   /api/procurement/reports/payables-report/{ap-aging|gr-ir|vat|ait}/
-// All honour the ?company= selector (scoped company snapshot id).
-
-export const payablesReportApi = {
-    apAging: async ({ company, asOf, supplier } = {}) => {
-        const query = buildQuery({ company, as_of: asOf, supplier });
-        const response = await fetch(
-            `${API_BASE_URL}/api/procurement/reports/payables-report/ap-aging/?${query}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    grIr: async ({ company, supplier } = {}) => {
-        const query = buildQuery({ company, supplier });
-        const response = await fetch(
-            `${API_BASE_URL}/api/procurement/reports/payables-report/gr-ir/?${query}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    vat: async ({ company, dateFrom, dateTo, supplier } = {}) => {
-        const query = buildQuery({ company, date_from: dateFrom, date_to: dateTo, supplier });
-        const response = await fetch(
-            `${API_BASE_URL}/api/procurement/reports/payables-report/vat/?${query}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
-    },
-
-    ait: async ({ company, dateFrom, dateTo, supplier } = {}) => {
-        const query = buildQuery({ company, date_from: dateFrom, date_to: dateTo, supplier });
-        const response = await fetch(
-            `${API_BASE_URL}/api/procurement/reports/payables-report/ait/?${query}`,
-            { headers: getHeaders() }
-        );
-        return handleApiError(response);
     },
 };

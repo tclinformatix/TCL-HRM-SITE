@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import useUrlFilter from '@/hooks/useUrlFilter';
-import { reportApi } from '../utils/reportApi';
+import { reportApi } from '../../utils/reportApi';
 import { showToast } from '@/utils/toast';
 
 /**

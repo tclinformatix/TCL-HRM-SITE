@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/table/TableView'
-import { fmt } from '../utils/helper'
+import { fmt } from '../../utils/helper'
 import { useTrialBalanceTableConfig } from '../hooks/useTrialBalanceTableConfig'
 
 /**
