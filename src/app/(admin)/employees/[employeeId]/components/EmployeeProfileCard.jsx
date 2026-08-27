@@ -34,6 +34,14 @@ const EmployeeProfileCard = ({
     const [isHovered, setIsHovered] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     const [photoError, setPhotoError] = useState(false);
+    const [localPreview, setLocalPreview] = useState(null);
+    const [photoVersion, setPhotoVersion] = useState(Date.now());
+
+    useEffect(() => {
+        setPhotoError(false);
+        setLocalPreview(null);
+        setPhotoVersion(Date.now());
+    }, [employee?.employee_photo]);
 
     // Edit Modal States
     const [showEditModal, setShowEditModal] = useState(false);
@@ -336,6 +344,11 @@ const EmployeeProfileCard = ({
             return;
         }
 
+        // Instant optimistic preview
+        const objectUrl = URL.createObjectURL(file);
+        setLocalPreview(objectUrl);
+        setPhotoError(false);
+
         try {
             setIsUploadingPhoto(true);
 
@@ -361,14 +374,14 @@ const EmployeeProfileCard = ({
 
             await updateEmployee(employeeId, basicData, file);
             showToast('Profile picture updated successfully', 'success');
+            setPhotoVersion(Date.now());
 
             if (onRefresh) {
                 await onRefresh();
-            } else {
-                window.location.reload();
             }
         } catch (error) {
             console.error('Failed to upload photo:', error);
+            setLocalPreview(null);
             showToast(error.message || 'Failed to update profile photo', 'danger');
         } finally {
             setIsUploadingPhoto(false);
@@ -545,23 +558,30 @@ const EmployeeProfileCard = ({
                                     background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
-                                {employee.employee_photo && !photoError ? (
-                                    <Image
-                                        src={employee.employee_photo}
-                                        alt=""
-                                        width={120}
-                                        height={120}
-                                        style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
-                                        onError={() => setPhotoError(true)}
-                                        unoptimized
-                                    />
-                                ) : (
-                                    <div
-                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
-                                    >
-                                        <IconifyIcon icon="solar:user-broken" className="fs-52" />
-                                    </div>
-                                )}
+                                {(() => {
+                                    const photoSrc = localPreview || (employee.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+                                    if (photoSrc && !photoError) {
+                                        return (
+                                            <Image
+                                                key={photoSrc}
+                                                src={photoSrc}
+                                                alt=""
+                                                width={120}
+                                                height={120}
+                                                style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
+                                                onError={() => setPhotoError(true)}
+                                                unoptimized
+                                            />
+                                        );
+                                    }
+                                    return (
+                                        <div
+                                            className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
+                                        >
+                                            <IconifyIcon icon="solar:user-broken" className="fs-52" />
+                                        </div>
+                                    );
+                                })()}
                             </div>
 
                             {/* Camera overlay on hover */}
