@@ -10,7 +10,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -26,19 +26,16 @@ const SalaryStructureCard = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-        'employees': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-    });
+    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']);
 
     const uiPermissions = {
         ...parentPermissions,
-        canView: subPermissionsLoading ? true : (hasSubPermission('employee', 'view') || hasSubPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canCreate: subPermissionsLoading ? false : (hasSubPermission('employee', 'create') || hasSubPermission('employees', 'create') || parentPermissions?.canCreate),
-        canUpdate: subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canDelete: subPermissionsLoading ? false : (hasSubPermission('employee', 'delete') || hasSubPermission('employees', 'delete') || parentPermissions?.canDelete),
-        canAuditView: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view') || hasSubPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view-model') || hasSubPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
+        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
+        canCreate: subPermissionsLoading ? false : (can.create || parentPermissions?.canCreate),
+        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
+        canDelete: subPermissionsLoading ? false : (can.delete || parentPermissions?.canDelete),
+        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     const [isEditing, setIsEditing] = useState(false);

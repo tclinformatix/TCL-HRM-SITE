@@ -13,24 +13,21 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const NationalityTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employees': ['view', 'update', 'audit-view', 'audit-view-model']
-    });
+    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['view', 'update', 'audit-view', 'audit-view-model']);
 
     const uiPermissions = {
         ...parentPermissions,
-        canView: subPermissionsLoading ? true : (hasSubPermission('employee', 'view') || hasSubPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view') || hasSubPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: subPermissionsLoading ? false : (hasSubPermission('employee', 'audit-view-model') || hasSubPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
+        canView: subPermissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
+        canUpdate: subPermissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
+        canAuditView: subPermissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: subPermissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     const [isEditingNationality, setIsEditingNationality] = useState(false);

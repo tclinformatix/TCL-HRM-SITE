@@ -15,7 +15,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const BasicInfoTab = ({
@@ -27,23 +27,20 @@ const BasicInfoTab = ({
     const isDark = theme === 'dark';
 
     // Permissions for Employee
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employees': ['view', 'update', 'audit-view', 'audit-view-model']
-    });
+    const { loading: permissionsLoading, can } = useModulePermissions('employee', ['view', 'update', 'audit-view', 'audit-view-model']);
 
     const basicPermissions = {
-        canView: permissionsLoading ? true : (hasPermission('employee', 'view') || hasPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (hasPermission('employee', 'update') || hasPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (hasPermission('employee', 'audit-view') || hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (hasPermission('employee', 'audit-view-model') || hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
+        canView: permissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
+        canUpdate: permissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
+        canAuditView: permissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: permissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     const personalPermissions = {
-        canView: permissionsLoading ? true : (hasPermission('employee', 'view') || hasPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (hasPermission('employee', 'update') || hasPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (hasPermission('employee', 'audit-view') || hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (hasPermission('employee', 'audit-view-model') || hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
+        canView: permissionsLoading ? true : (can.view || parentPermissions?.canView !== false),
+        canUpdate: permissionsLoading ? false : (can.update || parentPermissions?.canUpdate),
+        canAuditView: permissionsLoading ? false : (can.auditView || parentPermissions?.canAuditView),
+        canAuditViewModel: permissionsLoading ? false : (can.auditViewModel || parentPermissions?.canAuditViewModel)
     };
 
     // Separate editing and submitting states

@@ -13,7 +13,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const EmployeeProfileCard = ({
@@ -24,11 +24,8 @@ const EmployeeProfileCard = ({
     const params = useParams();
     const employeeId = params.employeeId;
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee': ['update'],
-        'employees': ['update']
-    });
-    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update'));
+    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['update']);
+    const canUpdate = subPermissionsLoading ? false : can.update;
 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';

@@ -6,7 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import RichActionDropdown from '@/components/ui/RichActionDropdown';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 // Import subcomponents
@@ -35,12 +35,9 @@ const EmployeeInformationTabs = ({
     const searchParams = useSearchParams();
     const tabParam = searchParams.get('tab');
 
-    const { loading: tabsPermissionsLoading, hasPermission: hasTabPermission } = useBulkPagePermissions({
-        'employee': ['view'],
-        'employees': ['view'],
-    });
+    const { loading: tabsPermissionsLoading, can } = useModulePermissions('employee', ['view']);
 
-    const canViewTabs = tabsPermissionsLoading ? true : (hasTabPermission('employee', 'view') || hasTabPermission('employees', 'view') || uiPermissions?.canView !== false);
+    const canViewTabs = tabsPermissionsLoading ? true : (can.view || uiPermissions?.canView !== false);
 
     const tabs = [
         {
