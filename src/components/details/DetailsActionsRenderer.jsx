@@ -916,6 +916,56 @@ export default function DetailsActionsRenderer({
 
   const [hoveredItemId, setHoveredItemId] = useState(null)
 
+  const getItemThemeColors = (item, isDanger) => {
+    if (isDanger) {
+      return {
+        icon: '#ef4444',
+        badgeBg: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.1)',
+        hoverBg: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)',
+        textColor: isDark ? '#f87171' : '#ef4444',
+      }
+    }
+    const iconColor = item.iconColor || ''
+    if (iconColor.includes('info') || item.id === 'signatory') {
+      return {
+        icon: isDark ? '#38bdf8' : '#0284c7',
+        badgeBg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.09)',
+        hoverBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('warning') || item.id === 'reopen' || item.id === 'revise') {
+      return {
+        icon: isDark ? '#fbbf24' : '#d97706',
+        badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
+        hoverBg: isDark ? 'rgba(217, 119, 6, 0.12)' : 'rgba(217, 119, 6, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('success') || item.id === 'submit' || item.id === 'resubmit' || item.id === 'publish' || item.id === 'exportExcel') {
+      return {
+        icon: isDark ? '#34d399' : '#059669',
+        badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
+        hoverBg: isDark ? 'rgba(5, 150, 105, 0.12)' : 'rgba(5, 150, 105, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('secondary') || item.id === 'history') {
+      return {
+        icon: isDark ? '#94a3b8' : '#64748b',
+        badgeBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.09)',
+        hoverBg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    return {
+      icon: isDark ? '#a78bfa' : '#6366f1',
+      badgeBg: isDark ? 'rgba(167, 139, 250, 0.16)' : 'rgba(99, 102, 241, 0.09)',
+      hoverBg: isDark ? 'rgba(167, 139, 250, 0.12)' : 'rgba(99, 102, 241, 0.07)',
+      textColor: isDark ? '#f1f5f9' : '#0f172a',
+    }
+  }
+
   return (
     <>
       {asDropdown ? (
@@ -930,7 +980,7 @@ export default function DetailsActionsRenderer({
               as={AppButton}
               variant={actionsDropdownVariant}
               size={size}
-              className="arrow-none d-inline-flex align-items-center text-nowrap gap-1"
+              className="arrow-none d-inline-flex align-items-center text-nowrap gap-1 shadow-none"
               disabled={isAnyActionRunning}
               loading={isAnyActionRunning}
               icon={actionsDropdownIcon}
@@ -947,16 +997,17 @@ export default function DetailsActionsRenderer({
             </Dropdown.Toggle>
 
             <Dropdown.Menu
-              className="border shadow-lg p-1"
+              className="border shadow-lg"
               style={{
-                minWidth: '185px',
+                minWidth: '215px',
                 zIndex: 1065,
-                borderRadius: '10px',
-                borderColor: isDark ? '#334155' : '#e2e8f0',
+                borderRadius: '12px',
+                padding: '6px 6px',
+                borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
                 background: isDark ? '#1e293b' : '#ffffff',
                 boxShadow: isDark
-                  ? '0 12px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-                  : '0 12px 30px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+                  ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+                  : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
               }}
             >
               {dropdownSections.map((group, groupIdx) => (
@@ -964,7 +1015,10 @@ export default function DetailsActionsRenderer({
                   {groupIdx > 0 && (
                     <Dropdown.Divider
                       className="my-1"
-                      style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+                      style={{
+                        borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)',
+                        margin: '6px 4px',
+                      }}
                     />
                   )}
                   {group.map((item, itemIdx) => {
@@ -974,21 +1028,12 @@ export default function DetailsActionsRenderer({
                     const isDanger = item.category === 'danger'
                     const itemId = item.id || itemIdx
                     const isHovered = hoveredItemId === itemId
+                    const themeColors = getItemThemeColors(item, isDanger)
 
-                    let itemBg = 'transparent'
-                    let itemColor = isDark ? '#f1f5f9' : '#0f172a'
-
-                    if (isDanger) {
-                      itemColor = '#ef4444'
-                      if (isHovered && !item.disabled && !item.loading) {
-                        itemBg = isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)'
-                      }
-                    } else {
-                      if (isHovered && !item.disabled && !item.loading) {
-                        itemBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(96, 74, 227, 0.08)'
-                        itemColor = isDark ? '#ffffff' : '#4338ca'
-                      }
-                    }
+                    const itemBg = isHovered && !item.disabled && !item.loading ? themeColors.hoverBg : 'transparent'
+                    const itemColor = isHovered && !item.disabled && !item.loading
+                      ? (isDanger ? themeColors.textColor : (isDark ? '#ffffff' : '#4338ca'))
+                      : themeColors.textColor
 
                     return (
                       <Dropdown.Item
@@ -997,24 +1042,42 @@ export default function DetailsActionsRenderer({
                         onMouseEnter={() => setHoveredItemId(itemId)}
                         onMouseLeave={() => setHoveredItemId(null)}
                         disabled={item.disabled || item.loading}
-                        className="d-flex align-items-center gap-2 py-1.5 px-2.5 rounded-2"
+                        className="d-flex align-items-center rounded-2"
                         style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          padding: '8px 12px',
+                          minHeight: '38px',
+                          marginBottom: '3px',
                           backgroundColor: itemBg,
                           color: itemColor,
-                          transition: 'all 0.12s ease',
+                          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
                           cursor: item.disabled ? 'not-allowed' : 'pointer',
                           opacity: item.disabled ? 0.45 : 1,
                           fontWeight: 500,
-                          fontSize: '13px',
+                          fontSize: '13.5px',
+                          letterSpacing: '-0.1px',
+                          lineHeight: '1.4',
                         }}
                       >
                         {item.icon && (
-                          <IconifyIcon
-                            icon={item.icon}
-                            className={`fs-16 flex-shrink-0 ${item.iconColor || ''}`}
-                          />
+                          <div
+                            className="d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '7px',
+                              backgroundColor: themeColors.badgeBg,
+                              color: themeColors.icon,
+                              transition: 'transform 0.15s ease',
+                              transform: isHovered && !item.disabled ? 'scale(1.08)' : 'scale(1)',
+                            }}
+                          >
+                            <IconifyIcon icon={item.icon} className="fs-16" />
+                          </div>
                         )}
-                        <span className="fs-13 fw-medium flex-grow-1">
+                        <span className="flex-grow-1 text-truncate" style={{ paddingRight: '4px' }}>
                           {item.label}
                         </span>
                         {item.loading && (
@@ -1022,7 +1085,7 @@ export default function DetailsActionsRenderer({
                             animation="border"
                             size="sm"
                             className="ms-auto flex-shrink-0"
-                            style={{ width: '12px', height: '12px' }}
+                            style={{ width: '13px', height: '13px' }}
                           />
                         )}
                       </Dropdown.Item>

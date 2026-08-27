@@ -367,34 +367,72 @@ export const RowActionsDropdown = memo(({
     }
   }
 
-  const getActionColor = (actionKey, isDanger) => {
-    if (isDanger) return '#ef4444'
+  const getActionColors = (actionKey, isDanger) => {
+    if (isDanger) {
+      return {
+        icon: '#ef4444',
+        badgeBg: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.1)',
+        hoverBg: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)',
+        textColor: isDark ? '#f87171' : '#ef4444',
+      }
+    }
     switch (actionKey) {
       case 'view':
       case 'acknowledge':
       case 'assess':
       case 'budgeting':
-        return isDark ? '#38bdf8' : '#0284c7'
+        return {
+          icon: isDark ? '#38bdf8' : '#0284c7',
+          badgeBg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.09)',
+          hoverBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
       case 'edit':
       case 'clone':
       case 'raiseForPo':
       case 'download':
       case 'export':
-        return isDark ? '#a78bfa' : '#6366f1'
+      case 'exportPdf':
+        return {
+          icon: isDark ? '#a78bfa' : '#6366f1',
+          badgeBg: isDark ? 'rgba(167, 139, 250, 0.16)' : 'rgba(99, 102, 241, 0.09)',
+          hoverBg: isDark ? 'rgba(167, 139, 250, 0.12)' : 'rgba(99, 102, 241, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
       case 'submit':
       case 'submitApproval':
       case 'approve':
       case 'resolve':
       case 'close':
       case 'exportExcel':
-        return '#10b981'
+        return {
+          icon: isDark ? '#34d399' : '#059669',
+          badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
+          hoverBg: isDark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(5, 150, 105, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
       case 'reopen':
       case 'revise':
-        return '#f59e0b'
+        return {
+          icon: isDark ? '#fbbf24' : '#d97706',
+          badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
+          hoverBg: isDark ? 'rgba(251, 191, 36, 0.12)' : 'rgba(217, 119, 6, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
       case 'history':
-        return isDark ? '#94a3b8' : '#64748b'
+        return {
+          icon: isDark ? '#94a3b8' : '#64748b',
+          badgeBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.09)',
+          hoverBg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
       default:
-        return isDark ? '#94a3b8' : '#64748b'
+        return {
+          icon: isDark ? '#94a3b8' : '#64748b',
+          badgeBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.09)',
+          hoverBg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.07)',
+          textColor: isDark ? '#f1f5f9' : '#0f172a',
+        }
     }
   }
 
@@ -421,22 +459,12 @@ export const RowActionsDropdown = memo(({
       isLoading
 
     const isHovered = hoveredKey === key
-    const iconColor = getActionColor(action.key, isDanger)
+    const themeColors = getActionColors(action.key, isDanger)
 
-    let itemBg = 'transparent'
-    let itemColor = isDark ? '#f1f5f9' : '#0f172a'
-
-    if (isDanger) {
-      itemColor = '#ef4444'
-      if (isHovered && !isDisabled) {
-        itemBg = isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)'
-      }
-    } else {
-      if (isHovered && !isDisabled) {
-        itemBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(96, 74, 227, 0.08)'
-        itemColor = isDark ? '#ffffff' : '#4338ca'
-      }
-    }
+    const itemBg = isHovered && !isDisabled && !isLoading ? themeColors.hoverBg : 'transparent'
+    const itemColor = isHovered && !isDisabled && !isLoading
+      ? (isDanger ? themeColors.textColor : (isDark ? '#ffffff' : '#4338ca'))
+      : themeColors.textColor
 
     return (
       <Dropdown.Item
@@ -445,25 +473,42 @@ export const RowActionsDropdown = memo(({
         onMouseEnter={() => setHoveredKey(key)}
         onMouseLeave={() => setHoveredKey(null)}
         disabled={isDisabled}
-        className="d-flex align-items-center gap-2 py-1.5 px-2.5 rounded-2"
+        className="d-flex align-items-center rounded-2"
         style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: '8px 12px',
+          minHeight: '38px',
+          marginBottom: '3px',
           backgroundColor: itemBg,
           color: itemColor,
-          transition: 'all 0.12s ease',
+          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
           cursor: isDisabled ? 'not-allowed' : 'pointer',
           opacity: isDisabled ? 0.45 : 1,
           fontWeight: 500,
-          fontSize: '13px',
+          fontSize: '13.5px',
+          letterSpacing: '-0.1px',
+          lineHeight: '1.4',
         }}
       >
         {itemIcon && (
-          <IconifyIcon
-            icon={itemIcon}
-            className="fs-16 flex-shrink-0"
-            style={{ color: iconColor }}
-          />
+          <div
+            className="d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '7px',
+              backgroundColor: themeColors.badgeBg,
+              color: themeColors.icon,
+              transition: 'transform 0.15s ease',
+              transform: isHovered && !isDisabled ? 'scale(1.08)' : 'scale(1)',
+            }}
+          >
+            <IconifyIcon icon={itemIcon} className="fs-16" />
+          </div>
         )}
-        <span className="flex-grow-1 text-truncate">
+        <span className="flex-grow-1 text-truncate" style={{ paddingRight: '4px' }}>
           {label}
         </span>
         {isLoading && (
@@ -471,7 +516,7 @@ export const RowActionsDropdown = memo(({
             animation="border"
             size="sm"
             className="ms-auto flex-shrink-0"
-            style={{ width: '12px', height: '12px' }}
+            style={{ width: '13px', height: '13px' }}
           />
         )}
       </Dropdown.Item>
@@ -511,23 +556,27 @@ export const RowActionsDropdown = memo(({
         </Dropdown.Toggle>
 
         <Dropdown.Menu
-          className="border shadow-lg p-1"
+          className="border shadow-lg"
           style={{
-            minWidth: '150px',
+            minWidth: '195px',
             zIndex: 1065,
-            borderRadius: '8px',
-            borderColor: isDark ? '#334155' : '#e2e8f0',
+            borderRadius: '12px',
+            padding: '6px 6px',
+            borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
             background: isDark ? '#1e293b' : '#ffffff',
             boxShadow: isDark
-              ? '0 12px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-              : '0 12px 28px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+              ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+              : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
           }}
         >
           {standardActions.map(renderDropdownItem)}
           {standardActions.length > 0 && dangerActions.length > 0 && (
             <Dropdown.Divider
               className="my-1"
-              style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+              style={{
+                borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)',
+                margin: '6px 4px',
+              }}
             />
           )}
           {dangerActions.map(renderDropdownItem)}
