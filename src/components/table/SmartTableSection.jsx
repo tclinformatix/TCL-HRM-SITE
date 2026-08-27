@@ -50,7 +50,8 @@ const SmartTableSection = ({
   searchPlaceholder = 'Search...',
   pagination,
   tableLoading = false,
-  searchText = '',
+  searchText,
+  searchValue,
   onSearchChange,
   pageSize = 20,
   onPageSizeChange,
@@ -197,7 +198,7 @@ const SmartTableSection = ({
 
             {onSearchChange && (
               <TableSearch
-                value={searchText}
+                value={searchText !== undefined ? searchText : (searchValue || '')}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
                 disabled={!company}

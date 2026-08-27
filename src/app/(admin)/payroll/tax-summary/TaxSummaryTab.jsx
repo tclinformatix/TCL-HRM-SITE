@@ -43,7 +43,6 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   const [employee, setEmployee] = useState('')
   const [fiscalStart, setFiscalStart] = useState('')
   const [fiscalEnd, setFiscalEnd] = useState('')
-  const [searchText, setSearchText] = useState('')
 
   // 2. Global Company Context via useCompanyFilter hook
   const {
@@ -77,8 +76,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     fiscal_start_year: fiscalStart || undefined,
     fiscal_end_year: fiscalEnd || undefined,
     company_id: company,
-    search: searchText || undefined,
-  }), [company, location, fiscalStart, fiscalEnd, searchText])
+  }), [company, location, fiscalStart, fiscalEnd])
 
   const {
     dataList: payrollRunsData,
@@ -168,7 +166,8 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setFiscalEnd('')
     setDirectPayrollRunSummary(null)
     setDirectEmployeeTaxDetails(null)
-  }, [])
+    patchUrl({ company: newCompanyId, page: '1' }, ['location', 'payroll_run', 'employee', 'fiscal_start', 'fiscal_end'])
+  }, [patchUrl])
 
   // Reset Filters Wrapper
   const handleResetFilters = useCallback(() => {
@@ -347,7 +346,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   }, [patchUrl])
 
   // Table Configuration for Payroll Runs List via separate hook
-  const { columns, actions, searchPlaceholder } = useTaxSummaryTableConfig({
+  const { columns, actions } = useTaxSummaryTableConfig({
     onViewSummary: fetchPayrollRunSummary,
     onViewEmployees: fetchEmployeesWithTax,
   })
@@ -625,9 +624,6 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                   pagination={pagination}
                   onPageChange={handlePageChange}
                   onPageSizeChange={handlePageSizeChange}
-                  searchPlaceholder={searchPlaceholder}
-                  searchValue={searchText}
-                  onSearchChange={setSearchText}
                   showSerial={true}
                   striped={false}
                   bordered={true}
