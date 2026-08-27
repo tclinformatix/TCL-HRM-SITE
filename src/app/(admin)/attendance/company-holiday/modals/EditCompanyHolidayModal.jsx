@@ -1,12 +1,11 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 const DAYS_OF_WEEK = [
   { value: 'monday', label: 'Monday' },
@@ -47,8 +46,8 @@ const EditCompanyHolidayModal = ({
   useEffect(() => {
     if (show && record) {
       setFormData({
-        company: record.company?.id || '',
-        location: record.location?.id || '',
+        company: record.company?.id || record.company || '',
+        location: record.location?.id || record.location || '',
         name: record.name || '',
         date: record.date || '',
         end_date: record.end_date || '',
@@ -167,8 +166,9 @@ const EditCompanyHolidayModal = ({
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault()
     if (!validateForm()) return
+    const locId = formData.location ? Number(formData.location) : null
     onSubmit({
-      location: formData.location ? parseInt(formData.location) : null,
+      location: locId && !isNaN(locId) ? locId : null,
       name: formData.name,
       date: formData.is_recurring_weekly ? null : formData.date,
       end_date: formData.is_recurring_weekly ? null : formData.end_date,
@@ -214,7 +214,8 @@ const EditCompanyHolidayModal = ({
             <UniversalSearchableDropdown
               options={locations}
               value={formData.location}
-              onChange={(val) => {
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
                 setFormData(prev => ({ ...prev, location: val }))
                 if (formErrors.location) setFormErrors(prev => ({ ...prev, location: '' }))
               }}

@@ -519,7 +519,7 @@ const ContactInfoTab = ({ employee, onRefresh, uiPermissions: parentPermissions 
         );
     };
 
-    if (!contactPermissionsLoading && !emergencyPermissionsLoading && !contactPermissions.canView && !emergencyPermissions.canView) {
+    if (!employeePermissionsLoading && !contactPermissions.canView && !emergencyPermissions.canView) {
         return (
             <div className="p-3 text-muted fs-13 d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:info-circle-broken" className="text-secondary fs-16 flex-shrink-0" />

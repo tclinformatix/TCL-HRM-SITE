@@ -113,7 +113,7 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
   const fetchLocations = async (companyId) => {
     try {
       const data = await companyHolidayApi.getUtils({ location: 'true', company_id: companyId })
-      const list = data.locations?.results || []
+      const list = Array.isArray(data.locations) ? data.locations : (data.locations?.results || [])
       setLocations(list)
     } catch (error) {
       console.error('Error fetching locations:', error)
@@ -155,14 +155,15 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
     setSelectedHoliday(record)
     editModal.show()
     // Trigger location list load for target company
-    if (record.company?.id) {
-      await fetchLocations(record.company.id, false)
+    const compId = record.company?.id || record.company || company
+    if (compId) {
+      await fetchLocations(compId)
     }
   }
 
   const handleOpenCreate = async () => {
     if (company) {
-      await fetchLocations(company, false)
+      await fetchLocations(company)
     }
     createModal.show()
   }
