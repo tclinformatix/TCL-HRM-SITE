@@ -219,6 +219,7 @@ export const TaxBracketsTab = ({ isTab = false }) => {
                             onPageSizeChange={handlePageSizeChange}
                             onCreateClick={createModal.show}
                             searchPlaceholder={searchPlaceholder}
+                            searchText={searchText}
                             searchValue={searchText}
                             onSearchChange={setSearchText}
                             showSerial={true}
