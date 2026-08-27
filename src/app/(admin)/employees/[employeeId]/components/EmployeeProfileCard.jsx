@@ -34,28 +34,12 @@ const EmployeeProfileCard = ({
 
     const fileInputRef = useRef(null);
     const cardRef = useRef(null);
-    const [fixedHeight, setFixedHeight] = useState(null);
 
     const [isHovered, setIsHovered] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     const [photoError, setPhotoError] = useState(false);
     const [localPreview, setLocalPreview] = useState(null);
     const [photoVersion, setPhotoVersion] = useState(Date.now());
-
-    useEffect(() => {
-        if (activeTab === 'personal_info' && cardRef.current && !fixedHeight) {
-            // Wait slightly for DOM to settle its stretched height
-            const timer = setTimeout(() => {
-                if (cardRef.current) {
-                    const height = cardRef.current.offsetHeight;
-                    if (height > 0) {
-                        setFixedHeight(`${height}px`);
-                    }
-                }
-            }, 150);
-            return () => clearTimeout(timer);
-        }
-    }, [activeTab, fixedHeight]);
 
     useEffect(() => {
         setPhotoError(false);
@@ -499,9 +483,10 @@ const EmployeeProfileCard = ({
         <>
             <div
                 ref={cardRef}
-                className={`d-flex flex-column ${(!fixedHeight && activeTab === 'personal_info') ? 'h-100' : ''}`}
+                className="d-flex flex-column h-100"
                 style={{
-                    height: fixedHeight || 'auto',
+                    height: '100%',
+                    minHeight: '100%',
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                     background: isDark ? '#1e293b' : '#ffffff',
@@ -513,7 +498,7 @@ const EmployeeProfileCard = ({
                 <div
                     className="position-relative"
                     style={{
-                        padding: '16px 18px',
+                        padding: '18px 20px',
                         background: isDark
                             ? 'linear-gradient(180deg, #1e293b 0%, #172033 100%)'
                             : 'linear-gradient(180deg, #f8faff 0%, #edf3ff 100%)',
@@ -651,8 +636,11 @@ const EmployeeProfileCard = ({
                         ].map((item, index, arr) => (
                             <div
                                 key={item.label}
-                                className={`d-flex justify-content-between align-items-center py-2 px-3 flex-grow-1 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
-                                style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+                                className={`d-flex justify-content-between align-items-center flex-grow-1 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
+                                style={{
+                                    padding: '11px 20px',
+                                    borderColor: isDark ? '#334155' : '#f1f5f9'
+                                }}
                             >
                                 <div className="d-flex align-items-center gap-2">
                                     <IconifyIcon icon={item.icon} className="fs-15 text-muted flex-shrink-0" />

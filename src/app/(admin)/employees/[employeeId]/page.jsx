@@ -1148,32 +1148,24 @@ const EmployeeDetailsPage = () => {
                     canDelete={uiPermissions.canDelete}
                     onDelete={handleHeaderDelete}
                     deleteMessage="Are you sure you want to permanently delete this employee?"
-                    extraActions={
-                        <RichActionDropdown
-                            label="Actions"
-                            icon="solar:menu-dots-bold"
-                            variant="soft-primary"
-                            size="sm"
-                            align="end"
-                            menuWidth="200px"
-                            items={[
-                                {
-                                    label: 'Export Payroll',
-                                    icon: 'solar:document-broken',
-                                    iconVariant: 'primary',
-                                    visible: uiPermissions.canExport,
-                                    onClick: handlePayrollExportModalOpen
-                                },
-                                {
-                                    label: 'Attendance Reports',
-                                    icon: 'solar:chart-broken',
-                                    iconVariant: 'info',
-                                    visible: uiPermissions.canExport,
-                                    onClick: () => handleAttendanceReportClick(employeeId)
-                                }
-                            ]}
-                        />
-                    }
+                    extraDropdownItems={[
+                        {
+                            id: 'export-payroll',
+                            label: 'Export Payroll',
+                            icon: 'solar:document-broken',
+                            iconColor: 'text-primary',
+                            visible: uiPermissions.canExport,
+                            onClick: handlePayrollExportModalOpen
+                        },
+                        {
+                            id: 'attendance-reports',
+                            label: 'Attendance Reports',
+                            icon: 'solar:chart-broken',
+                            iconColor: 'text-info',
+                            visible: uiPermissions.canExport,
+                            onClick: () => handleAttendanceReportClick(employeeId)
+                        }
+                    ]}
                 />
 
                 {/* ✅ DELETE: Delete loading overlay */}
