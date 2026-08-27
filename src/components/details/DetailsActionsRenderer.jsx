@@ -15,17 +15,18 @@ import CancelButton from '@/components/ui/CancelButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 
 /**
  * A highly reusable action button and dropdown renderer component.
- * Consolidates all details page actions (submit, resubmit, reverse, publish, cancel, reopen, revise, exportPdf, exportExcel, edit, delete, history)
+ * Consolidates all details page actions (submit, resubmit, reverse, publish, cancel, reopen, revise, signatory, exportPdf, exportExcel, edit, delete, history)
  * into a sleek "Actions" dropdown menu by default, while managing all modal and API states internally.
  */
 
 // Canonical render order for flat button fallback mode
-const ACTION_ORDER = ['history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
+const ACTION_ORDER = ['signatory', 'history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
 
 export default function DetailsActionsRenderer({
   record,
@@ -41,6 +42,18 @@ export default function DetailsActionsRenderer({
   actionsDropdownIcon = 'solar:menu-dots-bold',
   actionsDropdownVariant = 'soft-primary',
   extraDropdownItems = [],
+
+  // Signatory props
+  signatory_details,
+  signatory_history,
+  signatoryTaskId,
+  signatoryModelName,
+  signatoryObjectId,
+  signatoryStatus,
+  isHrm = false,
+  taskType,
+  showSignatory = true,
+  onSignatorySuccess,
 
   onWorkflowSuccess,
   enableWorkflow,
@@ -106,6 +119,8 @@ export default function DetailsActionsRenderer({
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [showReviseModal, setShowReviseModal] = useState(false)
   const [showReopenModal, setShowReopenModal] = useState(false)
+  const [showSignatoryModal, setShowSignatoryModal] = useState(false)
+  const [childModalOpen, setChildModalOpen] = useState(false)
 
   const [localSubmitting, setLocalSubmitting] = useState(false)
   const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel'
@@ -172,6 +187,18 @@ export default function DetailsActionsRenderer({
   // Require explicit backend opt-in — no status fallback, so other modules are unaffected.
   const resolvedCanReopenDetail = record?.can_reopen ?? false
   const resolvedCanReverseDetail = record ? !!record.can_reverse : false
+
+  // Signatory Resolvers
+  const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
+  const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
+  const resolvedSignatoryObjectId = signatoryObjectId || targetId
+  const resolvedSignatoryTaskId = signatoryTaskId || record?.signatory_task_id || record?.task_content_type_id || null
+  const resolvedSignatoryModelName = (signatoryModelName || modelName || '').toLowerCase()
+  const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
+  const resolvedIsHrm = isHrm || record?.is_hrm || false
+  const resolvedTaskType = taskType || record?.task_type
+  const resolvedOnSignatorySuccess = onSignatorySuccess || onWorkflowSuccess
+  const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails)
 
   // Fallbacks Dynamic Generation
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
@@ -430,6 +457,11 @@ export default function DetailsActionsRenderer({
     }
   }, [onDelete, onDeleteConfirm, onDeleteSuccess, apiDelete, targetId, resolvedModelName])
 
+  const handleCloseSignatoryModal = () => {
+    setShowSignatoryModal(false)
+    setChildModalOpen(false)
+  }
+
   // Resolve custom/api fetch functions
   const resolvedHistoryFetchData = historyFetchData || (apiHistory ? () => apiHistory(targetId) : null)
 
@@ -442,6 +474,18 @@ export default function DetailsActionsRenderer({
   const dangerItems = []
 
   // 1. Workflow Actions
+  // Signatory Approvals
+  if (hasSignatories && !isEditing) {
+    workflowItems.push({
+      id: 'signatory',
+      label: 'Signatory Approvals',
+      icon: 'solar:users-group-two-rounded-broken',
+      iconColor: 'text-primary',
+      onClick: () => setShowSignatoryModal(true),
+      category: 'workflow',
+    })
+  }
+
   if ((actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing) {
     workflowItems.push({
       id: 'submit',
@@ -603,6 +647,20 @@ export default function DetailsActionsRenderer({
   // Flat Action Button Renderer (used when asDropdown={false})
   const renderActionButton = (actionName) => {
     switch (actionName) {
+      case 'signatory':
+        if (!hasSignatories || isEditing) return null
+        return (
+          <AppButton
+            key="action-signatory"
+            variant="soft-primary"
+            size={size}
+            onClick={() => setShowSignatoryModal(true)}
+            icon="solar:users-group-two-rounded-broken"
+          >
+            <span>Signatory Approvals</span>
+          </AppButton>
+        )
+
       case 'workflow':
         return (
           <React.Fragment key="action-workflow">
@@ -933,9 +991,45 @@ export default function DetailsActionsRenderer({
         ) : null
       ) : (
         <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
+          {hasSignatories && renderActionButton('signatory')}
           {hasHistory && renderActionButton('history')}
           {filteredActions.map((act) => renderActionButton(act))}
         </div>
+      )}
+
+      {/* Signatory Approvals Modal */}
+      {showSignatoryModal && (
+        <Modal
+          show={showSignatoryModal}
+          onHide={handleCloseSignatoryModal}
+          size="lg"
+          dialogClassName="modal-fixed-height"
+          centered
+          className={childModalOpen ? 'd-none' : ''}
+          backdropClassName={childModalOpen ? 'd-none' : ''}
+        >
+          <Modal.Body>
+            <SignatoryCard
+              asModal
+              onModalClose={handleCloseSignatoryModal}
+              signatory_details={resolvedSignatoryDetails}
+              signatory_history={resolvedSignatoryHistory}
+              objectId={resolvedSignatoryObjectId}
+              taskId={resolvedSignatoryTaskId}
+              modelName={resolvedSignatoryModelName}
+              status={resolvedSignatoryStatus}
+              uiPermissions={can}
+              onActionSuccess={async () => {
+                if (resolvedOnSignatorySuccess) {
+                  await resolvedOnSignatorySuccess()
+                }
+              }}
+              isHrm={resolvedIsHrm}
+              taskType={resolvedTaskType}
+              onChildModalToggle={setChildModalOpen}
+            />
+          </Modal.Body>
+        </Modal>
       )}
 
       {/* Submit Confirmation Modal */}

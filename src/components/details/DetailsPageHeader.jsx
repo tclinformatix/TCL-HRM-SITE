@@ -82,6 +82,18 @@ const DetailsPageHeader = ({
   actionsDropdownIcon = 'solar:menu-dots-bold',
   actionsDropdownVariant = 'soft-primary',
   extraDropdownItems = [],
+
+  // Signatory props
+  signatory_details,
+  signatory_history,
+  signatoryTaskId,
+  signatoryModelName,
+  signatoryObjectId,
+  signatoryStatus,
+  isHrm = false,
+  taskType,
+  showSignatory = true,
+  onSignatorySuccess,
 }) => {
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
@@ -222,6 +234,16 @@ const DetailsPageHeader = ({
                     actionsDropdownIcon={actionsDropdownIcon}
                     actionsDropdownVariant={actionsDropdownVariant}
                     extraDropdownItems={extraDropdownItems}
+                    signatory_details={signatory_details}
+                    signatory_history={signatory_history}
+                    signatoryTaskId={signatoryTaskId}
+                    signatoryModelName={signatoryModelName}
+                    signatoryObjectId={signatoryObjectId}
+                    signatoryStatus={signatoryStatus}
+                    isHrm={isHrm}
+                    taskType={taskType}
+                    showSignatory={showSignatory}
+                    onSignatorySuccess={onSignatorySuccess}
                   />
 
                   {postActions}
