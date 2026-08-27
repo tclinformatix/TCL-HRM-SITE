@@ -186,10 +186,32 @@ const EmploymentInfoTab = ({
         return d ? d.title : 'Not Assigned';
     };
 
-    const getLocationName = (id) => {
+    const getAppointmentLocationName = () => {
+        if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
+        if (!employee.employee_appointment_location) return 'Not Assigned';
+        const l = locations.find(loc => loc.id?.toString() === employee.employee_appointment_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getWorkingLocationName = () => {
+        if (employee.employee_working_location_name) return employee.employee_working_location_name;
+        if (!employee.employee_working_location) return 'Not Assigned';
+        const l = locations.find(loc => loc.id?.toString() === employee.employee_working_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getSalaryLocationName = () => {
+        if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
+        if (!employee.employee_salary_location) return 'Not Assigned';
+        const l = locations.find(loc => loc.id?.toString() === employee.employee_salary_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getLocationName = (id, defaultName) => {
+        if (defaultName) return defaultName;
         if (!id) return 'Not Assigned';
         const l = locations.find(loc => loc.id?.toString() === id.toString());
-        return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
     };
 
     const getFullName = () => {
@@ -424,7 +446,7 @@ const EmploymentInfoTab = ({
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                             <UniversalSearchableDropdown
-                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
                                 labelKey="label"
                                 value={form.employee_appointment_location}
@@ -441,7 +463,7 @@ const EmploymentInfoTab = ({
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                             <UniversalSearchableDropdown
-                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
                                 labelKey="label"
                                 value={form.employee_working_location}
@@ -458,7 +480,7 @@ const EmploymentInfoTab = ({
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                             <UniversalSearchableDropdown
-                                options={locations.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                options={locations.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                 valueKey="value"
                                 labelKey="label"
                                 value={form.employee_salary_location}
@@ -506,9 +528,9 @@ const EmploymentInfoTab = ({
                     <DetailsField label="Company" value={getCompanyName()} lg={6} />
                     <DetailsField label="Department" value={getDepartmentName()} lg={6} />
                     <DetailsField label="Designation" value={getDesignationName()} lg={6} />
-                    <DetailsField label="Appointment Location" value={getLocationName(employee.employee_appointment_location)} lg={6} />
-                    <DetailsField label="Working Location" value={getLocationName(employee.employee_working_location)} lg={6} />
-                    <DetailsField label="Salary Location" value={getLocationName(employee.employee_salary_location)} lg={6} />
+                    <DetailsField label="Appointment Location" value={getAppointmentLocationName()} lg={6} />
+                    <DetailsField label="Working Location" value={getWorkingLocationName()} lg={6} />
+                    <DetailsField label="Salary Location" value={getSalaryLocationName()} lg={6} />
                     <DetailsField label="Hiring Date" value={formatDate(employee.employee_hiring_date)} lg={6} />
                     <DetailsField label="Joining Date" value={formatDate(employee.employee_joining_date)} lg={6} />
                     {employee.employee_status === 'Resigned' && (

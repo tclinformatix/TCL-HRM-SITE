@@ -64,7 +64,7 @@ const EmployeeEditCard = ({
         const locationId = formData?.employee_appointment_location || originalEmployee?.employee_appointment_location;
         if (locationId && Array.isArray(locations) && locations.length > 0) {
             const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location assigned';
         }
         return 'Not assigned';
     };
@@ -74,7 +74,7 @@ const EmployeeEditCard = ({
         const locationId = formData?.employee_working_location || originalEmployee?.employee_working_location;
         if (locationId && Array.isArray(locations) && locations.length > 0) {
             const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location assigned';
         }
         return 'Not assigned';
     };
@@ -83,7 +83,7 @@ const EmployeeEditCard = ({
         const locationId = formData?.employee_salary_location || originalEmployee?.employee_salary_location
         if (locationId && Array.isArray(locations) && locations.length > 0) {
             const location = locations.find(l => l.id && l.id.toString() === locationId.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location assigned';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location assigned';
         }
         return 'Not assigned';
     };

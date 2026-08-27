@@ -350,7 +350,10 @@ const ReportPreview = ({ preview, onPageChange }) => {
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-3">
                 <div className="fw-bold text-dark mb-2">{section.header}</div>
-                <Row className="g-3 align-items-center">
+                {/* Top-aligned, not centred: a breakdown table runs far taller
+                    than its chart, and centring left the chart floating in the
+                    middle of a column of whitespace. */}
+                <Row className="g-3 align-items-start">
                   {hasChart && (
                     <Col xs={12} lg={5}>
                       <ReportSectionChart section={section} height={280} />

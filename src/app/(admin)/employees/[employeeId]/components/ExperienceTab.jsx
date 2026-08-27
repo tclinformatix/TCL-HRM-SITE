@@ -13,26 +13,14 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
-const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const ExperienceTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-work-experience': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-    });
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-work-experience', 'view'),
-        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'create'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'delete'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-work-experience', 'audit-view-model')
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingExperience, setIsEditingExperience] = useState(false);
     const [submittingExperience, setSubmittingExperience] = useState(false);
@@ -149,14 +137,14 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                 onCancel={handleCancelEditExperience}
                 onSave={handleSaveExperience}
                 submitting={submittingExperience}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.work_experience}
                 editLabel="Edit Info"
                 addLabel="Add Info"
                 extraActions={
                     <>
-                        {uiPermissions.canAuditView && (
+                        {can.auditView && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -165,7 +153,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
                                 type="button"
                             />
                         )}
-                        {uiPermissions.canAuditViewModel && (
+                        {can.auditViewModel && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -254,7 +242,7 @@ const ExperienceTab = ({ employee, onRefresh, uiPermissions: parentPermissions =
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
+    if (!permissionsLoading && !can.view) {
         return (
             <Alert variant="danger" className="mb-0">
                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />

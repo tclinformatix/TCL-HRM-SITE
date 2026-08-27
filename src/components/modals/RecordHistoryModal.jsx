@@ -12,7 +12,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [expandedIds, setExpandedIds] = useState(new Set())
 
   const { hasPermission, loading: permissionLoading } = usePagePermissions(
-    modelName === 'Employee' ? 'employee-personal-information' : null,
+    modelName === 'Employee' ? 'employee' : null,
     ['audit-view']
   )
 

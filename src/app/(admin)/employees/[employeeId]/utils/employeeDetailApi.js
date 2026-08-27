@@ -498,6 +498,13 @@ export const employeeDetailAPI = {
         return handleResponse(response, 'Failed to fetch bank info');
     },
 
+    async getBankInfoUtils() {
+        const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/?static=true`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch bank info utils');
+    },
+
     async createBankInfo(body) {
         const response = await fetch(`${BaseURL}/api/employee/employee/bank-information/create/`, {
             method: 'POST',

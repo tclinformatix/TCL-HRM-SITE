@@ -15,37 +15,18 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
 const BasicInfoTab = ({
     employee,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    // Permissions for Basic (employee / employees) and Personal (employee-personal-information)
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employees': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model']
-    });
-
-    const basicPermissions = {
-        canView: permissionsLoading ? true : (hasPermission('employee', 'view') || hasPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (hasPermission('employee', 'update') || hasPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (hasPermission('employee', 'audit-view') || hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (hasPermission('employee', 'audit-view-model') || hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
-    };
-
-    const personalPermissions = {
-        canView: permissionsLoading ? true : hasPermission('employee-personal-information', 'view'),
-        canUpdate: permissionsLoading ? false : hasPermission('employee-personal-information', 'update'),
-        canAuditView: permissionsLoading ? false : hasPermission('employee-personal-information', 'audit-view'),
-        canAuditViewModel: permissionsLoading ? false : hasPermission('employee-personal-information', 'audit-view-model')
-    };
+    // Permissions for Employee
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     // Separate editing and submitting states
     const [isEditingBasic, setIsEditingBasic] = useState(false);
@@ -453,10 +434,32 @@ const BasicInfoTab = ({
         return d ? d.title : 'Not Assigned';
     };
 
-    const getLocationName = (id) => {
+    const getAppointmentLocationName = () => {
+        if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
+        if (!employee.employee_appointment_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_appointment_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getWorkingLocationName = () => {
+        if (employee.employee_working_location_name) return employee.employee_working_location_name;
+        if (!employee.employee_working_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_working_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getSalaryLocationName = () => {
+        if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
+        if (!employee.employee_salary_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_salary_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getLocationName = (id, defaultName) => {
+        if (defaultName) return defaultName;
         if (!id) return 'Not Assigned';
         const l = locationsList.find(loc => loc.id?.toString() === id.toString());
-        return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
     };
 
     const {
@@ -488,11 +491,11 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingBasic(false)}
                     onSave={handleSaveBasic}
                     submitting={submittingBasic}
-                    canUpdate={basicPermissions.canUpdate}
+                    canUpdate={can.update}
                     editLabel="Edit Info"
                     extraActions={
                         <>
-                            {basicPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -501,7 +504,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {basicPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -604,7 +607,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_appointment_location}
@@ -619,7 +622,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_working_location}
@@ -634,7 +637,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_salary_location}
@@ -768,9 +771,9 @@ const BasicInfoTab = ({
                                 { label: 'Company', value: getCompanyName() },
                                 { label: 'Department', value: getDepartmentName() },
                                 { label: 'Designation', value: getDesignationName() },
-                                { label: 'Appointment Location', value: getLocationName(employee.employee_appointment_location) },
-                                { label: 'Working Location', value: getLocationName(employee.employee_working_location) },
-                                { label: 'Salary Location', value: getLocationName(employee.employee_salary_location) },
+                                { label: 'Appointment Location', value: getAppointmentLocationName() },
+                                { label: 'Working Location', value: getWorkingLocationName() },
+                                { label: 'Salary Location', value: getSalaryLocationName() },
                                 { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
                                 { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
                                 ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
@@ -803,12 +806,12 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingPersonal(false)}
                     onSave={handleSavePersonal}
                     submitting={submittingPersonal}
-                    canUpdate={personalPermissions.canUpdate}
-                    canCreate={personalPermissions.canUpdate}
+                    canUpdate={can.update}
+                    canCreate={can.create || can.update}
                     hasData={!!employee.personal_information}
                     extraActions={
                         <>
-                            {personalPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -817,7 +820,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {personalPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"

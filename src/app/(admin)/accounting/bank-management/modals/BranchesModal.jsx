@@ -16,7 +16,7 @@ const EMPTY = { branch_code: '', branch_name: '', bank_routing: '', address: '',
  * Manage branches for a single bank — list + add (the backend exposes no
  * branch update/delete, so this is intentionally list + create only).
  */
-const BranchesModal = ({ show, bank, onHide, showAlert }) => {
+const BranchesModal = ({ show, bank, onHide, showAlert, canCreate = true, onBranchAdded }) => {
   const [branches, setBranches] = useState([])
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(EMPTY)
@@ -56,6 +56,9 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
       showAlert?.('Branch added', 'success')
       setForm(EMPTY)
       load()
+      // The banks table shows a branch count and nudges the banks at zero, so it
+      // has to hear about this rather than staying stale until the next fetch.
+      onBranchAdded?.()
     } catch (err) {
       setError(err.message || 'Failed to add branch')
     } finally {
@@ -71,35 +74,51 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <Form onSubmit={addBranch} className="border rounded p-2 mb-3 bg-light-subtle">
-          {error && <Alert variant="danger" className="py-2">{error}</Alert>}
-          <Row className="g-2 align-items-end">
-            <Col md={3}>
-              <Form.Label className="mb-1 small">Branch Code</Form.Label>
-              <Form.Control size="sm" value={form.branch_code} onChange={(e) => set('branch_code', e.target.value)} />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="mb-1 small">Branch Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control size="sm" value={form.branch_name} onChange={(e) => set('branch_name', e.target.value)} required />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="mb-1 small">Routing Number</Form.Label>
-              <Form.Control size="sm" value={form.bank_routing} onChange={(e) => set('bank_routing', e.target.value)} maxLength={30} />
-            </Col>
-            <Col md={3}>
-              <Form.Label className="mb-1 small">Contact</Form.Label>
-              <Form.Control size="sm" value={form.contact_information} onChange={(e) => set('contact_information', e.target.value)} />
-            </Col>
-            <Col md={10}>
-              <Form.Control size="sm" placeholder="Address (optional)" value={form.address} onChange={(e) => set('address', e.target.value)} />
-            </Col>
-            <Col md={2}>
-              <AppButton type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
-                <IconifyIcon icon="solar:add-circle-broken" className="" /> {adding ? '…' : 'Add'}
-              </AppButton>
-            </Col>
-          </Row>
-        </Form>
+        {/* Optional, and said so plainly: a bank account can always fall back to
+            a typed-in branch name, so this explains the upside rather than
+            presenting branches as a missing prerequisite. */}
+        {!loading && !branches.length && (
+          <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-start">
+            <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 fs-16 flex-shrink-0" />
+            <span>
+              This bank has no registered branches. They are optional — accounts can still be created
+              with a typed-in branch name — but registering them once lets every account pick a branch
+              with its routing number already attached.
+            </span>
+          </div>
+        )}
+
+        {canCreate && (
+          <Form onSubmit={addBranch} className="border rounded p-2 mb-3 bg-light-subtle">
+            {error && <Alert variant="danger" className="py-2">{error}</Alert>}
+            <Row className="g-2 align-items-end">
+              <Col md={3}>
+                <Form.Label className="mb-1 small">Branch Code</Form.Label>
+                <Form.Control size="sm" value={form.branch_code} onChange={(e) => set('branch_code', e.target.value)} />
+              </Col>
+              <Col md={3}>
+                <Form.Label className="mb-1 small">Branch Name <span className="text-danger">*</span></Form.Label>
+                <Form.Control size="sm" value={form.branch_name} onChange={(e) => set('branch_name', e.target.value)} required />
+              </Col>
+              <Col md={3}>
+                <Form.Label className="mb-1 small">Routing Number</Form.Label>
+                <Form.Control size="sm" value={form.bank_routing} onChange={(e) => set('bank_routing', e.target.value)} maxLength={30} />
+              </Col>
+              <Col md={3}>
+                <Form.Label className="mb-1 small">Contact</Form.Label>
+                <Form.Control size="sm" value={form.contact_information} onChange={(e) => set('contact_information', e.target.value)} />
+              </Col>
+              <Col md={10}>
+                <Form.Control size="sm" placeholder="Address (optional)" value={form.address} onChange={(e) => set('address', e.target.value)} />
+              </Col>
+              <Col md={2}>
+                <AppButton type="submit" size="sm" variant="primary" className="w-100" disabled={adding || !form.branch_name}>
+                  <IconifyIcon icon="solar:add-circle-broken" className="" /> {adding ? '…' : 'Add'}
+                </AppButton>
+              </Col>
+            </Row>
+          </Form>
+        )}
 
         <TableView data={branches} columns={columns} loading={loading} bordered showSerial emptyText="No branches yet for this bank." />
       </Modal.Body>
