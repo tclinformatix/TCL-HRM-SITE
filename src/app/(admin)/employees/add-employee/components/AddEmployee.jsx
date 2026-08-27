@@ -1589,6 +1589,8 @@ const AddEmployee = ({
   const renderContactInformation = () => (
     <ContactInfoStep
       control={control}
+      watch={watch}
+      setValue={setValue}
       errors={errors}
       uiPermissions={uiPermissions}
       emergencyContacts={emergencyContacts}

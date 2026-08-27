@@ -599,6 +599,7 @@ const EditEmployee = ({
     )
   }
 
+  const [isSameAsPresentAddress, setIsSameAsPresentAddress] = useState(false)
   const selectedCompany = watch('employee_company')
   const selectedWorkingLocation = watch('employee_working_location')
   const selectedDepartment = watch('employee_department')
@@ -2332,14 +2333,32 @@ const EditEmployee = ({
       </Col>
       <Col lg={12}>
         <div className="mb-3">
+          <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+            <label className="form-label fw-semibold text-dark fs-13 mb-0">Permanent Address *</label>
+            {!uiPermissions.isReadOnly && (
+              <Form.Check
+                type="checkbox"
+                id="edit_same_as_present_address_checkbox"
+                label="Same as Present Address"
+                checked={isSameAsPresentAddress}
+                onChange={() => {
+                  const next = !isSameAsPresentAddress;
+                  setIsSameAsPresentAddress(next);
+                  if (next) {
+                    setValue('employee_permanent_address', watch('employee_present_address') || '', { shouldValidate: true, shouldDirty: true });
+                  }
+                }}
+                className="fs-12 text-muted fw-normal user-select-none cursor-pointer"
+              />
+            )}
+          </div>
           <TextAreaFormInput
             control={control}
             name="employee_permanent_address"
-            label="Permanent Address *"
             rows={3}
             placeholder="Enter permanent address"
             error={errors.employee_permanent_address?.message}
-            disabled={uiPermissions.isReadOnly}
+            disabled={isSameAsPresentAddress || uiPermissions.isReadOnly}
           />
         </div>
       </Col>

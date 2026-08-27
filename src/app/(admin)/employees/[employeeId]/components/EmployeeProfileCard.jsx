@@ -485,9 +485,9 @@ const EmployeeProfileCard = ({
                 ref={cardRef}
                 className="d-flex flex-column"
                 style={{
-                    height: '575px',
-                    minHeight: '575px',
-                    maxHeight: '575px',
+                    height: '584px',
+                    minHeight: '584px',
+                    maxHeight: '584px',
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                     background: isDark ? '#1e293b' : '#ffffff',

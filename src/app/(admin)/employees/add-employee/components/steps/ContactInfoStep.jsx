@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Row, Col, Card, CardBody, Form } from 'react-bootstrap';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
@@ -10,6 +10,8 @@ import AppButton from '@/components/ui/AppButton';
 
 const ContactInfoStep = ({
   control,
+  watch,
+  setValue,
   errors,
   uiPermissions = {},
   emergencyContacts = [],
@@ -26,6 +28,24 @@ const ContactInfoStep = ({
   const choices = (dropdownOptions?.relationship && dropdownOptions.relationship.length > 0)
     ? dropdownOptions.relationship
     : relationshipChoices;
+
+  const [isSameAsPresent, setIsSameAsPresent] = useState(false);
+  const presentAddress = watch ? watch('employee_present_address') : '';
+
+  useEffect(() => {
+    if (isSameAsPresent && setValue) {
+      setValue('employee_permanent_address', presentAddress || '', { shouldValidate: true, shouldDirty: true });
+    }
+  }, [isSameAsPresent, presentAddress, setValue]);
+
+  const handleToggleSameAsPresent = () => {
+    if (uiPermissions.isReadOnly) return;
+    const nextState = !isSameAsPresent;
+    setIsSameAsPresent(nextState);
+    if (nextState && setValue) {
+      setValue('employee_permanent_address', presentAddress || '', { shouldValidate: true, shouldDirty: true });
+    }
+  };
 
   return (
     <Row className="g-3">
@@ -115,14 +135,26 @@ const ContactInfoStep = ({
       </Col>
       <Col lg={12}>
         <div className="mb-2">
+          <div className="d-flex align-items-center gap-3 mb-1 flex-wrap">
+            <label className="form-label fw-semibold text-dark fs-13 mb-0">Permanent Address *</label>
+            {!uiPermissions.isReadOnly && (
+              <Form.Check
+                type="checkbox"
+                id="same_as_present_address_checkbox"
+                label="Same as Present Address"
+                checked={isSameAsPresent}
+                onChange={handleToggleSameAsPresent}
+                className="fs-12 text-muted fw-normal user-select-none cursor-pointer"
+              />
+            )}
+          </div>
           <TextAreaFormInput
             control={control}
             name="employee_permanent_address"
-            label="Permanent Address *"
             rows={3}
             placeholder="Enter permanent address"
             error={errors.employee_permanent_address?.message}
-            disabled={uiPermissions.isReadOnly}
+            disabled={isSameAsPresent || uiPermissions.isReadOnly}
           />
         </div>
       </Col>
