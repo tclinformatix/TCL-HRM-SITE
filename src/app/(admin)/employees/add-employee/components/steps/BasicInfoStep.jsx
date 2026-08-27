@@ -22,7 +22,7 @@ const BasicInfoStep = ({
   dropdownFetchers = {},
   hasMoreMap = {},
   loadingMoreMap = {},
-  handleLoadMore = () => {},
+  handleLoadMore = () => { },
   nextUrlMap = {},
   uiPermissions = {},
   employeeStatus,
@@ -41,43 +41,43 @@ const BasicInfoStep = ({
   const locationsList = (dropdownOptions?.location && dropdownOptions.location.length > 0)
     ? dropdownOptions.location
     : filteredLocations.map(loc => ({
-        value: String(loc.id ?? loc.value ?? ''),
-        label: String(loc.location_code ? `${loc.name} - ${loc.location_code}` : (loc.name || loc.label || loc.display || ''))
-      }));
+      value: String(loc.id ?? loc.value ?? ''),
+      label: String(loc.location_code ? `${loc.name} - ${loc.location_code}` : (loc.name || loc.label || loc.display || ''))
+    }));
 
   const departmentsList = (dropdownOptions?.department && dropdownOptions.department.length > 0)
     ? dropdownOptions.department
     : filteredDepartments.map(dept => ({
-        value: String(dept.id ?? dept.value ?? ''),
-        label: String(dept.name || dept.label || dept.title || '')
-      }));
+      value: String(dept.id ?? dept.value ?? ''),
+      label: String(dept.name || dept.label || dept.title || '')
+    }));
 
   const designationsList = (dropdownOptions?.designation && dropdownOptions.designation.length > 0)
     ? dropdownOptions.designation
     : filteredDesignations.map(desig => ({
-        value: String(desig.id ?? desig.value ?? ''),
-        label: String(desig.title || desig.name || desig.label || '')
-      }));
+      value: String(desig.id ?? desig.value ?? ''),
+      label: String(desig.title || desig.name || desig.label || '')
+    }));
 
   return (
     <Row className="g-3">
       {/* Sleek Selection Guideline Banner */}
       {!selectedCompany && (
         <Col lg={12}>
-          <div 
-            className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border" 
-            style={{ 
-              backgroundColor: 'rgba(96, 74, 227, 0.02)', 
-              borderColor: 'rgba(96, 74, 227, 0.12)' 
+          <div
+            className="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 border"
+            style={{
+              backgroundColor: 'rgba(96, 74, 227, 0.02)',
+              borderColor: 'rgba(96, 74, 227, 0.12)'
             }}
           >
-            <div 
-              className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" 
-              style={{ 
-                width: '36px', 
-                height: '36px', 
-                backgroundColor: 'rgba(96, 74, 227, 0.08)', 
-                color: 'var(--bs-primary, #604ae3)' 
+            <div
+              className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+              style={{
+                width: '36px',
+                height: '36px',
+                backgroundColor: 'rgba(96, 74, 227, 0.08)',
+                color: 'var(--bs-primary, #604ae3)'
               }}
             >
               <IconifyIcon icon="solar:info-circle-broken" className="fs-18" />
@@ -304,15 +304,15 @@ const BasicInfoStep = ({
                 <Form.Control
                   {...field}
                   type="text"
-                  placeholder="Will be auto-generated"
+                  // placeholder="Will be auto-generated"
                   className={errors.employee_id ? 'is-invalid' : ''}
                   disabled={true}
                   onChange={(e) => {
                     field.onChange(e.target.value);
                     handleEmployeeIdChange(e.target.value);
                   }}
-                  style={{ 
-                    backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)', 
+                  style={{
+                    backgroundColor: 'var(--bs-tertiary-bg, #f8fafc)',
                     fontFamily: 'monospace',
                     fontWeight: 'bold',
                     letterSpacing: '0.04em',
@@ -327,7 +327,7 @@ const BasicInfoStep = ({
               <button
                 type="button"
                 className="btn p-0 border-0 position-absolute end-0 me-3 text-primary d-flex align-items-center justify-content-center"
-                style={{ 
+                style={{
                   zIndex: 10,
                   background: 'transparent',
                   opacity: (isGeneratingId || !selectedCompany || (!selectedAppointmentLocation && !selectedWorkingLocation)) ? 0.35 : 0.85,
