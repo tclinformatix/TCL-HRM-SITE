@@ -300,6 +300,7 @@ const EditEmployee = ({
   const [emergencyContacts, setEmergencyContacts] = useState([])
   const [originalEmergencyContacts, setOriginalEmergencyContacts] = useState([])
   const [emergencyContactsLoading, setEmergencyContactsLoading] = useState(false)
+  const [relationshipChoices, setRelationshipChoices] = useState([])
 
   const [initialDataLoaded, setInitialDataLoaded] = useState(false)
 
@@ -534,6 +535,33 @@ const EditEmployee = ({
     setTimeout(() => setError(''), 3000)
   }
 
+  useEffect(() => {
+    const fetchEmergencyUtils = async () => {
+      try {
+        const token = secureTokenManager.getToken('access_token')
+        if (!token) return
+        const headers = {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+        const res = await fetch(`${BaseURL}/api/employee/employee/emergency-contact-information/utils/?static=true`, { headers })
+        if (res.ok) {
+          const data = await res.json()
+          if (data?.emergency_contact_relationship_choice) {
+            const options = Object.entries(data.emergency_contact_relationship_choice).map(([k, v]) => ({
+              value: k,
+              label: v
+            }))
+            setRelationshipChoices(options)
+          }
+        }
+      } catch (err) {
+        console.error('[EditEmployee] Failed to fetch emergency utils:', err)
+      }
+    }
+    fetchEmergencyUtils()
+  }, [])
+
   const addEmergencyContact = () => {
     if (uiPermissions.isReadOnly) {
       showErrorMessage('You do not have permission to add emergency contacts')
@@ -543,7 +571,7 @@ const EditEmployee = ({
     const newContact = {
       id: Date.now(), // Temporary ID for frontend
       employee_emergency_contact_name: '',
-      employee_emergency_contact_relationship: 'Others',
+      employee_emergency_contact_relationship: relationshipChoices[0]?.value || '',
       employee_emergency_contact_no: '',
       employee_emergency_contact_address: '',
       isNew: true, // Flag to identify new contacts
@@ -571,6 +599,7 @@ const EditEmployee = ({
     )
   }
 
+  const [isSameAsPresentAddress, setIsSameAsPresentAddress] = useState(false)
   const selectedCompany = watch('employee_company')
   const selectedWorkingLocation = watch('employee_working_location')
   const selectedDepartment = watch('employee_department')
@@ -1370,6 +1399,35 @@ const EditEmployee = ({
 
         case 'contact':
           if (hasContactInfoChanged() || hasEmergencyContactsChanged()) {
+            // Validate emergency contacts before saving
+            if (hasEmergencyContactsChanged()) {
+              const safeEmergencyContacts = Array.isArray(emergencyContacts) ? emergencyContacts : []
+              for (let i = 0; i < safeEmergencyContacts.length; i++) {
+                const ec = safeEmergencyContacts[i]
+                if (!ec.employee_emergency_contact_name?.trim()) {
+                  showErrorMessage(`Emergency contact #${i + 1} name is required`)
+                  setLoading(false)
+                  return
+                }
+                if (!ec.employee_emergency_contact_relationship) {
+                  showErrorMessage(`Emergency contact #${i + 1} relationship is required`)
+                  setLoading(false)
+                  return
+                }
+                if (!ec.employee_emergency_contact_no?.trim()) {
+                  showErrorMessage(`Emergency contact #${i + 1} phone number is required`)
+                  setLoading(false)
+                  return
+                }
+                const digits = (ec.employee_emergency_contact_no || '').replace(/\D/g, '')
+                if (digits.length < 6 || digits.length > 20) {
+                  showErrorMessage(`Emergency contact #${i + 1} must have a valid phone number (6-20 digits)`)
+                  setLoading(false)
+                  return
+                }
+              }
+            }
+
             if (hasContactInfoChanged()) {
               const contactData = {
                 employee_id: employeeId,
@@ -2275,14 +2333,32 @@ const EditEmployee = ({
       </Col>
       <Col lg={12}>
         <div className="mb-3">
+          <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+            <label className="form-label fw-semibold text-dark fs-13 mb-0">Permanent Address *</label>
+            {!uiPermissions.isReadOnly && (
+              <Form.Check
+                type="checkbox"
+                id="edit_same_as_present_address_checkbox"
+                label="Same as Present Address"
+                checked={isSameAsPresentAddress}
+                onChange={() => {
+                  const next = !isSameAsPresentAddress;
+                  setIsSameAsPresentAddress(next);
+                  if (next) {
+                    setValue('employee_permanent_address', watch('employee_present_address') || '', { shouldValidate: true, shouldDirty: true });
+                  }
+                }}
+                className="fs-12 text-muted fw-normal user-select-none cursor-pointer"
+              />
+            )}
+          </div>
           <TextAreaFormInput
             control={control}
             name="employee_permanent_address"
-            label="Permanent Address *"
             rows={3}
             placeholder="Enter permanent address"
             error={errors.employee_permanent_address?.message}
-            disabled={uiPermissions.isReadOnly}
+            disabled={isSameAsPresentAddress || uiPermissions.isReadOnly}
           />
         </div>
       </Col>
@@ -2353,16 +2429,8 @@ const EditEmployee = ({
                       <div className="mb-3">
                         <label className="form-label">Relationship *</label>
                         <UniversalSearchableDropdown
-                          options={[
-                            { value: 'Father', label: 'Father' },
-                            { value: 'Mother', label: 'Mother' },
-                            { value: 'Brother', label: 'Brother' },
-                            { value: 'Sister', label: 'Sister' },
-                            { value: 'Spouse', label: 'Spouse' },
-                            { value: 'Friend', label: 'Friend' },
-                            { value: 'Others', label: 'Others' }
-                          ]}
-                          value={contact.employee_emergency_contact_relationship || 'Others'}
+                          options={relationshipChoices}
+                          value={contact.employee_emergency_contact_relationship || ''}
                           onChange={(e) => updateEmergencyContact(contact.id, 'employee_emergency_contact_relationship', e.target.value)}
                           valueKey="value"
                           labelKey="label"

@@ -166,10 +166,10 @@ const StockTransferDetailsPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
+        initLoading={permissionsLoading || pageLoading || !details}
         subName="Inventory Management"
         title="Stock Transfer Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading details…'}
+        message="Loading details…"
       >
         <PageTitle title={isEditing ? 'Edit Stock Transfer' : 'Stock Transfer Details'} />
 

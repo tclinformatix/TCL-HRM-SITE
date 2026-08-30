@@ -221,66 +221,6 @@ export const MENU_ITEMS = [
         label: 'Employee',
         parentKey: 'employees',
         hideInMenu: true,
-      },
-      {
-        key: 'employee-personal-information',
-        label: 'Employee Personal Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-contact-information',
-        label: 'Employee Contact Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-educational-information',
-        label: 'Employee Educational Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-work-experience',
-        label: 'Employee Work Experience',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-nationality-information',
-        label: 'Employee Nationality Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-medical-history',
-        label: 'Employee Medical History',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-police-case-information',
-        label: 'Employee Police Case Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-bank-information',
-        label: 'Employee Bank Information',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-work-schedule',
-        label: 'Employee Work Schedule',
-        parentKey: 'employees',
-        hideInMenu: true,
-      },
-      {
-        key: 'employee-salary-structure',
-        label: 'Employee Salary Structure',
-        parentKey: 'employees',
-        hideInMenu: true,
       }
     ],
   },
@@ -511,6 +451,22 @@ export const MENU_ITEMS = [
         label: 'Payroll Record',
         url: '/payroll/payroll-record-management',
         parentKey: 'payroll',
+      },
+      {
+        key: 'bank-advice',
+        label: 'Bank Advice',
+        url: '/payroll/bank-advice',
+        parentKey: 'payroll',
+      },
+      {
+        // Reached from the Bank Advice page's Templates button, not from the
+        // sidebar — but it still needs a key, because a page with no menu entry
+        // has no feature the permission reconciler can grant.
+        key: 'bank-advice-templates',
+        label: 'Bank Advice Templates',
+        url: '/payroll/bank-advice-templates',
+        parentKey: 'payroll',
+        hideInMenu: true,
       },
       {
         key: 'payroll-reports',
@@ -826,15 +782,13 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        // The single reports hub. It replaced the former 'Financial Reports' (whose
+        // account-movement drill-down is now an Interactive Explorer inside it) and
+        // 'Payables Reports' (whose four tabs are now catalogue reports with real
+        // PDF and Excel exports). `payables-reports` is gone as a feature slug.
         key: 'accounting-reports',
-        label: 'Financial Reports',
+        label: 'Accounting Reports',
         url: '/accounting/accounting-reports',
-        parentKey: 'accounting',
-      },
-      {
-        key: 'payables-reports',
-        label: 'Payables Reports',
-        url: '/accounting/payables-reports',
         parentKey: 'accounting',
       },
       {

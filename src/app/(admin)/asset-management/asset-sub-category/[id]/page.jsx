@@ -66,10 +66,12 @@ const AssetSubCategoryDetailsPage = (props) => {
 
   // Prefer company id from URL query params to avoid inferring from detail payload.
   const parentCompanyId =
+    searchParams?.get('company') ||
     searchParams?.get('company_id') ||
     searchParams?.get('companyId') ||
     props?.companyId ||
     props?.company_id ||
+    props?.searchParams?.company ||
     props?.searchParams?.company_id ||
     props?.searchParams?.companyId
 
@@ -320,9 +322,6 @@ const AssetSubCategoryDetailsPage = (props) => {
       })
 
       const companyId = details?.company_id || details?.company?.id || details?.company || null
-      if (companyId && !parentCompanyId) {
-        patchUrl('company_id', companyId)
-      }
       setRequirementsList(Array.isArray(details?.asset_sub_category_field_requirements) ? details.asset_sub_category_field_requirements : [])
       setInheritedRequirements(Array.isArray(details?.inherited_field_requirements) ? details.inherited_field_requirements : [])
 
@@ -602,12 +601,12 @@ const AssetSubCategoryDetailsPage = (props) => {
     return Object.entries(levels).map(([value, label]) => ({ value, label }))
   }, [requirementLevels])
 
-  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
+  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading || !subCategory) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Sub Category Details"
-        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
+        message="Loading details…"
       />
     )
   }
@@ -891,7 +890,7 @@ const AssetSubCategoryDetailsPage = (props) => {
             onRowClick={(row) => {
               const companyId =
                 parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
-              router.push(`/asset-management/asset/${row.id}?company_id=${companyId}&from=asset-sub-category&source_id=${subCategoryId}`)
+              router.push(`/asset-management/asset/${row.id}?company=${companyId}&from=asset-sub-category&source_id=${subCategoryId}`)
             }}
             searchActions={
               assetCan.create && (

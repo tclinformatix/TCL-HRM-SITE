@@ -4,6 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EditButton from '@/components/ui/buttons/EditButton';
 import DeleteButton from '@/components/ui/buttons/DeleteButton';
 import ViewButton from '@/components/ui/buttons/ViewButton';
+import { RowActionsDropdown } from '@/components/table/TableView';
 
 /**
  * TreeTableView renders a list of items hierarchically as a tree grid.
@@ -28,6 +29,8 @@ import ViewButton from '@/components/ui/buttons/ViewButton';
  * - `onRowClick`: Callback function (row, event) => void.
  * - `rowLoading`: loading state or function for rows.
  * - `treeKey`: Key of the column that displays the expand toggle button and folder/file icon. Defaults to 'name'.
+ * - `asDropdown`: boolean (optional, defaults to true) - Renders actions in a single dropdown button.
+ * - `can`: object (optional) - permission object.
  */
 const TreeTableView = ({
     data = [],
@@ -39,6 +42,10 @@ const TreeTableView = ({
     onRowClick,
     rowLoading = null,
     treeKey = 'name',
+    asDropdown = true,
+    actionsDropdownIcon = 'solar:menu-dots-bold',
+    actionsDropdownVariant = 'light',
+    can = null,
 }) => {
     const [clickedRowId, setClickedRowId] = useState(null);
 
@@ -60,8 +67,14 @@ const TreeTableView = ({
             (typeof rowLoading === 'function' ? rowLoading(row) : rowLoading === row.id) ||
             (clickedRowId === row.id);
     };
+
     return (
-        <div className="table-responsive">
+        <div
+            className="table-responsive"
+            style={{
+                minHeight: (data && data.length > 0 && data.length <= 3) ? '180px' : undefined,
+            }}
+        >
             <table className="table align-middle text-nowrap table-hover mb-0">
                 <thead>
                     <tr>
@@ -70,11 +83,22 @@ const TreeTableView = ({
                                 {col.label}
                             </th>
                         ))}
-                        {actions.length > 0 && <th className="sticky-action-header" style={{ width: '12%' }}>Actions</th>}
+                        {actions.length > 0 && (
+                            <th
+                                className="sticky-action-header text-end pe-3"
+                                style={{
+                                    textAlign: 'end',
+                                    width: asDropdown ? 72 : '12%',
+                                    minWidth: asDropdown ? 72 : undefined,
+                                }}
+                            >
+                                Actions
+                            </th>
+                        )}
                     </tr>
                 </thead>
                 <tbody>
-                    {data.map((row) => {
+                    {data.map((row, index) => {
                         const hasChildren = !!row.has_children;
                         const isExpanded = expandedIds.has(row.id);
                         const isLoading = loadingIds.has(row.id);
@@ -165,55 +189,78 @@ const TreeTableView = ({
                                 })}
 
                                 {actions.length > 0 && (
-                                    <td className="sticky-action-col" style={{ paddingTop: '14px', paddingBottom: '14px' }}>
-                                        <div className="d-flex gap-1 align-items-center" onClick={(e) => e.stopPropagation()}>
-                                            {actions.map((act) => {
-                                                const isVisible = act.visible ? act.visible(row) : true;
-                                                if (!isVisible) return null;
+                                    <td
+                                        className="sticky-action-col text-end pe-3"
+                                        style={{
+                                            paddingTop: '6px',
+                                            paddingBottom: '6px',
+                                            whiteSpace: 'nowrap',
+                                            width: asDropdown ? 72 : '12%',
+                                            minWidth: asDropdown ? 72 : undefined,
+                                            textAlign: 'end',
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        {asDropdown ? (
+                                            <RowActionsDropdown
+                                                actions={actions}
+                                                record={row}
+                                                can={can}
+                                                icon={actionsDropdownIcon}
+                                                variant={actionsDropdownVariant}
+                                                rowIndex={index}
+                                                totalRows={data?.length || 1}
+                                            />
+                                        ) : (
+                                            <div className="d-flex gap-1 align-items-center justify-content-end">
+                                                {actions.map((act) => {
+                                                    const isVisible = act.visible ? act.visible(row) : true;
+                                                    if (!isVisible) return null;
 
-                                                if (act.key === 'view') {
-                                                    return (
-                                                        <ViewButton
-                                                            key="view"
-                                                            onClick={() => act.onClick(row)}
-                                                            title={act.title || 'View Details'}
-                                                        />
-                                                    );
-                                                }
-                                                if (act.key === 'edit') {
-                                                    return (
-                                                        <EditButton
-                                                            key="edit"
-                                                            onClick={() => act.onClick(row)}
-                                                            title={act.title || 'Edit'}
-                                                        />
-                                                    );
-                                                }
-                                                if (act.key === 'delete') {
-                                                    return (
-                                                        <DeleteButton
-                                                            key="delete"
-                                                            onClick={() => act.onClick(row)}
-                                                            title={act.title || 'Delete'}
-                                                        />
-                                                    );
-                                                }
+                                                    if (act.key === 'view') {
+                                                        return (
+                                                            <ViewButton
+                                                                key="view"
+                                                                onClick={() => act.onClick(row)}
+                                                                title={act.title || 'View Details'}
+                                                            />
+                                                        );
+                                                    }
+                                                    if (act.key === 'edit') {
+                                                        return (
+                                                            <EditButton
+                                                                key="edit"
+                                                                onClick={() => act.onClick(row)}
+                                                                title={act.title || 'Edit'}
+                                                            />
+                                                        );
+                                                    }
+                                                    if (act.key === 'delete') {
+                                                        return (
+                                                            <DeleteButton
+                                                                key="delete"
+                                                                onClick={() => act.onClick(row)}
+                                                                title={act.title || 'Delete'}
+                                                            />
+                                                        );
+                                                    }
 
-                                                // Custom buttons
-                                                return (
-                                                    <Button
-                                                        key={act.key}
-                                                        variant={act.variant || 'light'}
-                                                        size="sm"
-                                                        className="d-inline-flex align-items-center justify-content-center"
-                                                        style={{ width: '32px', height: '32px', padding: 0 }}
-                                                        onClick={() => act.onClick(row)}
-                                                        title={act.title}
-                                                        icon={act.icon}
-                                                    />
-                                                );
-                                            })}
-                                        </div>
+                                                    // Custom buttons
+                                                    return (
+                                                        <Button
+                                                            key={act.key}
+                                                            variant={act.variant || 'light'}
+                                                            size="sm"
+                                                            className="d-inline-flex align-items-center justify-content-center"
+                                                            style={{ width: '32px', height: '32px', padding: 0 }}
+                                                            onClick={() => act.onClick(row)}
+                                                            title={act.title}
+                                                            icon={act.icon}
+                                                        />
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
                                     </td>
                                 )}
                             </tr>

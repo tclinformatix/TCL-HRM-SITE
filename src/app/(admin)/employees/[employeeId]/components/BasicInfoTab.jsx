@@ -15,37 +15,19 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
 import EmployeeSectionCard, { EmployeeDetailField, EmployeeStatusBadge } from '@/components/details/EmployeeSectionCard';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const BasicInfoTab = ({
     employee,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    // Permissions for Basic (employee / employees) and Personal (employee-personal-information)
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'employee': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employees': ['view', 'update', 'audit-view', 'audit-view-model'],
-        'employee-personal-information': ['view', 'update', 'audit-view', 'audit-view-model']
-    });
-
-    const basicPermissions = {
-        canView: permissionsLoading ? true : (hasPermission('employee', 'view') || hasPermission('employees', 'view') || parentPermissions?.canView !== false),
-        canUpdate: permissionsLoading ? false : (hasPermission('employee', 'update') || hasPermission('employees', 'update') || parentPermissions?.canUpdate),
-        canAuditView: permissionsLoading ? false : (hasPermission('employee', 'audit-view') || hasPermission('employees', 'audit-view') || parentPermissions?.canAuditView),
-        canAuditViewModel: permissionsLoading ? false : (hasPermission('employee', 'audit-view-model') || hasPermission('employees', 'audit-view-model') || parentPermissions?.canAuditViewModel)
-    };
-
-    const personalPermissions = {
-        canView: permissionsLoading ? true : hasPermission('employee-personal-information', 'view'),
-        canUpdate: permissionsLoading ? false : hasPermission('employee-personal-information', 'update'),
-        canAuditView: permissionsLoading ? false : hasPermission('employee-personal-information', 'audit-view'),
-        canAuditViewModel: permissionsLoading ? false : hasPermission('employee-personal-information', 'audit-view-model')
-    };
+    // Permissions for Employee
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     // Separate editing and submitting states
     const [isEditingBasic, setIsEditingBasic] = useState(false);
@@ -91,89 +73,59 @@ const BasicInfoTab = ({
         employee_blood_group: ''
     });
 
-    // Lookup data states for Basic Info
-    const [companiesList, setCompaniesList] = useState([]);
-    const [departmentsList, setDepartmentsList] = useState([]);
-    const [designationsList, setDesignationsList] = useState([]);
-    const [locationsList, setLocationsList] = useState([]);
-    const [loadingBasicUtils, setLoadingBasicUtils] = useState(false);
-    const [hasFetchedBasicUtils, setHasFetchedBasicUtils] = useState(false);
-
     // Lookup data states for Personal Info
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
-    // Reset hasFetchedBasicUtils when editing is toggled off
-    useEffect(() => {
-        if (!isEditingBasic) {
-            setHasFetchedBasicUtils(false);
-        }
-    }, [isEditingBasic]);
+    const {
+        options: dropdownOptions,
+        hasMoreMap,
+        loadingMoreMap,
+        handleLoadMore: loadMoreData,
+    } = useDependencyDropdowns(
+        employeeApi.getUtils,
+        {
+            company: {
+                value: basicForm.employee_company,
+                queryParamKey: 'company_id',
+                apiKey: 'static',
+                responseKey: 'companies',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            location: {
+                value: basicForm.employee_company ? 'true' : '', // To trigger fetch when company exists
+                dependsOn: 'company',
+                apiKey: 'location',
+                responseKey: 'locations',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            designation: {
+                value: basicForm.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                apiKey: 'designation',
+                responseKey: 'designations',
+                valueKey: 'id',
+                labelKey: 'title',
+            },
+            department: {
+                value: basicForm.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'department',
+                responseKey: 'departments',
+                valueKey: 'id',
+                labelKey: 'name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    // Fetch companies list (static) once when editing basic starts
-    useEffect(() => {
-        if (isEditingBasic && !hasFetchedBasicUtils && !loadingBasicUtils) {
-            (async () => {
-                setLoadingBasicUtils(true);
-                try {
-                    const utils = await employeeApi.getUtils({ static: 'true' });
-                    setCompaniesList(utils.companies || []);
-                    setHasFetchedBasicUtils(true);
-                } catch (err) {
-                    console.error('[BasicInfoTab] Failed to fetch companies:', err);
-                    setHasFetchedBasicUtils(true);
-                } finally {
-                    setLoadingBasicUtils(false);
-                }
-            })();
-        }
-    }, [isEditingBasic, hasFetchedBasicUtils, loadingBasicUtils]);
-
-    // Fetch filtered locations based on selected company
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setLocationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ location: 'true', company_id: basicForm.employee_company })
-            .then(res => {
-                const list = res?.locations?.results || res?.locations || [];
-                setLocationsList(list);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch locations:', err));
-    }, [isEditingBasic, basicForm.employee_company]);
-
-    // Fetch filtered designations based on selected company
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setDesignationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ designation: 'true', company_id: basicForm.employee_company })
-            .then(res => {
-                const list = res?.designations?.results || res?.designations || [];
-                setDesignationsList(list);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch designations:', err));
-    }, [isEditingBasic, basicForm.employee_company]);
-
-    // Fetch filtered departments based on selected company & working location
-    useEffect(() => {
-        if (!isEditingBasic || !basicForm.employee_company) {
-            setDepartmentsList([]);
-            return;
-        }
-        const params = { department: 'true', company_id: basicForm.employee_company };
-        if (basicForm.employee_working_location) {
-            params.location_id = basicForm.employee_working_location;
-        }
-        employeeApi.getUtils(params)
-            .then(res => {
-                const list = res?.departments?.results || res?.departments || [];
-                setDepartmentsList(list);
-            })
-            .catch(err => console.error('[BasicInfoTab] Failed to fetch departments:', err));
-    }, [isEditingBasic, basicForm.employee_company, basicForm.employee_working_location]);
+    const companiesList = dropdownOptions.company || [];
+    const locationsList = dropdownOptions.location || [];
+    const designationsList = dropdownOptions.designation || [];
+    const departmentsList = dropdownOptions.department || [];
 
     // Track previous company to detect changes and reset dependent fields
     const prevCompanyRef = useRef(null);
@@ -453,10 +405,32 @@ const BasicInfoTab = ({
         return d ? d.title : 'Not Assigned';
     };
 
-    const getLocationName = (id) => {
+    const getAppointmentLocationName = () => {
+        if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
+        if (!employee.employee_appointment_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_appointment_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getWorkingLocationName = () => {
+        if (employee.employee_working_location_name) return employee.employee_working_location_name;
+        if (!employee.employee_working_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_working_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getSalaryLocationName = () => {
+        if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
+        if (!employee.employee_salary_location) return 'Not Assigned';
+        const l = locationsList.find(loc => loc.id?.toString() === employee.employee_salary_location?.toString());
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
+    };
+
+    const getLocationName = (id, defaultName) => {
+        if (defaultName) return defaultName;
         if (!id) return 'Not Assigned';
         const l = locationsList.find(loc => loc.id?.toString() === id.toString());
-        return l ? `${l.name} - ${l.location_type || ''}` : 'Not Assigned';
+        return l ? (l.location_type ? `${l.name} - ${l.location_type}` : l.name) : 'Not Assigned';
     };
 
     const {
@@ -470,6 +444,10 @@ const BasicInfoTab = ({
     const maritalOptions = getOptions(marital_choice);
     const religionOptions = getOptions(religion_choice);
     const bloodGroupOptions = getOptions(blood_group_choice);
+
+    if (!permissionsLoading && !can.view) {
+        return null;
+    }
 
     return (
         <div className="w-100">
@@ -488,11 +466,11 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingBasic(false)}
                     onSave={handleSaveBasic}
                     submitting={submittingBasic}
-                    canUpdate={basicPermissions.canUpdate}
+                    canUpdate={can.update}
                     editLabel="Edit Info"
                     extraActions={
                         <>
-                            {basicPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -501,7 +479,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {basicPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -556,17 +534,22 @@ const BasicInfoTab = ({
 
                                 {/* Row 2: Company, Department, Designation */}
                                 <Col md={4}>
-                                    <CompanyFilter
-                                        options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
-                                        value={basicForm.employee_company}
-                                        onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
-                                        disabled={submittingBasic}
-                                        required={false}
-                                        isClearable={true}
-                                        label="Company"
-                                        placeholder="Select Company"
-                                        className="w-100"
-                                    />
+                                    <Form.Group>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                            valueKey="value"
+                                            labelKey="label"
+                                            value={basicForm.employee_company}
+                                            onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
+                                            placeholder="Select Company"
+                                            name="employee_company"
+                                            disabled={submittingBasic}
+                                            hasMore={hasMoreMap.company}
+                                            loadingMore={loadingMoreMap.company}
+                                            onLoadMore={() => loadMoreData('company')}
+                                        />
+                                    </Form.Group>
                                 </Col>
                                 <Col md={4}>
                                     <Form.Group>
@@ -580,6 +563,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Department"
                                             name="employee_department"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.department}
+                                            loadingMore={loadingMoreMap.department}
+                                            onLoadMore={() => loadMoreData('department')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -595,6 +581,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Designation"
                                             name="employee_designation"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.designation}
+                                            loadingMore={loadingMoreMap.designation}
+                                            onLoadMore={() => loadMoreData('designation')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -604,7 +593,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_appointment_location}
@@ -612,6 +601,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_appointment_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -619,7 +611,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_working_location}
@@ -627,6 +619,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_working_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -634,7 +629,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }))}
+                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_salary_location}
@@ -642,6 +637,9 @@ const BasicInfoTab = ({
                                             placeholder="Select Location"
                                             name="employee_salary_location"
                                             disabled={submittingBasic}
+                                            hasMore={hasMoreMap.location}
+                                            loadingMore={loadingMoreMap.location}
+                                            onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -673,7 +671,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Resigned' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Resigned Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_resigned_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
@@ -687,7 +685,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Terminated' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Termination Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_termination_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_termination_date: e.target.value }))}
@@ -701,7 +699,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Retired' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Retired Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_retired_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_retired_date: e.target.value }))}
@@ -715,7 +713,7 @@ const BasicInfoTab = ({
                                 {basicForm.employee_status === 'Inactive' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Inactive Date <span className="text-danger">*</span></Form.Label>
                                             <UniversalDatePicker
                                                 value={basicForm.employee_inactive_date}
                                                 onChange={(e) => setBasicForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
@@ -751,43 +749,36 @@ const BasicInfoTab = ({
                         </Form>
                     }
                 >
-                    {!basicPermissions.canView ? (
-                        <Alert variant="danger" className="mb-0">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            You do not have permission to view employment information.
-                        </Alert>
-                    ) : (
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                            gap: '16px 20px'
-                        }}>
-                            {[
-                                { label: 'Employee ID', value: employee.employee_id, mono: true },
-                                { label: 'Employment Status', custom: <EmployeeStatusBadge status={employee.employee_status} /> },
-                                { label: 'Company', value: getCompanyName() },
-                                { label: 'Department', value: getDepartmentName() },
-                                { label: 'Designation', value: getDesignationName() },
-                                { label: 'Appointment Location', value: getLocationName(employee.employee_appointment_location) },
-                                { label: 'Working Location', value: getLocationName(employee.employee_working_location) },
-                                { label: 'Salary Location', value: getLocationName(employee.employee_salary_location) },
-                                { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
-                                { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
-                                ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
-                                ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
-                                ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
-                                ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
-                            ].map((f, i) => (
-                                <EmployeeDetailField
-                                    key={i}
-                                    label={f.label}
-                                    value={f.value}
-                                    custom={f.custom}
-                                    mono={f.mono}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Employee ID', value: employee.employee_id, mono: true },
+                            { label: 'Employment Status', custom: <EmployeeStatusBadge status={employee.employee_status} /> },
+                            { label: 'Company', value: getCompanyName() },
+                            { label: 'Department', value: getDepartmentName() },
+                            { label: 'Designation', value: getDesignationName() },
+                            { label: 'Appointment Location', value: getAppointmentLocationName() },
+                            { label: 'Working Location', value: getWorkingLocationName() },
+                            { label: 'Salary Location', value: getSalaryLocationName() },
+                            { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date) },
+                            { label: 'Joining Date', value: formatDate(employee.employee_joining_date) },
+                            ...(employee.employee_status === 'Resigned' ? [{ label: 'Resigned Date', value: formatDate(employee.employee_resigned_date) }] : []),
+                            ...(employee.employee_status === 'Terminated' ? [{ label: 'Termination Date', value: formatDate(employee.employee_termination_date) }] : []),
+                            ...(employee.employee_status === 'Retired' ? [{ label: 'Retired Date', value: formatDate(employee.employee_retired_date) }] : []),
+                            ...(employee.employee_status === 'Inactive' ? [{ label: 'Inactive Date', value: formatDate(employee.employee_inactive_date) }] : []),
+                        ].map((f, i) => (
+                            <EmployeeDetailField
+                                key={i}
+                                label={f.label}
+                                value={f.value}
+                                custom={f.custom}
+                                mono={f.mono}
+                            />
+                        ))}
+                    </div>
                 </EmployeeSectionCard>
 
                 {/* ══════════════════════════════════════════════════
@@ -803,12 +794,12 @@ const BasicInfoTab = ({
                     onCancel={() => setIsEditingPersonal(false)}
                     onSave={handleSavePersonal}
                     submitting={submittingPersonal}
-                    canUpdate={personalPermissions.canUpdate}
-                    canCreate={personalPermissions.canUpdate}
+                    canUpdate={can.update}
+                    canCreate={can.create || can.update}
                     hasData={!!employee.personal_information}
                     extraActions={
                         <>
-                            {personalPermissions.canAuditView && (
+                            {can.auditView && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -817,7 +808,7 @@ const BasicInfoTab = ({
                                     type="button"
                                 />
                             )}
-                            {personalPermissions.canAuditViewModel && (
+                            {can.auditViewModel && (
                                 <HistoryButton
                                     variant="outline-secondary"
                                     size="xs"
@@ -834,7 +825,7 @@ const BasicInfoTab = ({
                                 {/* Row 1: Gender & Date of Birth */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Gender *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Gender <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={genderOptions.length > 0 ? genderOptions : [
                                                 { value: 'male', label: 'Male' },
@@ -853,7 +844,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Date of Birth *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Date of Birth <span className="text-danger">*</span></Form.Label>
                                         <UniversalDatePicker
                                             value={personalForm.employee_date_of_birth}
                                             onChange={(e) => setPersonalForm(p => ({ ...p, employee_date_of_birth: e.target.value }))}
@@ -866,7 +857,7 @@ const BasicInfoTab = ({
                                 {/* Row 2: Father's Name & Mother's Name */}
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Father's Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Father's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_fathers_name}
@@ -879,7 +870,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Mother's Name *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Mother's Name <span className="text-danger">*</span></Form.Label>
                                         <Form.Control
                                             type="text"
                                             value={personalForm.employee_mothers_name}
@@ -915,7 +906,7 @@ const BasicInfoTab = ({
                                 </Col>
                                 <Col md={6}>
                                     <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Marital Status *</Form.Label>
+                                        <Form.Label className="fw-semibold text-dark fs-13">Marital Status <span className="text-danger">*</span></Form.Label>
                                         <UniversalSearchableDropdown
                                             options={maritalOptions.length > 0 ? maritalOptions : [
                                                 { value: 'Single', label: 'Single' },
@@ -938,7 +929,7 @@ const BasicInfoTab = ({
                                 {personalForm.employee_marital_status === 'Married' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13 text-danger">Spouse Name *</Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name <span className="text-danger">*</span></Form.Label>
                                             <Form.Control
                                                 type="text"
                                                 value={personalForm.employee_spouse_name}
@@ -978,37 +969,30 @@ const BasicInfoTab = ({
                         </Form>
                     }
                 >
-                    {!personalPermissions.canView ? (
-                        <Alert variant="danger" className="mb-0">
-                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                            You do not have permission to view personal information.
-                        </Alert>
-                    ) : (
-                        <div style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                            gap: '16px 20px'
-                        }}>
-                            {[
-                                { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
-                                { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
-                                { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
-                                { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
-                                { label: 'Religion', value: employee.personal_information?.employee_religion || 'Not Set' },
-                                { label: 'Marital Status', value: employee.personal_information?.employee_marital_status || 'Not Set' },
-                                ...(employee.personal_information?.employee_marital_status === 'Married'
-                                    ? [{ label: 'Spouse Name', value: employee.personal_information?.employee_spouse_name || 'Not Set' }]
-                                    : []),
-                                { label: 'Blood Group', value: employee.personal_information?.employee_blood_group || 'Not Set' }
-                            ].map((f, i) => (
-                                <EmployeeDetailField
-                                    key={i}
-                                    label={f.label}
-                                    value={f.value}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                        gap: '16px 20px'
+                    }}>
+                        {[
+                            { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
+                            { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
+                            { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
+                            { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
+                            { label: 'Religion', value: employee.personal_information?.employee_religion || 'Not Set' },
+                            { label: 'Marital Status', value: employee.personal_information?.employee_marital_status || 'Not Set' },
+                            ...(employee.personal_information?.employee_marital_status === 'Married'
+                                ? [{ label: 'Spouse Name', value: employee.personal_information?.employee_spouse_name || 'Not Set' }]
+                                : []),
+                            { label: 'Blood Group', value: employee.personal_information?.employee_blood_group || 'Not Set' }
+                        ].map((f, i) => (
+                            <EmployeeDetailField
+                                key={i}
+                                label={f.label}
+                                value={f.value}
+                            />
+                        ))}
+                    </div>
                 </EmployeeSectionCard>
 
             </div>

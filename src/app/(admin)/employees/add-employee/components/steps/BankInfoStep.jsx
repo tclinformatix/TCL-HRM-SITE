@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const BankInfoStep = ({
   control,
@@ -16,41 +16,30 @@ const BankInfoStep = ({
   isActive = false,
   uiPermissions = {}
 }) => {
-  const [bankUtils, setBankUtils] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const {
+    options: dropdownOptions,
+    fetchers: dropdownFetchers,
+    hasMoreMap,
+    loadingMoreMap,
+    handleLoadMore,
+    nextUrlMap,
+    loading: dropdownLoading,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getBankInfoUtils,
+    {
+      account_type: {
+        apiKey: 'static',
+        responseKey: 'account_type_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      }
+    },
+    { syncUrl: false }
+  );
 
-  useEffect(() => {
-    if (isActive && !bankUtils && !loading) {
-      (async () => {
-        setLoading(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/bank-information/utils/?static=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setBankUtils(data || {});
-          }
-        } catch (err) {
-          console.error('[BankInfoStep] Failed to fetch utils:', err);
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-  }, [isActive, bankUtils, loading]);
+  const accountTypeOptions = dropdownOptions.account_type || [];
 
-  const { account_type_choice = {} } = bankUtils || {};
-
-  const accountTypeOptions = Object.entries(account_type_choice).map(([key, val]) => ({
-    value: key,
-    label: val
-  }));
-
-  if (isActive && loading && !bankUtils) {
+  if (isActive && dropdownLoading && accountTypeOptions.length === 0) {
     return (
       <div className="d-flex flex-column align-items-center justify-content-center py-5">
         <Spinner animation="border" variant="primary" className="mb-2" />
@@ -136,6 +125,11 @@ const BankInfoStep = ({
                 name="account_type"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.account_type}
+                nextUrl={nextUrlMap?.account_type}
+                loadingMore={loadingMoreMap.account_type}
+                fetchOptions={dropdownFetchers?.account_type}
+                onLoadMore={() => handleLoadMore('account_type')}
               />
             )}
           />

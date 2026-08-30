@@ -37,7 +37,7 @@ const OnboardingFooter = ({
             Back
           </AppButton>
 
-          {isOptionalStep && (
+          {isOptionalStep && !isLastStep && (
             <AppButton
               variant="soft-warning"
               className="flex-grow-1 px-3 px-sm-4"

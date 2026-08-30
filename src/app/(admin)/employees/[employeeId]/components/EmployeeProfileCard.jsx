@@ -13,31 +13,39 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const EmployeeProfileCard = ({
     employee,
     uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
-    onRefresh
+    onRefresh,
+    activeTab
 }) => {
     const params = useParams();
     const employeeId = params.employeeId;
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee': ['update'],
-        'employees': ['update'],
-        'employee-personal-information': ['update']
-    });
-    const canUpdate = subPermissionsLoading ? false : (hasSubPermission('employee', 'update') || hasSubPermission('employees', 'update') || hasSubPermission('employee-personal-information', 'update'));
+    const { loading: subPermissionsLoading, can } = useModulePermissions('employee', ['update']);
+    const canUpdate = subPermissionsLoading ? false : can.update;
 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
     const fileInputRef = useRef(null);
+    const cardRef = useRef(null);
+
     const [isHovered, setIsHovered] = useState(false);
     const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
     const [photoError, setPhotoError] = useState(false);
+    const [localPreview, setLocalPreview] = useState(null);
+    const [photoVersion, setPhotoVersion] = useState(Date.now());
+
+    useEffect(() => {
+        setPhotoError(false);
+        setLocalPreview(null);
+        setPhotoVersion(Date.now());
+    }, [employee?.employee_photo]);
 
     // Edit Modal States
     const [showEditModal, setShowEditModal] = useState(false);
@@ -63,84 +71,55 @@ const EmployeeProfileCard = ({
         employee_inactive_date: ''
     });
 
-    const [companiesList, setCompaniesList] = useState([]);
-    const [departmentsList, setDepartmentsList] = useState([]);
-    const [designationsList, setDesignationsList] = useState([]);
-    const [locationsList, setLocationsList] = useState([]);
-    const [loadingUtils, setLoadingUtils] = useState(false);
-    const [hasFetchedUtils, setHasFetchedUtils] = useState(false);
+    const {
+        options: dropdownOptions,
+        hasMoreMap,
+        loadingMoreMap,
+        handleLoadMore: loadMoreData,
+    } = useDependencyDropdowns(
+        employeeApi.getUtils,
+        {
+            company: {
+                value: form.employee_company,
+                queryParamKey: 'company_id',
+                apiKey: 'static',
+                responseKey: 'companies',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            location: {
+                value: form.employee_company ? 'true' : '', // To trigger fetch when company exists
+                dependsOn: 'company',
+                apiKey: 'location',
+                responseKey: 'locations',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            designation: {
+                value: form.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                apiKey: 'designation',
+                responseKey: 'designations',
+                valueKey: 'id',
+                labelKey: 'title',
+            },
+            department: {
+                value: form.employee_company ? 'true' : '',
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'department',
+                responseKey: 'departments',
+                valueKey: 'id',
+                labelKey: 'name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    // Reset hasFetchedUtils when edit modal is closed
-    useEffect(() => {
-        if (!showEditModal) {
-            setHasFetchedUtils(false);
-        }
-    }, [showEditModal]);
-
-    // Fetch companies list (static) once when edit modal is shown
-    useEffect(() => {
-        if (showEditModal && !hasFetchedUtils && !loadingUtils) {
-            (async () => {
-                setLoadingUtils(true);
-                try {
-                    const utils = await employeeApi.getUtils({ static: 'true' });
-                    setCompaniesList(utils.companies || []);
-                    setHasFetchedUtils(true);
-                } catch (err) {
-                    console.error('[EmployeeProfileCard] Failed to fetch companies:', err);
-                    setHasFetchedUtils(true);
-                } finally {
-                    setLoadingUtils(false);
-                }
-            })();
-        }
-    }, [showEditModal, hasFetchedUtils, loadingUtils]);
-
-    // Fetch filtered locations based on selected company
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setLocationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ location: 'true', company_id: form.employee_company })
-            .then(res => {
-                const list = res?.locations?.results || res?.locations || [];
-                setLocationsList(list);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch locations:', err));
-    }, [showEditModal, form.employee_company]);
-
-    // Fetch filtered designations based on selected company
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setDesignationsList([]);
-            return;
-        }
-        employeeApi.getUtils({ designation: 'true', company_id: form.employee_company })
-            .then(res => {
-                const list = res?.designations?.results || res?.designations || [];
-                setDesignationsList(list);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch designations:', err));
-    }, [showEditModal, form.employee_company]);
-
-    // Fetch filtered departments based on selected company & working location
-    useEffect(() => {
-        if (!showEditModal || !form.employee_company) {
-            setDepartmentsList([]);
-            return;
-        }
-        const params = { department: 'true', company_id: form.employee_company };
-        if (form.employee_working_location) {
-            params.location_id = form.employee_working_location;
-        }
-        employeeApi.getUtils(params)
-            .then(res => {
-                const list = res?.departments?.results || res?.departments || [];
-                setDepartmentsList(list);
-            })
-            .catch(err => console.error('[EmployeeProfileCard] Failed to fetch departments:', err));
-    }, [showEditModal, form.employee_company, form.employee_working_location]);
+    const companiesList = dropdownOptions.company || [];
+    const locationsList = dropdownOptions.location || [];
+    const designationsList = dropdownOptions.designation || [];
+    const departmentsList = dropdownOptions.department || [];
 
     // Track previous company to detect changes and reset dependent fields
     const prevCompanyRef = useRef(null);
@@ -278,7 +257,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_working_location_name) return employee.employee_working_location_name;
         if (employee.employee_working_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -287,7 +266,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
         if (employee.employee_salary_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -296,7 +275,7 @@ const EmployeeProfileCard = ({
         if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
         if (employee.employee_appointment_location && Array.isArray(locationsList)) {
             const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
-            return location ? `${location.name} - ${location.location_type}` : 'Location Not Found';
+            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
         }
         return 'Not Set';
     };
@@ -326,7 +305,7 @@ const EmployeeProfileCard = ({
 
     // Direct Profile Picture Update
     const handleAvatarClick = () => {
-        if (!uiPermissions.canUpdate) return;
+        if (!canUpdate) return;
         fileInputRef.current?.click();
     };
 
@@ -339,6 +318,11 @@ const EmployeeProfileCard = ({
             showToast('Photo must be smaller than 5MB.', 'danger');
             return;
         }
+
+        // Instant optimistic preview
+        const objectUrl = URL.createObjectURL(file);
+        setLocalPreview(objectUrl);
+        setPhotoError(false);
 
         try {
             setIsUploadingPhoto(true);
@@ -365,14 +349,14 @@ const EmployeeProfileCard = ({
 
             await updateEmployee(employeeId, basicData, file);
             showToast('Profile picture updated successfully', 'success');
+            setPhotoVersion(Date.now());
 
             if (onRefresh) {
                 await onRefresh();
-            } else {
-                window.location.reload();
             }
         } catch (error) {
             console.error('Failed to upload photo:', error);
+            setLocalPreview(null);
             showToast(error.message || 'Failed to update profile photo', 'danger');
         } finally {
             setIsUploadingPhoto(false);
@@ -493,13 +477,17 @@ const EmployeeProfileCard = ({
     const getCompanyOptions = () => companiesList.map(c => ({ value: c.id?.toString(), label: c.name }));
     const getDepartmentOptions = () => departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }));
     const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
-    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: `${l.name} - ${l.location_type || ''}` }));
+    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }));
 
     return (
         <>
             <div
-                className="mb-4"
+                ref={cardRef}
+                className="d-flex flex-column"
                 style={{
+                    height: '584px',
+                    minHeight: '584px',
+                    maxHeight: '584px',
                     borderRadius: '10px',
                     border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
                     background: isDark ? '#1e293b' : '#ffffff',
@@ -511,7 +499,7 @@ const EmployeeProfileCard = ({
                 <div
                     className="position-relative"
                     style={{
-                        padding: '16px 18px',
+                        padding: '18px 20px',
                         background: isDark
                             ? 'linear-gradient(180deg, #1e293b 0%, #172033 100%)'
                             : 'linear-gradient(180deg, #f8faff 0%, #edf3ff 100%)',
@@ -549,23 +537,30 @@ const EmployeeProfileCard = ({
                                     background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
-                                {employee.employee_photo && !photoError ? (
-                                    <Image
-                                        src={employee.employee_photo}
-                                        alt=""
-                                        width={120}
-                                        height={120}
-                                        style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
-                                        onError={() => setPhotoError(true)}
-                                        unoptimized
-                                    />
-                                ) : (
-                                    <div
-                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
-                                    >
-                                        <IconifyIcon icon="solar:user-broken" className="fs-52" />
-                                    </div>
-                                )}
+                                {(() => {
+                                    const photoSrc = localPreview || (employee.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+                                    if (photoSrc && !photoError) {
+                                        return (
+                                            <Image
+                                                key={photoSrc}
+                                                src={photoSrc}
+                                                alt=""
+                                                width={120}
+                                                height={120}
+                                                style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
+                                                onError={() => setPhotoError(true)}
+                                                unoptimized
+                                            />
+                                        );
+                                    }
+                                    return (
+                                        <div
+                                            className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
+                                        >
+                                            <IconifyIcon icon="solar:user-broken" className="fs-52" />
+                                        </div>
+                                    );
+                                })()}
                             </div>
 
                             {/* Camera overlay on hover */}
@@ -623,13 +618,13 @@ const EmployeeProfileCard = ({
 
                 {/* ── INFO BODY ── */}
                 <div
-                    className="py-1 border-top"
+                    className="py-1 border-top flex-grow-1 d-flex flex-column"
                     style={{
                         borderColor: isDark ? '#334155' : '#f1f5f9',
                         background: isDark ? '#1e293b' : '#fafafa'
                     }}
                 >
-                    <div className="d-flex flex-column py-1">
+                    <div className="d-flex flex-column py-1 flex-grow-1 justify-content-between">
                         {[
                             { label: 'Company', value: getCompanyName(), icon: 'solar:buildings-2-broken' },
                             { label: 'Department', value: getDepartmentName(), icon: 'solar:users-group-rounded-broken' },
@@ -642,8 +637,11 @@ const EmployeeProfileCard = ({
                         ].map((item, index, arr) => (
                             <div
                                 key={item.label}
-                                className={`d-flex justify-content-between align-items-center py-2 px-3 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
-                                style={{ borderColor: isDark ? '#334155' : '#f1f5f9' }}
+                                className={`d-flex justify-content-between align-items-center flex-grow-1 ${index < arr.length - 1 ? 'border-bottom' : ''}`}
+                                style={{
+                                    padding: '11px 20px',
+                                    borderColor: isDark ? '#334155' : '#f1f5f9'
+                                }}
                             >
                                 <div className="d-flex align-items-center gap-2">
                                     <IconifyIcon icon={item.icon} className="fs-15 text-muted flex-shrink-0" />
@@ -723,7 +721,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getCompanyOptions()}
+                                        options={companiesList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_company}
@@ -731,6 +729,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Company"
                                         name="employee_company"
                                         disabled={isSubmitting}
+                                        hasMore={hasMoreMap.company}
+                                        loadingMore={loadingMoreMap.company}
+                                        onLoadMore={() => loadMoreData('company')}
                                     />
                                 </Form.Group>
                             </Col>
@@ -739,7 +740,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getDepartmentOptions()}
+                                        options={departmentsList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_department}
@@ -747,6 +748,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Department"
                                         name="employee_department"
                                         disabled={isSubmitting}
+                                        hasMore={hasMoreMap.department}
+                                        loadingMore={loadingMoreMap.department}
+                                        onLoadMore={() => loadMoreData('department')}
                                     />
                                 </Form.Group>
                             </Col>
@@ -755,7 +759,7 @@ const EmployeeProfileCard = ({
                                 <Form.Group>
                                     <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                     <UniversalSearchableDropdown
-                                        options={getDesignationOptions()}
+                                        options={designationsList}
                                         valueKey="value"
                                         labelKey="label"
                                         value={form.employee_designation}
@@ -763,6 +767,9 @@ const EmployeeProfileCard = ({
                                         placeholder="Select Designation"
                                         name="employee_designation"
                                         disabled={isSubmitting}
+                                        hasMore={hasMoreMap.designation}
+                                        loadingMore={loadingMoreMap.designation}
+                                        onLoadMore={() => loadMoreData('designation')}
                                     />
                                 </Form.Group>
                             </Col>

@@ -9,7 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CardEditActions from '@/components/ui/CardEditActions';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -19,25 +19,12 @@ const EmployeeWorkSchedule = ({
     employeeId,
     scheduleData,
     hasSchedule,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-work-schedule': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-    });
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-work-schedule', 'view'),
-        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'create'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'delete'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-work-schedule', 'audit-view-model')
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [shifts, setShifts] = useState([]);
@@ -155,7 +142,7 @@ const EmployeeWorkSchedule = ({
     };
 
     const renderHeaderActions = () => {
-        if (!uiPermissions.canUpdate) return null;
+        if (!can.update) return null;
 
         return (
             <CardEditActions
@@ -164,7 +151,7 @@ const EmployeeWorkSchedule = ({
                 onCancel={handleCancelEdit}
                 onSave={handleSave}
                 submitting={submitting || loadingShifts}
-                canUpdate={uiPermissions.canUpdate}
+                canUpdate={can.update}
                 editLabel="Edit Info"
             />
         );
@@ -181,11 +168,20 @@ const EmployeeWorkSchedule = ({
         }
 
         return (
-            <Form onSubmit={handleSave}>
+            <Form onSubmit={handleSave} className="w-100">
                 <Form.Group className="mb-3">
                     <Form.Label className="fw-semibold text-dark fs-13">Work Shift *</Form.Label>
                     <UniversalSearchableDropdown
-                        options={shifts.map(shift => ({ value: shift.id?.toString(), label: `${shift.name} (${formatTime(shift.start_time)} - ${formatTime(shift.end_time)})` }))}
+                        options={shifts.map(shift => {
+                            const details = [];
+                            if (shift.start_time && shift.end_time) {
+                                details.push(`${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)}`);
+                            }
+                            return {
+                                value: shift.id?.toString(),
+                                label: `${shift.name} (${details.join(', ') || 'No timing'})`
+                            };
+                        })}
                         value={scheduleForm.workshift}
                         onChange={(e) => setScheduleForm(prev => ({ ...prev, workshift: e.target.value }))}
                         valueKey="value"
@@ -232,13 +228,8 @@ const EmployeeWorkSchedule = ({
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view work schedule.
-            </Alert>
-        );
+    if (!permissionsLoading && !can.view) {
+        return null;
     }
 
     return (
@@ -262,7 +253,7 @@ const EmployeeWorkSchedule = ({
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditing && uiPermissions.canAuditView && (
+                    {!isEditing && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -271,7 +262,7 @@ const EmployeeWorkSchedule = ({
                             type="button"
                         />
                     )}
-                    {!isEditing && uiPermissions.canAuditViewModel && (
+                    {!isEditing && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -366,7 +357,7 @@ const EmployeeWorkSchedule = ({
                             <IconifyIcon icon="solar:calendar-broken" style={{ fontSize: '2.5rem', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 12 }} />
                             <h6 style={{ fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', fontSize: '0.9rem' }}>No Schedule Assigned</h6>
                             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', marginBottom: 16 }}>This employee doesn&apos;t have a work schedule assigned.</p>
-                            {uiPermissions.canUpdate && (
+                            {can.update && (
                                 <AppButton
                                     variant="primary"
                                     size="sm"

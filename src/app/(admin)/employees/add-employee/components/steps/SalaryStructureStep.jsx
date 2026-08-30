@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import TextAreaFormInput from '@/components/form/TextAreaFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const SalaryStructureStep = ({
   control,
@@ -17,77 +17,36 @@ const SalaryStructureStep = ({
   selectedCompany,
   uiPermissions = {}
 }) => {
-  const [salaryUtils, setSalaryUtils] = useState(null);
-  const [structures, setStructures] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [loadingStructures, setLoadingStructures] = useState(false);
+  const {
+    options: dropdownOptions,
+    fetchers: dropdownFetchers,
+    hasMoreMap,
+    loadingMoreMap,
+    handleLoadMore,
+    nextUrlMap,
+    loading: loadingStructures,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getSalaryStructureUtils,
+    {
+      company: {
+        value: selectedCompany,
+        queryParamKey: 'company_id',
+      },
+      salary_structure: {
+        value: selectedCompany ? 'true' : '',
+        dependsOn: 'company',
+        apiKey: 'salary_structure',
+        responseKey: 'salary_structures',
+        searchParam: 'salary_structure_search',
+        pageParam: 'salary_structure_page',
+        valueKey: 'id',
+        labelKey: (str) => `${str.structure_name || str.name || 'Structure'}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`,
+      }
+    },
+    { syncUrl: false }
+  );
 
-  // Fetch static utils once active
-  useEffect(() => {
-    if (isActive && !salaryUtils && !loading) {
-      (async () => {
-        setLoading(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?static=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setSalaryUtils(data || {});
-          }
-        } catch (err) {
-          console.error('[SalaryStructureStep] Failed to fetch static utils:', err);
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-  }, [isActive, salaryUtils, loading]);
-
-  // Fetch salary structures on selectedCompany change
-  useEffect(() => {
-    if (isActive && selectedCompany) {
-      (async () => {
-        setLoadingStructures(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/salary-structure/utils/?company_id=${selectedCompany}&salary_structure=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            const results = data?.salary_structures?.results || [];
-            setStructures(results);
-          }
-        } catch (err) {
-          console.error('[SalaryStructureStep] Failed to fetch structures:', err);
-        } finally {
-          setLoadingStructures(false);
-        }
-      })();
-    } else {
-      setStructures([]);
-    }
-  }, [isActive, selectedCompany]);
-
-  const structureOptions = structures.map(str => ({
-    id: str.id,
-    display: `${str.structure_name}${str.base_salary ? ` (Base: ${str.base_salary})` : ''}${str.hourly_rate ? ` (Hourly: ${str.hourly_rate})` : ''}`
-  }));
-
-  if (isActive && loading && !salaryUtils) {
-    return (
-      <div className="d-flex flex-column align-items-center justify-content-center py-5">
-        <Spinner animation="border" variant="primary" className="mb-2" />
-        <span className="text-muted fs-13">Loading options...</span>
-      </div>
-    );
-  }
+  const structureOptions = dropdownOptions.salary_structure || [];
 
   return (
     <Row className="g-3">
@@ -109,21 +68,27 @@ const SalaryStructureStep = ({
             render={({ field }) => (
               <UniversalSearchableDropdown
                 options={structureOptions}
-                valueKey="id"
-                labelKey="display"
+                valueKey="value"
+                labelKey="label"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
-                placeholder={loadingStructures ? "Loading structures..." : "Select Salary Structure"}
+                placeholder="Select Salary Structure"
                 name="salary_structure"
-                disabled={!selectedCompany || uiPermissions.isReadOnly || loadingStructures}
+                disabled={!selectedCompany || uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.salary_structure}
+                nextUrl={nextUrlMap?.salary_structure}
+                loadingMore={loadingMoreMap.salary_structure}
+                fetchOptions={dropdownFetchers?.salary_structure}
+                onLoadMore={() => handleLoadMore('salary_structure')}
+                isInvalid={!!errors.salary_structure}
               />
             )}
           />
           {errors.salary_structure && (
             <div className="invalid-feedback d-block">{errors.salary_structure.message}</div>
           )}
-          {selectedCompany && !loadingStructures && structures.length === 0 && (
+          {selectedCompany && !loadingStructures && structureOptions.length === 0 && !hasMoreMap?.salary_structure && (
             <Form.Text className="text-warning fs-11 mt-1 d-block">No salary structures available for this company</Form.Text>
           )}
         </div>

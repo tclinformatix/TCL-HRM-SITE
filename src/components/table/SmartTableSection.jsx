@@ -50,7 +50,8 @@ const SmartTableSection = ({
   searchPlaceholder = 'Search...',
   pagination,
   tableLoading = false,
-  searchText = '',
+  searchText,
+  searchValue,
   onSearchChange,
   pageSize = 20,
   onPageSizeChange,
@@ -79,8 +80,11 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
-  can = null, // ← NEW: pass can object for standard permission checking
+  can = null, // ← pass can object for standard permission checking
   isNavigation = true,
+  asDropdown = true,
+  actionsDropdownIcon,
+  actionsDropdownVariant,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -198,7 +202,7 @@ const SmartTableSection = ({
 
             {onSearchChange && (
               <TableSearch
-                value={searchText}
+                value={searchText !== undefined ? searchText : (searchValue || '')}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
                 disabled={requireCompany && !company}
@@ -232,6 +236,9 @@ const SmartTableSection = ({
           footerCells={footerCells}
           can={can}
           isNavigation={isNavigation}
+          asDropdown={asDropdown}
+          actionsDropdownIcon={actionsDropdownIcon}
+          actionsDropdownVariant={actionsDropdownVariant}
         />
       </div>
 

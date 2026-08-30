@@ -30,7 +30,11 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     fetchUtils,
     {
       banks: { default: [], deps: [companyId] },
-      status: {},
+      // Same dependency array as `banks`, so the hook groups them into one
+      // request. As a plain mount field it resolved against the hook's zero-arg
+      // mount call — which `fetchUtils` short-circuits to `{}` — and the Status
+      // dropdown came up empty.
+      status: { default: {}, deps: [companyId] },
     },
     {
       companyId: companyId,

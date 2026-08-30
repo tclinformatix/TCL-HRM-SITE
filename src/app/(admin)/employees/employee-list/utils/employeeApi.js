@@ -166,4 +166,12 @@ export const employeeApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    getEmergencyContactInfoHistory: async (id = null) => {
+        const url = id
+            ? `${API_BASE_URL}/api/employee/employee/emergency-contact-information/${id}/history/`
+            : `${API_BASE_URL}/api/employee/employee/emergency-contact-information/model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };

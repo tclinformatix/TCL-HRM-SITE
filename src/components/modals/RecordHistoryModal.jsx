@@ -12,7 +12,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [expandedIds, setExpandedIds] = useState(new Set())
 
   const { hasPermission, loading: permissionLoading } = usePagePermissions(
-    modelName === 'Employee' ? 'employee-personal-information' : null,
+    modelName === 'Employee' ? 'employee' : null,
     ['audit-view']
   )
 
@@ -105,7 +105,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const modalTitle = (
     <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
-      <span className="text-nowrap">Record History</span>
+      <span className="text-nowrap">Record Audit History</span>
       {(modelName || historyData?.model_name) && (
         <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
           {modelName || historyData?.model_name}

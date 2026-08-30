@@ -73,14 +73,33 @@ const BankManagementPage = () => {
     }
   }, [activeTab, uiPermissions])
 
-  // Clear tab-specific filters when the active tab changes (except company/tab)
+  // Clear tab-specific filters when the active tab changes (except company/tab).
+  // A drill-down from Banks into Bank Accounts arrives with the filter it wants
+  // already set, so it opts out of this one reset.
   const lastTabRef = useRef(activeTab)
+  const carryFiltersRef = useRef(false)
   useEffect(() => {
     if (lastTabRef.current !== activeTab) {
       lastTabRef.current = activeTab
+      if (carryFiltersRef.current) {
+        carryFiltersRef.current = false
+        return
+      }
       patchUrl({}, ['page', 'page_size', 'search', 'bank', 'status'])
     }
   }, [activeTab, patchUrl])
+
+  // Opening a bank means "show me this bank's accounts". One URL write does both
+  // jobs — `useTabState` reads the active tab back out of the URL — so the tab
+  // switch and the bank filter land together instead of racing each other.
+  const openBankAccounts = useCallback(
+    (bank) => {
+      if (!bank?.id) return
+      carryFiltersRef.current = true
+      patchUrl({ tab: 'accounts', bank: String(bank.id), page: '1' }, ['search', 'status'])
+    },
+    [patchUrl],
+  )
 
   // Sync searchParams -> state (company)
   useEffect(() => {
@@ -199,6 +218,7 @@ const BankManagementPage = () => {
                           onCompanyChange={handleCompanyChange}
                           uiPermissions={uiPermissions.banks}
                           showAlert={showAlert}
+                          onOpenAccounts={uiPermissions.accounts.canView ? openBankAccounts : null}
                         />
                       </Suspense>
                     ) : (

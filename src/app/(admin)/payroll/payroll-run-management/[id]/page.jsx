@@ -14,19 +14,24 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
+import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
+import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace';
 import AppButton from '@/components/ui/AppButton';
 import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
+import KpiTile from '@/components/ui/KpiTile';
 import useActionConfirm from '@/hooks/useActionConfirm';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
 import { CalculateModal } from '../modals/CalculateModal';
-import { MarkPaidModal } from '../modals/MarkPaidModal';
+import PayrollDisbursementModal from '../modals/PayrollDisbursementModal';
+import GenerateBankAdviceModal from '../modals/GenerateBankAdviceModal';
+import bankAdviceApi from '@/utils/bankAdviceApi';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
 import { ExportPayrollDataModal } from '../modals/ExportPayrollDataModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
@@ -69,6 +74,9 @@ const PayrollRunDetailsPage = () => {
     const [markPaidLoading, setMarkPaidLoading] = useState(false);
     const [employeesList, setEmployeesList] = useState([]);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
+    // The company's disbursement defaults. Null until read; the modal falls back to its own
+    // sensible opening state, which is what a company with no settings row gets anyway.
+    const [disbursementSettings, setDisbursementSettings] = useState(null);
     const [rebateSearch, setRebateSearch] = useState('');
     const [loanSearch, setLoanSearch] = useState('');
     const [locationSearchQuery, setLocationSearchQuery] = useState('');
@@ -78,10 +86,14 @@ const PayrollRunDetailsPage = () => {
     const editModal = useModal();
     const exportModal = useModal();
     const locationsModal = useModal();
+    const bankAdviceModal = useModal();
     const [exportFormat, setExportFormat] = useState('pdf');
     const [editLoading, setEditLoading] = useState(false);
     const [vouchers, setVouchers] = useState(null);
     const [vouchersLoading, setVouchersLoading] = useState(false);
+    const [advices, setAdvices] = useState([]);
+    const [advicesLoading, setAdvicesLoading] = useState(false);
+    const [adviceEmployees, setAdviceEmployees] = useState(null);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
@@ -155,10 +167,28 @@ const PayrollRunDetailsPage = () => {
         }
     }, [requestId]);
 
+    // The salary advice letters raised against this run. Separate from the vouchers
+    // because they answer a different question — what the bank was told to do, rather
+    // than what the ledger recorded — and one can exist without the other.
+    const loadAdvices = useCallback(async () => {
+        if (!requestId) return;
+        setAdvicesLoading(true);
+        try {
+            const data = await bankAdviceApi.list({ payroll_run_id: requestId });
+            setAdvices(Array.isArray(data) ? data : []);
+        } catch {
+            // Same reasoning as the vouchers: the run must still render.
+            setAdvices([]);
+        } finally {
+            setAdvicesLoading(false);
+        }
+    }, [requestId]);
+
     useEffect(() => {
         loadDetails();
         loadVouchers();
-    }, [loadDetails, loadVouchers]);
+        loadAdvices();
+    }, [loadDetails, loadVouchers, loadAdvices]);
 
     useEffect(() => {
         let intervalId;
@@ -253,12 +283,20 @@ const PayrollRunDetailsPage = () => {
     const handleMarkPaid = async () => {
         setLoadingEmployees(true);
         try {
-            const data = await payrollRunApi.fetchPayrollEmployees(requestId);
-            const list = Object.entries(data || {}).map(([id, info]) => ({
-                id,
-                ...info
-            }));
-            setEmployeesList(list);
+            // Both together: the modal needs the roster to select from and the settings to
+            // open on, and fetching them in series would show an empty method picker for as
+            // long as the roster takes on a large run.
+            //
+            // The settings read is allowed to fail on its own. It only decides what the
+            // modal opens on, and every one of those values is changeable in the modal — so
+            // losing it costs a preselection, while refusing to open the modal over it costs
+            // the payment.
+            const [data, settings] = await Promise.all([
+                payrollRunApi.fetchPayrollEmployees(requestId),
+                payrollRunApi.getDisbursementSettings(companyId).catch(() => null),
+            ]);
+            setEmployeesList(Object.entries(data || {}).map(([id, info]) => ({ id, ...info })));
+            setDisbursementSettings(settings);
             markPaidModal.show();
         } catch (err) {
             showToast(err.message || 'Failed to fetch payroll employees.', 'danger');
@@ -267,36 +305,55 @@ const PayrollRunDetailsPage = () => {
         }
     };
 
-    const handleSubmitMarkPaid = (selectedIds) => {
-        if (selectedIds.length === 0) {
-            showToast('Please select at least one employee to disburse.', 'warning');
-            return;
+    /**
+     * Submit the disbursement the modal assembled.
+     *
+     * No separate confirmation step any more. The modal's own last step is the confirmation
+     * — it shows who is being paid, by what method, out of which account, and what it adds
+     * up to by method and by location — which is a great deal more informative than the
+     * "are you sure?" it replaces, and asking twice after showing that reads as a system
+     * that does not trust its own review screen.
+     *
+     * The modal stays open on failure so the whole selection, method and account choice
+     * survive the error. That matters most exactly when it fails: rebuilding a 300-employee
+     * batch by hand because the ledger rejected a cost centre is not a reasonable ask.
+     */
+    const handleSubmitMarkPaid = async (instruction) => {
+        setMarkPaidLoading(true);
+        try {
+            await payrollRunApi.markPaid(requestId, instruction);
+            showToast('Payroll disbursed successfully.', 'success');
+            markPaidModal.hide();
+            // Reload both: disbursing posts a voucher, and the run is not marked paid unless
+            // it did, so the two always change together.
+            // Advices too: disbursing against one marks it Disbursed.
+            await Promise.all([loadDetails(), loadVouchers(), loadAdvices()]);
+        } catch (err) {
+            showToast(err.message || 'Failed to disburse payroll run.', 'danger');
+        } finally {
+            setMarkPaidLoading(false);
         }
+    };
 
-        // Hide parent modal
-        markPaidModal.hide();
-
-        triggerConfirm({
-            actionName: 'Disburse Payroll',
-            variant: 'success',
-            message: `You are about to disburse payments for ${selectedIds.length} employee(s). This action will process their net wages and cannot be undone. Are you sure you want to proceed?`,
-            onConfirm: async () => {
-                setMarkPaidLoading(true);
-                try {
-                    await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
-                    showToast('Payroll run disbursed successfully.', 'success');
-                    // Reload both: disbursing posts a voucher, and the run is not marked
-                    // paid unless it did, so the two always change together.
-                    await Promise.all([loadDetails(), loadVouchers()]);
-                } catch (err) {
-                    showToast(err.message || 'Failed to disburse payroll run.', 'danger');
-                    // Reshow parent modal on failure so user does not lose selection
-                    markPaidModal.show();
-                } finally {
-                    setMarkPaidLoading(false);
-                }
-            }
-        });
+    /**
+     * Open the advice modal with the roster it needs to group by location.
+     *
+     * Fetched here rather than in the modal so the button reports a failure that
+     * would otherwise open an empty location list, and cached for the session —
+     * the roster does not change between raising one location's advice and the next.
+     */
+    const handleGenerateAdvice = async () => {
+        setLoadingEmployees(true);
+        try {
+            const data = adviceEmployees
+                ?? await payrollRunApi.fetchPayrollEmployees(requestId);
+            setAdviceEmployees(data || {});
+            bankAdviceModal.show();
+        } catch (err) {
+            showToast(err.message || 'Failed to fetch payroll employees.', 'danger');
+        } finally {
+            setLoadingEmployees(false);
+        }
     };
 
     const extraActions = (
@@ -357,21 +414,29 @@ const PayrollRunDetailsPage = () => {
                     Finalize
                 </AppButton>
             )}
-
-            {details?.can_mark_as_paid && (
-                <AppButton
-                    variant="soft-info"
-                    size="sm"
-                    onClick={handleMarkPaid}
-                    icon="solar:dollar-minimalistic-broken"
-                    loading={markPaidLoading || loadingEmployees}
-                    disabled={isCalculating || actionLoading || loadingEmployees}
-                >
-                    Disburse All
-                </AppButton>
-            )}
         </div>
     );
+
+    /**
+     * Disburse is a `postAction`, not an `extraAction`.
+     *
+     * `DetailsActionsRenderer` renders extras leftmost and enforces an order for the
+     * standard buttons; the forward, money-moving action belongs rightmost, which is
+     * where loan and advance already put theirs. Sitting among Calculate and Finalize
+     * put the irreversible button next to the repeatable ones.
+     */
+    const postActions = details?.can_mark_as_paid ? (
+        <AppButton
+            variant="primary"
+            size="sm"
+            onClick={handleMarkPaid}
+            icon="solar:dollar-minimalistic-broken"
+            loading={markPaidLoading || loadingEmployees}
+            disabled={isCalculating || actionLoading || loadingEmployees}
+        >
+            Disburse
+        </AppButton>
+    ) : null;
 
     if (permissionsLoading || pageLoading) {
         return <LoadingComponent />;
@@ -385,6 +450,50 @@ const PayrollRunDetailsPage = () => {
     const totalUnpaidAmount = isCalculating ? 0 : (parseFloat(details?.total_unpaid?.total_unpaid_amount) || 0);
     const totalUnpaidCount = isCalculating ? 0 : (details?.total_unpaid?.total_unpaid_count || 0);
     const hasChartData = !isCalculating && (grossPay > 0 || netPay > 0 || deductions > 0);
+
+    /**
+     * One tile for the whole ledger position, worst news first.
+     *
+     * A failed accrual outranks everything: it posts from a background task, so if it
+     * is not surfaced here nobody sees it until the month does not reconcile. Below
+     * that, "awaiting posting" is its own state rather than a kind of success —
+     * a SUBMITTED voucher is balanced but moves no GL balance, so a month that looks
+     * accrued on this page and empty on the trial balance is exactly what this warns
+     * about.
+     */
+    const voucherSummary = (() => {
+        const raised = (vouchers?.accrual ? 1 : 0) + (vouchers?.disbursements?.length || 0);
+        if (vouchers?.has_failure) {
+            return {
+                value: 'Failed',
+                variant: 'danger',
+                icon: 'solar:danger-triangle-broken',
+                sub: 'a posting was rejected by ERP',
+            };
+        }
+        if (!raised) {
+            return {
+                value: 'None',
+                variant: 'secondary',
+                icon: 'solar:document-broken',
+                sub: 'accrual posts on approval',
+            };
+        }
+        if (vouchers?.awaiting_posting_count > 0) {
+            return {
+                value: `${vouchers.awaiting_posting_count} pending`,
+                variant: 'warning',
+                icon: 'solar:clock-circle-broken',
+                sub: `${formatCurrency(vouchers.total_awaiting_posting)} not yet posted`,
+            };
+        }
+        return {
+            value: `${raised} posted`,
+            variant: 'success',
+            icon: 'solar:check-circle-broken',
+            sub: formatCurrency(vouchers?.total_posted),
+        };
+    })();
 
     const chartSeries = hasChartData ? [netPay, deductions] : [1];
     const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : [isDark ? '#334155' : '#e2e8f0'];
@@ -468,61 +577,6 @@ const PayrollRunDetailsPage = () => {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <>
-                <style dangerouslySetInnerHTML={{
-                    __html: `
-                    .financial-summary-card {
-                        transition: transform 0.3s ease, box-shadow 0.3s ease;
-                    }
-                    .financial-summary-card:hover {
-                        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-                    }
-                    .financial-item {
-                        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-                        border-left: 3px solid transparent !important;
-                        border-bottom: 1px solid var(--bs-border-color) !important;
-                        cursor: default;
-                    }
-                    .financial-item.unpaid {
-                        border-bottom: none !important;
-                    }
-                    .financial-item:hover {
-                        transform: translateX(4px);
-                        background-color: rgba(0, 0, 0, 0.02) !important;
-                    }
-                    html[data-bs-theme='dark'] .financial-item:hover {
-                        background-color: rgba(255, 255, 255, 0.03) !important;
-                    }
-                    .financial-item.gross:hover {
-                        border-left-color: var(--bs-success) !important;
-                    }
-                    .financial-item.net:hover {
-                        border-left-color: var(--bs-primary) !important;
-                    }
-                    .financial-item.deductions:hover {
-                        border-left-color: var(--bs-danger) !important;
-                    }
-                    .financial-item.paid:hover {
-                        border-left-color: var(--bs-success) !important;
-                    }
-                    .financial-item.unpaid:hover {
-                        border-left-color: var(--bs-warning) !important;
-                    }
-                    /* Value colors contrast in dark mode */
-                    html[data-bs-theme='dark'] .financial-item.net .text-primary {
-                        color: #60a5fa !important;
-                    }
-                    html[data-bs-theme='dark'] .financial-item.deductions .text-danger {
-                        color: #f87171 !important;
-                    }
-                    html[data-bs-theme='dark'] .financial-item.paid .text-success {
-                        color: #34d399 !important;
-                    }
-                    html[data-bs-theme='dark'] .financial-item.unpaid .text-warning {
-                        color: #fbbf24 !important;
-                    }
-                `
-                }} />
-
                 <PageTitle title="Payroll Run Details" />
 
                 {isCalculating && (
@@ -552,6 +606,7 @@ const PayrollRunDetailsPage = () => {
                     historyFetchData={() => payrollRunApi.getHistory(requestId)}
                     historyModelName={`Payroll Run #${details?.id}`}
                     extraActions={extraActions}
+                    postActions={postActions}
                     subTitle={details ? `Company: ${details.company_name} | Pay Period: ${details.pay_period_name}` : ''}
                     setIsEditing={editModal.show}
                     onExportPdf={() => {
@@ -585,6 +640,113 @@ const PayrollRunDetailsPage = () => {
                             </AppButton>
                         </div>
                     </div>
+                )}
+
+                {/* The questions somebody opens a payroll run to answer, above the
+                    detail cards rather than buried in a card beside them. Theme-safe by
+                    construction — `KpiTile` colours from CSS variables, which is what
+                    replaced the 55 lines of hand-written dark-mode overrides this page
+                    used to carry. */}
+                {details?.can_view_payroll_records && (
+                    <>
+                        <Row className="g-2 mb-2">
+                            <Col xs={6} lg={3} xl>
+                                <KpiTile
+                                    label="Gross Pay"
+                                    value={formatCurrency(grossPay)}
+                                    icon="solar:banknote-broken"
+                                    variant="success"
+                                    sub={`${details?.total_employees || 0} employees`}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3} xl>
+                                <KpiTile
+                                    label="Deductions"
+                                    value={formatCurrency(deductions)}
+                                    icon="solar:minus-circle-broken"
+                                    variant="danger"
+                                    sub={grossPay > 0
+                                        ? `${((deductions / grossPay) * 100).toFixed(1)}% of gross`
+                                        : '—'}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3} xl>
+                                <KpiTile
+                                    label="Net Pay"
+                                    value={formatCurrency(netPay)}
+                                    icon="solar:wallet-money-broken"
+                                    variant="primary"
+                                    sub="what employees receive"
+                                />
+                            </Col>
+                            <Col xs={6} lg={3} xl>
+                                <KpiTile
+                                    label="Disbursed"
+                                    value={formatCurrency(totalPaidAmount)}
+                                    icon="solar:check-circle-broken"
+                                    variant="success"
+                                    sub={`${totalPaidCount} of ${details?.total_employees || 0} paid`}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3} xl>
+                                <KpiTile
+                                    label="Outstanding"
+                                    value={formatCurrency(totalUnpaidAmount)}
+                                    icon="solar:clock-circle-broken"
+                                    variant={totalUnpaidAmount > 0 ? 'warning' : 'success'}
+                                    sub={totalUnpaidAmount > 0
+                                        ? `${totalUnpaidCount} still to pay`
+                                        : 'everyone paid'}
+                                />
+                            </Col>
+                        </Row>
+
+                        {/* The second row is about the run's paperwork rather than its
+                            arithmetic — where it is being paid, and whether the ledger and
+                            the bank have caught up with it. */}
+                        <Row className="g-2 mb-3">
+                            <Col xs={6} lg={3}>
+                                <KpiTile
+                                    label="Locations"
+                                    value={locationsList.length || '—'}
+                                    icon="solar:map-point-broken"
+                                    variant="info"
+                                    sub={locationsList.slice(0, 2).join(', ') || 'none assigned'}
+                                    title={locationsList.join(', ')}
+                                    onClick={locationsList.length > 2 ? locationsModal.show : undefined}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3}>
+                                <KpiTile
+                                    label="Headcount"
+                                    value={details?.total_employees ?? '—'}
+                                    icon="solar:users-group-rounded-broken"
+                                    variant="secondary"
+                                    sub={details?.pay_period_name || ''}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3}>
+                                <KpiTile
+                                    label="Vouchers"
+                                    value={voucherSummary.value}
+                                    icon={voucherSummary.icon}
+                                    variant={voucherSummary.variant}
+                                    sub={voucherSummary.sub}
+                                />
+                            </Col>
+                            <Col xs={6} lg={3}>
+                                <KpiTile
+                                    label="Bank Advices"
+                                    value={advices.length || '—'}
+                                    icon="solar:letter-broken"
+                                    variant={advices.length ? 'primary' : 'secondary'}
+                                    sub={advices.length
+                                        ? `${advices.filter((a) => a.status === 'DISBURSED').length} disbursed`
+                                        : 'none raised'}
+                                />
+                            </Col>
+                        </Row>
+                    </>
                 )}
 
                 <Row className="g-3">
@@ -751,7 +913,7 @@ const PayrollRunDetailsPage = () => {
                     {/* Right Column: Financial Summary */}
                     {details?.can_view_payroll_records && (
                         <Col lg={4} md={12} className="d-flex flex-column gap-3">
-                            <DetailsCard title="Financial Summary" className="financial-summary-card">
+                            <DetailsCard title="Where the Money Went">
                                 <Col xs={12} className="d-flex justify-content-center align-items-center mb-3">
                                     <div style={{ minHeight: '220px', width: '100%', maxWidth: '240px' }} className="d-flex justify-content-center align-items-center">
                                         <ReactApexChart
@@ -762,74 +924,6 @@ const PayrollRunDetailsPage = () => {
                                             width="100%"
                                             height={220}
                                         />
-                                    </div>
-                                </Col>
-                                <Col xs={12} className="d-flex flex-column justify-content-center">
-                                    <div className="d-flex flex-column gap-2 py-1">
-                                        {/* Gross Pay */}
-                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item gross">
-                                            <div className="d-flex align-items-center">
-                                                <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                    <IconifyIcon icon="solar:banknote-broken" className="fs-16" />
-                                                </div>
-                                                <span className="text-muted fs-13">Total Gross Pay</span>
-                                            </div>
-                                            <span className="fw-bold font-monospace text-body fs-14">
-                                                {formatCurrency(details?.total_gross_pay)}
-                                            </span>
-                                        </div>
-
-                                        {/* Net Pay */}
-                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item net">
-                                            <div className="d-flex align-items-center">
-                                                <div className="bg-primary-subtle text-primary rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                    <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
-                                                </div>
-                                                <span className="text-muted fs-13">Total Net Pay</span>
-                                            </div>
-                                            <span className="fw-bold font-monospace text-primary fs-14">
-                                                {formatCurrency(details?.total_net_pay)}
-                                            </span>
-                                        </div>
-
-                                        {/* Deductions */}
-                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item deductions">
-                                            <div className="d-flex align-items-center">
-                                                <div className="bg-danger-subtle text-danger rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                    <IconifyIcon icon="solar:minus-circle-broken" className="fs-16" />
-                                                </div>
-                                                <span className="text-muted fs-13">Total Deduction</span>
-                                            </div>
-                                            <span className="fw-bold font-monospace text-danger fs-14">
-                                                {formatCurrency(details?.total_deductions)}
-                                            </span>
-                                        </div>
-
-                                        {/* Total Paid */}
-                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item paid">
-                                            <div className="d-flex align-items-center">
-                                                <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                    <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />
-                                                </div>
-                                                <span className="text-muted fs-13">Total Paid ({totalPaidCount})</span>
-                                            </div>
-                                            <span className="fw-bold font-monospace text-success fs-14">
-                                                {formatCurrency(totalPaidAmount)}
-                                            </span>
-                                        </div>
-
-                                        {/* Total Unpaid */}
-                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item unpaid">
-                                            <div className="d-flex align-items-center">
-                                                <div className="bg-warning-subtle text-warning rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                    <IconifyIcon icon="solar:clock-circle-broken" className="fs-16" />
-                                                </div>
-                                                <span className="text-muted fs-13">Total Unpaid ({totalUnpaidCount})</span>
-                                            </div>
-                                            <span className="fw-bold font-monospace text-warning fs-14">
-                                                {formatCurrency(totalUnpaidAmount)}
-                                            </span>
-                                        </div>
                                     </div>
                                 </Col>
                             </DetailsCard>
@@ -845,6 +939,36 @@ const PayrollRunDetailsPage = () => {
                             data={vouchers}
                             companyId={companyId}
                             loading={vouchersLoading}
+                        />
+                    </Col>
+                </Row>
+
+                {/* What the bank was told to pay. Only offered once the run is approved —
+                    an advice for unapproved figures instructs a payment that may still
+                    change under it, which is what the backend refuses. */}
+                {/* Run → accrual → advice → batch → voucher, in one line per payment.
+                    The pieces were already on the page; what was missing was the link
+                    between the letter given to the bank and the voucher that recorded
+                    the payment. */}
+                <Row className="g-3 mt-1">
+                    <Col md={12}>
+                        <PayrollDocumentTrace
+                            vouchers={vouchers}
+                            advices={advices}
+                            companyId={companyId}
+                            payrollRun={details}
+                            loading={vouchersLoading || advicesLoading}
+                        />
+                    </Col>
+                </Row>
+
+                <Row className="g-3 mt-1">
+                    <Col md={12}>
+                        <BankAdvicesCard
+                            advices={advices}
+                            companyId={companyId}
+                            loading={advicesLoading}
+                            onGenerate={details?.can_mark_as_paid ? handleGenerateAdvice : null}
                         />
                     </Col>
                 </Row>
@@ -925,12 +1049,23 @@ const PayrollRunDetailsPage = () => {
                     submitting={actionLoading}
                 />
 
-                <MarkPaidModal
+                <PayrollDisbursementModal
                     show={markPaidModal.open}
                     onHide={markPaidModal.hide}
                     onSubmit={handleSubmitMarkPaid}
                     employees={employeesList}
+                    companyId={companyId}
+                    settings={disbursementSettings}
+                    advices={advices}
                     submitting={markPaidLoading}
+                />
+
+                <GenerateBankAdviceModal
+                    show={bankAdviceModal.open}
+                    onHide={bankAdviceModal.hide}
+                    payrollRun={{ id: requestId, company: companyId }}
+                    employees={adviceEmployees || {}}
+                    onGenerated={loadAdvices}
                 />
 
 
@@ -999,15 +1134,10 @@ const PayrollRunDetailsPage = () => {
                     </div>
                 </AppModal>
 
-                <ActionConfirmModal
-                    {...confirmModalProps}
-                    onHide={() => {
-                        confirmModalProps.onHide();
-                        if (confirmModalProps.actionName === 'Disburse Payroll') {
-                            markPaidModal.show();
-                        }
-                    }}
-                />
+                {/* The disbursement modal reviews and confirms in its own last step, so it
+                    no longer routes through ActionConfirmModal — and no longer needs the
+                    re-show hook that used to bring the selection back after cancelling. */}
+                <ActionConfirmModal {...confirmModalProps} />
             </>
         </PageAccessGuard>
     );

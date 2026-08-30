@@ -10,7 +10,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -20,25 +20,12 @@ const SalaryStructureCard = ({
     employee,
     salaryStructureData,
     loading,
-    onRefresh,
-    uiPermissions: parentPermissions = {}
+    onRefresh
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-salary-structure': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-    });
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-salary-structure', 'view'),
-        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'create'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'delete'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-salary-structure', 'audit-view-model')
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditing, setIsEditing] = useState(false);
     const [structures, setStructures] = useState([]);
@@ -189,8 +176,8 @@ const SalaryStructureCard = ({
                 onCancel={handleCancelEdit}
                 onSave={handleSave}
                 submitting={submitting || loadingChoices}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!salaryStructureData}
                 editLabel="Edit Info"
                 addLabel="Add Info"
@@ -320,13 +307,8 @@ const SalaryStructureCard = ({
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view salary structure.
-            </Alert>
-        );
+    if (!permissionsLoading && !can.view) {
+        return null;
     }
 
     return (
@@ -350,7 +332,7 @@ const SalaryStructureCard = ({
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditing && uiPermissions.canAuditView && (
+                    {!isEditing && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -359,7 +341,7 @@ const SalaryStructureCard = ({
                             type="button"
                         />
                     )}
-                    {!isEditing && uiPermissions.canAuditViewModel && (
+                    {!isEditing && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

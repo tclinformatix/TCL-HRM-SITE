@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
@@ -8,31 +8,250 @@ import { showToast } from '@/utils/toast';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { employeeDetailAPI } from '../utils/employeeDetailApi';
 import { DetailsField } from '@/components/details/DetailsCard';
-import { employeeApi } from '../../employee-list/utils/employeeApi';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryButton from '@/components/ui/HistoryButton';
 import CardEditActions from '@/components/ui/CardEditActions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
-const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = {} }) => {
+const CertificateUploadItem = ({
+    cert,
+    currentUrl,
+    selectedFile,
+    onFileSelect,
+    onFileRemove,
+    disabled,
+    isDark
+}) => {
+    const fileInputRef = useRef(null);
+    const [isDragOver, setIsDragOver] = useState(false);
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) setIsDragOver(true);
+    };
+
+    const handleDragLeave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragOver(false);
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragOver(false);
+        if (disabled) return;
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0) {
+            onFileSelect(files[0]);
+        }
+    };
+
+    const formatSize = (bytes) => {
+        if (!bytes) return '';
+        const kb = bytes / 1024;
+        if (kb < 1024) return `${kb.toFixed(1)} KB`;
+        return `${(kb / 1024).toFixed(1)} MB`;
+    };
+
+    return (
+        <div
+            style={{
+                borderRadius: '10px',
+                border: `1px solid ${isDark ? '#334155' : '#e2e8f0'}`,
+                background: isDark ? '#1e293b' : '#ffffff',
+                padding: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.2)' : '0 1px 3px rgba(0,0,0,0.05)',
+                transition: 'border-color 0.2s, box-shadow 0.2s'
+            }}
+        >
+            {/* Header: Title + Current file badge */}
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div className="d-flex align-items-center gap-2">
+                    <div
+                        style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: '7px',
+                            background: isDark ? 'rgba(59, 130, 246, 0.15)' : '#eff6ff',
+                            color: '#3b82f6',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0
+                        }}
+                    >
+                        <IconifyIcon icon="solar:diploma-bold-duotone" className="fs-16" />
+                    </div>
+                    <span style={{ fontWeight: 600, fontSize: '0.825rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
+                        {cert.label}
+                    </span>
+                </div>
+
+                {currentUrl && (
+                    <a
+                        href={currentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            fontSize: '0.725rem',
+                            fontWeight: 600,
+                            textDecoration: 'none',
+                            background: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ecfdf5',
+                            color: '#10b981',
+                            border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.25)' : '#a7f3d0'}`
+                        }}
+                    >
+                        <IconifyIcon icon="solar:eye-bold" className="fs-13" />
+                        <span>View Current</span>
+                    </a>
+                )}
+            </div>
+
+            {/* Hidden Input */}
+            <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                accept=".pdf,.jpg,.jpeg,.png"
+                disabled={disabled}
+                onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        onFileSelect(e.target.files[0]);
+                    }
+                }}
+            />
+
+            {/* Selected File State */}
+            {selectedFile ? (
+                <div
+                    style={{
+                        borderRadius: '8px',
+                        padding: '10px 12px',
+                        background: isDark ? 'rgba(16, 185, 129, 0.08)' : '#f0fdf4',
+                        border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.3)' : '#86efac'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10
+                    }}
+                >
+                    <div className="d-flex align-items-center gap-2 overflow-hidden" style={{ minWidth: 0 }}>
+                        <IconifyIcon icon="solar:file-check-bold-duotone" className="text-success fs-18 flex-shrink-0" />
+                        <div style={{ minWidth: 0 }}>
+                            <div
+                                style={{
+                                    fontSize: '0.8rem',
+                                    fontWeight: 600,
+                                    color: isDark ? '#f1f5f9' : '#0f172a',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                }}
+                            >
+                                {selectedFile.name}
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: isDark ? '#94a3b8' : '#64748b' }}>
+                                {formatSize(selectedFile.size)} • Ready to upload
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={disabled}
+                            style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: isDark ? '#93c5fd' : '#2563eb',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                padding: '4px 8px',
+                                borderRadius: '4px',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            Change
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onFileRemove}
+                            disabled={disabled}
+                            style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: '#ef4444',
+                                padding: '4px',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center'
+                            }}
+                            title="Remove file"
+                        >
+                            <IconifyIcon icon="solar:trash-bin-trash-bold" className="fs-16" />
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                /* Empty / Dropzone State */
+                <div
+                    onClick={() => !disabled && fileInputRef.current?.click()}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    style={{
+                        borderRadius: '8px',
+                        border: `1.5px dashed ${isDragOver ? '#3b82f6' : (isDark ? '#334155' : '#cbd5e1')}`,
+                        background: isDragOver
+                            ? (isDark ? 'rgba(59, 130, 246, 0.15)' : '#eff6ff')
+                            : (isDark ? 'rgba(255, 255, 255, 0.02)' : '#f8fafc'),
+                        padding: '12px 14px',
+                        textAlign: 'center',
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease-in-out',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 3
+                    }}
+                >
+                    <IconifyIcon
+                        icon="solar:cloud-upload-bold-duotone"
+                        className={isDragOver ? 'text-primary' : 'text-secondary'}
+                        style={{ fontSize: '1.4rem' }}
+                    />
+                    <div style={{ fontSize: '0.775rem', fontWeight: 600, color: isDark ? '#e2e8f0' : '#334155' }}>
+                        <span>Click to browse</span> or drop file here
+                    </div>
+                    <div style={{ fontSize: '0.675rem', color: isDark ? '#64748b' : '#94a3b8' }}>
+                        PDF, JPG, JPEG, PNG (Max 10MB)
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+const EducationTab = ({ employee, onRefresh }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const { loading: subPermissionsLoading, hasPermission: hasSubPermission } = useBulkPagePermissions({
-        'employee-educational-information': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-    });
-
-    const uiPermissions = {
-        ...parentPermissions,
-        canView: subPermissionsLoading ? true : hasSubPermission('employee-educational-information', 'view'),
-        canCreate: subPermissionsLoading ? false : hasSubPermission('employee-educational-information', 'create'),
-        canUpdate: subPermissionsLoading ? false : hasSubPermission('employee-educational-information', 'update'),
-        canDelete: subPermissionsLoading ? false : hasSubPermission('employee-educational-information', 'delete'),
-        canAuditView: subPermissionsLoading ? false : hasSubPermission('employee-educational-information', 'audit-view'),
-        canAuditViewModel: subPermissionsLoading ? false : hasSubPermission('employee-educational-information', 'audit-view-model')
-    };
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
 
     const [isEditingEducation, setIsEditingEducation] = useState(false);
     const [submittingEducation, setSubmittingEducation] = useState(false);
@@ -40,53 +259,68 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
     const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
     const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
 
+    const [eduUtils, setEduUtils] = useState(null);
+    const [loadingUtils, setLoadingUtils] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        (async () => {
+            setLoadingUtils(true);
+            try {
+                const data = await employeeDetailAPI.getEducationalDetailsUtils();
+                if (isMounted) {
+                    setEduUtils(data || {});
+                }
+            } catch (err) {
+                console.error('[EducationTab] Failed to fetch educational utils:', err);
+            } finally {
+                if (isMounted) {
+                    setLoadingUtils(false);
+                }
+            }
+        })();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const degreeOptions = useMemo(() => {
+        const choices = eduUtils?.educational_qualification_choice;
+        if (!choices) return [];
+        if (Array.isArray(choices)) {
+            return choices.map(opt => typeof opt === 'object' ? opt : { value: opt, label: opt });
+        }
+        return Object.entries(choices).map(([key, val]) => ({
+            value: key,
+            label: typeof val === 'string' ? val : (val?.label || key)
+        }));
+    }, [eduUtils]);
+
+    const certFields = useMemo(() => {
+        return degreeOptions.map(deg => ({
+            key: `employee_${deg.value.toLowerCase()}_certificate`,
+            label: deg.value === 'Bachelor' ? 'Bachelor/Undergrad Certificate' :
+                   deg.value === 'Master' ? 'Master/Postgrad Certificate' :
+                   `${deg.label || deg.value} Certificate`
+        }));
+    }, [degreeOptions]);
+
     const [educationForm, setEducationForm] = useState({
-        employee_highest_achieved_degree: 'Bachelor',
+        employee_highest_achieved_degree: '',
         employee_highest_achieving_institution_name: ''
     });
 
-    const [certificateFiles, setCertificateFiles] = useState({
-        employee_psc_certificate: null,
-        employee_jsc_certificate: null,
-        employee_ssc_certificate: null,
-        employee_hsc_certificate: null,
-        employee_diploma_certificate: null,
-        employee_bachelor_certificate: null,
-        employee_master_certificate: null,
-        employee_phd_certificate: null
-    });
+    const [certificateFiles, setCertificateFiles] = useState({});
 
     if (!employee) return null;
-
-    const degreeChoices = ['PSC', 'JSC', 'SSC', 'HSC', 'Diploma', 'Bachelor', 'Master', 'PhD'];
-
-    const certFields = [
-        { key: 'employee_psc_certificate', label: 'PSC Certificate' },
-        { key: 'employee_jsc_certificate', label: 'JSC Certificate' },
-        { key: 'employee_ssc_certificate', label: 'SSC Certificate' },
-        { key: 'employee_hsc_certificate', label: 'HSC Certificate' },
-        { key: 'employee_diploma_certificate', label: 'Diploma Certificate' },
-        { key: 'employee_bachelor_certificate', label: 'Bachelor/Undergrad Certificate' },
-        { key: 'employee_master_certificate', label: 'Master/Postgrad Certificate' },
-        { key: 'employee_phd_certificate', label: 'PhD Certificate' }
-    ];
 
     const handleStartEditEducation = () => {
         const info = employee.educational_information || {};
         setEducationForm({
-            employee_highest_achieved_degree: info.employee_highest_achieved_degree || 'Bachelor',
+            employee_highest_achieved_degree: info.employee_highest_achieved_degree || degreeOptions[0]?.value || '',
             employee_highest_achieving_institution_name: info.employee_highest_achieving_institution_name || ''
         });
-        setCertificateFiles({
-            employee_psc_certificate: null,
-            employee_jsc_certificate: null,
-            employee_ssc_certificate: null,
-            employee_hsc_certificate: null,
-            employee_diploma_certificate: null,
-            employee_bachelor_certificate: null,
-            employee_master_certificate: null,
-            employee_phd_certificate: null
-        });
+        setCertificateFiles({});
         setIsEditingEducation(true);
     };
 
@@ -164,14 +398,14 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 onCancel={handleCancelEditEducation}
                 onSave={handleSaveEducation}
                 submitting={submittingEducation}
-                canUpdate={uiPermissions.canUpdate}
-                canCreate={uiPermissions.canCreate}
+                canUpdate={can.update}
+                canCreate={can.create}
                 hasData={!!employee.educational_information}
                 editLabel="Edit Info"
                 addLabel="Add Info"
                 extraActions={
                     <>
-                        {uiPermissions.canAuditView && (
+                        {can.auditView && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -180,7 +414,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                                 type="button"
                             />
                         )}
-                        {uiPermissions.canAuditViewModel && (
+                        {can.auditViewModel && (
                             <HistoryButton
                                 variant="outline-secondary"
                                 size="xs"
@@ -196,6 +430,8 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
     };
 
     const renderEducationEditForm = () => {
+        const eduInfo = employee.educational_information || {};
+
         return (
             <Form onSubmit={handleSaveEducation}>
                 <Row className="gy-3">
@@ -203,14 +439,14 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                         <Form.Group>
                             <Form.Label className="fw-semibold text-dark fs-13">Highest Degree *</Form.Label>
                             <UniversalSearchableDropdown
-                                options={degreeChoices.map(degree => ({ value: degree, label: degree }))}
+                                options={degreeOptions}
                                 value={educationForm.employee_highest_achieved_degree}
                                 onChange={(e) => setEducationForm(prev => ({ ...prev, employee_highest_achieved_degree: e.target.value }))}
                                 valueKey="value"
                                 labelKey="label"
                                 placeholder="Select Highest Degree"
                                 isClearable={false}
-                                disabled={submittingEducation}
+                                disabled={submittingEducation || loadingUtils}
                             />
                         </Form.Group>
                     </Col>
@@ -231,30 +467,36 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
 
                     <Col md={12}>
                         <div className="mt-3">
-                            <h6 className="fw-semibold text-primary mb-2 fs-13 d-flex align-items-center">
-                                <IconifyIcon icon="solar:cloud-upload-broken" className="me-2" />
-                                Upload Certificates
-                            </h6>
-                            <Row className="gy-2">
-                                {certFields.map(cert => (
-                                    <Col md={6} key={cert.key}>
-                                        <div className="border rounded p-2 bg-light bg-opacity-50">
-                                            <div className="d-flex justify-content-between align-items-center mb-1">
-                                                <Form.Label className="fw-semibold text-dark fs-12 mb-0">
-                                                    {cert.label}
-                                                </Form.Label>
-                                                {getCertificateLink(cert.key)}
-                                            </div>
-                                            <Form.Control
-                                                type="file"
-                                                size="sm"
-                                                accept=".pdf,.jpg,.jpeg,.png"
-                                                onChange={(e) => handleFileChange(cert.key, e.target.files[0] || null)}
+                            <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary border-opacity-10">
+                                <div>
+                                    <h6 className="fw-semibold text-primary mb-1 fs-13 d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:diploma-bold-duotone" className="fs-18" />
+                                        <span>Upload Degree Certificates</span>
+                                    </h6>
+                                    <span className="text-muted fs-12">
+                                        Upload certified PDF documents or high-quality image scans for the achieved degrees.
+                                    </span>
+                                </div>
+                            </div>
+                            <Row className="g-3">
+                                {certFields.map(cert => {
+                                    const currentUrl = eduInfo[`${cert.key}_url`] || eduInfo[cert.key];
+                                    const selectedFile = certificateFiles[cert.key];
+
+                                    return (
+                                        <Col md={6} key={cert.key}>
+                                            <CertificateUploadItem
+                                                cert={cert}
+                                                currentUrl={currentUrl}
+                                                selectedFile={selectedFile}
+                                                onFileSelect={(file) => handleFileChange(cert.key, file)}
+                                                onFileRemove={() => handleFileChange(cert.key, null)}
                                                 disabled={submittingEducation}
+                                                isDark={isDark}
                                             />
-                                        </div>
-                                    </Col>
-                                ))}
+                                        </Col>
+                                    );
+                                })}
                             </Row>
                         </div>
                     </Col>
@@ -263,13 +505,8 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
         );
     };
 
-    if (!subPermissionsLoading && !uiPermissions.canView) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view educational details.
-            </Alert>
-        );
+    if (!permissionsLoading && !can.view) {
+        return null;
     }
 
     return (
@@ -374,7 +611,7 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 <RecordHistoryModal
                     show={showRecordHistoryModal}
                     onHide={() => setShowRecordHistoryModal(false)}
-                    fetchData={() => employeeApi.getEducationalInfoHistory(employee.employee_id)}
+                    fetchData={() => employeeDetailAPI.getEducationalDetailsHistory(employee.employee_id)}
                     modelName="Educational Information"
                 />
             )}
@@ -384,8 +621,8 @@ const EducationTab = ({ employee, onRefresh, uiPermissions: parentPermissions = 
                 <HistoryViewModal
                     show={showModelHistoryModal}
                     onHide={() => setShowModelHistoryModal(false)}
-                    fetchData={() => employeeApi.getEducationalInfoHistory()}
-                    modelName="Employee"
+                    fetchData={() => employeeDetailAPI.getEducationalDetailsModelHistory()}
+                    modelName="Educational Information"
                 />
             )}
         </div>

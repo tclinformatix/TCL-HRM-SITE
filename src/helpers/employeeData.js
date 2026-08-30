@@ -980,7 +980,7 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${employeeId}/list/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -992,11 +992,12 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
       if (response.status === 404) {
         return [] // Return empty array if no emergency contacts found
       }
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to fetch emergency contacts')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to fetch emergency contacts')
     }
 
-    return await response.json()
+    const data = await response.json()
+    return Array.isArray(data) ? data : (data.results || [])
   } catch (error) {
     console.error('Error fetching emergency contacts:', error)
     throw error
@@ -1007,13 +1008,12 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    // Merge employee_id into the request body
     const requestBody = {
       ...emergencyContactData,
       employee_id: employeeId,
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/create/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1023,8 +1023,8 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to create emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to create emergency contact')
     }
 
     return await response.json()
@@ -1038,8 +1038,8 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/update/`, {
-      method: 'PUT',
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${contactId}/update/`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${API_TOKEN}`,
@@ -1048,8 +1048,8 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to update emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to update emergency contact')
     }
 
     return await response.json()
@@ -1063,7 +1063,7 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${contactId}/delete/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -1072,8 +1072,8 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to delete emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to delete emergency contact')
     }
 
     return true

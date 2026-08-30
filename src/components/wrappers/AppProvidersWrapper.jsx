@@ -140,7 +140,9 @@ const AppProvidersWrapper = ({ children }) => {
   useEffect(() => {
     const capitalizeWords = (str) => {
       if (!str || typeof str !== 'string') return str;
-      return str.replace(/(^|[^a-zA-Z0-9])([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase());
+      return str
+        .replace(/(^|[^\w'’])([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase())
+        .replace(/([a-zA-Z]['’])([A-Z])/g, (match, p1, p2) => p1 + p2.toLowerCase());
     };
 
     const formatSearchPlaceholder = (input) => {

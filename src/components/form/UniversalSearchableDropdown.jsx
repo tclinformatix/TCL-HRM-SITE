@@ -153,8 +153,9 @@ const UniversalSearchableDropdown = ({
 
       setLocalOptions(prev => {
         if (append) {
-          const existingIds = new Set(prev.map(o => String(o[valueKey])))
-          const filteredNew = newResults.filter(o => !existingIds.has(String(o[valueKey])))
+          const getOptId = (o) => String(o?.value ?? (valueKey ? o?.[valueKey] : '') ?? o?.id ?? '')
+          const existingIds = new Set(prev.map(getOptId))
+          const filteredNew = newResults.filter(o => !existingIds.has(getOptId(o)))
           return [...prev, ...filteredNew]
         }
         return newResults
@@ -172,22 +173,25 @@ const UniversalSearchableDropdown = ({
 
   const hasLoadedRef = useRef(false)
 
-  // Trigger initial load when dropdown is opened
+  // Trigger initial load or update state when dropdown is opened
   useEffect(() => {
     if (isOpen && fetchOptions) {
       if (!hasLoadedRef.current) {
         hasLoadedRef.current = true
         if (mappedOptions.length > 0) {
           setLocalOptions(mappedOptions)
-          setLocalHasMore(hasMore)
-          setLocalNextUrl(nextUrl)
+          setLocalHasMore(Boolean(hasMore))
+          setLocalNextUrl(nextUrl || null)
           setLocalPage(1)
         } else {
           loadData('', 1)
         }
+      } else if (!searchTerm && mappedOptions.length > 0) {
+        setLocalHasMore(Boolean(hasMore))
+        if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm])
 
   // Reset local state when dropdown is closed
   useEffect(() => {

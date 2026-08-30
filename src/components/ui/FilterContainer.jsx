@@ -44,7 +44,7 @@ const FilterContainer = ({
   children,
   activeFilterCount = 0,
   collapsible = true,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
   appliedFilters = [],
   onRemoveFilter,
   stickyFillerBackground,

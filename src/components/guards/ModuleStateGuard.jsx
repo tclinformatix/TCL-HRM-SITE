@@ -44,11 +44,12 @@ export const ModuleStateGuard = ({
   }
 
   if (initLoading) {
+    const displayMessage = message && !message.toLowerCase().includes('checking') ? message : 'Loading...'
     return (
       <LoadingComponent
         subName={subName}
         title={title}
-        message={message}
+        message={displayMessage}
       />
     )
   }
