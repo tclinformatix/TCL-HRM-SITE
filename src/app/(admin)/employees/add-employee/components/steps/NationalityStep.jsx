@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const NationalityStep = ({
   control,
@@ -15,41 +15,30 @@ const NationalityStep = ({
   uiPermissions = {},
   handleFileChange
 }) => {
-  const [nationalityUtils, setNationalityUtils] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const {
+    options: dropdownOptions,
+    fetchers: dropdownFetchers,
+    hasMoreMap,
+    loadingMoreMap,
+    handleLoadMore,
+    nextUrlMap,
+    loading: dropdownLoading,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getNationalityDetailsUtils,
+    {
+      nationality: {
+        apiKey: 'static',
+        responseKey: 'nationality_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      }
+    },
+    { syncUrl: false }
+  );
 
-  useEffect(() => {
-    if (isActive && !nationalityUtils && !loading) {
-      (async () => {
-        setLoading(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/nationality-information/utils/?static=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setNationalityUtils(data || {});
-          }
-        } catch (err) {
-          console.error('[NationalityStep] Failed to fetch utils:', err);
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-  }, [isActive, nationalityUtils, loading]);
+  const nationalityOptions = dropdownOptions.nationality || [];
 
-  const { nationality_choice = {} } = nationalityUtils || {};
-
-  const nationalityOptions = Object.entries(nationality_choice).map(([key, val]) => ({
-    value: key,
-    label: val
-  }));
-
-  if (isActive && loading && !nationalityUtils) {
+  if (isActive && dropdownLoading && nationalityOptions.length === 0) {
     return (
       <div className="d-flex flex-column align-items-center justify-content-center py-5">
         <Spinner animation="border" variant="primary" className="mb-2" />
@@ -86,6 +75,11 @@ const NationalityStep = ({
                 name="employee_nationality"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.nationality}
+                nextUrl={nextUrlMap?.nationality}
+                loadingMore={loadingMoreMap.nationality}
+                fetchOptions={dropdownFetchers?.nationality}
+                onLoadMore={() => handleLoadMore('nationality')}
               />
             )}
           />

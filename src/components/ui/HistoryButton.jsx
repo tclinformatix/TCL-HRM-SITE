@@ -5,7 +5,7 @@ const HistoryButton = React.forwardRef(({
   onClick,
   disabled,
   loading,
-  label = 'History',
+  label = 'Record Audit History',
   variant = 'soft-secondary',
   size = 'sm',
   className,

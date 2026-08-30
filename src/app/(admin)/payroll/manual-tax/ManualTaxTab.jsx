@@ -73,7 +73,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
   } = useModuleFilters({
     selectedCompany: company,
     setSelectedCompany: setCompany,
-    filterKeys: ['employee_id'],
+    filterKeys: ['location_id', 'department_id', 'designation_id', 'employee_id'],
     defaultPageSize: 20,
   })
 
@@ -197,6 +197,12 @@ export const ManualTaxTab = ({ isTab = false }) => {
               companies={companies}
               company={company}
               onCompanyChange={handleCompanyFilterChange}
+              location={activeFilters.location_id || ''}
+              onLocationChange={(value) => handleFilterChange('location_id', value)}
+              department={activeFilters.department_id || ''}
+              onDepartmentChange={(value) => handleFilterChange('department_id', value)}
+              designation={activeFilters.designation_id || ''}
+              onDesignationChange={(value) => handleFilterChange('designation_id', value)}
               employee={activeFilters.employee_id || ''}
               onEmployeeChange={(value) => handleFilterChange('employee_id', value)}
               onResetFilters={handleClearFilters}
@@ -220,6 +226,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
               onPageSizeChange={handlePageSizeChange}
               onCreateClick={createModal.show}
               searchPlaceholder={searchPlaceholder}
+              searchText={searchText}
               searchValue={searchText}
               onSearchChange={setSearchText}
               showSerial={true}

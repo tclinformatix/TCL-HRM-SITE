@@ -141,13 +141,9 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       setDetail(data)
       setEditForm(buildEditForm(data))
 
-      const resolvedCompanyId = searchParams.get('company_id') || data?.company?.id || data?.company_id
+      const resolvedCompanyId = searchParams.get('company') || searchParams.get('company_id') || data?.company?.id || data?.company_id
       const resolvedCategoryId = searchParams.get('category_id') || data?.category?.id || data?.category_id
       const subCategoryId = data?.sub_category_id ?? data?.sub_category?.id ?? data?.sub_category ?? data?.sub_category_details?.id ?? ''
-
-      if (resolvedCompanyId && resolvedCategoryId && (!searchParams.get('company_id') || !searchParams.get('category_id'))) {
-        patchUrl({ company_id: resolvedCompanyId, category_id: resolvedCategoryId })
-      }
 
       const companyId = resolvedCompanyId
       const categoryId = resolvedCategoryId
@@ -277,12 +273,12 @@ const AssetSubCategorySignatoryDetailsPage = () => {
     router.push(query ? `/asset-management/asset-subcategory-signatory?${query}` : '/asset-management/asset-subcategory-signatory')
   }, [router, searchParams])
 
-  if (permissionsLoading || pageLoading) {
+  if (permissionsLoading || pageLoading || !detail) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Sub Category Signatory Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message="Loading details…"
       />
     )
   }

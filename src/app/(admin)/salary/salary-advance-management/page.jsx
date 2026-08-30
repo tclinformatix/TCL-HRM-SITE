@@ -28,13 +28,17 @@ import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
+import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import useRowSelection from '@/hooks/useRowSelection';
+import { makeSelectionColumn } from '@/components/table/SelectionColumn';
+import { advancePaymentSources } from '@/utils/paymentSourceApi';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export', 'disburse'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -260,6 +264,35 @@ const SalaryAdvanceManagementPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
     });
 
+    // ── Bulk disburse ─────────────────────────────────────────────────────
+    // APPROVED only. Unlike a loan an advance is paid out in one go, so DISBURSED means
+    // there is nothing left — and the legacy PAID status means it was never disbursed
+    // through this module at all, which is a backfill question rather than a payment one.
+    const isDisbursable = useCallback(
+        (row) => String(row?.status || '').toUpperCase() === 'APPROVED', []);
+    const selection = useRowSelection(salaryAdvances, isDisbursable);
+    const bulkDisburseModal = useModal();
+
+    const selectionColumns = useMemo(
+        () => selection.filterColumns([
+            makeSelectionColumn(selection, {
+                ineligibleTitle: 'Only an approved advance can be disbursed.',
+            }),
+            ...columns,
+        ]),
+        [columns, selection],
+    );
+
+    const bulkRows = useMemo(
+        () => selection.validRows.map((row) => ({
+            id: row.id,
+            employeeName: row.employee_details?.employee_full_name || '—',
+            employeeId: row.employee_details?.employee_id || '',
+            outstanding: row.advance_amount,
+        })),
+        [selection.validRows],
+    );
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -324,7 +357,7 @@ const SalaryAdvanceManagementPage = () => {
 
                         <SmartTableSection
                             data={salaryAdvances}
-                            columns={columns}
+                            columns={selectionColumns}
                             actions={actions}
                             can={can}
                             pagination={pagination}
@@ -340,11 +373,55 @@ const SalaryAdvanceManagementPage = () => {
                             title="Salary Advances"
                             titleIcon="solar:money-bag-broken"
                             className="mt-3"
+                            searchActions={
+                                company && can.disburse ? (
+                                    <AppButton
+                                        variant={selection.active ? 'danger' : 'outline-primary'}
+                                        icon={selection.active
+                                            ? 'solar:close-circle-broken'
+                                            : 'solar:checklist-minimalistic-broken'}
+                                        onClick={selection.toggle}>
+                                        {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+                                    </AppButton>
+                                ) : null
+                            }
+                            bulkActionsSection={
+                                selection.active ? (
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="fs-13 text-muted">
+                                            {selection.validIds.length} advance
+                                            {selection.validIds.length === 1 ? '' : 's'} selected
+                                        </span>
+                                        <AppButton
+                                            variant="success"
+                                            icon="solar:card-send-broken"
+                                            onClick={bulkDisburseModal.show}
+                                            disabled={!selection.validIds.length}>
+                                            Disburse Selected
+                                        </AppButton>
+                                    </div>
+                                ) : null
+                            }
                         />
                     </Col>
                 </Row>
 
                 {/* Modals orchestration */}
+                <BulkDisburseModal
+                    show={bulkDisburseModal.open}
+                    onHide={bulkDisburseModal.hide}
+                    rows={bulkRows}
+                    onDisburse={salaryAdvanceApi.disburse}
+                    sources={advancePaymentSources}
+                    companyId={company}
+                    noun="advance"
+                    title="Disburse Selected Advances"
+                    onFinished={() => {
+                        selection.clear();
+                        fetchSalaryAdvances();
+                    }}
+                />
+
                 <CreateSalaryAdvanceModal
                     show={createModal.open}
                     onHide={createModal.hide}

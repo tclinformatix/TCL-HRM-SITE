@@ -266,12 +266,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
     const bankInfo = employee.bank_information || {};
 
     if (!permissionsLoading && !can.view) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view bank information.
-            </Alert>
-        );
+        return null;
     }
 
     return (
@@ -295,7 +290,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                     </span>
                 </div>
                 <div className="d-flex flex-wrap gap-2 align-items-center">
-                    {!isEditingBank && uiPermissions.canAuditView && (
+                    {!isEditingBank && can.auditView && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"
@@ -304,7 +299,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                             type="button"
                         />
                     )}
-                    {!isEditingBank && uiPermissions.canAuditViewModel && (
+                    {!isEditingBank && can.auditViewModel && (
                         <HistoryButton
                             variant="outline-secondary"
                             size="xs"

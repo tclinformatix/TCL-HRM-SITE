@@ -229,12 +229,7 @@ const EmployeeWorkSchedule = ({
     };
 
     if (!permissionsLoading && !can.view) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view work schedule.
-            </Alert>
-        );
+        return null;
     }
 
     return (
@@ -362,7 +357,7 @@ const EmployeeWorkSchedule = ({
                             <IconifyIcon icon="solar:calendar-broken" style={{ fontSize: '2.5rem', color: isDark ? '#64748b' : '#94a3b8', marginBottom: 12 }} />
                             <h6 style={{ fontWeight: 700, color: isDark ? '#f1f5f9' : '#1e293b', fontSize: '0.9rem' }}>No Schedule Assigned</h6>
                             <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.8rem', marginBottom: 16 }}>This employee doesn&apos;t have a work schedule assigned.</p>
-                            {uiPermissions.canUpdate && (
+                            {can.update && (
                                 <AppButton
                                     variant="primary"
                                     size="sm"

@@ -165,26 +165,17 @@ const BoqItemsPage = () => {
         }
     }, [boqHeaderId, formData, fetchData]);
 
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (itemsPermLoading || boqPermLoading) {
-        return <LoadingComponent subName="BOQ Management" title="BOQ Items" message="Checking Permissions…" />;
-    }
+    const isInitialLoading = itemsPermLoading || boqPermLoading || loading || !data;
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="boq-items" requiredAction="view">
-            <>
-                <PageTitle title={`${isEditing ? 'Edit BOQ' : 'BOQ Details'} - ${data?.code || boqHeaderId}`} />
+            {isInitialLoading ? (
+                <LoadingComponent subName="BOQ Management" title="BOQ Items" message="Loading details…" />
+            ) : (
+                <>
+                    <PageTitle title={`${isEditing ? 'Edit BOQ' : 'BOQ Details'} - ${data?.code || boqHeaderId}`} />
 
-
-
-                {loading && (
-                    <LoadingComponent subName="BOQ Management" title="BOQ Items" message="Loading…" />
-                )}
-
-                {data && !loading && (
-                    <>
-                        <DetailsPageHeader
+                    <DetailsPageHeader
                             record={{
                                 ...data,
                                 name: data?.title,
@@ -229,7 +220,6 @@ const BoqItemsPage = () => {
                         </Row>
                     </>
                 )}
-            </>
         </PageAccessGuard>
     );
 };

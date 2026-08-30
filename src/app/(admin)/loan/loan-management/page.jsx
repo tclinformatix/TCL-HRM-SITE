@@ -28,13 +28,17 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
 // Extracted Modals
 import CreateLoanModal from './modals/CreateLoanModal';
+import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import useRowSelection from '@/hooks/useRowSelection';
+import { makeSelectionColumn } from '@/components/table/SelectionColumn';
+import { loanPaymentSources } from '@/utils/paymentSourceApi';
 
 const LoanManagementPage = () => {
     const FEATURE_NAME = 'loan-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export', 'disburse'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -255,6 +259,41 @@ const LoanManagementPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
     });
 
+    // ── Bulk disburse ─────────────────────────────────────────────────────
+    // APPROVED and DISBURSED both qualify: a partially disbursed loan is still owed money,
+    // and the single-record page had to learn the same thing. The status is compared
+    // case-insensitively because it arrives from two serializers that disagree on casing.
+    const isDisbursable = useCallback((row) => {
+        const status = String(row?.status || '').toUpperCase();
+        return status === 'APPROVED' || status === 'DISBURSED' || status === 'ACTIVE';
+    }, []);
+    const selection = useRowSelection(loans, isDisbursable);
+    const bulkDisburseModal = useModal();
+
+    const selectionColumns = useMemo(
+        () => selection.filterColumns([
+            makeSelectionColumn(selection, {
+                ineligibleTitle: 'Only an approved loan with money still to pay out can be disbursed.',
+            }),
+            ...columns,
+        ]),
+        [columns, selection],
+    );
+
+    // What the bulk modal pays: the loan amount less whatever has already gone out. The list
+    // row does not carry a disbursed total, so `total_paid` — principal recovered — is the
+    // wrong figure to subtract and is deliberately not used here; the backend computes the
+    // real outstanding itself when no amount is sent.
+    const bulkRows = useMemo(
+        () => selection.validRows.map((row) => ({
+            id: row.id,
+            employeeName: row.employee_details?.employee_full_name || '—',
+            employeeId: row.employee_details?.employee_id || '',
+            outstanding: row.loan_amount,
+        })),
+        [selection.validRows],
+    );
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -319,7 +358,7 @@ const LoanManagementPage = () => {
 
                         <SmartTableSection
                             data={loans}
-                            columns={columns}
+                            columns={selectionColumns}
                             actions={actions}
                             can={can}
                             pagination={pagination}
@@ -335,11 +374,55 @@ const LoanManagementPage = () => {
                             title="Loan Requests"
                             titleIcon="solar:hand-stars-broken"
                             className="mt-3"
+                            searchActions={
+                                company && can.disburse ? (
+                                    <AppButton
+                                        variant={selection.active ? 'danger' : 'outline-primary'}
+                                        icon={selection.active
+                                            ? 'solar:close-circle-broken'
+                                            : 'solar:checklist-minimalistic-broken'}
+                                        onClick={selection.toggle}>
+                                        {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+                                    </AppButton>
+                                ) : null
+                            }
+                            bulkActionsSection={
+                                selection.active ? (
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="fs-13 text-muted">
+                                            {selection.validIds.length} loan
+                                            {selection.validIds.length === 1 ? '' : 's'} selected
+                                        </span>
+                                        <AppButton
+                                            variant="success"
+                                            icon="solar:card-send-broken"
+                                            onClick={bulkDisburseModal.show}
+                                            disabled={!selection.validIds.length}>
+                                            Disburse Selected
+                                        </AppButton>
+                                    </div>
+                                ) : null
+                            }
                         />
                     </Col>
                 </Row>
 
                 {/* Modals orchestration */}
+                <BulkDisburseModal
+                    show={bulkDisburseModal.open}
+                    onHide={bulkDisburseModal.hide}
+                    rows={bulkRows}
+                    onDisburse={loanApi.disburse}
+                    sources={loanPaymentSources}
+                    companyId={company}
+                    noun="loan"
+                    title="Disburse Selected Loans"
+                    onFinished={() => {
+                        selection.clear();
+                        fetchLoans();
+                    }}
+                />
+
                 <CreateLoanModal
                     show={createModal.open}
                     onHide={createModal.hide}

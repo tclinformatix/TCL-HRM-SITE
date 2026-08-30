@@ -121,5 +121,5 @@ export const useTaxSummaryTableConfig = ({
     [onViewSummary, onViewEmployees]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search payroll runs...' }
+  return { columns, actions, searchPlaceholder: 'search by run name, pay period' }
 }

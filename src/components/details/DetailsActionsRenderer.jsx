@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useCallback } from 'react'
-import { Dropdown, Form, Modal } from 'react-bootstrap'
+import { Dropdown, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EditButton from '@/components/ui/buttons/EditButton'
@@ -15,20 +15,20 @@ import CancelButton from '@/components/ui/CancelButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import SignatoryCard, { hasSignatoryData } from '@/components/signatory/SignatoryCard'
+import { useLayoutContext } from '@/context/useLayoutContext'
 import { showToast } from '@/utils/toast'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 
 /**
- * A highly reusable action button renderer component.
- * Checks the rendering logic for all details page buttons (submit, resubmit, reverse, publish, cancel, exportPdf, exportExcel, edit, delete, history)
- * based on the passed `actions` array and permission/API states, managing all modal states internally.
+ * A highly reusable action button and dropdown renderer component.
+ * Consolidates all details page actions (submit, resubmit, reverse, publish, cancel, reopen, revise, signatory, exportPdf, exportExcel, edit, delete, history)
+ * into a sleek "Actions" dropdown menu by default, while managing all modal and API states internally.
  */
 
-// Canonical render order: neutral/utility actions leftmost, negative/undo actions in the
-// middle, forward/workflow-progressing actions rightmost (ending on the strongest positive
-// action). Enforced regardless of the order the `actions` prop lists them in, so every
-// consumer renders consistently.
-const ACTION_ORDER = ['history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
+// Canonical render order for flat button fallback mode
+const ACTION_ORDER = ['signatory', 'history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
+
 export default function DetailsActionsRenderer({
   record,
   can,
@@ -36,6 +36,25 @@ export default function DetailsActionsRenderer({
   id,
   modelName = '',
   actions = ['history', 'exportPdf', 'exportExcel', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise'],
+
+  // Dropdown mode props
+  asDropdown = true,
+  actionsDropdownLabel = 'Actions',
+  actionsDropdownIcon = 'solar:menu-dots-bold',
+  actionsDropdownVariant = 'soft-primary',
+  extraDropdownItems = [],
+
+  // Signatory props
+  signatory_details,
+  signatory_history,
+  signatoryTaskId,
+  signatoryModelName,
+  signatoryObjectId,
+  signatoryStatus,
+  isHrm = false,
+  taskType,
+  showSignatory = true,
+  onSignatorySuccess,
 
   onWorkflowSuccess,
   enableWorkflow,
@@ -62,7 +81,7 @@ export default function DetailsActionsRenderer({
 
   historyFetchData,
   historyModelName = '',
-  historyLabel = 'History',
+  historyLabel = 'Record Audit History',
   historyVariant = 'soft-secondary',
 
   // Custom permission and visibility overrides
@@ -101,6 +120,8 @@ export default function DetailsActionsRenderer({
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [showReviseModal, setShowReviseModal] = useState(false)
   const [showReopenModal, setShowReopenModal] = useState(false)
+  const [showSignatoryModal, setShowSignatoryModal] = useState(false)
+  const [childModalOpen, setChildModalOpen] = useState(false)
 
   const [localSubmitting, setLocalSubmitting] = useState(false)
   const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel'
@@ -113,6 +134,7 @@ export default function DetailsActionsRenderer({
   const [exportingPdf, setExportingPdf] = useState(false)
   const [exportingExcel, setExportingExcel] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [dropdownOpen, setDropdownOpen] = useState(false)
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -166,6 +188,18 @@ export default function DetailsActionsRenderer({
   // Require explicit backend opt-in — no status fallback, so other modules are unaffected.
   const resolvedCanReopenDetail = record?.can_reopen ?? false
   const resolvedCanReverseDetail = record ? !!record.can_reverse : false
+
+  // Signatory Resolvers
+  const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
+  const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
+  const resolvedSignatoryObjectId = signatoryObjectId || targetId
+  const resolvedSignatoryTaskId = signatoryTaskId || record?.signatory_task_id || record?.task_content_type_id || null
+  const resolvedSignatoryModelName = (signatoryModelName || modelName || '').toLowerCase()
+  const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
+  const resolvedIsHrm = isHrm || record?.is_hrm || false
+  const resolvedTaskType = taskType || record?.task_type
+  const resolvedOnSignatorySuccess = onSignatorySuccess || onWorkflowSuccess
+  const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails)
 
   // Fallbacks Dynamic Generation
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
@@ -399,8 +433,7 @@ export default function DetailsActionsRenderer({
     if (!resolvedOnDelete) {
       // No delete function was discovered on `api` (its method name isn't in the list
       // above) and no `onDelete` was passed. Fail loudly instead of silently doing
-      // nothing — a silent return here is exactly what made the material-issue detail
-      // delete look broken.
+      // nothing.
       console.warn(
         `[DetailsActionsRenderer] Delete is enabled for "${resolvedModelName}" but no delete ` +
         `function was found — pass onDelete, or expose one of delete/deleteRecord/deleteIssue/... on api.`
@@ -425,11 +458,210 @@ export default function DetailsActionsRenderer({
     }
   }, [onDelete, onDeleteConfirm, onDeleteSuccess, apiDelete, targetId, resolvedModelName])
 
+  const handleCloseSignatoryModal = () => {
+    setShowSignatoryModal(false)
+    setChildModalOpen(false)
+  }
+
   // Resolve custom/api fetch functions
   const resolvedHistoryFetchData = historyFetchData || (apiHistory ? () => apiHistory(targetId) : null)
 
+  const actionsList = Array.isArray(actions) ? actions : []
+
+  // Build categorized action items for Dropdown mode
+  const workflowItems = []
+  const recordItems = []
+  const exportItems = []
+  const dangerItems = []
+
+  // 1. Workflow Actions
+  // Signatory Approvals
+  if (hasSignatories && !isEditing) {
+    workflowItems.push({
+      id: 'signatory',
+      label: 'Signatory Approvals',
+      icon: 'solar:users-group-two-rounded-broken',
+      iconColor: 'text-primary',
+      onClick: () => setShowSignatoryModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if ((actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing) {
+    workflowItems.push({
+      id: 'submit',
+      label: 'Submit',
+      icon: submitIcon,
+      iconColor: 'text-success',
+      onClick: () => setShowSubmitModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if ((actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing) {
+    workflowItems.push({
+      id: 'resubmit',
+      label: 'Resubmit',
+      icon: resubmitIcon,
+      iconColor: 'text-info',
+      onClick: () => setShowResubmitModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if (actionsList.includes('reopen') && resolvedCanReopen && resolvedCanReopenDetail && apiReopen && !isEditing) {
+    workflowItems.push({
+      id: 'reopen',
+      label: 'Reopen for Revision',
+      icon: 'solar:restart-broken',
+      iconColor: 'text-warning',
+      onClick: () => setShowReopenModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if ((actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing) {
+    workflowItems.push({
+      id: 'reverse',
+      label: reverseLabel,
+      icon: reverseIcon,
+      iconColor: 'text-danger',
+      onClick: () => setShowReverseModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if (actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing) {
+    workflowItems.push({
+      id: 'publish',
+      label: 'Publish',
+      icon: 'solar:upload-track-2-broken',
+      iconColor: 'text-success',
+      onClick: () => setShowPublishModal(true),
+      category: 'workflow',
+    })
+  }
+
+  if (actionsList.includes('revise') && resolvedCanRevise && apiRevise && !isEditing) {
+    workflowItems.push({
+      id: 'revise',
+      label: 'Revise',
+      icon: 'solar:pen-new-square-broken',
+      iconColor: 'text-warning',
+      onClick: () => setShowReviseModal(true),
+      category: 'workflow',
+    })
+  }
+
+  // 2. Record Actions (Edit, History)
+  if (actionsList.includes('edit') && resolvedCanUpdate && setIsEditing && !isEditing) {
+    recordItems.push({
+      id: 'edit',
+      label: editLabel,
+      icon: editIcon,
+      iconColor: 'text-primary',
+      onClick: () => setIsEditing(true),
+      category: 'record',
+    })
+  }
+
+  const hasHistory = actionsList.includes('history') || resolvedCanHistory
+  if (hasHistory && resolvedCanHistory && resolvedHistoryFetchData && !isEditing) {
+    recordItems.push({
+      id: 'history',
+      label: historyLabel,
+      icon: 'solar:history-broken',
+      iconColor: 'text-secondary',
+      onClick: () => setHistoryOpen(true),
+      category: 'record',
+    })
+  }
+
+  // 3. Export Actions (PDF, Excel)
+  const canExportPdf = (actionsList.includes('export') || actionsList.includes('exportPdf') || actionsList.includes('export_pdf')) && hasExportPdfApi && resolvedCanExport && !isEditing
+  if (canExportPdf) {
+    exportItems.push({
+      id: 'exportPdf',
+      label: exportLabel !== 'Export' ? exportLabel : 'Export PDF',
+      icon: 'solar:file-text-broken',
+      iconColor: 'text-danger',
+      loading: exportingPdf,
+      disabled: exportingPdf || exportingExcel,
+      onClick: handleExportPdf,
+      category: 'export',
+    })
+  }
+
+  const canExportExcel = (actionsList.includes('export') || actionsList.includes('exportExcel') || actionsList.includes('export_excel')) && hasExportExcelApi && resolvedCanExcelExport && !isEditing
+  if (canExportExcel) {
+    exportItems.push({
+      id: 'exportExcel',
+      label: 'Export Excel',
+      icon: 'solar:document-add-broken',
+      iconColor: 'text-success',
+      loading: exportingExcel,
+      disabled: exportingPdf || exportingExcel,
+      onClick: handleExportExcel,
+      category: 'export',
+    })
+  }
+
+  // 4. Destructive Actions (Cancel, Delete)
+  if (actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing) {
+    dangerItems.push({
+      id: 'cancel',
+      label: 'Cancel',
+      icon: 'solar:close-circle-broken',
+      iconColor: 'text-danger',
+      onClick: () => setShowCancelModal(true),
+      category: 'danger',
+    })
+  }
+
+  if (actionsList.includes('delete') && resolvedCanDelete && !isEditing) {
+    dangerItems.push({
+      id: 'delete',
+      label: deleteLabel,
+      icon: 'solar:trash-bin-trash-broken',
+      iconColor: 'text-danger',
+      disabled: deleting,
+      onClick: () => setDeleteOpen(true),
+      category: 'danger',
+    })
+  }
+
+  // Custom Extra Dropdown Items
+  const customExtraItems = (Array.isArray(extraDropdownItems) ? extraDropdownItems : []).filter(
+    (item) => item && item.visible !== false
+  )
+
+  const dropdownSections = [
+    workflowItems,
+    recordItems,
+    customExtraItems,
+    exportItems,
+    dangerItems,
+  ].filter((sec) => sec.length > 0)
+
+  const totalActionsCount = dropdownSections.reduce((sum, sec) => sum + sec.length, 0)
+
+  // Flat Action Button Renderer (used when asDropdown={false})
   const renderActionButton = (actionName) => {
     switch (actionName) {
+      case 'signatory':
+        if (!hasSignatories || isEditing) return null
+        return (
+          <AppButton
+            key="action-signatory"
+            variant="soft-primary"
+            size={size}
+            onClick={() => setShowSignatoryModal(true)}
+            icon="solar:users-group-two-rounded-broken"
+          >
+            <span>Signatory Approvals</span>
+          </AppButton>
+        )
+
       case 'workflow':
         return (
           <React.Fragment key="action-workflow">
@@ -529,13 +761,8 @@ export default function DetailsActionsRenderer({
         return null
 
       case 'export': {
-        const canExportPdf = (actionsList.includes('export') || actionsList.includes('exportPdf') || actionsList.includes('export_pdf')) && hasExportPdfApi && resolvedCanExport
-        const canExportExcel = (actionsList.includes('export') || actionsList.includes('exportExcel') || actionsList.includes('export_excel')) && hasExportExcelApi && resolvedCanExcelExport
         if ((!canExportPdf && !canExportExcel) || isEditing) return null
 
-        // With only one export available there is nothing to choose, so a
-        // dropdown is a menu of one. Render the action directly instead — which
-        // is also what lets a page label it with the document's real name.
         if (canExportPdf !== canExportExcel) {
           const onlyPdf = canExportPdf
           return (
@@ -567,7 +794,7 @@ export default function DetailsActionsRenderer({
               size={size}
               loading={exportingPdf || exportingExcel}
               icon="solar:download-minimalistic-broken"
-              className="export-dropdown-toggle"
+              className="export-dropdown-toggle arrow-none"
             >
               <span>{exportLabel}</span>
               <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14 ms-1" />
@@ -594,11 +821,6 @@ export default function DetailsActionsRenderer({
                 </Dropdown.Item>
               )}
             </Dropdown.Menu>
-            <style jsx global>{`
-              .export-dropdown-toggle::after {
-                display: none !important;
-              }
-            `}</style>
           </Dropdown>
         )
       }
@@ -663,9 +885,7 @@ export default function DetailsActionsRenderer({
     }
   }
 
-  const actionsList = Array.isArray(actions) ? actions : []
-
-  // Consolidate export actions (exportPdf, exportExcel, export) into a single 'export' dropdown action
+  // Consolidate export actions for flat button fallback mode
   const consolidatedActions = []
   let addedExport = false
 
@@ -683,14 +903,241 @@ export default function DetailsActionsRenderer({
   const filteredActions = consolidatedActions
     .filter((act) => act !== 'history')
     .sort((a, b) => ACTION_ORDER.indexOf(a) - ACTION_ORDER.indexOf(b))
-  const hasHistory = actionsList.includes('history') || resolvedCanHistory
+
+  const isAnyActionRunning = localSubmitting || deleting || exportingPdf || exportingExcel
+
+  let isDark = false
+  try {
+    const layout = useLayoutContext()
+    isDark = layout?.theme === 'dark'
+  } catch {
+    isDark = false
+  }
+
+  const [hoveredItemId, setHoveredItemId] = useState(null)
+
+  const getItemThemeColors = (item, isDanger) => {
+    if (isDanger) {
+      return {
+        icon: '#ef4444',
+        badgeBg: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.1)',
+        hoverBg: isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.08)',
+        textColor: isDark ? '#f87171' : '#ef4444',
+      }
+    }
+    const iconColor = item.iconColor || ''
+    if (iconColor.includes('info') || item.id === 'signatory') {
+      return {
+        icon: isDark ? '#38bdf8' : '#0284c7',
+        badgeBg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.09)',
+        hoverBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('warning') || item.id === 'reopen' || item.id === 'revise') {
+      return {
+        icon: isDark ? '#fbbf24' : '#d97706',
+        badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
+        hoverBg: isDark ? 'rgba(217, 119, 6, 0.12)' : 'rgba(217, 119, 6, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('success') || item.id === 'submit' || item.id === 'resubmit' || item.id === 'publish' || item.id === 'exportExcel') {
+      return {
+        icon: isDark ? '#34d399' : '#059669',
+        badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
+        hoverBg: isDark ? 'rgba(5, 150, 105, 0.12)' : 'rgba(5, 150, 105, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (iconColor.includes('secondary') || item.id === 'history') {
+      return {
+        icon: isDark ? '#94a3b8' : '#64748b',
+        badgeBg: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.09)',
+        hoverBg: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    return {
+      icon: isDark ? '#a78bfa' : '#6366f1',
+      badgeBg: isDark ? 'rgba(167, 139, 250, 0.16)' : 'rgba(99, 102, 241, 0.09)',
+      hoverBg: isDark ? 'rgba(167, 139, 250, 0.12)' : 'rgba(99, 102, 241, 0.07)',
+      textColor: isDark ? '#f1f5f9' : '#0f172a',
+    }
+  }
 
   return (
     <>
-      <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
-        {hasHistory && renderActionButton('history')}
-        {filteredActions.map((act) => renderActionButton(act))}
-      </div>
+      {asDropdown ? (
+        totalActionsCount > 0 ? (
+          <Dropdown
+            align="end"
+            className={`d-inline-block ${className}`}
+            show={dropdownOpen}
+            onToggle={(isOpen) => setDropdownOpen(isOpen)}
+          >
+            <Dropdown.Toggle
+              as={AppButton}
+              variant={actionsDropdownVariant}
+              size={size}
+              className="arrow-none d-inline-flex align-items-center text-nowrap gap-1 shadow-none"
+              disabled={isAnyActionRunning}
+              loading={isAnyActionRunning}
+              icon={actionsDropdownIcon}
+            >
+              <span>{actionsDropdownLabel}</span>
+              <IconifyIcon
+                icon="solar:alt-arrow-down-linear"
+                className="fs-12 ms-1"
+                style={{
+                  transform: dropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              />
+            </Dropdown.Toggle>
+
+            <Dropdown.Menu
+              className="border shadow-lg"
+              style={{
+                minWidth: '215px',
+                zIndex: 1065,
+                borderRadius: '12px',
+                padding: '6px 6px',
+                borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
+                background: isDark ? '#1e293b' : '#ffffff',
+                boxShadow: isDark
+                  ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+                  : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+              }}
+            >
+              {dropdownSections.map((group, groupIdx) => (
+                <React.Fragment key={groupIdx}>
+                  {groupIdx > 0 && (
+                    <Dropdown.Divider
+                      className="my-1"
+                      style={{
+                        borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(241, 245, 249, 0.9)',
+                        margin: '6px 4px',
+                      }}
+                    />
+                  )}
+                  {group.map((item, itemIdx) => {
+                    if (item.customRender) {
+                      return <React.Fragment key={item.id || itemIdx}>{item.customRender()}</React.Fragment>
+                    }
+                    const isDanger = item.category === 'danger'
+                    const itemId = item.id || itemIdx
+                    const isHovered = hoveredItemId === itemId
+                    const themeColors = getItemThemeColors(item, isDanger)
+
+                    const itemBg = isHovered && !item.disabled && !item.loading ? themeColors.hoverBg : 'transparent'
+                    const itemColor = isHovered && !item.disabled && !item.loading
+                      ? (isDanger ? themeColors.textColor : (isDark ? '#ffffff' : '#4338ca'))
+                      : themeColors.textColor
+
+                    return (
+                      <Dropdown.Item
+                        key={itemId}
+                        onClick={item.onClick}
+                        onMouseEnter={() => setHoveredItemId(itemId)}
+                        onMouseLeave={() => setHoveredItemId(null)}
+                        disabled={item.disabled || item.loading}
+                        className="d-flex align-items-center rounded-2"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          padding: '8px 12px',
+                          minHeight: '38px',
+                          marginBottom: '3px',
+                          backgroundColor: itemBg,
+                          color: itemColor,
+                          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                          cursor: item.disabled ? 'not-allowed' : 'pointer',
+                          opacity: item.disabled ? 0.45 : 1,
+                          fontWeight: 500,
+                          fontSize: '13.5px',
+                          letterSpacing: '-0.1px',
+                          lineHeight: '1.4',
+                        }}
+                      >
+                        {item.icon && (
+                          <div
+                            className="d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '7px',
+                              backgroundColor: themeColors.badgeBg,
+                              color: themeColors.icon,
+                              transition: 'transform 0.15s ease',
+                              transform: isHovered && !item.disabled ? 'scale(1.08)' : 'scale(1)',
+                            }}
+                          >
+                            <IconifyIcon icon={item.icon} className="fs-16" />
+                          </div>
+                        )}
+                        <span className="flex-grow-1 text-truncate" style={{ paddingRight: '4px' }}>
+                          {item.label}
+                        </span>
+                        {item.loading && (
+                          <Spinner
+                            animation="border"
+                            size="sm"
+                            className="ms-auto flex-shrink-0"
+                            style={{ width: '13px', height: '13px' }}
+                          />
+                        )}
+                      </Dropdown.Item>
+                    )
+                  })}
+                </React.Fragment>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown>
+        ) : null
+      ) : (
+        <div className={`d-flex flex-wrap align-items-center gap-2 ${className}`}>
+          {hasSignatories && renderActionButton('signatory')}
+          {hasHistory && renderActionButton('history')}
+          {filteredActions.map((act) => renderActionButton(act))}
+        </div>
+      )}
+
+      {/* Signatory Approvals Modal */}
+      {showSignatoryModal && (
+        <Modal
+          show={showSignatoryModal}
+          onHide={handleCloseSignatoryModal}
+          size="lg"
+          dialogClassName="modal-fixed-height"
+          centered
+          className={childModalOpen ? 'd-none' : ''}
+          backdropClassName={childModalOpen ? 'd-none' : ''}
+        >
+          <Modal.Body>
+            <SignatoryCard
+              asModal
+              onModalClose={handleCloseSignatoryModal}
+              signatory_details={resolvedSignatoryDetails}
+              signatory_history={resolvedSignatoryHistory}
+              objectId={resolvedSignatoryObjectId}
+              taskId={resolvedSignatoryTaskId}
+              modelName={resolvedSignatoryModelName}
+              status={resolvedSignatoryStatus}
+              uiPermissions={can}
+              onActionSuccess={async () => {
+                if (resolvedOnSignatorySuccess) {
+                  await resolvedOnSignatorySuccess()
+                }
+              }}
+              isHrm={resolvedIsHrm}
+              taskType={resolvedTaskType}
+              onChildModalToggle={setChildModalOpen}
+            />
+          </Modal.Body>
+        </Modal>
+      )}
 
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (

@@ -125,12 +125,12 @@ const WorkBreakdownDetailsPage = () => {
         }
     };
 
-    if (permissionsLoading || pageLoading) {
+    if (permissionsLoading || pageLoading || !details) {
         return (
             <LoadingComponent
                 subName="Project Management"
                 title="Work Breakdown Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+                message="Loading details…"
             />
         );
     }

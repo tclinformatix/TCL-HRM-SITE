@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Row, Col, Form, Spinner } from 'react-bootstrap';
 import { Controller, useWatch } from 'react-hook-form';
 import TextFormInput from '@/components/form/TextFormInput';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { employeeDetailAPI } from '@/app/(admin)/employees/[employeeId]/utils/employeeDetailApi';
 
 const EducationInfoStep = ({
   control,
@@ -21,41 +21,30 @@ const EducationInfoStep = ({
     defaultValue: 'Bachelor'
   });
 
-  const [eduUtils, setEduUtils] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const {
+    options: dropdownOptions,
+    fetchers: dropdownFetchers,
+    hasMoreMap,
+    loadingMoreMap,
+    handleLoadMore,
+    nextUrlMap,
+    loading: dropdownLoading,
+  } = useDependencyDropdowns(
+    employeeDetailAPI.getEducationalDetailsUtils,
+    {
+      highest_degree: {
+        apiKey: 'static',
+        responseKey: 'educational_qualification_choice',
+        valueKey: 'id',
+        labelKey: 'name',
+      }
+    },
+    { syncUrl: false }
+  );
 
-  useEffect(() => {
-    if (isActive && !eduUtils && !loading) {
-      (async () => {
-        setLoading(true);
-        try {
-          const token = secureTokenManager.getToken('access_token');
-          const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          };
-          const res = await fetch(`${BaseURL}/api/employee/employee/educational-information/utils/?static=true`, { headers });
-          if (res.ok) {
-            const data = await res.json();
-            setEduUtils(data || {});
-          }
-        } catch (err) {
-          console.error('[EducationInfoStep] Failed to fetch utils:', err);
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }
-  }, [isActive, eduUtils, loading]);
+  const qualificationOptions = dropdownOptions.highest_degree || [];
 
-  const { educational_qualification_choice = {} } = eduUtils || {};
-
-  const qualificationOptions = Object.entries(educational_qualification_choice).map(([key, val]) => ({
-    value: key,
-    label: val
-  }));
-
-  if (isActive && loading && !eduUtils) {
+  if (isActive && dropdownLoading && qualificationOptions.length === 0) {
     return (
       <div className="d-flex flex-column align-items-center justify-content-center py-5">
         <Spinner animation="border" variant="primary" className="mb-2" />
@@ -92,6 +81,11 @@ const EducationInfoStep = ({
                 name="employee_highest_achieved_degree"
                 disabled={uiPermissions.isReadOnly}
                 isClearable={false}
+                hasMore={hasMoreMap.highest_degree}
+                nextUrl={nextUrlMap?.highest_degree}
+                loadingMore={loadingMoreMap.highest_degree}
+                fetchOptions={dropdownFetchers?.highest_degree}
+                onLoadMore={() => handleLoadMore('highest_degree')}
               />
             )}
           />

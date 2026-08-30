@@ -19,6 +19,7 @@ import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
+import KpiTile from '@/components/ui/KpiTile';
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton';
 import { openPdfPreview } from '@/utils/openPdfPreview';
 
@@ -29,6 +30,8 @@ import EmployeeLoanHistoryTab from '../components/EmployeeLoanHistoryTab';
 import AmortizationScheduleTab from '../components/AmortizationScheduleTab';
 import DisbursementVouchersCard from '@/components/accounting/DisbursementVouchersCard';
 import DisburseModal from '@/components/accounting/DisburseModal';
+import { loanPaymentSources } from '@/utils/paymentSourceApi';
+import { voidOutcomeMessage } from '@/utils/disbursementOutcome';
 import AppButton from '@/components/ui/AppButton';
 
 /**
@@ -37,26 +40,6 @@ import AppButton from '@/components/ui/AppButton';
  * hover lift, which is wrong for a static summary of the record you are
  * already looking at.
  */
-const LoanKpiTile = ({ label, value, icon, variant = 'primary', sub }) => (
-  <div
-    className="rounded-3 p-3 h-100 border"
-    style={{
-      background: 'var(--bs-tertiary-bg)',
-      borderLeft: `3px solid var(--bs-${variant})`,
-    }}>
-    <div className="d-flex align-items-center justify-content-between gap-2">
-      <span
-        className="text-muted fs-11 fw-semibold text-uppercase text-truncate"
-        style={{ letterSpacing: '0.05em' }}>
-        {label}
-      </span>
-      {icon && <IconifyIcon icon={icon} className={`text-${variant} fs-18 flex-shrink-0`} />}
-    </div>
-    <h4 className={`mb-0 mt-1 fw-bold font-monospace fs-18 text-${variant}`}>{value}</h4>
-    {sub && <small className="text-muted d-block text-truncate">{sub}</small>}
-  </div>
-)
-
 // The amortization tab is appended only when the loan actually has a schedule.
 // With interest off — the default — no schedule is written at disbursement, so
 // offering the tab would be offering an empty table on every loan in the system.
@@ -95,6 +78,10 @@ const LoanDetailsPage = () => {
     'submit',
     'export',
     'excel_export',
+    // Paying money out is its own permission on the backend and always has been; the page
+    // was gating the button on `update` instead, so somebody who could edit a loan was
+    // offered a button the API would refuse.
+    'disburse',
   ]);
 
   const [details, setDetails] = useState(null);
@@ -110,6 +97,7 @@ const LoanDetailsPage = () => {
   // What actually left the bank, and the ledger voucher it produced.
   const [disbursements, setDisbursements] = useState(null);
   const [disbursementsLoading, setDisbursementsLoading] = useState(false);
+  const [disbursementsError, setDisbursementsError] = useState(null);
 
   // The principal/interest split behind each installment. Empty on every loan
   // whose company has never enabled interest.
@@ -119,6 +107,17 @@ const LoanDetailsPage = () => {
   const editModal = useModal();
   const disburseModal = useModal();
   const [disbursing, setDisbursing] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+
+  // Whether the Disburse action is offered at all. Deliberately *not* gated on having read
+  // the outstanding amount: when that read fails the button appears disabled with the reason
+  // (see `loadDisbursements`), which is the difference between "you cannot do this" and
+  // "this feature does not exist".
+  const disbursableStatus = ['APPROVED', 'DISBURSED', 'ACTIVE']
+    .includes(String(details?.status || '').toUpperCase());
+  const nothingLeftToPay = disbursements !== null
+    && parseFloat(disbursements?.outstanding_to_disburse ?? 0) <= 0;
+  const canDisburse = can.disburse && disbursableStatus && !nothingLeftToPay;
 
 
 
@@ -178,12 +177,18 @@ const LoanDetailsPage = () => {
   const loadDisbursements = useCallback(async () => {
     if (!requestId) return;
     setDisbursementsLoading(true);
+    setDisbursementsError(null);
     try {
       setDisbursements(await loanApi.getDisbursements(requestId));
-    } catch {
-      // A detail page should still render if the ledger is unreachable — the card simply
-      // does not appear, and the disbursement action reports the real error when used.
+    } catch (err) {
+      // Swallowing this is what made the Disburse button disappear.
+      //
+      // `outstanding_to_disburse` defaulted to 0 whenever the read failed, and the gate
+      // below hides the button at 0 — so a 404 on an unrouted endpoint (which is exactly
+      // what it was for a release) presented as a feature that simply did not exist. The
+      // page still renders without this data; the button is now shown disabled, saying why.
       setDisbursements(null);
+      setDisbursementsError(err?.message || 'Could not read this loan\'s disbursements.');
     } finally {
       setDisbursementsLoading(false);
     }
@@ -245,6 +250,25 @@ const LoanDetailsPage = () => {
       showToast(err.message || 'Failed to disburse the loan.', 'danger');
     } finally {
       setDisbursing(false);
+    }
+  };
+
+  // Undo a disbursement that should not have happened. Reverses the voucher, cancels the
+  // cheque and returns its leaf, reverses the bank transaction — and is refused by the
+  // backend once payroll has recovered anything, because unwinding that is a payroll
+  // correction rather than a disbursement one.
+  const handleVoidDisbursement = async (disbursementId, payload) => {
+    setVoiding(true);
+    try {
+      const res = await loanApi.voidDisbursement(disbursementId, payload);
+      showToast(voidOutcomeMessage(res), 'success');
+      await Promise.all([
+        loadRequest(), loadDisbursements(), loadStats(requestId), loadAmortization(),
+      ]);
+    } catch (err) {
+      showToast(err.message || 'Failed to void the disbursement.', 'danger');
+    } finally {
+      setVoiding(false);
     }
   };
 
@@ -320,14 +344,24 @@ const LoanDetailsPage = () => {
           postActions={(
             <>
               {/* Only for a loan that is approved and not yet fully paid out. A loan is
-                  recovered from salary only once this has happened. */}
-              {can.update && ['APPROVED', 'DISBURSED'].includes(details?.status)
-                && parseFloat(disbursements?.outstanding_to_disburse ?? 0) > 0 && (
+                  recovered from salary only once this has happened.
+                  ACTIVE belongs here too: a partially disbursed loan is ACTIVE and still has
+                  money owed to the employee, and leaving it out hid the button on exactly
+                  the loans that most needed it. Compared case-insensitively because the
+                  status arrives from two serializers that do not agree on casing. */}
+              {canDisburse && (
                 <AppButton
                   variant="success"
                   size="sm"
                   icon="solar:card-send-broken"
-                  onClick={disburseModal.show}>
+                  onClick={disburseModal.show}
+                  // Shown disabled rather than omitted when the outstanding amount could
+                  // not be read. A missing button reads as "this loan cannot be disbursed";
+                  // a disabled one with a reason reads as what it is.
+                  disabled={disbursementsLoading || Boolean(disbursementsError)}
+                  title={disbursementsError
+                    ? `${disbursementsError} Reload the page to try again.`
+                    : undefined}>
                   Disburse
                 </AppButton>
               )}
@@ -354,7 +388,7 @@ const LoanDetailsPage = () => {
             answer, so they sit above the detail cards rather than below them. */}
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <LoanKpiTile
+            <KpiTile
               label="Loan Amount"
               value={formatCurrency(details?.loan_amount)}
               icon="solar:card-send-broken"
@@ -363,7 +397,7 @@ const LoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <LoanKpiTile
+            <KpiTile
               label="Recovered"
               value={formatCurrency(details?.total_paid)}
               icon="solar:card-recive-broken"
@@ -372,7 +406,7 @@ const LoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <LoanKpiTile
+            <KpiTile
               label="Outstanding"
               value={formatCurrency(details?.remaining_balance)}
               icon="solar:wallet-money-broken"
@@ -381,7 +415,7 @@ const LoanDetailsPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <LoanKpiTile
+            <KpiTile
               label="Per Period"
               value={formatCurrency(details?.installment_amount)}
               icon="solar:calendar-mark-broken"
@@ -563,8 +597,8 @@ const LoanDetailsPage = () => {
 
         </Row>
 
-        {/* Where the money went, and the ledger entry it produced. Renders nothing until
-            the loan has actually been disbursed. */}
+        {/* Where the money went, and the ledger entry it produced. Says so explicitly when
+            nothing has been disbursed yet — approval authorises paying, it does not pay. */}
         <Row className="g-3 mt-1">
           <Col md={12}>
             <DisbursementVouchersCard
@@ -572,6 +606,9 @@ const LoanDetailsPage = () => {
               companyId={companyId}
               loading={disbursementsLoading}
               title="Disbursement & Ledger Voucher"
+              onVoid={handleVoidDisbursement}
+              voiding={voiding}
+              canVoid={can.disburse}
             />
           </Col>
         </Row>
@@ -610,7 +647,7 @@ const LoanDetailsPage = () => {
           submitting={disbursing}
           title="Disburse Loan"
           companyId={companyId}
-          fetchBankAccounts={loanApi.getErpBankAccounts}
+          sources={loanPaymentSources}
           subject={{
             outstanding: disbursements?.outstanding_to_disburse ?? details?.loan_amount,
             employeeName: details?.employee_details?.employee_full_name || details?.employee_name,

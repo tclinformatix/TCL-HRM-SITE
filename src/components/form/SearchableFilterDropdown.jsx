@@ -126,9 +126,8 @@ const SearchableFilterDropdown = ({
     return [];
   }, [value]);
 
-  // Source options: if actively searching with fetchOptions, use localOptions; otherwise use options prop
   const sourceOptions = useMemo(() => {
-    if (fetchOptions && search.trim()) {
+    if (fetchOptions && (search.trim() || localOptions.length > 0)) {
       return localOptions;
     }
     return options;
@@ -285,32 +284,28 @@ const SearchableFilterDropdown = ({
     }
   }, [disabled, filteredItems, selectedIds, emitChange]);
 
-  // Handle server-side search input if fetchOptions is provided
   const handleSearchInputChange = (e) => {
     const val = e.target.value;
     setSearch(val);
     if (!isStatic && fetchOptions) {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-      if (!val.trim()) {
-        setLocalOptions([]);
-        setLocalPage(1);
-        setLocalHasMore(hasMore);
-        setLocalNextUrl(nextUrl);
-      } else {
-        searchTimerRef.current = setTimeout(() => {
-          loadData(val, 1, false);
-        }, 300);
-      }
+      searchTimerRef.current = setTimeout(() => {
+        loadData(val, 1, false);
+      }, 300);
     }
   };
 
   const handleClearSearch = () => {
     setSearch('');
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-    setLocalOptions([]);
-    setLocalPage(1);
-    setLocalHasMore(hasMore);
-    setLocalNextUrl(nextUrl);
+    if (!isStatic && fetchOptions) {
+      loadData('', 1, false);
+    } else {
+      setLocalOptions([]);
+      setLocalPage(1);
+      setLocalHasMore(hasMore);
+      setLocalNextUrl(nextUrl);
+    }
   };
 
   const allFilteredSelected = filteredItems.length > 0 && filteredItems.every((item) => selectedIds.includes(String(item.id)));

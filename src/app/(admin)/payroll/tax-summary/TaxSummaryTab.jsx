@@ -10,7 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
-import useUrlFilter from '@/hooks/useUrlFilter'
+import useModuleFilters from '@/hooks/useModuleFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -28,7 +28,6 @@ import EmployeeTaxDetailsModal from './modals/EmployeeTaxDetailsModal'
 
 export const TaxSummaryTab = ({ isTab = false }) => {
   const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -43,7 +42,22 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   const [employee, setEmployee] = useState('')
   const [fiscalStart, setFiscalStart] = useState('')
   const [fiscalEnd, setFiscalEnd] = useState('')
-  const [searchText, setSearchText] = useState('')
+
+  // Module filters hook for search, pagination, and URL state sync
+  const {
+    pageNo,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    defaultPageSize: 20,
+  })
 
   // 2. Global Company Context via useCompanyFilter hook
   const {
@@ -68,17 +82,14 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     }
   )
 
-  const pageNo = parseInt(searchParams.get('page') || '1', 10)
-  const pageSize = parseInt(searchParams.get('page_size') || '20', 10)
-
   // 3. Paginated List Fetching via standard useFetchList hook
   const fetchListFilters = useMemo(() => ({
     location_id: location || undefined,
     fiscal_start_year: fiscalStart || undefined,
     fiscal_end_year: fiscalEnd || undefined,
     company_id: company,
-    search: searchText || undefined,
-  }), [company, location, fiscalStart, fiscalEnd, searchText])
+    search: activeFilters.search || undefined,
+  }), [company, location, fiscalStart, fiscalEnd, activeFilters.search])
 
   const {
     dataList: payrollRunsData,
@@ -166,9 +177,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setEmployee('')
     setFiscalStart('')
     setFiscalEnd('')
+    setSearchText('')
     setDirectPayrollRunSummary(null)
     setDirectEmployeeTaxDetails(null)
-  }, [])
+    patchUrl({ company: newCompanyId, page: '1' }, ['search', 'location', 'payroll_run', 'employee', 'fiscal_start', 'fiscal_end'])
+  }, [patchUrl, setSearchText])
 
   // Reset Filters Wrapper
   const handleResetFilters = useCallback(() => {
@@ -177,10 +190,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setEmployee('')
     setFiscalStart('')
     setFiscalEnd('')
+    setSearchText('')
     setDirectPayrollRunSummary(null)
     setDirectEmployeeTaxDetails(null)
-    patchUrl({}, ['page', 'page_size'])
-  }, [patchUrl])
+    patchUrl({}, ['search', 'page', 'page_size'])
+  }, [patchUrl, setSearchText])
 
   // 5. Actions / API Operations for Modal Displays
   const fetchFiscalYearSummary = async () => {
@@ -335,17 +349,6 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     }
   }
 
-  const handlePageChange = useCallback((p) => {
-    patchUrl('page', String(p))
-  }, [patchUrl])
-
-  const handlePageSizeChange = useCallback((size) => {
-    patchUrl({
-      page_size: String(size),
-      page: '1',
-    })
-  }, [patchUrl])
-
   // Table Configuration for Payroll Runs List via separate hook
   const { columns, actions, searchPlaceholder } = useTaxSummaryTableConfig({
     onViewSummary: fetchPayrollRunSummary,
@@ -382,7 +385,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
               fiscalEnd={fiscalEnd}
               onFiscalEndChange={setFiscalEnd}
               onResetFilters={handleResetFilters}
-              isResetDisabled={!company && !location && !payrollRun && !employee && !fiscalStart && !fiscalEnd}
+              isResetDisabled={!company && !location && !payrollRun && !employee && !fiscalStart && !fiscalEnd && !searchText}
               onFiscalSummaryClick={fetchFiscalYearSummary}
               hasExportPermission={can.export}
               hasExcelExportPermission={can.excel_export}
@@ -626,6 +629,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                   onPageChange={handlePageChange}
                   onPageSizeChange={handlePageSizeChange}
                   searchPlaceholder={searchPlaceholder}
+                  searchText={searchText}
                   searchValue={searchText}
                   onSearchChange={setSearchText}
                   showSerial={true}

@@ -2,54 +2,81 @@
 
 import BaseURL from '@/components/utils/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
+// Module-level global cache shared across all hooks and guards in the session
+const globalPermissionsCache = {};
+const globalOngoingRequests = new Set();
+
+// Every result has to land in globalPermissionsCache, not only in the calling
+// hook's state. The two hooks on a page share globalOngoingRequests, so the
+// second one to ask for a key defers to the first's in-flight request and then
+// reads the answer back out of here. While this was written to state only, that
+// read was always undefined -> false, and whichever hook mounted second saw
+// every permission denied.
+const rememberPermissions = (updates) => {
+    Object.assign(globalPermissionsCache, updates);
+};
+
+// Emptied in place rather than reassigned, so the object every permissionsRef
+// points at stays the shared one.
+const forgetPermissions = () => {
+    Object.keys(globalPermissionsCache).forEach(key => delete globalPermissionsCache[key]);
+};
+
+// Cache keys are feature_action_company, with no user in them, and the cache now
+// outlives the hooks that filled it. Whoever it was filled for is tracked here so
+// signing in as someone else cannot inherit the previous user's answers.
+let globalCacheOwner = null;
+
+const claimCacheFor = (userId) => {
+    if (globalCacheOwner === userId) return;
+    forgetPermissions();
+    globalOngoingRequests.clear();
+    globalCacheOwner = userId;
+};
+
 export const usePermissions = () => {
-    const [permissions, setPermissions] = useState({});
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+    const [permissions, setPermissions] = useState(() => ({ ...globalPermissionsCache }));
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
     // Use refs to avoid re-renders and track ongoing requests
-    const permissionsRef = useRef({});
-    const ongoingRequestsRef = useRef(new Set());
+    const permissionsRef = useRef(globalPermissionsCache);
+    const ongoingRequestsRef = useRef(globalOngoingRequests);
     const userDataRef = useRef(null);
 
     // Update ref when permissions state changes
     useEffect(() => {
-        permissionsRef.current = permissions;
+        permissionsRef.current = globalPermissionsCache;
     }, [permissions]);
 
     // ✅ UPDATED: Get user ID based on user type (uses username with fallback to employee_id)
     const getUserData = useCallback(() => {
-        if (userDataRef.current) {
-            return userDataRef.current;
-        }
-
         try {
             const super_user = authManager.isSuperUser();
 
             // ✅ NEW LOGIC: Use username first, then employee_id as fallback
             const userId = localStorage.getItem('username') || localStorage.getItem('employee_id') || 'admin';
 
+            claimCacheFor(userId);
+
             const companyId = localStorage.getItem('company_id');
-            const accessToken = secureTokenManager.getToken('access_token');
+            const accessToken = authManager.getAccessToken();
 
-            const userData = { userId, companyId, accessToken, super_user };
-            userDataRef.current = userData;
-
-            return userData;
+            return { userId, companyId, accessToken, super_user };
         } catch (error) {
-            const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };
-            userDataRef.current = fallback;
-            return fallback;
+            return { userId: null, companyId: null, accessToken: null, super_user: false };
         }
     }, []);
 
     // ✅ OPTIMIZED: checkMultiplePermissions using bulk-check API in a single request
     const checkMultiplePermissions = useCallback(async (featureName, actionNames, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
             return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
@@ -64,6 +91,7 @@ export const usePermissions = () => {
                 results[actionName] = true;
                 cacheUpdates[permissionKey] = true;
             });
+            rememberPermissions(cacheUpdates);
             setPermissions(prev => ({
                 ...prev,
                 ...cacheUpdates
@@ -119,7 +147,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -127,6 +155,22 @@ export const usePermissions = () => {
                     },
                     body: JSON.stringify(requestBody),
                 });
+
+                // Auto-refresh token on 401 and retry once
+                if (response.status === 401) {
+                    const refreshed = await refreshAccessToken();
+                    if (refreshed) {
+                        accessToken = authManager.getAccessToken();
+                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${accessToken}`,
+                            },
+                            body: JSON.stringify(requestBody),
+                        });
+                    }
+                }
 
                 if (response.ok) {
                     const data = await response.json();
@@ -145,6 +189,7 @@ export const usePermissions = () => {
                         cacheUpdates[permissionKey] = hasPermission;
                     });
 
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -156,6 +201,7 @@ export const usePermissions = () => {
                         results[actionName] = false;
                         cacheUpdates[permissionKey] = false;
                     });
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -169,6 +215,7 @@ export const usePermissions = () => {
                     results[actionName] = false;
                     cacheUpdates[permissionKey] = false;
                 });
+                rememberPermissions(cacheUpdates);
                 setPermissions(prev => ({
                     ...prev,
                     ...cacheUpdates
@@ -201,7 +248,8 @@ export const usePermissions = () => {
 
     // ✅ NEW: checkBulkPermissions using bulk-check API for multiple features at once
     const checkBulkPermissions = useCallback(async (featuresConfig, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
             const results = {};
@@ -222,6 +270,7 @@ export const usePermissions = () => {
                     cacheUpdates[permissionKey] = true;
                 });
             });
+            rememberPermissions(cacheUpdates);
             setPermissions(prev => ({
                 ...prev,
                 ...cacheUpdates
@@ -277,7 +326,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -285,6 +334,22 @@ export const usePermissions = () => {
                     },
                     body: JSON.stringify(requestBody),
                 });
+
+                // Auto-refresh token on 401 and retry once
+                if (response.status === 401) {
+                    const refreshed = await refreshAccessToken();
+                    if (refreshed) {
+                        accessToken = authManager.getAccessToken();
+                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${accessToken}`,
+                            },
+                            body: JSON.stringify(requestBody),
+                        });
+                    }
+                }
 
                 if (response.ok) {
                     const data = await response.json();
@@ -303,6 +368,7 @@ export const usePermissions = () => {
                         cacheUpdates[permissionKey] = hasPermission;
                     });
 
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -314,6 +380,7 @@ export const usePermissions = () => {
                         results[featureName][actionName] = false;
                         cacheUpdates[permissionKey] = false;
                     });
+                    rememberPermissions(cacheUpdates);
                     setPermissions(prev => ({
                         ...prev,
                         ...cacheUpdates
@@ -327,6 +394,7 @@ export const usePermissions = () => {
                     results[featureName][actionName] = false;
                     cacheUpdates[permissionKey] = false;
                 });
+                rememberPermissions(cacheUpdates);
                 setPermissions(prev => ({
                     ...prev,
                     ...cacheUpdates
@@ -364,7 +432,9 @@ export const usePermissions = () => {
     const clearCache = useCallback(() => {
         // console.log('🗑️ Clearing permission cache');
         setPermissions({});
-        permissionsRef.current = {};
+        forgetPermissions();
+        globalCacheOwner = null;
+        permissionsRef.current = globalPermissionsCache;
         ongoingRequestsRef.current.clear();
         userDataRef.current = null; // ✅ CLEAR USER DATA CACHE
         setError(null);
@@ -391,14 +461,22 @@ export const usePermissions = () => {
 // ✅ OPTIMIZED: usePagePermissions with single load
 export const usePagePermissions = (featureName, actionNames = ['view', 'create', 'update', 'delete'], companyId = null) => {
     const { checkMultiplePermissions, isSuperUser } = usePermissions();
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+
+    // Initialize synchronously if superuser
+    const [permissions, setPermissions] = useState(() => {
+        if (isSuper) {
+            return actionNames.reduce((acc, a) => ({ ...acc, [a]: true }), {});
+        }
+        return {};
+    });
+    const [loading, setLoading] = useState(!isSuper);
     const [error, setError] = useState(null);
 
     // Use refs to avoid including unstable values in effect deps
     const actionNamesRef = useRef(actionNames);
     const featureNameRef = useRef(featureName);
-    const initializedRef = useRef(false);
+    const initializedRef = useRef(isSuper);
 
     // Keep refs in sync with latest values
     useEffect(() => {
@@ -410,9 +488,9 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
         if (featureNameRef.current !== featureName) {
             featureNameRef.current = featureName;
             initializedRef.current = false;
-            setLoading(true);
+            setLoading(!isSuper);
         }
-    }, [featureName]);
+    }, [featureName, isSuper]);
 
     useEffect(() => {
         let mounted = true;
@@ -483,12 +561,26 @@ export const usePagePermissions = (featureName, actionNames = ['view', 'create',
 // ✅ NEW: useBulkPagePermissions for checking multiple features at once
 export const useBulkPagePermissions = (featuresConfig, companyId = null) => {
     const { checkBulkPermissions, isSuperUser } = usePermissions();
-    const [permissions, setPermissions] = useState({});
-    const [loading, setLoading] = useState(true);
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
+
+    const [permissions, setPermissions] = useState(() => {
+        if (isSuper && featuresConfig) {
+            const superuserPermissions = {};
+            Object.entries(featuresConfig).forEach(([featureName, actions]) => {
+                superuserPermissions[featureName] = {};
+                (actions || []).forEach(action => {
+                    superuserPermissions[featureName][action] = true;
+                });
+            });
+            return superuserPermissions;
+        }
+        return {};
+    });
+    const [loading, setLoading] = useState(!isSuper);
     const [error, setError] = useState(null);
 
     const featuresConfigRef = useRef(featuresConfig);
-    const initializedRef = useRef(false);
+    const initializedRef = useRef(isSuper);
 
     useEffect(() => {
         featuresConfigRef.current = featuresConfig;

@@ -308,12 +308,7 @@ const SalaryStructureCard = ({
     };
 
     if (!permissionsLoading && !can.view) {
-        return (
-            <Alert variant="danger" className="mb-0">
-                <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-                You do not have permission to view salary structure.
-            </Alert>
-        );
+        return null;
     }
 
     return (

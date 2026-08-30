@@ -508,47 +508,73 @@ export const authManager = {
     console.error('❌ Session expired - both tokens invalid')
     return false
   },
+
+  /**
+   * Get valid access token, auto-refreshing via refresh token if expired
+   */
+  getValidAccessToken: async () => {
+    let token = authManager.getAccessToken()
+    if (!token) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        token = authManager.getAccessToken()
+      }
+    }
+    return token
+  },
+
+  refreshAccessToken: () => refreshAccessToken(),
 }
 
 /**
- * Refresh access token using refresh token
+ * Refresh access token using refresh token (deduplicated singleton promise)
  */
 import { apiEndpoints } from '@/utils/api'
-const refreshAccessToken = async () => {
-  const refreshToken = authManager.getRefreshToken()
+let refreshPromise = null
 
-  if (!refreshToken) {
-    return false
+export const refreshAccessToken = async () => {
+  if (refreshPromise) {
+    return refreshPromise
   }
 
-  try {
-    //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+  refreshPromise = (async () => {
+    const refreshToken = authManager.getRefreshToken()
 
-    const response = await fetch(apiEndpoints.auth.tokenRefresh, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refresh: refreshToken }),
-    })
-
-    if (response.ok) {
-      const data = await response.json()
-
-      secureTokenManager.setToken('access_token', data.access)
-
-      if (data.refresh) {
-        secureTokenManager.setToken('refresh_token', data.refresh)
-      }
-
-      return true
+    if (!refreshToken) {
+      return false
     }
 
-    return false
-  } catch (error) {
-    console.error('Token refresh failed:', error)
-    return false
-  }
+    try {
+      const response = await fetch(apiEndpoints.auth.tokenRefresh, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refresh: refreshToken }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+
+        secureTokenManager.setToken('access_token', data.access)
+
+        if (data.refresh) {
+          secureTokenManager.setToken('refresh_token', data.refresh)
+        }
+
+        return true
+      }
+
+      return false
+    } catch (error) {
+      console.error('Token refresh failed:', error)
+      return false
+    } finally {
+      refreshPromise = null
+    }
+  })()
+
+  return refreshPromise
 }
 
 /**

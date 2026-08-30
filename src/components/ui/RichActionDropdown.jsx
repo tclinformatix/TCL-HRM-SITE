@@ -5,6 +5,54 @@ import { Dropdown, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useLayoutContext } from '@/context/useLayoutContext'
 
+function getItemThemeColors(variant, isDark, active, disabled) {
+  if (disabled) {
+    return {
+      badgeBg: isDark ? 'rgba(51, 65, 85, 0.5)' : '#f1f5f9',
+      iconColor: isDark ? '#64748b' : '#94a3b8',
+    }
+  }
+  if (active) {
+    return {
+      badgeBg: isDark ? 'rgba(59, 130, 246, 0.25)' : '#dbeafe',
+      iconColor: isDark ? '#60a5fa' : '#2563eb',
+    }
+  }
+  switch (variant) {
+    case 'primary':
+      return {
+        badgeBg: isDark ? 'rgba(59, 130, 246, 0.16)' : '#eff6ff',
+        iconColor: isDark ? '#60a5fa' : '#2563eb',
+      }
+    case 'success':
+      return {
+        badgeBg: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
+        iconColor: isDark ? '#34d399' : '#059669',
+      }
+    case 'warning':
+      return {
+        badgeBg: isDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb',
+        iconColor: isDark ? '#fbbf24' : '#d97706',
+      }
+    case 'danger':
+      return {
+        badgeBg: isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2',
+        iconColor: isDark ? '#f87171' : '#dc2626',
+      }
+    case 'info':
+      return {
+        badgeBg: isDark ? 'rgba(6, 182, 212, 0.16)' : '#ecfeff',
+        iconColor: isDark ? '#22d3ee' : '#0891b2',
+      }
+    case 'secondary':
+    default:
+      return {
+        badgeBg: isDark ? 'rgba(100, 116, 139, 0.16)' : '#f1f5f9',
+        iconColor: isDark ? '#94a3b8' : '#475569',
+      }
+  }
+}
+
 /**
  * A highly reusable, premium Action Dropdown component with 
  * customizable items, descriptions/subtitles, icons, active state badges, and disabled states.
@@ -31,15 +79,16 @@ const RichActionDropdown = memo(({
   const { theme } = useLayoutContext()
   const isDark = theme === 'dark'
   const [isOpen, setIsOpen] = useState(false)
+  const [hoveredIdx, setHoveredIdx] = useState(null)
 
   const visibleItems = items.filter((item) => item.visible !== false)
 
   if (visibleItems.length === 0) return null
 
-  const hasSubtitles = items.some((item) => !!item.subtitle)
+  const hasSubtitles = items.some((item) => !!item.subtitle || !!item.disabledReason)
   const renderCircle = showIconCircle !== undefined ? showIconCircle : hasSubtitles
 
-  const calculatedMenuWidth = menuWidth || (renderCircle ? '300px' : '230px')
+  const calculatedMenuWidth = menuWidth || (renderCircle ? '290px' : '230px')
 
   return (
     <Dropdown 
@@ -84,17 +133,18 @@ const RichActionDropdown = memo(({
       </Dropdown.Toggle>
 
       <Dropdown.Menu 
-        className="border shadow-lg p-1.5" 
+        className="border shadow-lg" 
         align={align} 
         style={{ 
           minWidth: calculatedMenuWidth, 
-          zIndex: 1055,
+          zIndex: 1065,
           borderRadius: '12px',
-          borderColor: isDark ? '#334155' : '#e2e8f0',
+          padding: '6px',
+          borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
           background: isDark ? '#1e293b' : '#ffffff',
           boxShadow: isDark 
-            ? '0 12px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08)' 
-            : '0 12px 30px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+            ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)' 
+            : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
           overflow: 'hidden'
         }}
       >
@@ -121,93 +171,87 @@ const RichActionDropdown = memo(({
             iconVariant = 'primary',
             active = false,
             onClick,
-            disabled = false,
+            disabled: itemDisabled = false,
             disabledReason,
           } = item
 
-          if (disabled) {
-            return (
-              <div
-                key={idx}
-                title={disabledReason}
-                className="d-flex align-items-center rounded-2 py-2 px-2.5 w-100 mb-0.5"
-                style={{ cursor: 'not-allowed', userSelect: 'none', opacity: 0.45 }}
-              >
-                {icon && (
-                  <div 
-                    className="d-flex align-items-center justify-content-center rounded-2 me-3" 
-                    style={{ 
-                      width: '30px', 
-                      height: '30px', 
-                      flexShrink: 0,
-                      background: isDark ? '#334155' : '#f1f5f9'
-                    }}
-                  >
-                    <IconifyIcon icon={icon} className="text-secondary fs-16" />
-                  </div>
-                )}
-                <div className="d-flex flex-column text-start">
-                  <span className="fw-medium text-muted fs-13">{label}</span>
-                  {(disabledReason || subtitle) && (
-                    <small className={`fs-11 mt-0.5 ${disabledReason ? 'text-danger' : 'text-muted'}`}>
-                      {disabledReason || subtitle}
-                    </small>
-                  )}
-                </div>
-              </div>
-            )
+          const isItemDisabled = itemDisabled || disabled
+          const themeColors = getItemThemeColors(iconVariant, isDark, active, isItemDisabled)
+          const isHovered = hoveredIdx === idx
+
+          let itemBg = 'transparent'
+          if (active) {
+            itemBg = isDark ? 'rgba(59, 130, 246, 0.18)' : '#eff6ff'
+          } else if (isHovered && !isItemDisabled) {
+            itemBg = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(96, 74, 227, 0.07)'
+          }
+
+          let labelColor = isDark ? '#f1f5f9' : '#0f172a'
+          if (isItemDisabled) {
+            labelColor = isDark ? '#94a3b8' : '#64748b'
+          } else if (active) {
+            labelColor = isDark ? '#93c5fd' : '#1e3a8a'
           }
 
           return (
             <Dropdown.Item
               key={idx}
-              onClick={onClick}
-              className="d-flex align-items-center justify-content-between rounded-2 py-2 px-2.5 mb-0.5"
+              onClick={isItemDisabled ? (e) => e.stopPropagation() : onClick}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              disabled={isItemDisabled}
+              className="d-flex align-items-center justify-content-between rounded-2 mb-1"
               style={{
-                transition: 'all 0.15s ease',
-                background: active 
-                  ? (isDark ? 'rgba(59, 130, 246, 0.18)' : '#eff6ff') 
-                  : 'transparent',
-                color: active 
-                  ? (isDark ? '#93c5fd' : '#1d4ed8') 
-                  : (isDark ? '#cbd5e1' : '#334155'),
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '8px 12px',
+                minHeight: '44px',
+                transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                backgroundColor: itemBg,
+                cursor: isItemDisabled ? 'not-allowed' : 'pointer',
+                opacity: isItemDisabled ? 0.65 : 1,
               }}
             >
-              <div className="d-flex align-items-center flex-grow-1 overflow-hidden" style={{ gap: '14px' }}>
+              <div className="d-flex align-items-center flex-grow-1 overflow-hidden" style={{ gap: '12px' }}>
                 {icon && (
                   <div 
-                    className="d-flex align-items-center justify-content-center rounded-2" 
+                    className="d-flex align-items-center justify-content-center flex-shrink-0" 
                     style={{ 
-                      width: '30px', 
-                      height: '30px', 
-                      flexShrink: 0,
-                      background: active 
-                        ? (isDark ? 'rgba(59, 130, 246, 0.25)' : '#dbeafe')
-                        : (isDark ? '#334155' : '#f1f5f9'),
-                      color: active 
-                        ? (isDark ? '#60a5fa' : '#2563eb')
-                        : (isDark ? '#94a3b8' : '#64748b')
+                      width: '32px', 
+                      height: '32px', 
+                      borderRadius: '8px',
+                      backgroundColor: themeColors.badgeBg,
+                      color: themeColors.iconColor,
+                      transition: 'transform 0.15s ease',
+                      transform: isHovered && !isItemDisabled ? 'scale(1.08)' : 'scale(1)',
                     }}
                   >
                     <IconifyIcon icon={icon} className="fs-16" />
                   </div>
                 )}
-                <div className="d-flex flex-column text-start overflow-hidden">
+                <div className="d-flex flex-column text-start overflow-hidden" style={{ minWidth: 0 }}>
                   <span 
                     className="fs-13 text-truncate"
                     style={{ 
-                      fontWeight: active ? 700 : 500,
-                      color: active ? (isDark ? '#93c5fd' : '#1e3a8a') : 'inherit'
+                      fontWeight: active ? 700 : 600,
+                      color: labelColor,
+                      lineHeight: 1.3,
                     }}
                   >
                     {label}
                   </span>
-                  {subtitle && (
+                  {(disabledReason || subtitle) && (
                     <small 
-                      className="fs-11 text-truncate"
-                      style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+                      className="fs-11 text-truncate mt-0.5"
+                      style={{ 
+                        color: isItemDisabled && disabledReason 
+                          ? '#ef4444' 
+                          : (isDark ? '#94a3b8' : '#64748b'),
+                        lineHeight: 1.3,
+                      }}
                     >
-                      {subtitle}
+                      {isItemDisabled && disabledReason ? disabledReason : subtitle}
                     </small>
                   )}
                 </div>

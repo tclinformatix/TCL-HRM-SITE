@@ -3,7 +3,9 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import Button from '@/components/ui/AppButton';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import { usePermissions } from '@/hooks/usePermissions';
+import { authManager } from '@/utils/secureTokenManager';
 import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -13,13 +15,15 @@ const PageAccessGuard = ({
     requiredAction = 'view',
     companyId = null,
     loadingComponent = null,
+    loadingMessage = 'Loading...',
     accessDeniedComponent = null,
     showRetry = true
 }) => {
+    const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
     const { checkPermission, loading, isSuperUser } = usePermissions();
-    const [accessState, setAccessState] = useState('checking');
+    const [accessState, setAccessState] = useState(() => (isSuper ? 'granted' : 'checking'));
     const [retryCount, setRetryCount] = useState(0);
-    const [initialized, setInitialized] = useState(false);
+    const [initialized, setInitialized] = useState(isSuper);
 
     // Use ref to prevent multiple concurrent permission checks
     const checkingRef = useRef(false);
@@ -34,16 +38,15 @@ const PageAccessGuard = ({
 
         try {
             checkingRef.current = true;
-            setAccessState('checking');
 
             // ✅ IMMEDIATE SUPERUSER CHECK - No API call needed
-            const isSuper = isSuperUser();
-
-            if (isSuper) {
+            if (isSuper || isSuperUser()) {
                 setAccessState('granted');
                 setInitialized(true);
                 return;
             }
+
+            setAccessState('checking');
 
             // ✅ REGULAR USER - Check permission via API
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
@@ -58,10 +61,15 @@ const PageAccessGuard = ({
         }
     }, [featureName, requiredAction, companyId, checkPermission, isSuperUser]);
 
-    const handleRetry = useCallback(() => {
+    const handleRetry = useCallback(async () => {
         setRetryCount(prev => prev + 1);
         setAccessState('checking');
         setInitialized(false);
+        try {
+            await authManager.ensureValidSession();
+        } catch (e) {
+            // continue to checkAccess to update state
+        }
         checkAccess();
     }, [checkAccess]);
 
@@ -95,29 +103,30 @@ const PageAccessGuard = ({
         };
     }, [featureName, requiredAction, companyId, retryCount, checkAccess]);
 
-    // ✅ LOADING STATE: Show loading while checking permissions
-    if (accessState === 'checking' || loading) {
-        if (loadingComponent) {
-            return loadingComponent;
+    // ✅ ACCESS DENIED STATE: User doesn't have required permission
+    if (accessState === 'denied') {
+        if (accessDeniedComponent) {
+            return accessDeniedComponent;
         }
 
         return (
             <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
                 <Card>
                     <CardBody className="text-center py-5">
-                        <div className="d-flex justify-content-center align-items-center">
-                            <div className="spinner-border text-primary" role="status">
-                                <span className="visually-hidden">Loading...</span>
-                            </div>
-                            <span className="ms-2">
-                                {isSuperUser() ? 'Verifying superuser access...' : 'Checking permissions...'}
-                            </span>
+                        <IconifyIcon icon="solar:shield-warning-broken" className="fs-48 text-danger mb-3" />
+                        <h5 className="text-danger">Access Denied</h5>
+                        <p className="text-muted mb-3">
+                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {featureName}.
+                        </p>
+                        <div className="text-muted mb-3">
+                            <small>Required action: {requiredAction}</small>
                         </div>
-                        <div className="mt-2">
-                            <small className="text-muted">
-                                Feature: {featureName} | Action: {requiredAction}
-                            </small>
-                        </div>
+                        {showRetry && (
+                            <Button variant="outline-primary" onClick={handleRetry}>
+                                <IconifyIcon icon="solar:refresh-broken" className="" />
+                                Check Again
+                            </Button>
+                        )}
                     </CardBody>
                 </Card>
             </div>
@@ -150,63 +159,7 @@ const PageAccessGuard = ({
         );
     }
 
-    // ✅ ACCESS DENIED STATE: User doesn't have required permission
-    if (accessState === 'denied') {
-        if (accessDeniedComponent) {
-            return accessDeniedComponent;
-        }
-
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="fs-48 text-danger mb-3" />
-                        <h5 className="text-danger">Access Denied</h5>
-                        <p className="text-muted mb-3">
-                            You don&apos;t have permission to {requiredAction} <strong>{featureName.replace(/-/g, ' ')}</strong>.
-                        </p>
-                        <div className="bg-light p-3 rounded mb-3">
-                            <div className="row text-start">
-                                <div className="col-sm-6">
-                                    <small className="text-muted">
-                                        <strong>Feature:</strong> {featureName}
-                                    </small>
-                                </div>
-                                <div className="col-sm-6">
-                                    <small className="text-muted">
-                                        <strong>Required Action:</strong> {requiredAction}
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-                        <p className="text-muted fs-13 mb-3">
-                            Contact your administrator to request access to this feature.
-                        </p>
-
-                        <div className="d-flex gap-2 justify-content-center">
-                            {showRetry && (
-                                <Button variant="outline-secondary" size="sm" onClick={handleRetry}>
-                                    <IconifyIcon icon="solar:refresh-broken" className="" />
-                                    Refresh Permissions
-                                </Button>
-                            )}
-
-                            <Button
-                                variant="outline-primary"
-                                size="sm"
-                                onClick={() => window.history.back()}
-                            >
-                                <IconifyIcon icon="solar:arrow-left-broken" className="" />
-                                Go Back
-                            </Button>
-                        </div>
-                    </CardBody>
-                </Card>
-            </div>
-        );
-    }
-
-    // ✅ ACCESS GRANTED: Render children
+    // ✅ Render children directly so child guards (ModuleStateGuard) maintain a single continuous loading state
     return children;
 };
 
