@@ -70,7 +70,7 @@ const AppButton = React.forwardRef(({
     <Button
       ref={ref}
       size={size}
-      style={{ height: '32px', borderRadius: pill ? '50rem' : undefined, ...style }}
+      style={{ height: pill ? '34px' : '32px', borderRadius: pill ? '50rem' : undefined, ...style }}
       className={clsx(
         'text-nowrap d-inline-flex align-items-center justify-content-center gap-1',
         pill && 'rounded-pill px-3',

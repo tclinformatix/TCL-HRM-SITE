@@ -126,36 +126,29 @@ const SlideActionDrawer = ({
           position: relative;
           display: inline-flex;
           align-items: center;
-          padding: 2px 0;
+          padding: 0;
+          height: 34px;
           max-width: 100%;
         }
 
-        /* Unified Dock Capsule */
+        /* Seamless Dock Track: removes double-border around pill buttons so all buttons are perfectly parallel */
         .slide-dock-capsule {
           display: inline-flex;
           align-items: center;
-          background: var(--bs-card-bg, #ffffff);
-          border: 1px solid var(--bs-border-color-translucent, rgba(148, 163, 184, 0.22));
-          box-shadow: 0 3px 14px rgba(0, 0, 0, 0.05);
+          height: 34px;
           border-radius: 50rem;
-          padding: 3px 4px;
-          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          padding: 0;
+          background: transparent;
+          border: none;
+          box-shadow: none;
           position: relative;
           max-width: 100%;
         }
 
         html[data-bs-theme="dark"] .slide-dock-capsule {
-          background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.85) 100%);
-          border-color: rgba(255, 255, 255, 0.12);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-        }
-
-        .slide-dock-capsule:hover,
-        .slide-dock-capsule.is-active {
-          border-color: rgba(var(--bs-primary-rgb), 0.45);
-          box-shadow: 0 5px 20px rgba(var(--bs-primary-rgb), 0.14);
+          background: transparent;
+          border: none;
+          box-shadow: none;
         }
 
         /* Expanding Inner Track */
@@ -163,6 +156,7 @@ const SlideActionDrawer = ({
           overflow: hidden;
           display: flex;
           align-items: center;
+          height: 34px;
           transition: width 0.36s cubic-bezier(0.16, 1, 0.3, 1),
                       opacity 0.22s ease;
           will-change: width, opacity;
@@ -171,9 +165,10 @@ const SlideActionDrawer = ({
         .slide-track-content {
           display: inline-flex;
           align-items: center;
-          gap: 0.45rem;
-          padding: 0 0.45rem 0 0.35rem;
+          gap: 0.5rem;
+          padding: 0 0.5rem 0 0;
           white-space: nowrap;
+          height: 34px;
         }
 
         /* Cascading Button Reveal Animation */
@@ -197,20 +192,11 @@ const SlideActionDrawer = ({
           }
         }
 
-        /* Vertical Divider between actions and trigger */
-        .slide-dock-divider {
-          width: 1px;
-          height: 18px;
-          background: var(--bs-border-color-translucent, rgba(148, 163, 184, 0.25));
-          margin: 0 2px 0 0;
-          transition: opacity 0.2s ease;
-        }
-
         /* Trigger Button */
         .slide-dock-trigger {
           border-radius: 50rem !important;
-          height: 32px;
-          padding: 0 11px;
+          height: 34px !important;
+          padding: 0 13px;
           font-size: 12px;
           font-weight: 600;
           display: inline-flex;
@@ -218,7 +204,6 @@ const SlideActionDrawer = ({
           gap: 6px;
           transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
           user-select: none;
-          border: none;
         }
 
         .slide-dock-trigger .trigger-icon {
@@ -290,13 +275,10 @@ const SlideActionDrawer = ({
           </div>
         </div>
 
-        {/* Divider visible only when open */}
-        {isOpen && <div className="slide-dock-divider" />}
-
         {/* Dock Trigger & Pin Toggle Button */}
         <Button
-          variant={isPinned ? 'primary' : isOpen ? 'soft-primary' : 'link'}
-          className={`slide-dock-trigger ${isPinned ? 'is-pinned text-white' : isOpen ? 'text-primary' : 'text-body text-decoration-none'}`}
+          variant={isPinned ? 'primary' : isOpen ? 'soft-primary' : 'outline-secondary'}
+          className={`slide-dock-trigger ${isPinned ? 'is-pinned text-white' : isOpen ? 'text-primary' : ''}`}
           onClick={handleTriggerClick}
           title={isPinned ? 'Click to collapse actions' : 'Click to pin open / Hover to view actions'}
           aria-expanded={isOpen}

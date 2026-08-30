@@ -71,7 +71,7 @@ const FilterActionButtons = React.forwardRef(({
           disabled={historyDisabled}
           variant={historyVariant}
           icon={historyIcon}
-          style={{ height: '32.5px', ...historyProps.style }}
+          style={{ height: '34px', ...historyProps.style }}
           {...historyProps}
         >
           {historyLabel}
@@ -101,7 +101,7 @@ const FilterActionButtons = React.forwardRef(({
           loading={resetLoading}
           label={resetLabel}
           icon={resetIcon}
-          style={{ height: '32.5px', borderRadius: '50rem', ...resetProps.style }}
+          style={{ height: '34px', borderRadius: '50rem', ...resetProps.style }}
           {...resetProps}
         />
       )}
