@@ -1184,7 +1184,6 @@ const HRLeaveRequestsPage = () => {
         window.URL.revokeObjectURL(url)
         document.body.removeChild(a)
 
-        showAlert('PDF downloaded successfully', 'success')
         handleCloseBulkDownloadModal()
       } else {
         const error = await response.json()
@@ -1242,8 +1241,6 @@ const HRLeaveRequestsPage = () => {
           a.click()
           window.URL.revokeObjectURL(url)
           document.body.removeChild(a)
-
-          showAlert('PDF downloaded successfully', 'success')
         } else {
           const error = await response.json()
           showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger')
