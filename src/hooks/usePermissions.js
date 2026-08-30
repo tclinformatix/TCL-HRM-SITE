@@ -2,7 +2,7 @@
 
 import BaseURL from '@/components/utils/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -56,10 +56,6 @@ export const usePermissions = () => {
 
     // ✅ UPDATED: Get user ID based on user type (uses username with fallback to employee_id)
     const getUserData = useCallback(() => {
-        if (userDataRef.current) {
-            return userDataRef.current;
-        }
-
         try {
             const super_user = authManager.isSuperUser();
 
@@ -69,22 +65,18 @@ export const usePermissions = () => {
             claimCacheFor(userId);
 
             const companyId = localStorage.getItem('company_id');
-            const accessToken = secureTokenManager.getToken('access_token');
+            const accessToken = authManager.getAccessToken();
 
-            const userData = { userId, companyId, accessToken, super_user };
-            userDataRef.current = userData;
-
-            return userData;
+            return { userId, companyId, accessToken, super_user };
         } catch (error) {
-            const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };
-            userDataRef.current = fallback;
-            return fallback;
+            return { userId: null, companyId: null, accessToken: null, super_user: false };
         }
     }, []);
 
     // ✅ OPTIMIZED: checkMultiplePermissions using bulk-check API in a single request
     const checkMultiplePermissions = useCallback(async (featureName, actionNames, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
             return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
@@ -155,7 +147,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -163,6 +155,22 @@ export const usePermissions = () => {
                     },
                     body: JSON.stringify(requestBody),
                 });
+
+                // Auto-refresh token on 401 and retry once
+                if (response.status === 401) {
+                    const refreshed = await refreshAccessToken();
+                    if (refreshed) {
+                        accessToken = authManager.getAccessToken();
+                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${accessToken}`,
+                            },
+                            body: JSON.stringify(requestBody),
+                        });
+                    }
+                }
 
                 if (response.ok) {
                     const data = await response.json();
@@ -240,7 +248,8 @@ export const usePermissions = () => {
 
     // ✅ NEW: checkBulkPermissions using bulk-check API for multiple features at once
     const checkBulkPermissions = useCallback(async (featuresConfig, companyId = null) => {
-        const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
+        const { userId, companyId: defaultCompanyId, super_user } = getUserData();
+        let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
             const results = {};
@@ -317,7 +326,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -325,6 +334,22 @@ export const usePermissions = () => {
                     },
                     body: JSON.stringify(requestBody),
                 });
+
+                // Auto-refresh token on 401 and retry once
+                if (response.status === 401) {
+                    const refreshed = await refreshAccessToken();
+                    if (refreshed) {
+                        accessToken = authManager.getAccessToken();
+                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${accessToken}`,
+                            },
+                            body: JSON.stringify(requestBody),
+                        });
+                    }
+                }
 
                 if (response.ok) {
                     const data = await response.json();

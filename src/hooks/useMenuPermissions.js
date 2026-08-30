@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -181,7 +181,7 @@ export const useMenuPermissions = () => {
 
             // Get user ID based on user type
             const userId = getUserId();
-            const accessToken = secureTokenManager.getToken('access_token');
+            let accessToken = await authManager.getValidAccessToken();
 
             if (!userId || !accessToken) {
                 throw new Error('Missing user credentials');
@@ -189,13 +189,28 @@ export const useMenuPermissions = () => {
 
             // console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
 
-            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
+            let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${accessToken}`,
                 },
             });
+
+            // Auto-refresh token on 401 and retry once
+            if (response.status === 401) {
+                const refreshed = await refreshAccessToken();
+                if (refreshed) {
+                    accessToken = authManager.getAccessToken();
+                    response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${accessToken}`,
+                        },
+                    });
+                }
+            }
 
             if (!response.ok) {
                 throw new Error(`Feature permissions API failed: ${response.status}`);
@@ -228,12 +243,16 @@ export const useMenuPermissions = () => {
             // console.error('❌ Failed to load menu permissions:', error);
             setError(error.message);
 
-            // Fallback: show only public menu items on error (safer approach)
-            const fallbackPermissions = createBasePermissionMap();
-            const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
-
-            setFilteredMenuItems(fallbackFiltered);
-            setMenuPermissions(fallbackPermissions);
+            // Fallback: only fall back to public menu items if we have never successfully loaded permissions
+            setMenuPermissions(prev => {
+                if (Object.keys(prev).length > PUBLIC_MENU_ITEMS.length) {
+                    return prev;
+                }
+                const fallbackPermissions = createBasePermissionMap();
+                const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
+                setFilteredMenuItems(fallbackFiltered);
+                return fallbackPermissions;
+            });
             setInitialized(true);
 
         } finally {

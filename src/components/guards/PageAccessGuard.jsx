@@ -61,10 +61,15 @@ const PageAccessGuard = ({
         }
     }, [featureName, requiredAction, companyId, checkPermission, isSuperUser]);
 
-    const handleRetry = useCallback(() => {
+    const handleRetry = useCallback(async () => {
         setRetryCount(prev => prev + 1);
         setAccessState('checking');
         setInitialized(false);
+        try {
+            await authManager.ensureValidSession();
+        } catch (e) {
+            // continue to checkAccess to update state
+        }
         checkAccess();
     }, [checkAccess]);
 
