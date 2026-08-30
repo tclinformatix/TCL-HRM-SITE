@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
     InputGroup, Form, Col, Row, Card, CardHeader, CardBody
 } from 'react-bootstrap';
@@ -15,6 +15,8 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import { useFiscalPeriodTableConfig } from '../hooks/useFiscalPeriodTableConfig';
 import PaginationBar from '@/components/table/PaginationBar';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
     // State Management
@@ -249,89 +251,75 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
         { value: 'closed', label: 'Closed' }
     ];
 
+    const appliedFilters = useMemo(() => {
+        const list = [];
+        if (filterStatus) {
+            const statusLabel = statusOptions.find(o => o.value === filterStatus)?.label || filterStatus;
+            list.push({ key: 'status', label: 'Status', value: statusLabel });
+        }
+        return list;
+    }, [filterStatus]);
+
     const activeFilterCount = (filterStatus ? 1 : 0);
     const canResetFilter = filterStatus || searchTerm;
+
+    const handleRemoveFilter = (key) => {
+        if (key === 'status') {
+            setFilterStatus('');
+        }
+    };
+
+    const handleResetFilters = () => {
+        setFilterStatus('');
+        setSearchTerm('');
+    };
 
     return (
         <>
             {/* Filters and Actions */}
-            <Card className="mb-3 border">
-                <CardHeader className="py-2 border-bottom bg-transparent">
-                    <div className="d-flex justify-content-between align-items-center">
-                        <span className="fw-medium d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
-                            Filters
-                            {activeFilterCount > 0 && (
-                                <span className="badge bg-primary rounded-pill">
-                                    {activeFilterCount}
-                                </span>
-                            )}
-                        </span>
-                    </div>
-                </CardHeader>
-                <CardBody className="py-2">
-                    <Row className="g-2 align-items-stretch">
-                        {/* Company */}
-                        <Col xs={12} sm={6} md={4} className="d-flex">
-                            <CompanyFilter
-                                options={companyOptions}
-                                value={companyId}
-                                onChange={(e) => onCompanyChange(e.target.value)}
-                            />
-                        </Col>
-                        {/* Status */}
-                        <Col xs={12} sm={6} md={4} className="d-flex">
-                            <UniversalSearchableDropdown
-                                className="h-100 w-100 d-flex flex-column"
-                                options={statusOptions}
-                                value={filterStatus}
-                                label="Status"
-                                onChange={(e) => setFilterStatus(e.target.value)}
-                                placeholder="All Status"
-                                showIcon={false}
-                                disabled={!companyId}
-                            />
-                        </Col>
-                    </Row>
+            <FilterContainer
+                activeFilterCount={activeFilterCount}
+                appliedFilters={appliedFilters}
+                onRemoveFilter={handleRemoveFilter}
+                onClearFilters={handleResetFilters}
+            >
+                <Row className="g-2 align-items-stretch">
+                    {/* Company */}
+                    <Col xs={12} sm={6} md={4} className="d-flex">
+                        <CompanyFilter
+                            options={companyOptions}
+                            value={companyId}
+                            onChange={(e) => onCompanyChange(e.target.value)}
+                        />
+                    </Col>
+                    {/* Status */}
+                    <Col xs={12} sm={6} md={4} className="d-flex">
+                        <UniversalSearchableDropdown
+                            className="h-100 w-100 d-flex flex-column"
+                            options={statusOptions}
+                            value={filterStatus}
+                            label="Status"
+                            onChange={(e) => setFilterStatus(e.target.value)}
+                            placeholder="All Status"
+                            showIcon={false}
+                            disabled={!companyId}
+                        />
+                    </Col>
+                </Row>
 
-                    <Row className="mt-2">
-                        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {tablePermissions.create && (
-                                <Button
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={() => handleShowModal('create')}
-                                    disabled={submitting || !companyId}
-                                    className="d-inline-flex align-items-center gap-1"
-                                    style={{ height: 38 }}
-                                >
-                                    <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                    Add Fiscal Period
-                                </Button>
-                            )}
-                            <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                onClick={() => {
-                                    setFilterStatus('');
-                                    setSearchTerm('');
-                                }}
-                                disabled={!canResetFilter || !companyId}
-                                style={{ height: 38 }}
-                                className="d-inline-flex align-items-center"
-                            >
-                                <IconifyIcon icon="solar:restart-broken" className="" /> Reset
-                            </Button>
-                            <ModelHistoryButton
-                                show={tablePermissions.auditViewModel}
-                                onClick={handleShowHistoryModal}
-                                disabled={submitting || !companyId}
-                                style={{ height: 38 }}
-                            />
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
+                <FilterActionButtons
+                    showCreate={tablePermissions.create}
+                    onCreate={() => handleShowModal('create')}
+                    createLabel="Add Fiscal Period"
+                    createDisabled={submitting || !companyId}
+                    showReset={true}
+                    onReset={handleResetFilters}
+                    resetDisabled={!canResetFilter || !companyId}
+                    showHistory={tablePermissions.auditViewModel}
+                    onHistory={handleShowHistoryModal}
+                    historyDisabled={submitting || !companyId}
+                />
+            </FilterContainer>
 
             {/* Table Section */}
             <Card className="border">
