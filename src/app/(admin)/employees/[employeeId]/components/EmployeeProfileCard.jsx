@@ -49,6 +49,7 @@ const EmployeeProfileCard = ({
 
     // Edit Modal States
     const [showEditModal, setShowEditModal] = useState(false);
+    const [showViewImageModal, setShowViewImageModal] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
@@ -364,6 +365,25 @@ const EmployeeProfileCard = ({
         }
     };
 
+    const handleDownloadPhoto = async () => {
+        if (!photoSrc) return;
+        try {
+            const response = await fetch(photoSrc);
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            const ext = photoSrc.includes('.png') ? 'png' : 'jpg';
+            a.download = `${employee.employee_id || 'employee'}_photo.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (err) {
+            window.open(photoSrc, '_blank');
+        }
+    };
+
     // Details Modal Logic
     const handleOpenEditModal = () => {
         setForm({
@@ -479,6 +499,9 @@ const EmployeeProfileCard = ({
     const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
     const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }));
 
+    const photoSrc = localPreview || (employee?.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+    const hasPhoto = Boolean(photoSrc && !photoError);
+
     return (
         <>
             <div
@@ -522,14 +545,21 @@ const EmployeeProfileCard = ({
                     <div className="d-flex align-items-center gap-2">
                         {/* Avatar on the left */}
                         <div
-                            className="position-relative cursor-pointer flex-shrink-0"
-                            onClick={handleAvatarClick}
+                            className="position-relative flex-shrink-0"
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
                             style={{ width: 120, height: 120 }}
                         >
                             <div
-                                className="rounded-circle overflow-hidden shadow-sm"
+                                className={`rounded-circle overflow-hidden shadow-sm ${hasPhoto ? 'cursor-pointer' : canUpdate ? 'cursor-pointer' : ''}`}
+                                onClick={() => {
+                                    if (hasPhoto) {
+                                        setShowViewImageModal(true);
+                                    } else if (canUpdate) {
+                                        handleAvatarClick();
+                                    }
+                                }}
+                                title={hasPhoto ? 'Click to view photo' : canUpdate ? 'Click to upload photo' : ''}
                                 style={{
                                     width: 120,
                                     height: 120,
@@ -537,55 +567,92 @@ const EmployeeProfileCard = ({
                                     background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
-                                {(() => {
-                                    const photoSrc = localPreview || (employee.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
-                                    if (photoSrc && !photoError) {
-                                        return (
-                                            <Image
-                                                key={photoSrc}
-                                                src={photoSrc}
-                                                alt=""
-                                                width={120}
-                                                height={120}
-                                                style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
-                                                onError={() => setPhotoError(true)}
-                                                unoptimized
-                                            />
-                                        );
-                                    }
-                                    return (
-                                        <div
-                                            className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
-                                        >
-                                            <IconifyIcon icon="solar:user-broken" className="fs-52" />
-                                        </div>
-                                    );
-                                })()}
+                                {hasPhoto ? (
+                                    <Image
+                                        key={photoSrc}
+                                        src={photoSrc}
+                                        alt={getEmployeeName()}
+                                        width={120}
+                                        height={120}
+                                        style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
+                                        onError={() => setPhotoError(true)}
+                                        unoptimized
+                                    />
+                                ) : (
+                                    <div
+                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
+                                    >
+                                        <IconifyIcon icon="solar:user-broken" className="fs-52" />
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Camera overlay on hover */}
-                            {canUpdate && isHovered && (
+                            {/* Hover overlay */}
+                            {isHovered && hasPhoto && (
                                 <div
-                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
-                                    style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
+                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center cursor-pointer"
+                                    style={{
+                                        background: 'rgba(15, 23, 42, 0.45)',
+                                        backdropFilter: 'blur(1.5px)',
+                                        zIndex: 5,
+                                    }}
+                                    onClick={() => setShowViewImageModal(true)}
+                                    title="Click to view photo"
                                 >
-                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-24" />
-                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
+                                    <IconifyIcon icon="solar:eye-bold" className="text-white fs-24" />
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2, letterSpacing: '0.5px' }}>VIEW</span>
                                 </div>
                             )}
 
+                            {isHovered && !hasPhoto && canUpdate && (
+                                <div
+                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center cursor-pointer"
+                                    style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
+                                    onClick={handleAvatarClick}
+                                    title="Upload photo"
+                                >
+                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-24" />
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>UPLOAD</span>
+                                </div>
+                            )}
+
+
                             {/* Camera badge */}
                             {canUpdate && (
-                                <div
-                                    className="position-absolute bottom-0 end-0 bg-white rounded-circle shadow-sm border d-flex align-items-center justify-content-center"
-                                    style={{ width: 30, height: 30, zIndex: 6 }}
+                                <button
+                                    type="button"
+                                    className="position-absolute bottom-0 end-0 rounded-circle shadow-sm border d-flex align-items-center justify-content-center p-0"
+                                    style={{
+                                        width: 30,
+                                        height: 30,
+                                        zIndex: 6,
+                                        cursor: 'pointer',
+                                        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                                        borderColor: isDark ? '#475569' : '#e2e8f0',
+                                        transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.transform = 'scale(1.15)';
+                                        e.currentTarget.style.boxShadow = '0 4px 10px rgba(0,0,0,0.18)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.transform = 'scale(1)';
+                                        e.currentTarget.style.boxShadow = '';
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleAvatarClick();
+                                    }}
+                                    title="Change Photo"
+                                    aria-label="Change Photo"
+                                    disabled={isUploadingPhoto}
                                 >
                                     {isUploadingPhoto ? (
                                         <Spinner animation="border" style={{ width: 12, height: 12, borderWidth: '2px' }} />
                                     ) : (
-                                        <IconifyIcon icon="solar:camera-bold" className="fs-15 text-secondary" />
+                                        <IconifyIcon icon="solar:camera-bold" className="fs-15 text-primary" />
                                     )}
-                                </div>
+                                </button>
                             )}
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: 'none' }} />
                         </div>
@@ -956,6 +1023,119 @@ const EmployeeProfileCard = ({
                         </AppButton>
                     </Modal.Footer>
                 </Form>
+            </Modal>
+
+            {/* View Employee Photo Modal */}
+            <Modal
+                show={showViewImageModal}
+                onHide={() => setShowViewImageModal(false)}
+                centered
+                size="md"
+                contentClassName={isDark ? 'bg-dark text-light border-secondary' : ''}
+            >
+                <Modal.Header closeButton closeVariant={isDark ? 'white' : undefined} className="border-0 pb-0">
+                    <Modal.Title className="fs-15 fw-bold d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
+                        <span>{getEmployeeName()}</span>
+                        {employee.employee_id && (
+                            <span className="badge bg-light text-secondary border font-monospace fs-11 px-2 py-0.5 ms-1">
+                                #{employee.employee_id}
+                            </span>
+                        )}
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="pt-3 pb-3 text-center">
+                    {/* Photo Container */}
+                    <div
+                        className="position-relative mx-auto rounded-3 overflow-hidden d-flex align-items-center justify-content-center"
+                        style={{
+                            backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                            border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+                            minHeight: '280px',
+                            maxHeight: '65vh',
+                            boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)',
+                        }}
+                    >
+                        {photoSrc && (
+                            <img
+                                src={photoSrc}
+                                alt={getEmployeeName()}
+                                style={{
+                                    maxWidth: '100%',
+                                    maxHeight: '65vh',
+                                    objectFit: 'contain',
+                                    display: 'block',
+                                    borderRadius: '6px',
+                                }}
+                            />
+                        )}
+                    </div>
+
+                    {/* Subtitle / Employee Info */}
+                    <div className="mt-3 text-muted fs-12 d-flex justify-content-center align-items-center gap-2 flex-wrap">
+                        <span>{getDesignationName()}</span>
+                        {getDepartmentName() !== 'Not Assigned' && (
+                            <>
+                                <span>&middot;</span>
+                                <span>{getDepartmentName()}</span>
+                            </>
+                        )}
+                        {getCompanyName() && (
+                            <>
+                                <span>&middot;</span>
+                                <span>{getCompanyName()}</span>
+                            </>
+                        )}
+                    </div>
+                </Modal.Body>
+                <Modal.Footer className="border-0 pt-0 d-flex justify-content-between">
+                    <div className="d-flex gap-2">
+                        {photoSrc && (
+                            <>
+                                <AppButton
+                                    variant="outline-secondary"
+                                    size="sm"
+                                    icon="solar:arrow-right-up-broken"
+                                    onClick={() => window.open(photoSrc, '_blank')}
+                                    title="Open photo in full tab"
+                                >
+                                    Full Size
+                                </AppButton>
+                                <AppButton
+                                    variant="outline-secondary"
+                                    size="sm"
+                                    icon="solar:download-minimalistic-broken"
+                                    onClick={handleDownloadPhoto}
+                                    title="Download photo"
+                                >
+                                    Download
+                                </AppButton>
+                            </>
+                        )}
+                    </div>
+                    <div className="d-flex gap-2">
+                        {canUpdate && (
+                            <AppButton
+                                variant="soft-primary"
+                                size="sm"
+                                icon="solar:camera-bold"
+                                onClick={() => {
+                                    setShowViewImageModal(false);
+                                    handleAvatarClick();
+                                }}
+                            >
+                                Change Photo
+                            </AppButton>
+                        )}
+                        <AppButton
+                            variant="light"
+                            size="sm"
+                            onClick={() => setShowViewImageModal(false)}
+                        >
+                            Close
+                        </AppButton>
+                    </div>
+                </Modal.Footer>
             </Modal>
         </>
     );
