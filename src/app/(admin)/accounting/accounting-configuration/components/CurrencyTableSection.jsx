@@ -8,7 +8,8 @@ import TableView from '@/components/table/TableView';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import PaginationBar from '@/components/table/PaginationBar';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const CurrencyTableSection = ({
     data = [],
@@ -37,67 +38,34 @@ const CurrencyTableSection = ({
     return (
         <>
             {/* Filters and Actions */}
-            <Card className="mb-3 border">
-                <CardHeader className="py-2 border-bottom bg-transparent">
-                    <div className="d-flex justify-content-between align-items-center">
-                        <span className="fw-medium d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
-                            Filters
-                            {activeFilterCount > 0 && (
-                                <span className="badge bg-primary rounded-pill">
-                                    {activeFilterCount}
-                                </span>
-                            )}
-                        </span>
-                    </div>
-                </CardHeader>
-                <CardBody className="py-2">
-                    <Row className="g-2 align-items-stretch">
-                        {/* Company */}
-                        <Col xs={12} sm={6} md={4} className="d-flex">
-                            <CompanyFilter
-                                options={companyOptions}
-                                value={companyId}
-                                onChange={(e) => onCompanyChange(e.target.value)}
-                            />
-                        </Col>
-                    </Row>
+            <FilterContainer
+                activeFilterCount={activeFilterCount}
+                onClearFilters={onClearSearch}
+            >
+                <Row className="g-2 align-items-stretch">
+                    {/* Company */}
+                    <Col xs={12} sm={6} md={4} className="d-flex">
+                        <CompanyFilter
+                            options={companyOptions}
+                            value={companyId}
+                            onChange={(e) => onCompanyChange(e.target.value)}
+                        />
+                    </Col>
+                </Row>
 
-                    <Row className="mt-2">
-                        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {can.create && (
-                                <Button
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={onAddClick}
-                                    disabled={submitting || !companyId}
-                                    className="d-inline-flex align-items-center gap-1"
-                                    style={{ height: 38 }}
-                                >
-                                    <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                                    Add Currency
-                                </Button>
-                            )}
-                            <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                onClick={onClearSearch}
-                                disabled={!canResetFilter || !companyId}
-                                style={{ height: 38 }}
-                                className="d-inline-flex align-items-center"
-                            >
-                                <IconifyIcon icon="solar:restart-broken" className="" /> Reset
-                            </Button>
-                            <ModelHistoryButton
-                                show={can.auditViewModel}
-                                onClick={onHistoryClick}
-                                disabled={submitting || !companyId}
-                                style={{ height: 38 }}
-                            />
-                        </Col>
-                    </Row>
-                </CardBody>
-            </Card>
+                <FilterActionButtons
+                    showCreate={can.create}
+                    onCreate={onAddClick}
+                    createLabel="Add Currency"
+                    createDisabled={submitting || !companyId}
+                    showReset={true}
+                    onReset={onClearSearch}
+                    resetDisabled={!canResetFilter || !companyId}
+                    showHistory={can.auditViewModel}
+                    onHistory={onHistoryClick}
+                    historyDisabled={submitting || !companyId}
+                />
+            </FilterContainer>
 
             {/* Table Card */}
             <Card className="border">
