@@ -1,21 +1,20 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Modal, Form, Alert, Spinner, Row, Col } from 'react-bootstrap';
+import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import AppButton from '@/components/ui/AppButton';
 import EditButton from '@/components/ui/EditButton';
 import StatusBadge from '@/components/ui/StatusBadge';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import EmployeePhotoModal from '../modals/EmployeePhotoModal';
+import EditEmployeeProfileModal from '../modals/EditEmployeeProfileModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -47,40 +46,17 @@ const EmployeeProfileCard = ({
         setPhotoVersion(Date.now());
     }, [employee?.employee_photo]);
 
-    // Edit Modal States
+    // Modal States
     const [showEditModal, setShowEditModal] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errorMsg, setErrorMsg] = useState('');
-
-    const [form, setForm] = useState({
-        employee_first_name: '',
-        employee_middle_name: '',
-        employee_last_name: '',
-        employee_company: '',
-        employee_department: '',
-        employee_designation: '',
-        employee_appointment_location: '',
-        employee_working_location: '',
-        employee_salary_location: '',
-        employee_status: 'Active',
-        employee_hiring_date: '',
-        employee_joining_date: '',
-        employee_resigned_date: '',
-        employee_termination_date: '',
-        employee_retired_date: '',
-        employee_inactive_date: ''
-    });
+    const [showViewImageModal, setShowViewImageModal] = useState(false);
 
     const {
         options: dropdownOptions,
-        hasMoreMap,
-        loadingMoreMap,
-        handleLoadMore: loadMoreData,
     } = useDependencyDropdowns(
         employeeApi.getUtils,
         {
             company: {
-                value: form.employee_company,
+                value: employee?.employee_company ? 'true' : '',
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -88,7 +64,7 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             location: {
-                value: form.employee_company ? 'true' : '', // To trigger fetch when company exists
+                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -96,7 +72,7 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             designation: {
-                value: form.employee_company ? 'true' : '',
+                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -104,7 +80,7 @@ const EmployeeProfileCard = ({
                 labelKey: 'title',
             },
             department: {
-                value: form.employee_company ? 'true' : '',
+                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',
@@ -120,26 +96,6 @@ const EmployeeProfileCard = ({
     const locationsList = dropdownOptions.location || [];
     const designationsList = dropdownOptions.designation || [];
     const departmentsList = dropdownOptions.department || [];
-
-    // Track previous company to detect changes and reset dependent fields
-    const prevCompanyRef = useRef(null);
-    useEffect(() => {
-        if (showEditModal) {
-            if (prevCompanyRef.current !== null && prevCompanyRef.current !== form.employee_company) {
-                setForm(p => ({
-                    ...p,
-                    employee_department: '',
-                    employee_designation: '',
-                    employee_appointment_location: '',
-                    employee_working_location: '',
-                    employee_salary_location: ''
-                }));
-            }
-            prevCompanyRef.current = form.employee_company;
-        } else {
-            prevCompanyRef.current = null;
-        }
-    }, [showEditModal, form.employee_company]);
 
     if (!employee) return null;
 
@@ -364,120 +320,10 @@ const EmployeeProfileCard = ({
         }
     };
 
-    // Details Modal Logic
-    const handleOpenEditModal = () => {
-        setForm({
-            employee_first_name: employee.employee_first_name || '',
-            employee_middle_name: employee.employee_middle_name || '',
-            employee_last_name: employee.employee_last_name || '',
-            employee_company: employee.employee_company?.toString() || '',
-            employee_department: employee.employee_department?.toString() || '',
-            employee_designation: employee.employee_designation?.toString() || '',
-            employee_appointment_location: employee.employee_appointment_location?.toString() || '',
-            employee_working_location: employee.employee_working_location?.toString() || '',
-            employee_salary_location: employee.employee_salary_location?.toString() || '',
-            employee_status: employee.employee_status || 'Active',
-            employee_hiring_date: formatDateForInput(employee.employee_hiring_date),
-            employee_joining_date: formatDateForInput(employee.employee_joining_date),
-            employee_resigned_date: formatDateForInput(employee.employee_resigned_date),
-            employee_termination_date: formatDateForInput(employee.employee_termination_date),
-            employee_retired_date: formatDateForInput(employee.employee_retired_date),
-            employee_inactive_date: formatDateForInput(employee.employee_inactive_date)
-        });
-        setErrorMsg('');
-        setShowEditModal(true);
-    };
 
-    const handleFormSubmit = async (e) => {
-        e.preventDefault();
-        setErrorMsg('');
 
-        // Required field validations
-        if (!form.employee_first_name.trim()) {
-            setErrorMsg('First Name is required.');
-            return;
-        }
-
-        // Date logic validation
-        if (form.employee_hiring_date && form.employee_joining_date) {
-            if (form.employee_joining_date < form.employee_hiring_date) {
-                setErrorMsg('Joining date cannot be before hiring date.');
-                return;
-            }
-        }
-
-        const joiningDate = form.employee_joining_date;
-
-        if (form.employee_status === 'Resigned') {
-            if (!form.employee_resigned_date) {
-                setErrorMsg('Resignation date is required when status is Resigned.');
-                return;
-            }
-            if (joiningDate && form.employee_resigned_date < joiningDate) {
-                setErrorMsg('Resignation date cannot be before joining date.');
-                return;
-            }
-        }
-
-        if (form.employee_status === 'Terminated') {
-            if (!form.employee_termination_date) {
-                setErrorMsg('Termination date is required when status is Terminated.');
-                return;
-            }
-            if (joiningDate && form.employee_termination_date < joiningDate) {
-                setErrorMsg('Termination date cannot be before joining date.');
-                return;
-            }
-        }
-
-        if (form.employee_status === 'Retired') {
-            if (!form.employee_retired_date) {
-                setErrorMsg('Retirement date is required when status is Retired.');
-                return;
-            }
-            if (joiningDate && form.employee_retired_date < joiningDate) {
-                setErrorMsg('Retirement date cannot be before joining date.');
-                return;
-            }
-        }
-
-        if (form.employee_status === 'Inactive') {
-            if (!form.employee_inactive_date) {
-                setErrorMsg('Inactive date is required when status is Inactive.');
-                return;
-            }
-            if (joiningDate && form.employee_inactive_date < joiningDate) {
-                setErrorMsg('Inactive date cannot be before joining date.');
-                return;
-            }
-        }
-
-        try {
-            setIsSubmitting(true);
-            const basicData = getBasicDataForAPI(form);
-
-            await updateEmployee(employeeId, basicData, null);
-            showToast('Employee profile updated successfully', 'success');
-            setShowEditModal(false);
-
-            if (onRefresh) {
-                await onRefresh();
-            } else {
-                window.location.reload();
-            }
-        } catch (error) {
-            console.error('Failed to update employee details:', error);
-            setErrorMsg(error.message || 'Failed to update employee. Please check inputs.');
-            showToast(error.message || 'Failed to update employee details', 'danger');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const getCompanyOptions = () => companiesList.map(c => ({ value: c.id?.toString(), label: c.name }));
-    const getDepartmentOptions = () => departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }));
-    const getDesignationOptions = () => designationsList.map(d => ({ value: d.id?.toString(), label: d.title }));
-    const getLocationOptions = () => locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }));
+    const photoSrc = localPreview || (employee?.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+    const hasPhoto = Boolean(photoSrc && !photoError);
 
     return (
         <>
@@ -510,7 +356,7 @@ const EmployeeProfileCard = ({
                     {canUpdate && (
                         <div style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 3 }}>
                             <EditButton
-                                onClick={handleOpenEditModal}
+                                onClick={() => setShowEditModal(true)}
                                 label=""
                                 size="xs"
                                 title="Edit Profile"
@@ -522,14 +368,21 @@ const EmployeeProfileCard = ({
                     <div className="d-flex align-items-center gap-2">
                         {/* Avatar on the left */}
                         <div
-                            className="position-relative cursor-pointer flex-shrink-0"
-                            onClick={handleAvatarClick}
+                            className="position-relative flex-shrink-0"
                             onMouseEnter={() => setIsHovered(true)}
                             onMouseLeave={() => setIsHovered(false)}
                             style={{ width: 120, height: 120 }}
                         >
                             <div
-                                className="rounded-circle overflow-hidden shadow-sm"
+                                className={`rounded-circle overflow-hidden shadow-sm ${hasPhoto ? 'cursor-pointer' : canUpdate ? 'cursor-pointer' : ''}`}
+                                onClick={() => {
+                                    if (hasPhoto) {
+                                        setShowViewImageModal(true);
+                                    } else if (canUpdate) {
+                                        handleAvatarClick();
+                                    }
+                                }}
+                                title={hasPhoto ? 'Click to view photo' : canUpdate ? 'Click to upload photo' : ''}
                                 style={{
                                     width: 120,
                                     height: 120,
@@ -537,55 +390,92 @@ const EmployeeProfileCard = ({
                                     background: isDark ? '#0f172a' : '#ffffff'
                                 }}
                             >
-                                {(() => {
-                                    const photoSrc = localPreview || (employee.employee_photo ? `${employee.employee_photo}${employee.employee_photo.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
-                                    if (photoSrc && !photoError) {
-                                        return (
-                                            <Image
-                                                key={photoSrc}
-                                                src={photoSrc}
-                                                alt=""
-                                                width={120}
-                                                height={120}
-                                                style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
-                                                onError={() => setPhotoError(true)}
-                                                unoptimized
-                                            />
-                                        );
-                                    }
-                                    return (
-                                        <div
-                                            className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
-                                        >
-                                            <IconifyIcon icon="solar:user-broken" className="fs-52" />
-                                        </div>
-                                    );
-                                })()}
+                                {hasPhoto ? (
+                                    <Image
+                                        key={photoSrc}
+                                        src={photoSrc}
+                                        alt={getEmployeeName()}
+                                        width={120}
+                                        height={120}
+                                        style={{ objectFit: 'cover', width: '100%', height: '100%', display: 'block' }}
+                                        onError={() => setPhotoError(true)}
+                                        unoptimized
+                                    />
+                                ) : (
+                                    <div
+                                        className="d-flex align-items-center justify-content-center h-100 w-100 text-secondary bg-light"
+                                    >
+                                        <IconifyIcon icon="solar:user-broken" className="fs-52" />
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Camera overlay on hover */}
-                            {canUpdate && isHovered && (
+                            {/* Hover overlay */}
+                            {isHovered && hasPhoto && (
                                 <div
-                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
-                                    style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
+                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center cursor-pointer"
+                                    style={{
+                                        background: 'rgba(15, 23, 42, 0.45)',
+                                        backdropFilter: 'blur(1.5px)',
+                                        zIndex: 5,
+                                    }}
+                                    onClick={() => setShowViewImageModal(true)}
+                                    title="Click to view photo"
                                 >
-                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-24" />
-                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>CHANGE</span>
+                                    <IconifyIcon icon="solar:eye-bold" className="text-white fs-24" />
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2, letterSpacing: '0.5px' }}>VIEW</span>
                                 </div>
                             )}
 
+                            {isHovered && !hasPhoto && canUpdate && (
+                                <div
+                                    className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center cursor-pointer"
+                                    style={{ background: 'rgba(0,0,0,0.5)', zIndex: 5 }}
+                                    onClick={handleAvatarClick}
+                                    title="Upload photo"
+                                >
+                                    <IconifyIcon icon="solar:camera-add-bold" className="text-white fs-24" />
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#fff', marginTop: 2 }}>UPLOAD</span>
+                                </div>
+                            )}
+
+
                             {/* Camera badge */}
                             {canUpdate && (
-                                <div
-                                    className="position-absolute bottom-0 end-0 bg-white rounded-circle shadow-sm border d-flex align-items-center justify-content-center"
-                                    style={{ width: 30, height: 30, zIndex: 6 }}
+                                <button
+                                    type="button"
+                                    className="position-absolute bottom-0 end-0 rounded-circle shadow-sm border d-flex align-items-center justify-content-center p-0"
+                                    style={{
+                                        width: 30,
+                                        height: 30,
+                                        zIndex: 6,
+                                        cursor: 'pointer',
+                                        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                                        borderColor: isDark ? '#475569' : '#e2e8f0',
+                                        transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        e.currentTarget.style.transform = 'scale(1.15)';
+                                        e.currentTarget.style.boxShadow = '0 4px 10px rgba(0,0,0,0.18)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        e.currentTarget.style.transform = 'scale(1)';
+                                        e.currentTarget.style.boxShadow = '';
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleAvatarClick();
+                                    }}
+                                    title="Change Photo"
+                                    aria-label="Change Photo"
+                                    disabled={isUploadingPhoto}
                                 >
                                     {isUploadingPhoto ? (
                                         <Spinner animation="border" style={{ width: 12, height: 12, borderWidth: '2px' }} />
                                     ) : (
-                                        <IconifyIcon icon="solar:camera-bold" className="fs-15 text-secondary" />
+                                        <IconifyIcon icon="solar:camera-bold" className="fs-15 text-primary" />
                                     )}
-                                </div>
+                                </button>
                             )}
                             <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" style={{ display: 'none' }} />
                         </div>
@@ -661,302 +551,28 @@ const EmployeeProfileCard = ({
             </div>
 
             {/* Edit Profile Modal */}
-            <Modal show={showEditModal} onHide={() => !isSubmitting && setShowEditModal(false)} size="lg" centered>
-                <Modal.Header closeButton={!isSubmitting}>
-                    <Modal.Title className="fs-16 fw-bold text-dark d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:user-id-broken" className="text-primary" />
-                        Edit Employee Profile
-                    </Modal.Title>
-                </Modal.Header>
-                <Form onSubmit={handleFormSubmit}>
-                    <Modal.Body style={{ maxHeight: '75vh', overflowY: 'auto' }}>
-                        {errorMsg && (
-                            <Alert variant="danger" className="py-2 px-3 fs-13 mb-3">
-                                {errorMsg}
-                            </Alert>
-                        )}
+            <EditEmployeeProfileModal
+                show={showEditModal}
+                onHide={() => setShowEditModal(false)}
+                employee={employee}
+                employeeId={employeeId}
+                onRefresh={onRefresh}
+            />
 
-                        <Row className="gy-3">
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">First Name *</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Enter first name"
-                                        value={form.employee_first_name}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_first_name: e.target.value }))}
-                                        required
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Middle Name</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Enter middle name"
-                                        value={form.employee_middle_name}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_middle_name: e.target.value }))}
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Last Name</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        placeholder="Enter last name"
-                                        value={form.employee_last_name}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_last_name: e.target.value }))}
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={companiesList}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_company}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_company: e.target.value }))}
-                                        placeholder="Select Company"
-                                        name="employee_company"
-                                        disabled={isSubmitting}
-                                        hasMore={hasMoreMap.company}
-                                        loadingMore={loadingMoreMap.company}
-                                        onLoadMore={() => loadMoreData('company')}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={departmentsList}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_department}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_department: e.target.value }))}
-                                        placeholder="Select Department"
-                                        name="employee_department"
-                                        disabled={isSubmitting}
-                                        hasMore={hasMoreMap.department}
-                                        loadingMore={loadingMoreMap.department}
-                                        onLoadMore={() => loadMoreData('department')}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={designationsList}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_designation}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_designation: e.target.value }))}
-                                        placeholder="Select Designation"
-                                        name="employee_designation"
-                                        disabled={isSubmitting}
-                                        hasMore={hasMoreMap.designation}
-                                        loadingMore={loadingMoreMap.designation}
-                                        onLoadMore={() => loadMoreData('designation')}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Employee Status</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={[
-                                            { value: 'Active', label: 'Active' },
-                                            { value: 'Inactive', label: 'Inactive' },
-                                            { value: 'On Leave', label: 'On Leave' },
-                                            { value: 'Resigned', label: 'Resigned' },
-                                            { value: 'Terminated', label: 'Terminated' },
-                                            { value: 'Retired', label: 'Retired' }
-                                        ]}
-                                        value={form.employee_status}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_status: e.target.value }))}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        placeholder="Select Status"
-                                        isClearable={false}
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Hiring Date</Form.Label>
-                                    <UniversalDatePicker
-                                        type="date"
-                                        name="employee_hiring_date"
-                                        value={form.employee_hiring_date}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_hiring_date: e.target.value }))}
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Joining Date</Form.Label>
-                                    <UniversalDatePicker
-                                        type="date"
-                                        name="employee_joining_date"
-                                        value={form.employee_joining_date}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_joining_date: e.target.value }))}
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            {/* Status-dependent dates */}
-                            {form.employee_status === 'Resigned' && (
-                                <Col md={4}>
-                                    <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Resigned Date *</Form.Label>
-                                        <UniversalDatePicker
-                                            type="date"
-                                            name="employee_resigned_date"
-                                            value={form.employee_resigned_date}
-                                            onChange={(e) => setForm(p => ({ ...p, employee_resigned_date: e.target.value }))}
-                                            required
-                                            disabled={isSubmitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            )}
-
-                            {form.employee_status === 'Terminated' && (
-                                <Col md={4}>
-                                    <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Termination Date *</Form.Label>
-                                        <UniversalDatePicker
-                                            type="date"
-                                            name="employee_termination_date"
-                                            value={form.employee_termination_date}
-                                            onChange={(e) => setForm(p => ({ ...p, employee_termination_date: e.target.value }))}
-                                            required
-                                            disabled={isSubmitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            )}
-
-                            {form.employee_status === 'Retired' && (
-                                <Col md={4}>
-                                    <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Retired Date *</Form.Label>
-                                        <UniversalDatePicker
-                                            type="date"
-                                            name="employee_retired_date"
-                                            value={form.employee_retired_date}
-                                            onChange={(e) => setForm(p => ({ ...p, employee_retired_date: e.target.value }))}
-                                            required
-                                            disabled={isSubmitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            )}
-
-                            {form.employee_status === 'Inactive' && (
-                                <Col md={4}>
-                                    <Form.Group>
-                                        <Form.Label className="fw-semibold text-dark fs-13 text-danger">Inactive Date *</Form.Label>
-                                        <UniversalDatePicker
-                                            type="date"
-                                            name="employee_inactive_date"
-                                            value={form.employee_inactive_date}
-                                            onChange={(e) => setForm(p => ({ ...p, employee_inactive_date: e.target.value }))}
-                                            required
-                                            disabled={isSubmitting}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            )}
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={getLocationOptions()}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_appointment_location}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
-                                        placeholder="Select Location"
-                                        name="employee_appointment_location"
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={getLocationOptions()}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_working_location}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_working_location: e.target.value }))}
-                                        placeholder="Select Location"
-                                        name="employee_working_location"
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
-                                    <UniversalSearchableDropdown
-                                        options={getLocationOptions()}
-                                        valueKey="value"
-                                        labelKey="label"
-                                        value={form.employee_salary_location}
-                                        onChange={(e) => setForm(p => ({ ...p, employee_salary_location: e.target.value }))}
-                                        placeholder="Select Location"
-                                        name="employee_salary_location"
-                                        disabled={isSubmitting}
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton
-                            variant="light"
-                            onClick={() => setShowEditModal(false)}
-                            disabled={isSubmitting}
-                        >
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="primary"
-                            type="submit"
-                            disabled={isSubmitting}
-                            loading={isSubmitting}
-                            icon="solar:diskette-broken"
-                        >
-                            Save Changes
-                        </AppButton>
-                    </Modal.Footer>
-                </Form>
-            </Modal>
+            {/* View Employee Photo Modal */}
+            <EmployeePhotoModal
+                show={showViewImageModal}
+                onHide={() => setShowViewImageModal(false)}
+                photoSrc={photoSrc}
+                employeeName={getEmployeeName()}
+                employeeId={employee?.employee_id}
+                designationName={getDesignationName()}
+                departmentName={getDepartmentName()}
+                companyName={getCompanyName()}
+                canUpdate={canUpdate}
+                onChangePhoto={handleAvatarClick}
+                isDark={isDark}
+            />
         </>
     );
 };

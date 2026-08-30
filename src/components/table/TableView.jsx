@@ -104,6 +104,13 @@ export const STANDARD_ACTIONS = {
     title: 'Cancel',
     category: 'danger',
   },
+  save: {
+    label: 'Save',
+    icon: 'solar:diskette-broken',
+    variant: 'soft-success',
+    iconColor: 'text-success',
+    title: 'Save Changes',
+  },
   reopen: {
     label: 'Reopen for Revision',
     icon: 'solar:restart-broken',
@@ -192,6 +199,7 @@ const ROW_ACTION_ORDER = [
   'edit',
   'clone',
   'download',
+  'download_pdf',
   'export',
   'exportPdf',
   'exportExcel',
@@ -213,6 +221,108 @@ const ROW_ACTION_ORDER = [
   'budgeting',
   'raiseForPo',
 ]
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Visibility & Inline Action Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+export const isActionVisible = (action, record, can, allActions = []) => {
+  if (!action) return false
+
+  // 1. Explicit permission or needs override
+  if (action.permission && can) {
+    if (!can[action.permission]) return false
+  }
+  if (action.needs && can) {
+    if (!can[action.needs]) return false
+  }
+
+  // 2. Global / standard permission gate
+  let globalVisible = true
+  if (action.visible !== undefined) {
+    globalVisible = typeof action.visible === 'function' ? action.visible(record) : action.visible !== false
+  } else if (can) {
+    const isInline =
+      action.inline === true ||
+      action.isInline === true ||
+      action.pinned === true ||
+      action.key === 'save' ||
+      action.key === 'inlineSave' ||
+      (action.key === 'cancel' && allActions.some((a) => a.key === 'save' || a.key === 'inlineSave' || a.inline))
+
+    if (action.key === 'edit') {
+      globalVisible = !!can.update
+    } else if (action.key === 'delete') {
+      globalVisible = !!can.delete
+    } else if (action.key === 'history') {
+      globalVisible = !!(can.auditView || can.auditViewModel)
+    } else if (action.key === 'view') {
+      globalVisible = !!can.view
+    } else if (action.key === 'submit' || action.key === 'submitApproval') {
+      globalVisible = !!can.submit
+    } else if (action.key === 'approve') {
+      globalVisible = !!(can.approve || can.submit)
+    } else if (action.key === 'reject') {
+      globalVisible = !!(can.reject || can.submit)
+    } else if (action.key === 'reverse') {
+      globalVisible = !!can.reverse
+    } else if (action.key === 'cancel') {
+      // Inline edit cancel should not be gated by workflow can.cancel
+      globalVisible = isInline ? true : !!can.cancel
+    } else if (action.key === 'save' || action.key === 'inlineSave') {
+      globalVisible = true
+    } else if (action.key === 'reopen') {
+      globalVisible = !!(can.update || can.submit)
+    } else if (action.key === 'revise') {
+      globalVisible = !!can.submit
+    } else if (action.key === 'raiseForPo') {
+      globalVisible = !!can.raiseForPo
+    } else if (action.key === 'acknowledge') {
+      globalVisible = !!can.acknowledge
+    } else if (action.key === 'resolve') {
+      globalVisible = !!can.resolve
+    } else if (action.key === 'assess') {
+      globalVisible = !!can.assess
+    } else if (action.key === 'close') {
+      globalVisible = !!can.close
+    } else if (action.key === 'clone') {
+      globalVisible = !!can.create
+    } else if (['export', 'exportPdf', 'exportExcel', 'download', 'download_pdf'].includes(action.key)) {
+      globalVisible = can.export !== undefined ? !!can.export : true
+    }
+  }
+
+  if (!globalVisible) return false
+
+  // 3. Status-based gates
+  if (action.showForStatuses && record?.status && !action.showForStatuses.includes(record.status)) {
+    return false
+  }
+  if (action.hideForStatuses && record?.status && action.hideForStatuses.includes(record.status)) {
+    return false
+  }
+
+  // 4. Per-row condition
+  if (typeof action.visibleWhen === 'function' && !action.visibleWhen(record)) {
+    return false
+  }
+
+  return true
+}
+
+export const isInlineAction = (action, allVisibleActions = []) => {
+  if (!action) return false
+  if (action.inline === true || action.isInline === true || action.pinned === true) {
+    return true
+  }
+  if (action.key === 'save' || action.key === 'inlineSave') {
+    return true
+  }
+  if (action.key === 'cancel' || action.key === 'inlineCancel' || action.key === 'cancelEdit') {
+    const hasSave = allVisibleActions.some((a) => a.key === 'save' || a.key === 'inlineSave' || a.inline)
+    if (hasSave) return true
+  }
+  return false
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RowActionsDropdown (Unified Dropdown for Table Actions Column)
@@ -244,83 +354,15 @@ export const RowActionsDropdown = memo(({
 
   // Filter visible actions for this specific row
   const visibleActions = useMemo(() => {
-    return actions.filter((action) => {
-      // 1. Explicit permission or needs override
-      if (action.permission && can) {
-        if (!can[action.permission]) return false
-      }
-      if (action.needs && can) {
-        if (!can[action.needs]) return false
-      }
-
-      // 2. Global / standard permission gate
-      let globalVisible = true
-      if (action.visible !== undefined) {
-        globalVisible = typeof action.visible === 'function' ? action.visible(record) : action.visible !== false
-      } else if (can) {
-        if (action.key === 'edit') {
-          globalVisible = !!can.update
-        } else if (action.key === 'delete') {
-          globalVisible = !!can.delete
-        } else if (action.key === 'history') {
-          globalVisible = !!(can.auditView || can.auditViewModel)
-        } else if (action.key === 'view') {
-          globalVisible = !!can.view
-        } else if (action.key === 'submit' || action.key === 'submitApproval') {
-          globalVisible = !!can.submit
-        } else if (action.key === 'approve') {
-          globalVisible = !!(can.approve || can.submit)
-        } else if (action.key === 'reject') {
-          globalVisible = !!(can.reject || can.submit)
-        } else if (action.key === 'reverse') {
-          globalVisible = !!can.reverse
-        } else if (action.key === 'cancel') {
-          globalVisible = !!can.cancel
-        } else if (action.key === 'reopen') {
-          globalVisible = !!(can.update || can.submit)
-        } else if (action.key === 'revise') {
-          globalVisible = !!can.submit
-        } else if (action.key === 'raiseForPo') {
-          globalVisible = !!can.raiseForPo
-        } else if (action.key === 'acknowledge') {
-          globalVisible = !!can.acknowledge
-        } else if (action.key === 'resolve') {
-          globalVisible = !!can.resolve
-        } else if (action.key === 'assess') {
-          globalVisible = !!can.assess
-        } else if (action.key === 'close') {
-          globalVisible = !!can.close
-        } else if (action.key === 'clone') {
-          globalVisible = !!can.create
-        } else if (['export', 'exportPdf', 'exportExcel', 'download'].includes(action.key)) {
-          globalVisible = can.export !== undefined ? !!can.export : true
-        }
-      }
-
-      if (!globalVisible) return false
-
-      // 3. Status-based gates
-      if (action.showForStatuses && record?.status && !action.showForStatuses.includes(record.status)) {
-        return false
-      }
-      if (action.hideForStatuses && record?.status && action.hideForStatuses.includes(record.status)) {
-        return false
-      }
-
-      // 4. Per-row condition
-      if (typeof action.visibleWhen === 'function' && !action.visibleWhen(record)) {
-        return false
-      }
-
-      return true
-    })
+    return actions.filter((action) => isActionVisible(action, record, can, actions))
   }, [actions, record, can])
 
   // Categorize actions: standard vs destructive (delete, cancel, reject, reverse)
   const isDestructive = useCallback((a) => {
+    if (a.inline || a.key === 'save') return false
     return (
       a.key === 'delete' ||
-      a.key === 'cancel' ||
+      (a.key === 'cancel' && a.category === 'danger') ||
       a.key === 'reject' ||
       a.key === 'reverse' ||
       a.category === 'danger' ||
@@ -435,6 +477,7 @@ export const RowActionsDropdown = memo(({
       case 'clone':
       case 'raiseForPo':
       case 'download':
+      case 'download_pdf':
       case 'export':
       case 'exportPdf':
         return {
@@ -515,7 +558,8 @@ export const RowActionsDropdown = memo(({
 
     const standard = STANDARD_ACTIONS[action.key] || {}
     const label = action.label ?? standard.label ?? action.title ?? action.key ?? 'Action'
-    const itemIcon = action.icon ?? standard.icon
+    const rawIcon = typeof action.icon === 'function' ? action.icon(record) : (action.icon ?? standard.icon)
+    const itemIcon = rawIcon === 'spinner' ? null : rawIcon
     const isDanger = isDestructive(action)
     const key = action.key || action.label || label
 
@@ -667,8 +711,9 @@ const ActionButton = memo(({ action, record, can }) => {
   // Enforce standard styles for known keys to guarantee design consistency.
   // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
   const label = action.label ?? standard.label ?? ''
-  const icon = action.icon ?? standard.icon
-  const variant = action.variant ?? standard.variant ?? 'light'
+  const rawIcon = typeof action.icon === 'function' ? action.icon(record) : (action.icon ?? standard.icon)
+  const icon = rawIcon === 'spinner' ? null : rawIcon
+  const variant = typeof action.variant === 'function' ? action.variant(record) : (action.variant ?? standard.variant ?? 'light')
 
   const {
     visible,
@@ -680,58 +725,7 @@ const ActionButton = memo(({ action, record, can }) => {
 
   const [clickedLoading, setClickedLoading] = useState(false)
 
-  // 1. Global permission gate — if false, never render for any row
-  let globalVisible = true
-  if (action.permission && can) {
-    if (!can[action.permission]) globalVisible = false
-  } else if (action.needs && can) {
-    if (!can[action.needs]) globalVisible = false
-  } else if (visible !== undefined) {
-    globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
-  } else if (can) {
-    if (action.key === 'edit') {
-      globalVisible = !!can.update
-    } else if (action.key === 'delete') {
-      globalVisible = !!can.delete
-    } else if (action.key === 'history') {
-      globalVisible = !!(can.auditView || can.auditViewModel)
-    } else if (action.key === 'view') {
-      globalVisible = !!can.view
-    } else if (action.key === 'submit' || action.key === 'submitApproval') {
-      globalVisible = !!can.submit
-    } else if (action.key === 'approve') {
-      globalVisible = !!(can.approve || can.submit)
-    } else if (action.key === 'reject') {
-      globalVisible = !!(can.reject || can.submit)
-    } else if (action.key === 'reverse') {
-      globalVisible = !!can.reverse
-    } else if (action.key === 'cancel') {
-      globalVisible = !!can.cancel
-    } else if (action.key === 'reopen') {
-      globalVisible = !!(can.update || can.submit)
-    } else if (action.key === 'revise') {
-      globalVisible = !!can.submit
-    } else if (action.key === 'raiseForPo') {
-      globalVisible = !!can.raiseForPo
-    } else if (action.key === 'acknowledge') {
-      globalVisible = !!can.acknowledge
-    } else if (action.key === 'resolve') {
-      globalVisible = !!can.resolve
-    } else if (action.key === 'assess') {
-      globalVisible = !!can.assess
-    } else if (action.key === 'close') {
-      globalVisible = !!can.close
-    } else if (action.key === 'clone') {
-      globalVisible = !!can.create
-    } else if (['export', 'exportPdf', 'exportExcel', 'download'].includes(action.key)) {
-      globalVisible = can.export !== undefined ? !!can.export : true
-    }
-  }
-
-  if (!globalVisible) return null
-
-  // 2. Per-row condition — if provided and returns false, hide for this row
-  if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
+  if (!isActionVisible(action, record, can)) return null
 
   const isLoading = (typeof loading === 'function' ? loading(record) : loading) || clickedLoading
   const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
@@ -807,9 +801,10 @@ const ActionButton = memo(({ action, record, can }) => {
         disabled={isDisabled}
         className="d-inline-flex align-items-center justify-content-center"
         style={{
-          width: '32px',
-          height: '32px',
+          width: '28px',
+          height: '28px',
           padding: 0,
+          borderRadius: '6px',
           pointerEvents: isDisabled ? 'none' : 'auto',
         }}
       >
@@ -818,19 +813,23 @@ const ActionButton = memo(({ action, record, can }) => {
             animation="border"
             size="sm"
             style={{
-              width: '1rem',
-              height: '1rem',
+              width: '0.85rem',
+              height: '0.85rem',
             }}
           />
         ) : (
-          icon && <IconifyIcon icon={icon} className="fs-18" />
+          icon && <IconifyIcon icon={icon} className="fs-16" />
         )}
       </Button>
     )
   }
 
   return (
-    <span title={resolvedTitle} className="d-inline-block">
+    <span
+      title={resolvedTitle}
+      className="d-inline-block"
+      style={{ cursor: isDisabled ? 'not-allowed' : 'pointer' }}
+    >
       {renderedButton}
     </span>
   )
@@ -883,6 +882,17 @@ const TableView = ({
     })
   }, [actions])
 
+  const hasAnyInlineAction = useMemo(() => {
+    return actions.some(
+      (a) =>
+        a.inline === true ||
+        a.isInline === true ||
+        a.pinned === true ||
+        a.key === 'save' ||
+        a.key === 'inlineSave'
+    )
+  }, [actions])
+
   const [clickedRowId, setClickedRowId] = useState(null)
 
   const handleRowClick = async (record, idx, e) => {
@@ -932,7 +942,7 @@ const TableView = ({
   }
 
   const isRowLoading = (record, idx) => {
-    return (rowLoading === true) || 
+    return (rowLoading === true) ||
       (typeof rowLoading === 'function' ? rowLoading(record, idx) : rowLoading === (record.id ?? idx)) ||
       (clickedRowId === (record.id ?? idx))
   }
@@ -989,6 +999,19 @@ const TableView = ({
     return data.map((record, idx) => {
       const customClass = typeof rowClassName === 'function' ? rowClassName(record) : rowClassName || ''
       const loadingRow = isRowLoading(record, idx)
+
+      const visibleRowActions = hasActions
+        ? orderedActions.filter((action) => isActionVisible(action, record, can, orderedActions))
+        : []
+
+      const inlineActions = asDropdown
+        ? visibleRowActions.filter((a) => isInlineAction(a, visibleRowActions))
+        : visibleRowActions
+
+      const dropdownActions = asDropdown
+        ? visibleRowActions.filter((a) => !isInlineAction(a, visibleRowActions))
+        : []
+
       return (
         <tr
           key={record.id ?? idx}
@@ -1092,31 +1115,33 @@ const TableView = ({
               className="sticky-action-col text-end pe-3"
               style={{
                 whiteSpace: 'nowrap',
-                width: asDropdown ? 72 : 1,
-                minWidth: asDropdown ? 72 : 1,
+                width: asDropdown ? (hasAnyInlineAction ? 92 : 72) : 1,
+                minWidth: asDropdown ? (hasAnyInlineAction ? 92 : 72) : 1,
                 paddingTop: '6px',
                 paddingBottom: '6px',
                 textAlign: 'end',
               }}
               onClick={(e) => e.stopPropagation?.()}
             >
-              {asDropdown ? (
-                <RowActionsDropdown
-                  actions={orderedActions}
-                  record={record}
-                  can={can}
-                  icon={actionsDropdownIcon}
-                  variant={actionsDropdownVariant}
-                  rowIndex={idx}
-                  totalRows={data?.length || 1}
-                />
-              ) : (
-                <div className="d-flex gap-1 align-items-center justify-content-end">
-                  {orderedActions.map((action) => (
-                    <ActionButton key={action.key} action={action} record={record} can={can} />
-                  ))}
-                </div>
-              )}
+              <div className="d-flex gap-1 align-items-center justify-content-end">
+                {inlineActions.map((action) => (
+                  <ActionButton key={action.key} action={action} record={record} can={can} />
+                ))}
+                {dropdownActions.length > 0 && (
+                  <RowActionsDropdown
+                    actions={dropdownActions}
+                    record={record}
+                    can={can}
+                    icon={actionsDropdownIcon}
+                    variant={actionsDropdownVariant}
+                    rowIndex={idx}
+                    totalRows={data?.length || 1}
+                  />
+                )}
+                {visibleRowActions.length === 0 && (
+                  <span className="text-muted">—</span>
+                )}
+              </div>
             </td>
           )}
         </tr>
@@ -1176,8 +1201,8 @@ const TableView = ({
                 style={{
                   ...thStyle,
                   textAlign: 'end',
-                  width: asDropdown ? 72 : undefined,
-                  minWidth: asDropdown ? 72 : undefined,
+                  width: asDropdown ? (hasAnyInlineAction ? 92 : 72) : undefined,
+                  minWidth: asDropdown ? (hasAnyInlineAction ? 92 : 72) : undefined,
                 }}
               >
                 Actions

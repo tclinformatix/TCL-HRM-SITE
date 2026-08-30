@@ -975,7 +975,7 @@ const BasicInfoTab = ({
                         gap: '16px 20px'
                     }}>
                         {[
-                            { label: 'Gender', value: employee.personal_information?.employee_gender || 'Not Set' },
+                            { label: 'Gender', value: employee.personal_information?.employee_gender_display || 'Not Set' },
                             { label: 'Date of Birth', value: formatDate(employee.personal_information?.employee_date_of_birth) },
                             { label: "Father's Name", value: employee.personal_information?.employee_fathers_name || 'Not Set' },
                             { label: "Mother's Name", value: employee.personal_information?.employee_mothers_name || 'Not Set' },
