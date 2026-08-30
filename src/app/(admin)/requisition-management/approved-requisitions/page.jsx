@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast'
 import ApprovedRequisitionFilters from './components/ApprovedRequisitionFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ApprovedRequisitionStats from './components/ApprovedRequisitionStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { approvedRequisitionApi } from './utils/approvedRequisitionApi'
 import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from './modals/RaiseForPoModal'
@@ -45,6 +46,7 @@ const ApprovedRequisitionsPage = () => {
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   const fetchApprovedUtils = useCallback(async (companyId) => {
     const response = await approvedRequisitionApi.getManagementUtils(companyId)
@@ -275,12 +277,20 @@ const ApprovedRequisitionsPage = () => {
               onCompanyChange={handleCompanyChange}
               projectOptions={projectOptions}
               priorityOptions={priorityOptions}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats((prev) => !prev)}
+                />
+              }
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}
             <ApprovedRequisitionStats
               stats={statistics}
               isApprovedOnly={true}
+              isOpen={showStats}
+              onClose={() => setShowStats(false)}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
               onRaisedForPOClick={(val) => handleFilterChange('raised_for_po', val)}

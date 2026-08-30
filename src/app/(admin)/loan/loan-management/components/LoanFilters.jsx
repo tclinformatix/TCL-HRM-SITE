@@ -5,6 +5,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import ResetButton from '@/components/ui/buttons/ResetButton';
 import AppButton from '@/components/ui/AppButton';
 
 const LoanFilters = ({
@@ -22,6 +23,7 @@ const LoanFilters = ({
     onOpenHistory,
     canExport = false,
     onExportClick,
+    preActions = null,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -94,32 +96,37 @@ const LoanFilters = ({
                 </Col>
             </Row>
 
-            <Row className="mt-2">
-                <Col xs={12}>
-                    <FilterActionButtons
-                        showCreate={canCreate}
-                        onCreate={onCreateClick}
-                        createLabel="Create Loan"
-                        createDisabled={!company}
-                        showReset={true}
-                        onReset={onResetFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        showHistory={canAuditViewModel}
-                        onHistory={onOpenHistory}
+            {/* Reset Button on bottom right of filter panel with default height */}
+            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+                <ResetButton
+                    variant="outline-secondary"
+                    onClick={onResetFilters}
+                    disabled={activeFilterCount === 0}
+                />
+            </div>
+
+            <FilterActionButtons
+                preActions={preActions}
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Create Loan"
+                createDisabled={!company}
+                showReset={false}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+            >
+                {canExport && (
+                    <AppButton
+                        variant="outline-primary"
+                        onClick={onExportClick}
+                        disabled={!company}
+                        icon="solar:download-minimalistic-broken"
+                        pill={true}
                     >
-                        {canExport && (
-                            <AppButton
-                                variant="outline-primary"
-                                onClick={onExportClick}
-                                disabled={!company}
-                                icon="solar:download-minimalistic-broken"
-                            >
-                                Export Reports
-                            </AppButton>
-                        )}
-                    </FilterActionButtons>
-                </Col>
-            </Row>
+                        Export Reports
+                    </AppButton>
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

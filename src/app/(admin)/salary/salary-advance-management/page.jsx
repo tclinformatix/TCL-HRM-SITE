@@ -23,6 +23,7 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -327,19 +328,14 @@ const SalaryAdvanceManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
                             onExportClick={() => router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)}
+                            preActions={
+                                <AnalyticsButton
+                                    show={showStats}
+                                    onClick={() => setShowStats(!showStats)}
+                                    label={showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
+                                />
+                            }
                         />
-
-                        <div className="d-flex justify-content-end mt-2">
-                            <AppButton
-                                variant="link"
-                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-                                onClick={() => setShowStats(!showStats)}
-                                aria-expanded={showStats}
-                            >
-                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                                {showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                            </AppButton>
-                        </div>
 
                         <Collapse in={showStats}>
                             <div className="mb-3">
@@ -349,6 +345,7 @@ const SalaryAdvanceManagementPage = () => {
                                             statistics={statistics.pay_period}
                                             loading={statsLoading}
                                             onView={handleViewRepaymentAdvance}
+                                            onClose={() => setShowStats(false)}
                                         />
                                     </div>
                                 )}

@@ -20,7 +20,13 @@ const fmtInt = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 
  * @param {string} [title]
  * @param {function} [onCategorySelect]  deep-select a category bar (list pages pass a filter setter)
  */
-const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) => {
+const CategoryAnalyticsStrip = ({
+  companyId,
+  title = 'Catalogue Analytics',
+  open,
+  onToggle,
+  onClose,
+}) => {
   const [categories, setCategories] = useState([])
   const [dist, setDist] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -53,6 +59,7 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) =>
   )
 
   if (!companyId) return null
+  if (open !== undefined && !open) return null
 
   const totalItems = dist?.total_items ?? categories.reduce((s, c) => s + (c.total_items || 0), 0)
 
@@ -62,7 +69,9 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) =>
       icon="solar:chart-square-bold"
       iconVariant="primary"
       storageKey="inv-cat-analytics"
-      defaultOpen={false}
+      defaultOpen={open !== undefined ? open : false}
+      open={open}
+      onToggle={onClose || onToggle}
       loading={loading && categories.length === 0}
       loadingText="Loading catalogue analytics…"
     >

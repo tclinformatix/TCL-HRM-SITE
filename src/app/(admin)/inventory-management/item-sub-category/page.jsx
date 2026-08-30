@@ -15,6 +15,7 @@ import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemSubCategoryTableConfig } from './hooks/useItemSubCategoryTableConfig'
 import CategoryAnalyticsStrip from '../item-category/components/CategoryAnalyticsStrip'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import CreateSubCategoryModal from './modals/CreateSubCategoryModal'
@@ -35,6 +36,7 @@ const ItemSubCategoryPage = () => {
   const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
+  const [showStats, setShowStats] = useState(false)
 
   // Utils (Options) Fetch
   const {
@@ -156,8 +158,6 @@ const ItemSubCategoryPage = () => {
         <PageTitle title="Item Subcategory" />
         <Row>
           <Col xl={12}>
-            <CategoryAnalyticsStrip companyId={company} title="Catalogue Analytics" />
-
             <ItemSubCategoryFilters
               companyOptions={companyOptions}
               company={company}
@@ -174,6 +174,20 @@ const ItemSubCategoryPage = () => {
               onBulkUpload={bulkUploadModal.show}
               onBulkHistory={bulkHistoryModal.show}
               canExport={Boolean(reportsCan?.export)}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
+            />
+
+            <CategoryAnalyticsStrip
+              companyId={company}
+              title="Catalogue Analytics"
+              open={showStats}
+              onToggle={() => setShowStats(!showStats)}
+              onClose={() => setShowStats(false)}
             />
 
             <SmartTableSection

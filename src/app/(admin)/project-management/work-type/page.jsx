@@ -15,6 +15,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
 import WorkTypeStatsStrip from './components/WorkTypeStatsStrip';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import CreateWorkTypeModal from './modals/CreateWorkTypeModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
@@ -54,6 +55,8 @@ const WorkTypePage = () => {
         loading: initLoading,
         handleCompanyChange,
     } = useCompanyFilter(() => workTypeApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    const [showStats, setShowStats] = useState(false);
 
     // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
     const {
@@ -184,10 +187,21 @@ const WorkTypePage = () => {
                                 project_code: activeFilters.project_code || undefined,
                                 search: activeFilters.search || undefined,
                             }}
+                            preActions={
+                                <AnalyticsButton
+                                    show={showStats}
+                                    onClick={() => setShowStats(!showStats)}
+                                />
+                            }
                         />
 
                         {company && (
-                            <WorkTypeStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                            <WorkTypeStatsStrip
+                                companyId={company}
+                                projectCode={activeFilters.project_code}
+                                isOpen={showStats}
+                                onClose={() => setShowStats(false)}
+                            />
                         )}
 
                         <SmartTableSection
