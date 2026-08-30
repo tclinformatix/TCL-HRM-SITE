@@ -5,6 +5,7 @@ import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 /**
  * RaisedRequisitionStats
@@ -29,7 +30,6 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick 
   }, [show, stats])
 
   if (!stats) return null
-  if (!show) return null
 
   const {
     total_count = 0,
@@ -44,37 +44,55 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick 
         return 'info'
       case 'PO_CREATED':
         return 'primary'
-      case 'PO_APPROVED':
+      case 'CLOSED':
         return 'success'
-      case 'CANCELLED':
+      case 'REJECTED':
         return 'danger'
       default:
         return 'secondary'
     }
   }
 
+  const getStatusLabel = (statusKey) => {
+    switch (statusKey) {
+      case 'PENDING':
+        return 'Pending'
+      case 'RFQ':
+        return 'RFQ In Progress'
+      case 'PO_CREATED':
+        return 'PO Created'
+      case 'CLOSED':
+        return 'Closed'
+      case 'REJECTED':
+        return 'Rejected'
+      default:
+        return statusKey || 'Unknown'
+    }
+  }
+
   return (
-    <Card className="mb-4 shadow-sm border">
-      <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
-        <div className="d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-          <h5 className="mb-0 fs-15 fw-semibold text-dark">
-            Requisition Analytics Summary
-          </h5>
-        </div>
-        {(onClose || onToggle) && (
-          <AppButton
-            variant="link"
-            size="sm"
-            className="p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
-            onClick={onClose || onToggle}
-            title="Close Analytics"
-          >
-            <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
-          </AppButton>
-        )}
-      </Card.Header>
-      <Card.Body className="p-3">
+    <SmoothCollapse in={show}>
+      <Card className="mb-4 shadow-sm border">
+        <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
+            <h5 className="mb-0 fs-15 fw-semibold text-dark">
+              Requisition Analytics Summary
+            </h5>
+          </div>
+          {(onClose || onToggle) && (
+            <AppButton
+              variant="link"
+              size="sm"
+              className="p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+              onClick={onClose || onToggle}
+              title="Close Analytics"
+            >
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+            </AppButton>
+          )}
+        </Card.Header>
+        <Card.Body className="p-3">
         <Row className="g-3 mb-2">
           {/* Card 1: Total Raised Requisitions & Status Distribution */}
           <Col xs={12} md={6} lg={4}>
@@ -272,6 +290,7 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick 
         }
       `}</style>
     </Card>
+    </SmoothCollapse>
   )
 }
 

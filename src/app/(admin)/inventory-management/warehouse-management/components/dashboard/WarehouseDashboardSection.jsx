@@ -45,7 +45,6 @@ const WarehouseDashboardSection = ({ company, isOpen, onClose }) => {
   useEffect(() => { load(company) }, [company, load])
 
   if (!company) return null
-  if (isOpen !== undefined && !isOpen) return null
 
   const k = data?.kpis || {}
   const gl = data?.gl_reconciliation

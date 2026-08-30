@@ -1,9 +1,10 @@
 'use client'
 
-import { Row, Col, Collapse, Card } from 'react-bootstrap'
+import { Row, Col, Card } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 import TotalRequisitionsCard from '@/app/(admin)/requisition-management/components/TotalRequisitionsCard'
 import TotalValueCard from '@/app/(admin)/requisition-management/components/TotalValueCard'
@@ -305,11 +306,11 @@ const ApprovedRequisitionStats = ({
         </AppButton>
       </div>
 
-      <Collapse in={isOpen}>
+      <SmoothCollapse in={isOpen}>
         <div>
           {content}
         </div>
-      </Collapse>
+      </SmoothCollapse>
       {dashboardStyles}
     </div>
   )

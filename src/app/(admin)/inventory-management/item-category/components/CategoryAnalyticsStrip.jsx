@@ -7,6 +7,7 @@ import { itemApi } from '../../item/utils/itemApi'
 import StatTile from '../../warehouse-management/components/dashboard/StatTile'
 import RankedBarChart from '../../warehouse-management/components/dashboard/RankedBarChart'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 const fmtInt = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v || 0))
 
@@ -59,13 +60,13 @@ const CategoryAnalyticsStrip = ({
   )
 
   if (!companyId) return null
-  if (open !== undefined && !open) return null
 
   const totalItems = dist?.total_items ?? categories.reduce((s, c) => s + (c.total_items || 0), 0)
 
   return (
-    <CollapsibleDashboardSection
-      title={title}
+    <SmoothCollapse in={open !== undefined ? open : true}>
+      <CollapsibleDashboardSection
+        title={title}
       icon="solar:chart-square-bold"
       iconVariant="primary"
       storageKey="inv-cat-analytics"
@@ -97,6 +98,7 @@ const CategoryAnalyticsStrip = ({
         </Col>
       </Row>
     </CollapsibleDashboardSection>
+    </SmoothCollapse>
   )
 }
 

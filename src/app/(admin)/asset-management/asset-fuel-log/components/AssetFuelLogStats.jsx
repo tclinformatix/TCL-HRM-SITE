@@ -2,6 +2,7 @@
 
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 const AssetFuelLogStats = ({
   grandTotalCost = 0,
@@ -10,8 +11,6 @@ const AssetFuelLogStats = ({
   isOpen = true,
   onClose,
 }) => {
-  if (!isOpen) return null
-
   const formattedGrandTotal = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
@@ -23,7 +22,8 @@ const AssetFuelLogStats = ({
   }).format(filteredTotalCost)
 
   return (
-    <Card className="mb-3 border border-light-subtle rounded-3 shadow-none">
+    <SmoothCollapse in={isOpen}>
+      <Card className="mb-3 border border-light-subtle rounded-3 shadow-none">
       {onClose && (
         <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
           <div className="d-flex align-items-center gap-2">
@@ -84,6 +84,7 @@ const AssetFuelLogStats = ({
         </Row>
       </CardBody>
     </Card>
+    </SmoothCollapse>
   )
 }
 

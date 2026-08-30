@@ -19,6 +19,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import { useWarehouseTableConfig } from './hooks/useWarehouseTableConfig'
 import WarehouseDashboardSection from './components/dashboard/WarehouseDashboardSection'
 import AnalyticsButton from '@/components/ui/AnalyticsButton'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -313,11 +314,15 @@ const WarehousePage = () => {
           />
 
           {company && (
-            <WarehouseDashboardSection
-              company={company}
-              isOpen={showStats}
-              onClose={() => setShowStats(false)}
-            />
+            <SmoothCollapse in={showStats}>
+              <div className="mb-3">
+                <WarehouseDashboardSection
+                  company={company}
+                  isOpen={true}
+                  onClose={() => setShowStats(false)}
+                />
+              </div>
+            </SmoothCollapse>
           )}
 
           <SmartTableSection

@@ -319,7 +319,7 @@ const FilterContainer = ({
                     className="fs-18"
                     style={{
                       display: 'inline-block',
-                      transition: 'transform 0.2s ease',
+                      transition: 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
                       transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
                     }}
                   />
@@ -345,7 +345,7 @@ const FilterContainer = ({
               style={{
                 display: 'grid',
                 gridTemplateRows: showBadges && !badgesInline ? '1fr' : '0fr',
-                transition: 'grid-template-rows 0.2s ease',
+                transition: 'grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
             >
               <div style={{ overflow: 'hidden', minHeight: 0 }}>
@@ -367,7 +367,8 @@ const FilterContainer = ({
             style={{
               display: 'grid',
               gridTemplateRows: isCollapsed ? '0fr' : '1fr',
-              transition: 'grid-template-rows 0.25s ease',
+              opacity: isCollapsed ? 0 : 1,
+              transition: 'grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease',
               minWidth: 0,
             }}
           >

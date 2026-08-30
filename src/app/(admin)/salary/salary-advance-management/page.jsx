@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col, Row, Collapse } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -24,6 +24,7 @@ import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
 import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -347,28 +348,28 @@ const SalaryAdvanceManagementPage = () => {
                         />
 
                         {company && (
-                            <BorrowingDashboardSection
-                                moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
-                                company={company}
-                                isOpen={showOverview}
-                                onClose={() => setShowOverview(false)}
-                            />
+                            <SmoothCollapse in={showOverview}>
+                                <div className="mb-3">
+                                    <BorrowingDashboardSection
+                                        moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
+                                        company={company}
+                                        isOpen={true}
+                                        onClose={() => setShowOverview(false)}
+                                    />
+                                </div>
+                            </SmoothCollapse>
                         )}
 
-                        <Collapse in={showStats && hasPayPeriod}>
+                        <SmoothCollapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
-                                {statistics?.pay_period && (
-                                    <div className="mt-3">
-                                        <PayPeriodStatistics
-                                            statistics={statistics.pay_period}
-                                            loading={statsLoading}
-                                            onView={handleViewRepaymentAdvance}
-                                            onClose={() => setShowStats(false)}
-                                        />
-                                    </div>
-                                )}
+                                <PayPeriodStatistics
+                                    statistics={statistics?.pay_period}
+                                    loading={statsLoading}
+                                    onView={handleViewRepaymentAdvance}
+                                    onClose={() => setShowStats(false)}
+                                />
                             </div>
-                        </Collapse>
+                        </SmoothCollapse>
 
                         <SmartTableSection
                             data={salaryAdvances}

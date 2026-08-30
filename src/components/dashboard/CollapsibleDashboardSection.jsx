@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Card, Collapse } from 'react-bootstrap'
+import { Card } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { usePersistedCollapse } from './dashboardHelpers'
 
@@ -146,16 +146,24 @@ const CollapsibleDashboardSection = ({
               className="fs-15"
               style={{
                 transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: 'transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
             />
           </div>
         </div>
       </div>
 
-      {/* Expandable Body */}
-      <Collapse in={isOpen}>
-        <div>
+      {/* Expandable Body with smooth CSS Grid transition */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateRows: isOpen ? '1fr' : '0fr',
+          opacity: isOpen ? 1 : 0,
+          transition: 'grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease',
+          minWidth: 0,
+        }}
+      >
+        <div style={{ overflow: 'hidden', minHeight: 0, minWidth: 0 }}>
           <div className={`p-3 border-top ${bodyClassName}`}>
             {loading ? (
               <div className="text-center py-4 text-muted">
@@ -167,7 +175,7 @@ const CollapsibleDashboardSection = ({
             )}
           </div>
         </div>
-      </Collapse>
+      </div>
     </Card>
   )
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Card, Col, ProgressBar, Row } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useUrlFilter from '@/hooks/useUrlFilter';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
 
 const StatTile = ({ label, value, bg, icon, onClick, title }) => (
@@ -51,7 +52,7 @@ const WorkBreakdownStatsStrip = ({ companyId, projectCode, isOpen = true, onClos
         };
     }, [companyId, projectCode]);
 
-    if (!companyId || !isOpen || (!loading && !stats)) return null;
+    if (!companyId || (!loading && !stats)) return null;
 
     const total = stats?.total_items ?? 0;
     const root = stats?.root_items ?? 0;
@@ -60,7 +61,8 @@ const WorkBreakdownStatsStrip = ({ companyId, projectCode, isOpen = true, onClos
     const nestedPct = total > 0 ? Math.round((nested / total) * 100) : 0;
 
     return (
-        <Card className="mb-3 border shadow-sm">
+        <SmoothCollapse in={isOpen}>
+            <Card className="mb-3 border shadow-sm">
             {onClose && (
                 <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
                     <div className="d-flex align-items-center gap-2">
@@ -126,6 +128,7 @@ const WorkBreakdownStatsStrip = ({ companyId, projectCode, isOpen = true, onClos
                 )}
             </Card.Body>
         </Card>
+        </SmoothCollapse>
     );
 };
 

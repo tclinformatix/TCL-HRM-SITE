@@ -9,6 +9,7 @@ import TrendChart from '@/components/dashboard/TrendChart'
 import RankedBarChart from '@/components/dashboard/RankedBarChart'
 import AlertsPanel from '@/components/dashboard/AlertsPanel'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 import {
   fmtAmount, fmtCompact, fmtInt, fmtPercent,
 } from '@/components/dashboard/dashboardHelpers'
@@ -174,11 +175,11 @@ const BorrowingDashboardSection = ({ moduleConfig, company, isOpen, onClose }) =
   )
 
   if (!company) return null
-  if (isOpen !== undefined && !isOpen) return null
 
   return (
-    <CollapsibleDashboardSection
-      title={moduleConfig.title}
+    <SmoothCollapse in={isOpen !== undefined ? isOpen : true}>
+      <CollapsibleDashboardSection
+        title={moduleConfig.title}
       subtitle={moduleConfig.blurb}
       icon={moduleConfig.icon}
       iconVariant="primary"
@@ -374,6 +375,7 @@ const BorrowingDashboardSection = ({ moduleConfig, company, isOpen, onClose }) =
         </div>
       )}
     </CollapsibleDashboardSection>
+    </SmoothCollapse>
   )
 }
 
