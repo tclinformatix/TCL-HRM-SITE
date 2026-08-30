@@ -16,6 +16,7 @@ import { employeeApi } from '../../employee-list/utils/employeeApi';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import EmployeePhotoModal from '../modals/EmployeePhotoModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -362,25 +363,6 @@ const EmployeeProfileCard = ({
         } finally {
             setIsUploadingPhoto(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
-        }
-    };
-
-    const handleDownloadPhoto = async () => {
-        if (!photoSrc) return;
-        try {
-            const response = await fetch(photoSrc);
-            const blob = await response.blob();
-            const blobUrl = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            const ext = photoSrc.includes('.png') ? 'png' : 'jpg';
-            a.download = `${employee.employee_id || 'employee'}_photo.${ext}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(blobUrl);
-        } catch (err) {
-            window.open(photoSrc, '_blank');
         }
     };
 
@@ -1026,117 +1008,19 @@ const EmployeeProfileCard = ({
             </Modal>
 
             {/* View Employee Photo Modal */}
-            <Modal
+            <EmployeePhotoModal
                 show={showViewImageModal}
                 onHide={() => setShowViewImageModal(false)}
-                centered
-                size="md"
-                contentClassName={isDark ? 'bg-dark text-light border-secondary' : ''}
-            >
-                <Modal.Header closeButton closeVariant={isDark ? 'white' : undefined} className="border-0 pb-0">
-                    <Modal.Title className="fs-15 fw-bold d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
-                        <span>{getEmployeeName()}</span>
-                        {employee.employee_id && (
-                            <span className="badge bg-light text-secondary border font-monospace fs-11 px-2 py-0.5 ms-1">
-                                #{employee.employee_id}
-                            </span>
-                        )}
-                    </Modal.Title>
-                </Modal.Header>
-                <Modal.Body className="pt-3 pb-3 text-center">
-                    {/* Photo Container */}
-                    <div
-                        className="position-relative mx-auto rounded-3 overflow-hidden d-flex align-items-center justify-content-center"
-                        style={{
-                            backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-                            border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
-                            minHeight: '280px',
-                            maxHeight: '65vh',
-                            boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)',
-                        }}
-                    >
-                        {photoSrc && (
-                            <img
-                                src={photoSrc}
-                                alt={getEmployeeName()}
-                                style={{
-                                    maxWidth: '100%',
-                                    maxHeight: '65vh',
-                                    objectFit: 'contain',
-                                    display: 'block',
-                                    borderRadius: '6px',
-                                }}
-                            />
-                        )}
-                    </div>
-
-                    {/* Subtitle / Employee Info */}
-                    <div className="mt-3 text-muted fs-12 d-flex justify-content-center align-items-center gap-2 flex-wrap">
-                        <span>{getDesignationName()}</span>
-                        {getDepartmentName() !== 'Not Assigned' && (
-                            <>
-                                <span>&middot;</span>
-                                <span>{getDepartmentName()}</span>
-                            </>
-                        )}
-                        {getCompanyName() && (
-                            <>
-                                <span>&middot;</span>
-                                <span>{getCompanyName()}</span>
-                            </>
-                        )}
-                    </div>
-                </Modal.Body>
-                <Modal.Footer className="border-0 pt-0 d-flex justify-content-between">
-                    <div className="d-flex gap-2">
-                        {photoSrc && (
-                            <>
-                                <AppButton
-                                    variant="outline-secondary"
-                                    size="sm"
-                                    icon="solar:arrow-right-up-broken"
-                                    onClick={() => window.open(photoSrc, '_blank')}
-                                    title="Open photo in full tab"
-                                >
-                                    Full Size
-                                </AppButton>
-                                <AppButton
-                                    variant="outline-secondary"
-                                    size="sm"
-                                    icon="solar:download-minimalistic-broken"
-                                    onClick={handleDownloadPhoto}
-                                    title="Download photo"
-                                >
-                                    Download
-                                </AppButton>
-                            </>
-                        )}
-                    </div>
-                    <div className="d-flex gap-2">
-                        {canUpdate && (
-                            <AppButton
-                                variant="soft-primary"
-                                size="sm"
-                                icon="solar:camera-bold"
-                                onClick={() => {
-                                    setShowViewImageModal(false);
-                                    handleAvatarClick();
-                                }}
-                            >
-                                Change Photo
-                            </AppButton>
-                        )}
-                        <AppButton
-                            variant="light"
-                            size="sm"
-                            onClick={() => setShowViewImageModal(false)}
-                        >
-                            Close
-                        </AppButton>
-                    </div>
-                </Modal.Footer>
-            </Modal>
+                photoSrc={photoSrc}
+                employeeName={getEmployeeName()}
+                employeeId={employee?.employee_id}
+                designationName={getDesignationName()}
+                departmentName={getDepartmentName()}
+                companyName={getCompanyName()}
+                canUpdate={canUpdate}
+                onChangePhoto={handleAvatarClick}
+                isDark={isDark}
+            />
         </>
     );
 };
