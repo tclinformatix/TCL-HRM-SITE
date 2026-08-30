@@ -127,6 +127,7 @@ const LoanManagementPage = () => {
     );
 
     // 4.5. Statistics State & Fetching
+    const [showOverview, setShowOverview] = useState(false);
     const [showStats, setShowStats] = useState(false);
     const [statsLoading, setStatsLoading] = useState(false);
     const [statistics, setStatistics] = useState(null);
@@ -149,12 +150,14 @@ const LoanManagementPage = () => {
         }
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
+    const hasPayPeriod = Boolean(activeFilters.pay_period_id);
+
     // Fetch statistics when unhidden or company/filters change
     useEffect(() => {
-        if (showStats) {
+        if (showStats && hasPayPeriod) {
             fetchStatistics();
         }
-    }, [showStats, fetchStatistics]);
+    }, [showStats, hasPayPeriod, fetchStatistics]);
 
     // 5. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -309,11 +312,6 @@ const LoanManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <BorrowingDashboardSection
-                            moduleConfig={BORROWING_MODULES.LOAN}
-                            company={company}
-                        />
-
                         <LoanFilters
                             companyOptions={companies}
                             company={company}
@@ -330,15 +328,35 @@ const LoanManagementPage = () => {
                             canExport={can.export}
                             onExportClick={() => router.push(`/loan/loan-reports${company ? `?company=${company}` : ''}`)}
                             preActions={
-                                <AnalyticsButton
-                                    show={showStats}
-                                    onClick={() => setShowStats(!showStats)}
-                                    label={showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                                />
+                                <>
+                                    <AnalyticsButton
+                                        show={showOverview}
+                                        onClick={() => setShowOverview((prev) => !prev)}
+                                        label="Loan Overview"
+                                        icon="solar:chart-square-bold"
+                                    />
+                                    {hasPayPeriod && (
+                                        <AnalyticsButton
+                                            show={showStats}
+                                            onClick={() => setShowStats((prev) => !prev)}
+                                            label="Pay Period Detail"
+                                            icon="solar:calculator-bold-duotone"
+                                        />
+                                    )}
+                                </>
                             }
                         />
 
-                        <Collapse in={showStats}>
+                        {company && (
+                            <BorrowingDashboardSection
+                                moduleConfig={BORROWING_MODULES.LOAN}
+                                company={company}
+                                isOpen={showOverview}
+                                onClose={() => setShowOverview(false)}
+                            />
+                        )}
+
+                        <Collapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
                                 {statistics?.pay_period && (
                                     <div className="mt-3">

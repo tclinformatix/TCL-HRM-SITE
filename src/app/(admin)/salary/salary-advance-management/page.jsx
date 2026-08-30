@@ -143,6 +143,7 @@ const SalaryAdvanceManagementPage = () => {
     }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
+    const [showOverview, setShowOverview] = useState(false);
     const [showStats, setShowStats] = useState(false);
     const [statistics, setStatistics] = useState(null);
     const [statsLoading, setStatsLoading] = useState(false);
@@ -168,11 +169,13 @@ const SalaryAdvanceManagementPage = () => {
         }
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
+    const hasPayPeriod = Boolean(activeFilters.pay_period_id);
+
     useEffect(() => {
-        if (showStats) {
+        if (showStats && hasPayPeriod) {
             fetchStatistics();
         }
-    }, [fetchStatistics, showStats]);
+    }, [fetchStatistics, showStats, hasPayPeriod]);
 
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -308,11 +311,6 @@ const SalaryAdvanceManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <BorrowingDashboardSection
-                            moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
-                            company={company}
-                        />
-
                         <SalaryAdvanceFilters
                             companyOptions={companies}
                             company={company}
@@ -329,15 +327,35 @@ const SalaryAdvanceManagementPage = () => {
                             canExport={can.export}
                             onExportClick={() => router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)}
                             preActions={
-                                <AnalyticsButton
-                                    show={showStats}
-                                    onClick={() => setShowStats(!showStats)}
-                                    label={showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                                />
+                                <>
+                                    <AnalyticsButton
+                                        show={showOverview}
+                                        onClick={() => setShowOverview((prev) => !prev)}
+                                        label="Advance Overview"
+                                        icon="solar:chart-square-bold"
+                                    />
+                                    {hasPayPeriod && (
+                                        <AnalyticsButton
+                                            show={showStats}
+                                            onClick={() => setShowStats((prev) => !prev)}
+                                            label="Pay Period Detail"
+                                            icon="solar:calculator-bold-duotone"
+                                        />
+                                    )}
+                                </>
                             }
                         />
 
-                        <Collapse in={showStats}>
+                        {company && (
+                            <BorrowingDashboardSection
+                                moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
+                                company={company}
+                                isOpen={showOverview}
+                                onClose={() => setShowOverview(false)}
+                            />
+                        )}
+
+                        <Collapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
                                 {statistics?.pay_period && (
                                     <div className="mt-3">

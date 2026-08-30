@@ -18,6 +18,7 @@ import WarehouseFilters from './components/WarehouseFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useWarehouseTableConfig } from './hooks/useWarehouseTableConfig'
 import WarehouseDashboardSection from './components/dashboard/WarehouseDashboardSection'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -44,6 +45,7 @@ const WarehousePage = () => {
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
   const [warehouses, setWarehouses] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [tableLoading, setTableLoading] = useState(false)
@@ -280,8 +282,6 @@ const WarehousePage = () => {
         <PageTitle title="Warehouse Management" />
       <Row>
         <Col xl={12}>
-          <WarehouseDashboardSection company={company} />
-
           <WarehouseFilters
             companyOptions={companyOptions}
             company={company}
@@ -302,7 +302,23 @@ const WarehousePage = () => {
             canAuditViewModel={can.auditViewModel}
             onOpenHistory={modelHistoryModal.show}
             canExport={Boolean(reportsCan?.export)}
+            preActions={
+              <AnalyticsButton
+                show={showStats}
+                onClick={() => setShowStats(!showStats)}
+                label="Inventory Overview"
+                icon="solar:chart-square-bold"
+              />
+            }
           />
+
+          {company && (
+            <WarehouseDashboardSection
+              company={company}
+              isOpen={showStats}
+              onClose={() => setShowStats(false)}
+            />
+          )}
 
           <SmartTableSection
             data={warehouses}

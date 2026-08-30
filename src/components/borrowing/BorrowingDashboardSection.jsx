@@ -68,7 +68,7 @@ export const BORROWING_MODULES = {
   },
 }
 
-const BorrowingDashboardSection = ({ moduleConfig, company }) => {
+const BorrowingDashboardSection = ({ moduleConfig, company, isOpen, onClose }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -174,6 +174,7 @@ const BorrowingDashboardSection = ({ moduleConfig, company }) => {
   )
 
   if (!company) return null
+  if (isOpen !== undefined && !isOpen) return null
 
   return (
     <CollapsibleDashboardSection
@@ -182,7 +183,22 @@ const BorrowingDashboardSection = ({ moduleConfig, company }) => {
       icon={moduleConfig.icon}
       iconVariant="primary"
       storageKey={moduleConfig.storageKey}
-      defaultOpen={false}
+      defaultOpen={isOpen !== undefined ? isOpen : false}
+      open={isOpen}
+      onToggle={onClose}
+      headerExtra={onClose && (
+        <button
+          type="button"
+          className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+          onClick={(e) => {
+            e.stopPropagation()
+            onClose()
+          }}
+          title="Close Overview"
+        >
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+        </button>
+      )}
       loading={loading && !data}
       loadingText={`Loading the ${moduleConfig.noun.toLowerCase()} dashboard…`}
     >
