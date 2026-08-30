@@ -192,6 +192,7 @@ const ROW_ACTION_ORDER = [
   'edit',
   'clone',
   'download',
+  'download_pdf',
   'export',
   'exportPdf',
   'exportExcel',
@@ -292,7 +293,7 @@ export const RowActionsDropdown = memo(({
           globalVisible = !!can.close
         } else if (action.key === 'clone') {
           globalVisible = !!can.create
-        } else if (['export', 'exportPdf', 'exportExcel', 'download'].includes(action.key)) {
+        } else if (['export', 'exportPdf', 'exportExcel', 'download', 'download_pdf'].includes(action.key)) {
           globalVisible = can.export !== undefined ? !!can.export : true
         }
       }
@@ -435,6 +436,7 @@ export const RowActionsDropdown = memo(({
       case 'clone':
       case 'raiseForPo':
       case 'download':
+      case 'download_pdf':
       case 'export':
       case 'exportPdf':
         return {
@@ -515,7 +517,8 @@ export const RowActionsDropdown = memo(({
 
     const standard = STANDARD_ACTIONS[action.key] || {}
     const label = action.label ?? standard.label ?? action.title ?? action.key ?? 'Action'
-    const itemIcon = action.icon ?? standard.icon
+    const rawIcon = typeof action.icon === 'function' ? action.icon(record) : (action.icon ?? standard.icon)
+    const itemIcon = rawIcon === 'spinner' ? null : rawIcon
     const isDanger = isDestructive(action)
     const key = action.key || action.label || label
 
@@ -667,8 +670,9 @@ const ActionButton = memo(({ action, record, can }) => {
   // Enforce standard styles for known keys to guarantee design consistency.
   // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
   const label = action.label ?? standard.label ?? ''
-  const icon = action.icon ?? standard.icon
-  const variant = action.variant ?? standard.variant ?? 'light'
+  const rawIcon = typeof action.icon === 'function' ? action.icon(record) : (action.icon ?? standard.icon)
+  const icon = rawIcon === 'spinner' ? null : rawIcon
+  const variant = typeof action.variant === 'function' ? action.variant(record) : (action.variant ?? standard.variant ?? 'light')
 
   const {
     visible,
@@ -932,7 +936,7 @@ const TableView = ({
   }
 
   const isRowLoading = (record, idx) => {
-    return (rowLoading === true) || 
+    return (rowLoading === true) ||
       (typeof rowLoading === 'function' ? rowLoading(record, idx) : rowLoading === (record.id ?? idx)) ||
       (clickedRowId === (record.id ?? idx))
   }
