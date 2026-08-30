@@ -20,6 +20,7 @@ import RequisitionFilters from './components/RequisitionFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import CreateRequisitionModal from './modals/CreateRequisitionModal'
 import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { requisitionApi } from './utils/requisitionApi'
 import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal'
@@ -38,6 +39,7 @@ const RequisitionListPage = () => {
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   const fetchRequisitionUtils = useCallback(async (companyId) => {
     const response = await requisitionApi.getManagementUtils(companyId)
@@ -235,12 +237,20 @@ const RequisitionListPage = () => {
               priorityOptions={priorityOptions}
               canCreate={reqPermissions.create}
               onCreateRequisition={createModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats((prev) => !prev)}
+                />
+              }
             />
 
             {/* ── Requisition Analytics Summary ─────────────────── */}
             <ApprovedRequisitionStats
               stats={statistics}
               isApprovedOnly={false}
+              isOpen={showStats}
+              onClose={() => setShowStats(false)}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
               onStatusClick={(statusCode) => handleFilterChange('status', statusCode)}
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}

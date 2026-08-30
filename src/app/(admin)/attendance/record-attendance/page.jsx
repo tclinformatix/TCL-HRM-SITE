@@ -24,6 +24,7 @@ import {
   Collapse,
 } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -2072,19 +2073,10 @@ const AttendanceRecordPage = () => {
 
   const analyticsAction = useMemo(() => {
     return (
-      <Button
-        pill
-        variant={showStats ? 'primary' : 'outline-primary'}
-        size="sm"
-        className={`d-inline-flex align-items-center gap-1.5 shadow-sm transition-all ${
-          showStats ? 'shadow-primary' : ''
-        }`}
-        style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+      <AnalyticsButton
+        show={showStats}
         onClick={() => setShowStats((prev) => !prev)}
-      >
-        <IconifyIcon icon={showStats ? 'solar:chart-2-bold' : 'solar:chart-2-broken'} className="fs-16" />
-        {showStats ? 'Hide Analytics' : 'Show Analytics'}
-      </Button>
+      />
     )
   }, [showStats])
 

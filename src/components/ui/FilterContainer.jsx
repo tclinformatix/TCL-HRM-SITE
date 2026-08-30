@@ -143,23 +143,46 @@ const FilterContainer = ({
       })
     }
 
+    // Deeply inspect and extract showReset from action node (even if wrapped in Row/Col)
+    const processActionNode = (node) => {
+      if (!React.isValidElement(node)) return node
+      if (
+        node.type === FilterActionButtons ||
+        node.type?.displayName === 'FilterActionButtons' ||
+        node.type?.name === 'FilterActionButtons' ||
+        node.props?.['data-filter-actions']
+      ) {
+        if (node.props?.showReset) {
+          extractedResetProps = {
+            onReset: node.props.onReset || onClearFilters,
+            disabled: node.props.resetDisabled,
+            loading: node.props.resetLoading,
+            label: node.props.resetLabel || 'Reset',
+            variant: node.props.resetVariant || 'outline-secondary',
+            style: node.props.resetProps?.style,
+            ...node.props.resetProps,
+          }
+          return React.cloneElement(node, { showReset: false })
+        }
+        return node
+      }
+      if (node.props?.children) {
+        let modified = false
+        const newChildren = React.Children.map(node.props.children, (child) => {
+          const processed = processActionNode(child)
+          if (processed !== child) modified = true
+          return processed
+        })
+        if (modified) {
+          return React.cloneElement(node, {}, newChildren)
+        }
+      }
+      return node
+    }
+
     flatten(children).forEach((child) => {
       if (isActionNode(child)) {
-        if (child.props?.showReset) {
-          extractedResetProps = {
-            onReset: child.props.onReset || onClearFilters,
-            disabled: child.props.resetDisabled,
-            loading: child.props.resetLoading,
-            label: child.props.resetLabel || 'Reset',
-            variant: child.props.resetVariant || 'outline-secondary',
-            style: child.props.resetProps?.style,
-            ...child.props.resetProps,
-          }
-          // Clone action node with showReset=false so Reset is NOT rendered outside!
-          acts.push(React.cloneElement(child, { showReset: false }))
-        } else {
-          acts.push(child)
-        }
+        acts.push(processActionNode(child))
       } else {
         filters.push(child)
       }
