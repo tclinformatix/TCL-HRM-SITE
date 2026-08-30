@@ -13,6 +13,7 @@ const AppButton = React.forwardRef(({
   disabled,
   loadOnClick = false,
   onClick,
+  pill = false,
   ...props
 }, ref) => {
   const [clicked, setClicked] = useState(false)
@@ -69,8 +70,12 @@ const AppButton = React.forwardRef(({
     <Button
       ref={ref}
       size={size}
-      style={{ height: '32px', ...style }}
-      className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
+      style={{ height: '32px', borderRadius: pill ? '50rem' : undefined, ...style }}
+      className={clsx(
+        'text-nowrap d-inline-flex align-items-center justify-content-center gap-1',
+        pill && 'rounded-pill px-3',
+        className
+      )}
       disabled={disabled || isBtnLoading}
       onClick={handleClick}
       {...props}

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Badge, Card, CardBody, CardHeader } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 
 const FilterBadge = ({ filter, onRemoveFilter }) => (
   <Badge
@@ -56,6 +57,7 @@ const FilterContainer = ({
   defaultCollapsed = true,
   appliedFilters = [],
   onRemoveFilter,
+  onClearFilters,
   stickyFillerBackground,
   sticky = true,
 }) => {
@@ -79,7 +81,7 @@ const FilterContainer = ({
   const [detectedBg, setDetectedBg] = useState(null)
 
   // Separate filter form controls and action buttons so actions remain uncollapsed with transparent background
-  const { filterChildren, actionElements } = useMemo(() => {
+  const { filterChildren, actionElements, resetProps } = useMemo(() => {
     if (actions) {
       return { filterChildren: children, actionElements: actions }
     }
@@ -123,20 +125,54 @@ const FilterContainer = ({
 
     const filters = []
     const acts = []
+    let extractedResetProps = null
+
+    // Check if any element in filters is already an explicit ResetButton
+    let hasInlineReset = false
+    const checkInlineReset = (nodes) => {
+      React.Children.forEach(nodes, (n) => {
+        if (!React.isValidElement(n)) return
+        if (
+          n.type === ResetButton ||
+          n.type?.name === 'ResetButton' ||
+          n.type?.displayName === 'ResetButton'
+        ) {
+          hasInlineReset = true
+        }
+        if (n.props?.children) checkInlineReset(n.props.children)
+      })
+    }
 
     flatten(children).forEach((child) => {
       if (isActionNode(child)) {
-        acts.push(child)
+        if (child.props?.showReset) {
+          extractedResetProps = {
+            onReset: child.props.onReset || onClearFilters,
+            disabled: child.props.resetDisabled,
+            loading: child.props.resetLoading,
+            label: child.props.resetLabel || 'Reset',
+            variant: child.props.resetVariant || 'outline-secondary',
+            style: child.props.resetProps?.style,
+            ...child.props.resetProps,
+          }
+          // Clone action node with showReset=false so Reset is NOT rendered outside!
+          acts.push(React.cloneElement(child, { showReset: false }))
+        } else {
+          acts.push(child)
+        }
       } else {
         filters.push(child)
       }
     })
 
+    checkInlineReset(filters)
+
     return {
       filterChildren: filters,
       actionElements: acts.length > 0 ? acts : null,
+      resetProps: hasInlineReset ? null : extractedResetProps,
     }
-  }, [children, actions, extractActions])
+  }, [children, actions, extractActions, onClearFilters])
 
   const renderedActions = useMemo(() => {
     if (!actionElements) return null
@@ -313,7 +349,21 @@ const FilterContainer = ({
             }}
           >
             <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0, minWidth: 0 }}>
-              <CardBody className="py-2">{filterChildren}</CardBody>
+              <CardBody className="py-2">
+                {filterChildren}
+                {resetProps && (
+                  <div className="d-flex justify-content-end align-items-center mt-2 pt-2 border-top border-translucent">
+                    <ResetButton
+                      variant={resetProps.variant || 'outline-secondary'}
+                      onClick={resetProps.onReset}
+                      disabled={resetProps.disabled}
+                      loading={resetProps.loading}
+                      label={resetProps.label || 'Reset'}
+                      style={resetProps.style}
+                    />
+                  </div>
+                )}
+              </CardBody>
             </div>
           </div>
         </Card>

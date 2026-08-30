@@ -1983,10 +1983,11 @@ const AttendanceRecordPage = () => {
 
   const headerActions = useMemo(() => {
     return (
-      <div className="d-flex gap-2 align-items-center flex-wrap">
+      <>
         {/* Lock/Unlock Button */}
         {uiPermissions.canLockUnlockAttendance && (
           <Button
+            pill
             variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -2004,6 +2005,7 @@ const AttendanceRecordPage = () => {
         {/* Sync BioTime Button */}
         {uiPermissions.canSync && (
           <Button
+            pill
             variant="outline-info"
             size="sm"
             onClick={handleSyncClick}
@@ -2022,6 +2024,7 @@ const AttendanceRecordPage = () => {
         {/* Export Reports Button */}
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
           <Button
+            pill
             variant="outline-primary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -2040,6 +2043,7 @@ const AttendanceRecordPage = () => {
         {/* Model Audit History Button */}
         {uiPermissions.canAuditViewModel && (
           <Button
+            pill
             variant="outline-secondary"
             size="sm"
             className="d-inline-flex align-items-center gap-1"
@@ -2050,7 +2054,7 @@ const AttendanceRecordPage = () => {
             Audit History
           </Button>
         )}
-      </div>
+      </>
     )
   }, [
     uiPermissions,
@@ -2065,6 +2069,24 @@ const AttendanceRecordPage = () => {
     handleExportClick,
     recordActions,
   ])
+
+  const analyticsAction = useMemo(() => {
+    return (
+      <Button
+        pill
+        variant={showStats ? 'primary' : 'outline-primary'}
+        size="sm"
+        className={`d-inline-flex align-items-center gap-1.5 shadow-sm transition-all ${
+          showStats ? 'shadow-primary' : ''
+        }`}
+        style={{ height: '34px', fontSize: '12px', fontWeight: '600' }}
+        onClick={() => setShowStats((prev) => !prev)}
+      >
+        <IconifyIcon icon={showStats ? 'solar:chart-2-bold' : 'solar:chart-2-broken'} className="fs-16" />
+        {showStats ? 'Hide Analytics' : 'Show Analytics'}
+      </Button>
+    )
+  }, [showStats])
 
   if (permissionsLoading) {
     return <LoadingComponent />
@@ -2203,33 +2225,16 @@ const AttendanceRecordPage = () => {
             )
           }}
           activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
+          preActions={analyticsAction}
           actions={headerActions}
         />
 
-        <div className="d-flex justify-content-between align-items-center mb-2 mt-3">
-          {showStats ? (
-            <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-              Attendance Analytics Summary
-            </h5>
-          ) : (
-            <span />
-          )}
-          <Button
-            variant="link"
-            className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-            onClick={() => setShowStats(!showStats)}
-          >
-            <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-            {showStats ? 'Hide Analytics' : 'Show Analytics'}
-          </Button>
-        </div>
-
-        {/* Summary Cards */}
+        {/* Summary Analytics Card */}
         <AttendanceStatistics
           summaryData={summaryData}
           loading={loadingStates.attendance}
           showStats={showStats}
+          onClose={() => setShowStats(false)}
           statusChoices={statusOptions}
           selectedStatus={selectedStatus}
           onStatusChange={(status) => {
