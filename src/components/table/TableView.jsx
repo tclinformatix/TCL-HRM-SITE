@@ -93,7 +93,7 @@ const STANDARD_ACTIONS = {
 // positive action). Enforced regardless of the order the `actions` prop lists them in, so
 // every table renders consistently. Unknown/custom keys fall through to the end (rightmost).
 const ROW_ACTION_ORDER = [
-  'view', 'edit', 'clone', 'export', 'exportPdf', // neutral / utility
+  'view', 'edit', 'clone', 'export', 'exportPdf', 'download_pdf', 'download', // neutral / utility
   'cancel', 'delete', 'history', // negative / undo / history
   'save', 'acknowledge', 'assess', 'resolve', 'submit', 'close', 'budgeting', 'raiseForPo', // forward / positive
 ]
@@ -104,8 +104,9 @@ const ActionButton = memo(({ action, record, can }) => {
   // Enforce standard styles for known keys to guarantee design consistency.
   // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
   const label = action.label ?? standard.label ?? ''
-  const icon = action.icon ?? standard.icon
-  const variant = action.variant ?? standard.variant ?? 'light'
+  const rawIcon = typeof action.icon === 'function' ? action.icon(record) : (action.icon ?? standard.icon)
+  const icon = rawIcon === 'spinner' ? null : rawIcon
+  const variant = typeof action.variant === 'function' ? action.variant(record) : (action.variant ?? standard.variant ?? 'light')
 
   const {
     visible,
