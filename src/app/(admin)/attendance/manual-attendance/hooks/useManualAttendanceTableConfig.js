@@ -310,6 +310,12 @@ export const useManualAttendanceTableConfig = ({
                   style={{ fontSize: '11px', resize: 'vertical' }}
                   value={editingData.manually_attendance_notes}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation()
+                      setEditingId(null)
+                    }
+                  }}
                   required
                   isInvalid={!hasRemarks}
                 />
@@ -332,14 +338,22 @@ export const useManualAttendanceTableConfig = ({
     () => [
       {
         key: 'save',
+        inline: true,
         title: 'Save Changes',
+        label: 'Save',
         icon: 'solar:diskette-broken',
         variant: 'soft-success',
+        visible: true,
         visibleWhen: (record) => record.id === editingId,
+        loading: () => submittingInline,
         onClick: (record) => onSaveInline(record),
         disabled: (record) => {
           if (submittingInline) return true
           if (!editingData.manually_attendance_notes || !editingData.manually_attendance_notes.trim()) return true
+
+          if (!record?.existing_record) {
+            return false
+          }
 
           const parseTime = (timeStr) => {
             if (!timeStr) return ''
@@ -372,9 +386,12 @@ export const useManualAttendanceTableConfig = ({
       },
       {
         key: 'cancel',
+        inline: true,
         title: 'Cancel',
+        label: 'Cancel',
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
+        visible: true,
         visibleWhen: (record) => record.id === editingId,
         onClick: () => setEditingId(null),
       },
@@ -412,7 +429,7 @@ export const useManualAttendanceTableConfig = ({
         visibleWhen: (record) => record.id !== editingId,
       },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory, editingData]
   )
 
   return { columns, actions }
