@@ -1171,7 +1171,10 @@ const EmployeeDetailsPage = () => {
                 {/* Employee Attendance Report Display Modal */}
                 <EmployeeReportModal
                     show={showEmployeeAttendanceReportModal}
-                    onHide={() => setShowEmployeeAttendanceReportModal(false)}
+                    onHide={() => {
+                        setShowEmployeeAttendanceReportModal(false);
+                        setShowAttendanceReportSelectionModal(true);
+                    }}
                     reportData={attendanceReportData}
                     loading={attendanceReportLoading}
                     onNotesView={(notes) => showToast(notes, 'info')}
@@ -1183,7 +1186,10 @@ const EmployeeDetailsPage = () => {
                 {/* Custom Range Export Modal */}
                 <CustomRangeExportModal
                     show={showAttendanceCustomRangeModal}
-                    onHide={() => setShowAttendanceCustomRangeModal(false)}
+                    onHide={() => {
+                        setShowAttendanceCustomRangeModal(false);
+                        setShowAttendanceReportSelectionModal(true);
+                    }}
                     customRangeType="employee"
                     selectedEmployeeForReport={employeeData?.employee_id}
                     employeeData={[{
