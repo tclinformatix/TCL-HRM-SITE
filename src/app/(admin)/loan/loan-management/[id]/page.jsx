@@ -369,6 +369,16 @@ const LoanDetailsPage = () => {
                 basePath="/api/service_payroll/loan"
                 recordId={details?.id}
               />
+
+              <SignatoryApprovalButton
+                signatory_details={details?.signatory_details || {}}
+                signatory_history={details?.signatory_history || {}}
+                objectId={details?.id}
+                modelName="loan"
+                status={details?.status}
+                onActionSuccess={loadRequest}
+                isHrm={true}
+              />
             </>
           )}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
@@ -479,21 +489,6 @@ const LoanDetailsPage = () => {
               >
                 <StatusBadge value={details?.status} />
               </DetailsField>
-
-              <Col xs={12}>
-                <hr className="my-2" />
-                <div className="d-flex justify-content-end">
-                  <SignatoryApprovalButton
-                    signatory_details={details?.signatory_details || {}}
-                    signatory_history={details?.signatory_history || {}}
-                    objectId={details?.id}
-                    modelName="loan"
-                    status={details?.status}
-                    onActionSuccess={loadRequest}
-                    isHrm={true}
-                  />
-                </div>
-              </Col>
             </DetailsCard>
           </Col>
         </Row>

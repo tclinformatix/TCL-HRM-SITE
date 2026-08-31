@@ -90,11 +90,15 @@ const ProjectEditModal = ({
             showToast('Project Name is required.', 'warning');
             return;
         }
+        if (!formData.project_location) {
+            showToast('Location is required.', 'warning');
+            return;
+        }
         const payload = {
             project_name: formData.project_name.trim(),
             short_name: formData.short_name?.trim() || null,
             project_value: formData.project_value ? parseFloat(formData.project_value) : null,
-            project_location: formData.project_location || null,
+            project_location: formData.project_location,
             manager: formData.manager || null,
         };
         onSave(project.project_code, payload);
@@ -111,7 +115,7 @@ const ProjectEditModal = ({
             onSubmit={handleSubmit}
             submitLabel="Update Project"
             submitting={submitting}
-            submitDisabled={!formData.project_name.trim()}
+            submitDisabled={!formData.project_name.trim() || !formData.project_location}
         >
             <Row className="g-3">
                 {/* Project Type (disabled) */}
@@ -198,6 +202,7 @@ const ProjectEditModal = ({
                             }}
                             placeholder={!companyId ? 'Select company first' : 'Select Location'}
                             label="Location"
+                            required
                             disabled={!companyId}
                             showIcon={false}
                             valueKey="value"

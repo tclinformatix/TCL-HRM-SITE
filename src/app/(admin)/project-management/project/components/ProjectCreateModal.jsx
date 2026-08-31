@@ -159,11 +159,15 @@ const ProjectCreateModal = ({
             setLocalError('Project Type is required.');
             return;
         }
+        if (!formData.project_location) {
+            setLocalError('Location is required.');
+            return;
+        }
         const payload = {
             project_name: formData.project_name.trim(),
             short_name: formData.short_name?.trim() || null,
             project_value: formData.project_value ? parseFloat(formData.project_value) : null,
-            project_location: formData.project_location || null,
+            project_location: formData.project_location,
             manager: formData.manager || null,
             project_type: formData.project_type,
             company: formData.company,
@@ -182,7 +186,7 @@ const ProjectCreateModal = ({
             onSubmit={handleSubmit}
             submitLabel="Create Project"
             submitting={submitting}
-            submitDisabled={!formData.project_name.trim() || !formData.project_type}
+            submitDisabled={!formData.project_name.trim() || !formData.project_type || !formData.project_location}
         >
             <Row className="g-3">
 
@@ -352,6 +356,7 @@ const ProjectCreateModal = ({
                             }}
                             placeholder={!formData.company ? 'Select company first' : 'Select Location'}
                             label="Location"
+                            required
                             disabled={!formData.company}
                             showIcon={false}
                             valueKey="value"
