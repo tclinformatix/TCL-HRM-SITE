@@ -105,6 +105,25 @@ export const myLeaveRequestApi = {
         );
         return handleApiError(response);
     },
+
+    /**
+     * Fetch leave policy breakdown for the employee
+     */
+    getLeavePolicyBreakdown: async ({ leave_policy_id, company_id, leave_policy } = {}) => {
+        const queryParams = new URLSearchParams();
+        const policyId = leave_policy_id || leave_policy;
+        if (policyId) {
+            queryParams.append('leave_policy_id', policyId);
+            queryParams.append('leave_policy', policyId);
+        }
+        if (company_id) queryParams.append('company_id', company_id);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/leave-policy-breakdown/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 
 export default myLeaveRequestApi;

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Form, Card, Badge, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 
@@ -29,6 +31,10 @@ const CreateLeaveRequestModal = ({
     const [loadingPolicies, setLoadingPolicies] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
+    // Leave policy balance breakdown
+    const [breakdown, setBreakdown] = useState(null);
+    const [loadingBreakdown, setLoadingBreakdown] = useState(false);
+
     // Reset form on open
     useEffect(() => {
         if (show) {
@@ -41,6 +47,7 @@ const CreateLeaveRequestModal = ({
             });
             setDocuments([]);
             setShowTerms(false);
+            setBreakdown(null);
         }
     }, [show, preselectedCompany]);
 
@@ -69,6 +76,44 @@ const CreateLeaveRequestModal = ({
         }
     }, [show, preselectedCompany, fetchPolicies]);
 
+    // Fetch breakdown when policy changes
+    const fetchBreakdown = useCallback(async (policyId, companyId) => {
+        if (!policyId) {
+            setBreakdown(null);
+            return;
+        }
+        setLoadingBreakdown(true);
+        try {
+            const res = await myLeaveRequestApi.getLeavePolicyBreakdown({
+                leave_policy_id: policyId,
+                company_id: companyId || undefined,
+            });
+            setBreakdown(res || null);
+        } catch (err) {
+            console.error('Failed to load leave policy breakdown:', err);
+            setBreakdown(null);
+        } finally {
+            setLoadingBreakdown(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (show && formData.leave_policy) {
+            fetchBreakdown(formData.leave_policy, formData.company || preselectedCompany);
+        } else {
+            setBreakdown(null);
+        }
+    }, [show, formData.leave_policy, formData.company, preselectedCompany, fetchBreakdown]);
+
+    // Options for UniversalSearchableDropdown
+    const policyOptions = useMemo(() => {
+        return policies.map((p) => ({
+            value: String(p.id),
+            label: `${p.leave_type} (${p.leave_days_per_year} Days / Year)`,
+            ...p,
+        }));
+    }, [policies]);
+
     // Selected policy object
     const selectedPolicy = useMemo(() => {
         if (!formData.leave_policy) return null;
@@ -85,6 +130,12 @@ const CreateLeaveRequestModal = ({
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
         return diffDays;
     }, [formData.leave_start_date, formData.leave_end_date]);
+
+    // Usable balance validation calculations
+    const usableDays = breakdown?.usable_leave_days;
+    const hasUsableLimit = typeof usableDays === 'number';
+    const isExceedingUsable = hasUsableLimit && calculatedDays > usableDays;
+    const hasZeroUsable = hasUsableLimit && usableDays <= 0;
 
     // Handle file changes
     const handleFileChange = (e) => {
@@ -105,7 +156,9 @@ const CreateLeaveRequestModal = ({
             !formData.leave_policy ||
             !formData.leave_start_date ||
             !formData.leave_end_date ||
-            !formData.leave_reason.trim()
+            !formData.leave_reason.trim() ||
+            isExceedingUsable ||
+            hasZeroUsable
         ) {
             return;
         }
@@ -139,6 +192,8 @@ const CreateLeaveRequestModal = ({
         !formData.leave_start_date ||
         !formData.leave_end_date ||
         !formData.leave_reason.trim() ||
+        isExceedingUsable ||
+        hasZeroUsable ||
         (formData.leave_start_date &&
             formData.leave_end_date &&
             formData.leave_end_date < formData.leave_start_date);
@@ -175,50 +230,43 @@ const CreateLeaveRequestModal = ({
                         <Form.Label className="fw-semibold">
                             Leave Type <span className="text-danger">*</span>
                         </Form.Label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                            options={policyOptions}
                             value={formData.leave_policy}
                             onChange={(e) => {
                                 const val = e.target.value;
                                 setFormData((prev) => ({
                                     ...prev,
                                     leave_policy: val,
-                                    // reset start date if past dates not allowed
                                     leave_start_date: '',
                                     leave_end_date: '',
                                 }));
                                 setDocuments([]);
                             }}
+                            placeholder={loadingPolicies ? 'Loading policies...' : 'Select Leave Policy'}
                             disabled={loadingPolicies}
+                            showIcon={false}
                             isInvalid={!!formErrors.leave_policy}
-                        >
-                            <option value="">
-                                {loadingPolicies ? 'Loading policies...' : 'Select Leave Policy'}
-                            </option>
-                            {policies.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.leave_type} ({p.leave_days_per_year} Days / Year)
-                                </option>
-                            ))}
-                        </Form.Select>
+                        />
                         {formErrors.leave_policy && (
-                            <Form.Control.Feedback type="invalid">
+                            <div className="text-danger mt-1 small fw-semibold">
                                 {Array.isArray(formErrors.leave_policy)
                                     ? formErrors.leave_policy.join(', ')
                                     : formErrors.leave_policy}
-                            </Form.Control.Feedback>
+                            </div>
                         )}
                     </Form.Group>
                 </Col>
 
-                {/* Policy Details Preview */}
+                {/* Policy Details & Balance Breakdown Preview */}
                 {selectedPolicy && (
                     <Col md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
-                                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
                                     <div className="d-flex align-items-center gap-2">
                                         <Badge bg="primary" className="px-2 py-1 fs-12">
-                                            Quota: {selectedPolicy.leave_days_per_year} Days/Year
+                                            Quota: {breakdown?.annual_leave_entitlement ?? selectedPolicy.leave_days_per_year} Days/Year
                                         </Badge>
                                         {selectedPolicy.allow_previous_date ? (
                                             <Badge bg="info-subtle" text="info" className="border border-info-subtle">
@@ -251,6 +299,58 @@ const CreateLeaveRequestModal = ({
                                     )}
                                 </div>
 
+                                {/* Leave Balance Breakdown Grid */}
+                                {loadingBreakdown ? (
+                                    <div className="d-flex align-items-center gap-2 py-2 text-muted fs-12">
+                                        <span className="spinner-border spinner-border-sm" role="status" />
+                                        <span>Fetching your leave balance breakdown...</span>
+                                    </div>
+                                ) : breakdown ? (
+                                    <Row className="g-2 my-1">
+                                        <Col xs={6} md={3}>
+                                            <div className="p-2 rounded bg-white border text-center">
+                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Annual Quota</div>
+                                                <div className="fs-15 fw-bold text-dark mt-0.5">
+                                                    {breakdown.annual_leave_entitlement ?? '—'} <span className="fs-11 fw-normal text-muted">Days</span>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col xs={6} md={3}>
+                                            <div className="p-2 rounded bg-white border text-center">
+                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Current Balance</div>
+                                                <div className="fs-15 fw-bold text-primary mt-0.5">
+                                                    {breakdown.current_leave_balance ?? '—'} <span className="fs-11 fw-normal text-muted">Days</span>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col xs={6} md={3}>
+                                            <div className="p-2 rounded bg-white border text-center">
+                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Pending Approval</div>
+                                                <div className="fs-15 fw-bold text-warning mt-0.5">
+                                                    {breakdown.pending_leave_days ?? '0'} <span className="fs-11 fw-normal text-muted">Days</span>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col xs={6} md={3}>
+                                            <div className={`p-2 rounded border text-center ${breakdown.usable_leave_days > 0 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger'}`}>
+                                                <div className="fs-11 text-uppercase fw-bold">Usable Balance</div>
+                                                <div className="fs-15 fw-bold mt-0.5">
+                                                    {breakdown.usable_leave_days ?? '0'} <span className="fs-11 fw-normal">Days</span>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                ) : null}
+
+                                {hasZeroUsable && !loadingBreakdown && (
+                                    <Alert variant="danger" className="py-2 px-3 mt-2 mb-0 fs-12 border-0 bg-danger-subtle text-danger d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
+                                        <span>
+                                            You currently have <strong>0 usable leave days</strong> available for this leave policy ({breakdown.pending_leave_days || 0} days are pending approval).
+                                        </span>
+                                    </Alert>
+                                )}
+
                                 {showTerms && selectedPolicy.terms_and_conditions && (
                                     <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
                                         {selectedPolicy.terms_and_conditions}
@@ -263,69 +363,85 @@ const CreateLeaveRequestModal = ({
 
                 {/* Start Date */}
                 <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold">
-                            Start Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="date"
-                            value={formData.leave_start_date}
-                            min={selectedPolicy?.allow_previous_date ? undefined : today}
-                            onChange={(e) => {
-                                const newStart = e.target.value;
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    leave_start_date: newStart,
-                                    leave_end_date: prev.leave_end_date && prev.leave_end_date < newStart ? newStart : prev.leave_end_date,
-                                }));
-                            }}
-                            isInvalid={!!formErrors.leave_start_date}
-                        />
-                        {formErrors.leave_start_date && (
-                            <Form.Control.Feedback type="invalid">
-                                {Array.isArray(formErrors.leave_start_date)
-                                    ? formErrors.leave_start_date.join(', ')
-                                    : formErrors.leave_start_date}
-                            </Form.Control.Feedback>
-                        )}
-                    </Form.Group>
+                    <UniversalDatePicker
+                        label="Start Date"
+                        required
+                        value={formData.leave_start_date}
+                        min={selectedPolicy?.allow_previous_date ? undefined : today}
+                        disabled={!formData.leave_policy || loadingBreakdown || hasZeroUsable}
+                        onChange={(e) => {
+                            const newStart = e.target.value;
+                            setFormData((prev) => ({
+                                ...prev,
+                                leave_start_date: newStart,
+                                leave_end_date: prev.leave_end_date && prev.leave_end_date < newStart ? newStart : prev.leave_end_date,
+                            }));
+                        }}
+                        isInvalid={!!formErrors.leave_start_date}
+                    />
+                    {formErrors.leave_start_date && (
+                        <div className="text-danger mt-1 small fw-semibold">
+                            {Array.isArray(formErrors.leave_start_date)
+                                ? formErrors.leave_start_date.join(', ')
+                                : formErrors.leave_start_date}
+                        </div>
+                    )}
                 </Col>
 
                 {/* End Date */}
                 <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-semibold">
-                            End Date <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                            type="date"
-                            value={formData.leave_end_date}
-                            min={formData.leave_start_date || (selectedPolicy?.allow_previous_date ? undefined : today)}
-                            onChange={(e) => setFormData((prev) => ({ ...prev, leave_end_date: e.target.value }))}
-                            isInvalid={!!formErrors.leave_end_date}
-                        />
-                        {formErrors.leave_end_date && (
-                            <Form.Control.Feedback type="invalid">
-                                {Array.isArray(formErrors.leave_end_date)
-                                    ? formErrors.leave_end_date.join(', ')
-                                    : formErrors.leave_end_date}
-                            </Form.Control.Feedback>
-                        )}
-                    </Form.Group>
+                    <UniversalDatePicker
+                        label="End Date"
+                        required
+                        value={formData.leave_end_date}
+                        min={formData.leave_start_date || (selectedPolicy?.allow_previous_date ? undefined : today)}
+                        disabled={!formData.leave_policy || !formData.leave_start_date || loadingBreakdown || hasZeroUsable}
+                        onChange={(e) => setFormData((prev) => ({ ...prev, leave_end_date: e.target.value }))}
+                        isInvalid={!!formErrors.leave_end_date}
+                    />
+                    {formErrors.leave_end_date && (
+                        <div className="text-danger mt-1 small fw-semibold">
+                            {Array.isArray(formErrors.leave_end_date)
+                                ? formErrors.leave_end_date.join(', ')
+                                : formErrors.leave_end_date}
+                        </div>
+                    )}
                 </Col>
 
                 {/* Live Duration Metric */}
                 {calculatedDays > 0 && (
                     <Col md={12}>
-                        <div className="d-flex align-items-center justify-content-between p-2 px-3 rounded bg-primary-subtle border border-primary-subtle text-primary">
-                            <span className="fs-13 fw-medium d-flex align-items-center gap-1.5">
-                                <IconifyIcon icon="solar:calendar-broken" className="fs-16" />
-                                Requested Duration:
-                            </span>
-                            <span className="fs-14 fw-bold">
-                                {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
-                            </span>
-                        </div>
+                        {isExceedingUsable ? (
+                            <div className="p-2.5 px-3 rounded bg-danger-subtle border border-danger-subtle text-danger">
+                                <div className="d-flex align-items-center justify-content-between">
+                                    <span className="fs-13 fw-semibold d-flex align-items-center gap-1.5">
+                                        <IconifyIcon icon="solar:danger-triangle-bold" className="fs-16" />
+                                        Requested Duration Exceeds Usable Balance:
+                                    </span>
+                                    <span className="fs-14 fw-bold">
+                                        {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
+                                    </span>
+                                </div>
+                                <div className="fs-12 mt-1">
+                                    You can request at most <strong>{usableDays} {usableDays === 1 ? 'day' : 'days'}</strong> for this leave type ({breakdown?.pending_leave_days || 0} days currently pending approval).
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="d-flex align-items-center justify-content-between p-2 px-3 rounded bg-primary-subtle border border-primary-subtle text-primary">
+                                <span className="fs-13 fw-medium d-flex align-items-center gap-1.5">
+                                    <IconifyIcon icon="solar:calendar-broken" className="fs-16" />
+                                    Requested Duration:
+                                    {hasUsableLimit && (
+                                        <span className="text-muted fs-12 ms-1">
+                                            (Remaining after request: {usableDays - calculatedDays} {usableDays - calculatedDays === 1 ? 'day' : 'days'})
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="fs-14 fw-bold">
+                                    {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
+                                </span>
+                            </div>
+                        )}
                     </Col>
                 )}
 
@@ -338,8 +454,9 @@ const CreateLeaveRequestModal = ({
                         <Form.Control
                             as="textarea"
                             rows={3}
-                            placeholder="Please provide the reason for your leave application..."
+                            placeholder={!formData.leave_policy ? "Select a leave type first..." : "Please provide the reason for your leave application..."}
                             value={formData.leave_reason}
+                            disabled={!formData.leave_policy || loadingBreakdown || hasZeroUsable}
                             onChange={(e) => setFormData((prev) => ({ ...prev, leave_reason: e.target.value }))}
                             isInvalid={!!formErrors.leave_reason}
                         />
@@ -364,6 +481,7 @@ const CreateLeaveRequestModal = ({
                             <Form.Control
                                 type="file"
                                 multiple
+                                disabled={!formData.leave_policy || loadingBreakdown || hasZeroUsable}
                                 onChange={handleFileChange}
                                 accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                             />
