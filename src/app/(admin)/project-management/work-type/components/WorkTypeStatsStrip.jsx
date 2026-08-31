@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Col, ProgressBar, Row } from 'react-bootstrap';
+import { Card, Col, ProgressBar, Row } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useUrlFilter from '@/hooks/useUrlFilter';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { workTypeApi } from '../utils/workTypeApi';
 
 const StatTile = ({ label, value, bg, icon }) => (
@@ -17,7 +19,7 @@ const StatTile = ({ label, value, bg, icon }) => (
     </Col>
 );
 
-const WorkTypeStatsStrip = ({ companyId, projectCode }) => {
+const WorkTypeStatsStrip = ({ companyId, projectCode, isOpen = true, onClose }) => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(false);
 
@@ -52,22 +54,42 @@ const WorkTypeStatsStrip = ({ companyId, projectCode }) => {
     const coveragePct = total > 0 ? Math.round((withBreakdowns / total) * 100) : 0;
 
     return (
-        <>
-            <Row className="g-2 mb-3">
-                <StatTile label="Total Work Types" value={total} bg="primary" icon="solar:layers-bold-duotone" />
-                <StatTile label="With Breakdowns" value={withBreakdowns} bg="success" icon="solar:folder-bold-duotone" />
-                <StatTile label="Without Breakdowns" value={withoutBreakdowns} bg="warning" icon="solar:folder-error-bold-duotone" />
-            </Row>
-            {total > 0 && (
-                <div className="mb-3">
-                    <div className="d-flex justify-content-between mb-1">
-                        <small className="text-muted">Breakdown Coverage</small>
-                        <small className="text-muted">{coveragePct}%</small>
+        <SmoothCollapse in={isOpen}>
+            <Card className="mb-3 border shadow-sm">
+            {onClose && (
+                <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
+                    <div className="d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:chart-2-bold" className="text-primary fs-18" />
+                        <span className="fw-semibold text-dark fs-14">Work Type Analytics</span>
                     </div>
-                    <ProgressBar now={coveragePct} variant="success" style={{ height: 5 }} />
-                </div>
+                    <button
+                        type="button"
+                        className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+                        onClick={onClose}
+                        title="Close Analytics"
+                    >
+                        <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                    </button>
+                </Card.Header>
             )}
-        </>
+            <Card.Body className="p-3">
+                <Row className="g-2 mb-3">
+                    <StatTile label="Total Work Types" value={total} bg="primary" icon="solar:layers-bold-duotone" />
+                    <StatTile label="With Breakdowns" value={withBreakdowns} bg="success" icon="solar:folder-bold-duotone" />
+                    <StatTile label="Without Breakdowns" value={withoutBreakdowns} bg="warning" icon="solar:folder-error-bold-duotone" />
+                </Row>
+                {total > 0 && (
+                    <div>
+                        <div className="d-flex justify-content-between mb-1">
+                            <small className="text-muted">Breakdown Coverage</small>
+                            <small className="text-muted">{coveragePct}%</small>
+                        </div>
+                        <ProgressBar now={coveragePct} variant="success" style={{ height: 5 }} />
+                    </div>
+                )}
+            </Card.Body>
+        </Card>
+        </SmoothCollapse>
     );
 };
 

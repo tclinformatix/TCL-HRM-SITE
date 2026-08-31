@@ -18,6 +18,7 @@ import { assetWorkLogApi } from './utils/assetWorkLogApi'
 import { useAssetWorkLogTableConfig } from './hooks/useAssetWorkLogTableConfig'
 import AssetWorkLogFilters from './components/AssetWorkLogFilters'
 import AssetWorkLogStats from './components/AssetWorkLogStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetWorkLogModal from './modals/AssetWorkLogModal'
 
@@ -57,6 +58,7 @@ const AssetWorkLogPage = () => {
 
   // ── Company Selected State ────────────────────────────────────────────────
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyId) => {
@@ -296,6 +298,12 @@ const AssetWorkLogPage = () => {
               canAuditViewModel={can.auditViewModel}
               onCreateLog={handleOpenCreateModal}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
             />
 
             {company && (
@@ -303,6 +311,8 @@ const AssetWorkLogPage = () => {
                 grandTotalHours={grandTotalHours}
                 filteredTotalHours={filteredTotalHours}
                 loading={tableLoading}
+                isOpen={showStats}
+                onClose={() => setShowStats(false)}
               />
             )}
 

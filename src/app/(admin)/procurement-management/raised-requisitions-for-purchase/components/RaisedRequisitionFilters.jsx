@@ -5,6 +5,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 
 /**
  * RaisedRequisitionFilters
@@ -25,6 +26,7 @@ const RaisedRequisitionFilters = ({
   onCreateClick = () => {},
   canAuditViewModel = false,
   onOpenHistory = () => {},
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -132,22 +134,26 @@ const RaisedRequisitionFilters = ({
         </Col>
       </Row>
 
+      {/* Reset Button on bottom right of filter panel with default height */}
+      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+        <ResetButton
+          variant="outline-secondary"
+          onClick={onClearFilters}
+          disabled={activeFilterCount === 0}
+        />
+      </div>
+
       {/* Action Buttons */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateClick}
-            createLabel="Raise Requisition"
-            createDisabled={!company}
-            showReset={true}
-            onReset={onClearFilters}
-            resetDisabled={activeFilterCount === 0}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Raise Requisition"
+        createDisabled={!company}
+        showReset={false}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

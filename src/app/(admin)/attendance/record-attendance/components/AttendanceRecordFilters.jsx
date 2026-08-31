@@ -6,6 +6,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import ResetButton from '@/components/ui/buttons/ResetButton';
+import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 
 const AttendanceRecordFilters = ({
     companyOptions = [],
@@ -21,7 +23,11 @@ const AttendanceRecordFilters = ({
     onClearFilters,
     activeFilterCount = 0,
     actions = null,
+    preActions = null,
+    prefixActions = null,
+    createAction = null,
 }) => {
+    const effectivePreActions = preActions || prefixActions;
     const locationField = fields.find((f) => f.queryParamKey === 'location_id');
     const departmentField = fields.find((f) => f.queryParamKey === 'department_id');
 
@@ -108,17 +114,23 @@ const AttendanceRecordFilters = ({
                 </Col>
             </Row>
 
-            {/* Bottom Actions Row */}
-            <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2">
-                <FilterActionButtons
-                    showReset={true}
-                    onReset={onClearFilters}
-                    resetDisabled={activeFilterCount === 0}
-                    resetProps={{ style: { height: '32.5px' } }}
-                    className="d-flex align-items-center gap-2 flex-wrap pb-0"
-                >
-                    {actions}
-                </FilterActionButtons>
+            {/* Reset Button on bottom right of filter panel with default height */}
+            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+                <ResetButton
+                    variant="outline-secondary"
+                    onClick={onClearFilters}
+                    disabled={activeFilterCount === 0}
+                />
+            </div>
+
+            {/* Bottom Actions Row: preActions (Summary/Analytics) always shows directly before More Actions */}
+            <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2" data-filter-actions-row="true">
+                {effectivePreActions}
+                {createAction}
+                <SlideActionDrawer
+                    actions={actions}
+                    label="More Actions"
+                />
             </div>
         </FilterContainer>
     );

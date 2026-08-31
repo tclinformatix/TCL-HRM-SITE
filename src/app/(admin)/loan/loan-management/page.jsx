@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col, Row, Collapse } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import PageTitle from '@/components/ui/PageTitle';
@@ -23,6 +23,8 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import LoanFilters from './components/LoanFilters';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { loanApi } from './utils/loanApi';
 import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
@@ -126,6 +128,7 @@ const LoanManagementPage = () => {
     );
 
     // 4.5. Statistics State & Fetching
+    const [showOverview, setShowOverview] = useState(false);
     const [showStats, setShowStats] = useState(false);
     const [statsLoading, setStatsLoading] = useState(false);
     const [statistics, setStatistics] = useState(null);
@@ -148,12 +151,14 @@ const LoanManagementPage = () => {
         }
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
+    const hasPayPeriod = Boolean(activeFilters.pay_period_id);
+
     // Fetch statistics when unhidden or company/filters change
     useEffect(() => {
-        if (showStats) {
+        if (showStats && hasPayPeriod) {
             fetchStatistics();
         }
-    }, [showStats, fetchStatistics]);
+    }, [showStats, hasPayPeriod, fetchStatistics]);
 
     // 5. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -308,11 +313,6 @@ const LoanManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <BorrowingDashboardSection
-                            moduleConfig={BORROWING_MODULES.LOAN}
-                            company={company}
-                        />
-
                         <LoanFilters
                             companyOptions={companies}
                             company={company}
@@ -328,33 +328,49 @@ const LoanManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
                             onExportClick={() => router.push(`/loan/loan-reports${company ? `?company=${company}` : ''}`)}
+                            preActions={
+                                <>
+                                    <AnalyticsButton
+                                        show={showOverview}
+                                        onClick={() => setShowOverview((prev) => !prev)}
+                                        label="Loan Overview"
+                                        icon="solar:chart-square-bold"
+                                    />
+                                    {hasPayPeriod && (
+                                        <AnalyticsButton
+                                            show={showStats}
+                                            onClick={() => setShowStats((prev) => !prev)}
+                                            label="Pay Period Detail"
+                                            icon="solar:calculator-bold-duotone"
+                                        />
+                                    )}
+                                </>
+                            }
                         />
 
-                        <div className="d-flex justify-content-end mt-2">
-                            <AppButton
-                                variant="link"
-                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-                                onClick={() => setShowStats(!showStats)}
-                                aria-expanded={showStats}
-                            >
-                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                                {showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                            </AppButton>
-                        </div>
+                        {company && (
+                            <SmoothCollapse in={showOverview}>
+                                <div className="mb-3">
+                                    <BorrowingDashboardSection
+                                        moduleConfig={BORROWING_MODULES.LOAN}
+                                        company={company}
+                                        isOpen={true}
+                                        onClose={() => setShowOverview(false)}
+                                    />
+                                </div>
+                            </SmoothCollapse>
+                        )}
 
-                        <Collapse in={showStats}>
+                        <SmoothCollapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
-                                {statistics?.pay_period && (
-                                    <div className="mt-3">
-                                        <PayPeriodStatistics 
-                                            statistics={statistics.pay_period} 
-                                            loading={statsLoading} 
-                                            onView={handleViewRepaymentLoan}
-                                        />
-                                    </div>
-                                )}
+                                <PayPeriodStatistics 
+                                    statistics={statistics?.pay_period} 
+                                    loading={statsLoading} 
+                                    onView={handleViewRepaymentLoan}
+                                    onClose={() => setShowStats(false)}
+                                />
                             </div>
-                        </Collapse>
+                        </SmoothCollapse>
 
                         <SmartTableSection
                             data={loans}

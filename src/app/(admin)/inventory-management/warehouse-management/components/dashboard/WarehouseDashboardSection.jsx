@@ -22,7 +22,7 @@ import { fmtMoney, fmtInt, balanceHref } from './dashboardHelpers'
  * KPIs, charts, warnings, the movement trend, recent activity and the action queue.
  * Collapsible (persisted) so it never permanently buries the warehouse list below.
  */
-const WarehouseDashboardSection = ({ company }) => {
+const WarehouseDashboardSection = ({ company, isOpen, onClose }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -69,7 +69,22 @@ const WarehouseDashboardSection = ({ company }) => {
       icon="solar:chart-square-bold"
       iconVariant="primary"
       storageKey="inv-dash-company"
-      defaultOpen={false}
+      defaultOpen={isOpen !== undefined ? isOpen : false}
+      open={isOpen}
+      onToggle={onClose}
+      headerExtra={onClose && (
+        <button
+          type="button"
+          className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+          onClick={(e) => {
+            e.stopPropagation()
+            onClose()
+          }}
+          title="Close Overview"
+        >
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+        </button>
+      )}
       loading={loading && !data}
       loadingText="Loading inventory dashboard…"
     >

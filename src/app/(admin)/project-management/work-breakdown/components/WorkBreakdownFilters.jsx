@@ -6,6 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import ResetButton from '@/components/ui/buttons/ResetButton';
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 import ExportButtons from '@/components/ui/ExportButtons';
 import { projectReportApi } from '../../utils/projectReportApi';
@@ -29,6 +30,7 @@ const WorkBreakdownFilters = ({
     onBulkHistory,
     canExport = false,
     exportFilters = {},
+    preActions = null,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -71,36 +73,40 @@ const WorkBreakdownFilters = ({
                 ))}
             </Row>
 
-            <Row className="mt-2">
-                <Col xs={12}>
-                    <FilterActionButtons
-                        showReset={true}
-                        onReset={onResetFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        showCreate={canCreate}
-                        onCreate={onCreateClick}
-                        createLabel="Create Work Breakdown"
-                        createDisabled={!company || utilsLoading}
-                        showHistory={canAuditViewModel}
-                        onHistory={onOpenHistory}
-                    >
-                        <BulkActionsDropdown
-                            can={can}
-                            onUpload={onBulkUpload}
-                            onHistory={onBulkHistory}
-                            disabled={!company}
-                        />
-                        <ExportButtons
-                            slug="work-breakdowns"
-                            companyId={company}
-                            reportApi={projectReportApi}
-                            filters={exportFilters}
-                            canExport={canExport}
-                            disabled={!company}
-                        />
-                    </FilterActionButtons>
-                </Col>
-            </Row>
+            {/* Reset Button on bottom right of filter panel with default height */}
+            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+                <ResetButton
+                    variant="outline-secondary"
+                    onClick={onResetFilters}
+                    disabled={activeFilterCount === 0}
+                />
+            </div>
+
+            <FilterActionButtons
+                preActions={preActions}
+                showReset={false}
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Create Work Breakdown"
+                createDisabled={!company || utilsLoading}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+            >
+                <BulkActionsDropdown
+                    can={can}
+                    onUpload={onBulkUpload}
+                    onHistory={onBulkHistory}
+                    disabled={!company}
+                />
+                <ExportButtons
+                    slug="work-breakdowns"
+                    companyId={company}
+                    reportApi={projectReportApi}
+                    filters={exportFilters}
+                    canExport={canExport}
+                    disabled={!company}
+                />
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

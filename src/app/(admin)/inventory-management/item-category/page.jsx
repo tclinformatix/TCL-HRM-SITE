@@ -14,6 +14,7 @@ import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemCategoryTableConfig } from './hooks/useItemCategoryTableConfig'
 import CategoryAnalyticsStrip from './components/CategoryAnalyticsStrip'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import CreateCategoryModal from './modals/CreateCategoryModal'
@@ -35,6 +36,7 @@ const ItemCategoryPage = () => {
   const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
 
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
+  const [showStats, setShowStats] = useState(false)
 
   // Utils (Options) Fetch
   const {
@@ -154,12 +156,6 @@ const ItemCategoryPage = () => {
         <PageTitle title="Item Category" />
         <Row>
           <Col xl={12}>
-            <CategoryAnalyticsStrip
-              companyId={company}
-              title="Category Analytics"
-              onCategorySelect={(categoryId) => handleFilterChange('parent_id', categoryId)}
-            />
-
             <ItemCategoryFilters
               companyOptions={companyOptions}
               company={company}
@@ -177,6 +173,21 @@ const ItemCategoryPage = () => {
               onBulkUpload={bulkUploadModal.show}
               onBulkHistory={bulkHistoryModal.show}
               canExport={Boolean(reportsCan?.export)}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
+            />
+
+            <CategoryAnalyticsStrip
+              companyId={company}
+              title="Category Analytics"
+              open={showStats}
+              onToggle={() => setShowStats(!showStats)}
+              onClose={() => setShowStats(false)}
+              onCategorySelect={(categoryId) => handleFilterChange('parent_id', categoryId)}
             />
 
             <SmartTableSection
