@@ -15,13 +15,15 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  *   - {boolean} [visible] - Optional visibility condition
  * @param {string} props.activeKey - The currently active tab eventKey
  * @param {function} props.onSelect - Callback on tab selection
+ * @param {string} [props.className] - Optional additional class name for the nav
+ * @param {boolean} [props.flush] - Remove left/right/top padding for flush alignment
  */
-const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
+const CardTabs = ({ tabs = [], activeKey, onSelect, className = '', flush = false }) => {
   const visibleTabs = tabs.filter((t) => t.visible !== false)
 
   return (
     <>
-      <Nav variant="tabs" className="custom-card-tabs">
+      <Nav variant="tabs" className={`custom-card-tabs ${flush ? 'flush-tabs' : ''} ${className}`.trim()}>
         {visibleTabs.map((tab) => {
           const isActive = activeKey === tab.eventKey
           return (
@@ -70,6 +72,12 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
           margin-bottom: 0;
           display: flex;
           gap: 0.25rem;
+        }
+
+        :global(.custom-card-tabs.flush-tabs) {
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+          padding-top: 0 !important;
         }
 
         :global(.custom-tab-link) {
