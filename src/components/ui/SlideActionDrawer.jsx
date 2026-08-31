@@ -127,7 +127,7 @@ const SlideActionDrawer = ({
   return (
     <div
       ref={containerRef}
-      className={`slide-drawer-wrapper ${className}`}
+      className={`slide-drawer-wrapper ${isOpen ? 'is-open' : ''} ${className}`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -139,6 +139,12 @@ const SlideActionDrawer = ({
           padding: 0;
           height: 34px;
           max-width: 100%;
+          z-index: 10;
+        }
+
+        .slide-drawer-wrapper:focus-within,
+        .slide-drawer-wrapper.is-open {
+          z-index: 1020;
         }
 
         /* Seamless Dock Track: removes double-border around pill buttons so all buttons are perfectly parallel */
@@ -170,6 +176,10 @@ const SlideActionDrawer = ({
           transition: width 0.36s cubic-bezier(0.16, 1, 0.3, 1),
                       opacity 0.22s ease;
           will-change: width, opacity;
+        }
+
+        .slide-track-viewport.is-open {
+          overflow: visible;
         }
 
         .slide-track-content {
