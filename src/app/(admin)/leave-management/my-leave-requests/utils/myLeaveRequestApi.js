@@ -154,6 +154,22 @@ export const myLeaveRequestApi = {
         );
         return handleApiError(response);
     },
+
+    /**
+     * Fetch leave balance summary for an employee
+     */
+    getLeaveBalance: async ({ year, company_id } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (year) queryParams.append('year', year);
+        if (company_id) queryParams.append('company_id', company_id);
+
+        const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/leave-balance/${queryString}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
 
 export default myLeaveRequestApi;
