@@ -33,7 +33,7 @@ const MyLeaveRequestsPage = () => {
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'cancel', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'delete', 'cancel', 'export', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -159,6 +159,7 @@ const MyLeaveRequestsPage = () => {
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const [exportingId, setExportingId] = useState(null);
     const [formErrors, setFormErrors] = useState({});
 
     // 8. Navigation & Action Handlers
@@ -169,6 +170,22 @@ const MyLeaveRequestsPage = () => {
             }
         },
         [router]
+    );
+
+    const handleExport = useCallback(
+        async (record) => {
+            if (!record?.id) return;
+            setExportingId(record.id);
+            try {
+                await myLeaveRequestApi.exportPdf(record.id);
+                showToast('Leave request exported successfully.', 'success');
+            } catch (err) {
+                showToast(err.message || 'Failed to export leave request.', 'danger');
+            } finally {
+                setExportingId(null);
+            }
+        },
+        []
     );
 
     const handleOpenCancel = useCallback(
@@ -221,6 +238,9 @@ const MyLeaveRequestsPage = () => {
     const { columns, actions } = useMyLeaveRequestTableConfig({
         onView: handleViewRequest,
         onCancel: handleOpenCancel,
+        onExport: handleExport,
+        canExport: can.export,
+        exportingId: exportingId,
     });
 
     return (

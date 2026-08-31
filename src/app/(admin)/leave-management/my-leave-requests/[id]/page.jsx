@@ -87,6 +87,7 @@ const MyLeaveRequestDetailsPage = () => {
         'update',
         'delete',
         'cancel',
+        'export',
         'audit-view',
     ]);
 
@@ -214,6 +215,7 @@ const MyLeaveRequestDetailsPage = () => {
                     fallbackUrl={LIST_URL}
                     setIsEditing={editModal.show}
                     canUpdate={Boolean(can.update && details?.can_update)}
+                    canExport={Boolean(can.export)}
                     onWorkflowSuccess={loadDetails}
                     onDeleteSuccess={handleDeleteSuccess}
                     canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'draft')}

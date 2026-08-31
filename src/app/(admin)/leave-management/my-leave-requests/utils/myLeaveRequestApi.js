@@ -1,6 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -169,6 +170,25 @@ export const myLeaveRequestApi = {
             { headers: getHeaders() }
         );
         return handleApiError(response);
+    },
+
+    /**
+     * Export individual leave request document (PDF)
+     */
+    exportPdf: async (id) => {
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/export/`,
+            { headers }
+        );
+        return downloadBlobResponse(response, `leave_request_${id}.pdf`);
+    },
+
+    export: async (id) => {
+        return myLeaveRequestApi.exportPdf(id);
     },
 };
 
