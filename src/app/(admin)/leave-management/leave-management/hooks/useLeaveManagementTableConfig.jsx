@@ -89,12 +89,6 @@ export const useLeaveManagementTableConfig = ({ onView, onHistory, onDelete }) =
                 },
             },
             {
-                key: 'status',
-                label: 'Status',
-                align: 'center',
-                render: (val) => <StatusBadge value={val} />,
-            },
-            {
                 key: 'created_at',
                 label: 'Applied On',
                 render: (val, row) => {
@@ -111,6 +105,12 @@ export const useLeaveManagementTableConfig = ({ onView, onHistory, onDelete }) =
                         </div>
                     );
                 },
+            },
+            {
+                key: 'status',
+                label: 'Status',
+                align: 'center',
+                render: (val) => <StatusBadge value={val} />,
             },
         ],
         []
