@@ -107,6 +107,22 @@ export const myLeaveRequestApi = {
     },
 
     /**
+     * Update an existing leave request
+     */
+    update: async (id, data) => {
+        const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/update/`,
+            {
+                method: 'PATCH',
+                headers: getHeaders(isFormData),
+                body: isFormData ? data : JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Delete leave request (if in draft/allowed)
      */
     delete: async (id) => {

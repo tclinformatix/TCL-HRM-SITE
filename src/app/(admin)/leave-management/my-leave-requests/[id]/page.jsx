@@ -14,9 +14,11 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import useModulePermissions from '@/hooks/useModulePermissions';
+import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
+import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
 
 const FEATURE_NAME = 'my-leave-requests';
 const LIST_URL = '/leave-management/my-leave-requests';
@@ -36,6 +38,10 @@ const MyLeaveRequestDetailsPage = () => {
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const [formErrors, setFormErrors] = useState({});
+
+    const editModal = useModal();
 
     const loadDetails = useCallback(async () => {
         if (!leaveId) return;
@@ -55,6 +61,29 @@ const MyLeaveRequestDetailsPage = () => {
         loadDetails();
     }, [loadDetails]);
 
+    const handleUpdate = async (recordId, payload) => {
+        setSubmitting(true);
+        setFormErrors({});
+        try {
+            await myLeaveRequestApi.update(recordId || leaveId, payload);
+            showToast('Leave request updated successfully.', 'success');
+            editModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to update leave request.', 'danger');
+            try {
+                const parsed = JSON.parse(err.message);
+                if (parsed && typeof parsed === 'object') {
+                    setFormErrors(parsed);
+                }
+            } catch (e) {
+                // Ignore parse errors
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const handleDeleteSuccess = useCallback(() => {
         router.push(LIST_URL);
     }, [router]);
@@ -69,13 +98,11 @@ const MyLeaveRequestDetailsPage = () => {
         );
     }
 
-    const emp = details?.employee || {};
     const policy = details?.leave_policy || {};
     const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
     const documents = Array.isArray(details?.documents) ? details.documents : [];
 
     const isPending = String(details?.status || '').toLowerCase() === 'pending';
-    const canCancel = (can.cancel && details?.can_cancel) || (can.cancel && isPending);
 
     const getStatusVariant = (status) => {
         const s = String(status || '').toLowerCase();
@@ -91,16 +118,23 @@ const MyLeaveRequestDetailsPage = () => {
                 <PageTitle title={`Leave Request #${leaveId}`} />
 
                 <DetailsPageHeader
-                    record={{ ...details, id: details?.id }}
+                    record={{
+                        ...details,
+                        id: details?.id,
+                        can_cancel: details?.can_cancel,
+                        can_update: details?.can_update,
+                        can_edit: details?.can_update,
+                    }}
                     title={policy.leave_type || 'Leave Request'}
                     can={can}
                     api={myLeaveRequestApi}
                     modelName="Leave Request"
                     fallbackUrl={LIST_URL}
+                    setIsEditing={editModal.show}
+                    canUpdate={Boolean(can.update && details?.can_update)}
                     onWorkflowSuccess={loadDetails}
                     onDeleteSuccess={handleDeleteSuccess}
-                    canUpdate={false}
-                    canDelete={can.delete && String(details?.status || '').toLowerCase() === 'draft'}
+                    canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'draft')}
                     deleteMessage="Are you sure you want to delete this leave request? This cannot be undone."
                     showHistory={false}
                     subTitle={
@@ -314,6 +348,15 @@ const MyLeaveRequestDetailsPage = () => {
                         </Col>
                     </Row>
                 )}
+
+                <EditLeaveRequestModal
+                    show={editModal.open}
+                    onHide={editModal.hide}
+                    onSubmit={handleUpdate}
+                    record={details}
+                    submitting={submitting}
+                    formErrors={formErrors}
+                />
             </>
         </PageAccessGuard>
     );
