@@ -293,21 +293,23 @@ const BoqItemsSection = ({
 
     const headerActions = useMemo(() => (
         <>
-            {uiPermissions.canCreate && (
-                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
-                    <IconifyIcon icon="solar:add-circle-broken" /> Add BOQ Item
-                </AppButton>
-            )}
+            <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={historyModal.show}
+            />
+            
             <BulkActionsDropdown
                 can={uiPermissions}
                 onUpload={bulkUploadModal.show}
                 onHistory={bulkHistoryModal.show}
                 disabled={!companyId}
             />
-            <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={historyModal.show}
-            />
+
+            {uiPermissions.canCreate && (
+                <AppButton variant="primary" size="sm" onClick={openCreateModal} disabled={itemLoading}>
+                    <IconifyIcon icon="solar:add-circle-broken" /> Add BOQ Item
+                </AppButton>
+            )}
         </>
     ), [uiPermissions, companyId, openCreateModal, itemLoading, bulkUploadModal.show, bulkHistoryModal.show, historyModal.show]);
 
