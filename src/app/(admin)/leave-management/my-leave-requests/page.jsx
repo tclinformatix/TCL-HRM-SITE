@@ -248,7 +248,6 @@ const MyLeaveRequestsPage = () => {
                                 tabs={TABS}
                                 activeKey={activeTab}
                                 onSelect={setActiveTab}
-                                flush={true}
                             />
                         </div>
 
