@@ -1,6 +1,7 @@
 // utils/employeeDetailApi.js
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { downloadBlobResponse } from '@/utils/downloadBlob';
 
 const getAuthHeaders = (isJson = true) => {
     const token = secureTokenManager.getToken('access_token');
@@ -762,5 +763,110 @@ export const employeeDetailAPI = {
             headers: getAuthHeaders()
         });
         return handleResponse(response, 'Failed to fetch emergency contact model history');
+    },
+
+    // ==========================================
+    // ATTENDANCE REPORT & EXPORT APIS
+    // ==========================================
+    async getEmployeeMonthlyReport({ employeeId, month, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            month: month,
+            company_id: companyId
+        });
+        const response = await fetch(`${BaseURL}/api/employee/employee/employee-monthly-report/?${params.toString()}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch employee monthly report');
+    },
+
+    async getEmployeeDailyReport({ employeeId, date, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            date: date,
+            company_id: companyId
+        });
+        const response = await fetch(`${BaseURL}/api/employee/employee/employee-daily-report/?${params.toString()}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch employee daily report');
+    },
+
+    async getEmployeeWeeklyReport({ employeeId, date, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            date: date,
+            company_id: companyId
+        });
+        const response = await fetch(`${BaseURL}/api/employee/employee/employee-weekly-report/?${params.toString()}`, {
+            headers: getAuthHeaders()
+        });
+        return handleResponse(response, 'Failed to fetch employee weekly report');
+    },
+
+    async exportEmployeePdf({ reportType, employeeId, date, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            company_id: companyId
+        });
+        if (reportType === 'monthly') {
+            const month = date && date.includes('-') && date.split('-').length >= 2 ? date.slice(0, 7) : date;
+            params.append('month', month);
+        } else {
+            params.append('date', date);
+        }
+        const endpoint = `employee-${reportType}-pdf`;
+        const response = await fetch(`${BaseURL}/api/employee/employee/${endpoint}/?${params.toString()}`, {
+            headers: getAuthHeaders(false)
+        });
+        return downloadBlobResponse(response, `${reportType}_report_${employeeId}_${date}.pdf`);
+    },
+
+    async exportEmployeeExcel({ reportType, employeeId, date, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            company_id: companyId
+        });
+        if (reportType === 'monthly') {
+            const month = date && date.includes('-') && date.split('-').length >= 2 ? date.slice(0, 7) : date;
+            params.append('month', month);
+        } else {
+            params.append('date', date);
+        }
+        const endpoint = `employee-${reportType}-excel`;
+        const response = await fetch(`${BaseURL}/api/employee/employee/${endpoint}/?${params.toString()}`, {
+            headers: getAuthHeaders(false)
+        });
+        return downloadBlobResponse(response, `${reportType}_report_${employeeId}_${date}.xlsx`);
+    },
+
+    async exportEmployeeCustomRange({ employeeId, format = 'pdf', startDate, endDate, companyId }) {
+        const params = new URLSearchParams({
+            employee_id: employeeId,
+            start_date: startDate,
+            end_date: endDate,
+            company_id: companyId
+        });
+        const endpoint = `employee-custom-range-${format}`;
+        const response = await fetch(`${BaseURL}/api/employee/employee/${endpoint}/?${params.toString()}`, {
+            headers: getAuthHeaders(false)
+        });
+        const ext = format === 'pdf' ? 'pdf' : 'xlsx';
+        return downloadBlobResponse(response, `attendance_${employeeId}_${startDate}_to_${endDate}.${ext}`);
+    },
+
+    async exportPayrollDoc({ month, year, company, fileFormat = 'pdf', employeeId }) {
+        const params = new URLSearchParams({
+            month: month,
+            year: year,
+            company: company,
+            file_format: fileFormat,
+            employee_id: employeeId
+        });
+        const response = await fetch(`${BaseURL}/api/employee/employee/export-payroll-doc/?${params.toString()}`, {
+            headers: getAuthHeaders(false)
+        });
+        const ext = fileFormat === 'excel' ? 'xlsx' : 'pdf';
+        return downloadBlobResponse(response, `payroll_statement_${employeeId}_${month}_${year}.${ext}`);
     }
 };

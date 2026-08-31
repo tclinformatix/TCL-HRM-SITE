@@ -150,9 +150,6 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
-
 
     const [showAttendanceReportSelectionModal, setShowAttendanceReportSelectionModal] = useState(false);
     const [showEmployeeAttendanceReportModal, setShowEmployeeAttendanceReportModal] = useState(false);
@@ -161,30 +158,12 @@ const EmployeeDetailsPage = () => {
     const [attendanceReportLoading, setAttendanceReportLoading] = useState(false);
     const [attendanceExportLoading, setAttendanceExportLoading] = useState(false);
 
-
-
-
-    // API Configuration
-    const API_BASE_URL = BaseURL;
-    const API_TOKEN = secureTokenManager.getToken('access_token');
-
-    // Optimized alert function
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
-    }, []);
-
     const fetchEmployeeDetails = useCallback(async (forceRefetch = false) => {
         try {
             if (!employeeDataRef.current) {
                 setLoading(true);
             }
             setError(null);
-
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
 
             // 1. Fetch main employee details if not loaded or forceRefetch is true
             let employeeResponse = employeeDataRef.current;
@@ -296,12 +275,11 @@ const EmployeeDetailsPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [API_BASE_URL, API_TOKEN, employeeId, activeTab]);
+    }, [employeeId, activeTab]);
 
     const handlePayrollExportModalOpen = () => {
-        if (!uiPermissions.canExport) {
-            setError('You do not have permission to export payroll statements');
-            setTimeout(() => setError(''), 3000);
+        if (!uiPermissions.canExport && !uiPermissions.canExportExcel) {
+            showToast('You do not have permission to export payroll statements', 'error');
             return;
         }
         setShowPayrollExportModal(true);
@@ -312,6 +290,12 @@ const EmployeeDetailsPage = () => {
     };
 
     const handlePayrollExportDownload = async ({ month, year, format }) => {
+        const canExport = format === 'excel' ? uiPermissions.canExportExcel : uiPermissions.canExport;
+        if (!canExport) {
+            showToast(`You do not have permission to export ${format.toUpperCase()} payroll statements`, 'error');
+            return;
+        }
+
         if (!employeeData?.employee_company) {
             showToast('Employee company information is required for export', 'error');
             return;
@@ -319,54 +303,18 @@ const EmployeeDetailsPage = () => {
 
         try {
             setPayrollExportLoading(true);
-
-            const queryParams = new URLSearchParams();
-            queryParams.append('month', month);
-            queryParams.append('year', year);
-            queryParams.append('file_format', format);
-            queryParams.append('company', employeeData.employee_company);
-            queryParams.append('employee_id', employeeId);
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_payroll/payroll-runs/export-payroll-doc/?${queryParams.toString()}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`
-                    }
-                }
-            );
-
-            if (response.ok) {
-                const contentDisposition = response.headers.get('content-disposition');
-                const fileExt = format === 'excel' ? 'xlsx' : 'pdf';
-                let filename = `payroll_statement_${employeeId}_${month}_${year}.${fileExt}`;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
-                }
-
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-                window.URL.revokeObjectURL(url);
-
-                setShowPayrollExportModal(false);
-                showToast('Payroll statement exported successfully', 'success');
-            } else {
-                const errorData = await response.json().catch(() => ({}));
-                showToast(errorData.error || 'Failed to export payroll statement', 'error');
-            }
+            await employeeDetailAPI.exportPayrollDoc({
+                month,
+                year,
+                company: employeeData.employee_company,
+                fileFormat: format,
+                employeeId
+            });
+            setShowPayrollExportModal(false);
+            showToast('Payroll statement exported successfully', 'success');
         } catch (error) {
             console.error('Error exporting payroll statement:', error);
-            showToast('Failed to export payroll statement. Please try again.', 'error');
+            showToast(error.message || 'Failed to export payroll statement. Please try again.', 'error');
         } finally {
             setPayrollExportLoading(false);
         }
@@ -546,333 +494,169 @@ const EmployeeDetailsPage = () => {
     // ADD THESE API FUNCTIONS
     const fetchEmployeeMonthlyReport = useCallback(async (employeeId, month) => {
         if (!uiPermissions.canView) {
-            setError('You do not have permission to generate reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to generate reports', 'error');
             return;
         }
 
         if (!employeeData?.employee_company || !employeeId) {
-            setError('Company and employee information required');
-            setTimeout(() => setError(''), 3000);
+            showToast('Company and employee information required', 'error');
             return;
         }
 
         try {
             setAttendanceReportLoading(true);
-
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                month: month,
-                company_id: employeeData.employee_company
+            const data = await employeeDetailAPI.getEmployeeMonthlyReport({
+                employeeId,
+                month,
+                companyId: employeeData.employee_company
             });
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Monthly report API call failed: ${response.status}`);
-            }
-
-            const data = await response.json();
             setAttendanceReportData({
                 ...data,
                 report_type: 'monthly'
             });
-
         } catch (error) {
             console.error('Error fetching employee monthly report:', error);
-            setError('Failed to fetch employee monthly report: ' + error.message);
-            setTimeout(() => setError(''), 3000);
+            showToast('Failed to fetch employee monthly report: ' + error.message, 'error');
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData]);
 
     const fetchEmployeeDailyReport = useCallback(async (employeeId, date) => {
         if (!uiPermissions.canView) {
-            setError('You do not have permission to generate reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to generate reports', 'error');
             return;
         }
 
         if (!employeeData?.employee_company || !employeeId || !date) {
-            setError('Company, employee, and date information required');
-            setTimeout(() => setError(''), 3000);
+            showToast('Company, employee, and date information required', 'error');
             return;
         }
 
         try {
             setAttendanceReportLoading(true);
-
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                date: date,
-                company_id: employeeData.employee_company
+            const data = await employeeDetailAPI.getEmployeeDailyReport({
+                employeeId,
+                date,
+                companyId: employeeData.employee_company
             });
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Daily report API call failed: ${response.status}`);
-            }
-
-            const data = await response.json();
             setAttendanceReportData({
                 ...data,
                 report_type: 'daily'
             });
-
         } catch (error) {
             console.error('Error fetching employee daily report:', error);
-            setError('Failed to fetch employee daily report: ' + error.message);
-            setTimeout(() => setError(''), 3000);
+            showToast('Failed to fetch employee daily report: ' + error.message, 'error');
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData]);
 
     const fetchEmployeeWeeklyReport = useCallback(async (employeeId, date) => {
         if (!uiPermissions.canView) {
-            setError('You do not have permission to generate reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to generate reports', 'error');
             return;
         }
 
         if (!employeeData?.employee_company || !employeeId || !date) {
-            setError('Company, employee, and date information required');
-            setTimeout(() => setError(''), 3000);
+            showToast('Company, employee, and date information required', 'error');
             return;
         }
 
         try {
             setAttendanceReportLoading(true);
-
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                date: date,
-                company_id: employeeData.employee_company
+            const data = await employeeDetailAPI.getEmployeeWeeklyReport({
+                employeeId,
+                date,
+                companyId: employeeData.employee_company
             });
-
-            const response = await fetch(
-                `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${params}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${API_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(`Weekly report API call failed: ${response.status}`);
-            }
-
-            const data = await response.json();
             setAttendanceReportData({
                 ...data,
                 report_type: 'weekly'
             });
-
         } catch (error) {
             console.error('Error fetching employee weekly report:', error);
-            setError('Failed to fetch employee weekly report: ' + error.message);
-            setTimeout(() => setError(''), 3000);
+            showToast('Failed to fetch employee weekly report: ' + error.message, 'error');
         } finally {
             setAttendanceReportLoading(false);
         }
-    }, [uiPermissions.canView, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canView, employeeData]);
 
     // ADD EXPORT FUNCTIONS
     const exportEmployeePDF = useCallback(async (reportType, employeeId, date) => {
         if (!uiPermissions.canExport) {
-            setError('You do not have permission to export reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to export reports', 'error');
             return;
         }
 
         try {
             setAttendanceExportLoading(true);
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                date: date,
-                company_id: employeeData.employee_company
+            await employeeDetailAPI.exportEmployeePdf({
+                reportType,
+                employeeId,
+                date,
+                companyId: employeeData.employee_company
             });
-
-            const endpoint = `employee-${reportType}-pdf`;
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-
-                const contentDisposition = response.headers.get('content-disposition');
-                let filename = `${reportType}_report_${employeeId}_${date}.pdf`;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
-                }
-
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-            } else {
-                throw new Error('Export failed');
-            }
         } catch (error) {
             console.error(`Error exporting ${reportType} PDF:`, error);
-            setError(`Failed to export ${reportType} PDF report`);
-            setTimeout(() => setError(''), 3000);
+            showToast(`Failed to export ${reportType} PDF report: ` + (error.message || ''), 'error');
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExport, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExport, employeeData]);
 
     const exportEmployeeExcel = useCallback(async (reportType, employeeId, date) => {
         if (!uiPermissions.canExportExcel) {
-            setError('You do not have permission to export Excel reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to export Excel reports', 'error');
             return;
         }
 
         try {
             setAttendanceExportLoading(true);
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                date: date,
-                company_id: employeeData.employee_company
+            await employeeDetailAPI.exportEmployeeExcel({
+                reportType,
+                employeeId,
+                date,
+                companyId: employeeData.employee_company
             });
-
-            const endpoint = `employee-${reportType}-excel`;
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-
-                const contentDisposition = response.headers.get('content-disposition');
-                let filename = `${reportType}_report_${employeeId}_${date}.xlsx`;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
-                }
-
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-            } else {
-                throw new Error('Export failed');
-            }
         } catch (error) {
             console.error(`Error exporting ${reportType} Excel:`, error);
-            setError(`Failed to export ${reportType} Excel report`);
-            setTimeout(() => setError(''), 3000);
+            showToast(`Failed to export ${reportType} Excel report: ` + (error.message || ''), 'error');
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExportExcel, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExportExcel, employeeData]);
 
     const exportCustomRangeAttendance = useCallback(async (employeeId, format, startDate, endDate) => {
         const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel;
 
         if (!canExport) {
-            setError(`You do not have permission to export ${format.toUpperCase()} reports`);
-            setTimeout(() => setError(''), 3000);
+            showToast(`You do not have permission to export ${format.toUpperCase()} reports`, 'error');
             return;
         }
 
         try {
             setAttendanceExportLoading(true);
-
-            const params = new URLSearchParams({
-                employee_id: employeeId,
-                company_id: employeeData.employee_company,
-                start_date: startDate,
-                end_date: endDate
+            await employeeDetailAPI.exportEmployeeCustomRange({
+                employeeId,
+                format,
+                startDate,
+                endDate,
+                companyId: employeeData.employee_company
             });
-
-            const endpoint = `employee-custom-range-${format}`;
-            const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-                headers: { 'Authorization': `Bearer ${API_TOKEN}` }
-            });
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-
-                const contentDisposition = response.headers.get('content-disposition');
-                const extension = format === 'pdf' ? 'pdf' : 'xlsx';
-                let filename = `attendance_${employeeId}_${startDate}_to_${endDate}.${extension}`;
-
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/['"]/g, '');
-                    }
-                }
-
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                setShowAttendanceCustomRangeModal(false);
-            } else {
-                throw new Error('Export failed');
-            }
+            setShowAttendanceCustomRangeModal(false);
         } catch (error) {
             console.error(`Error exporting custom range ${format}:`, error);
-            setError(`Failed to export custom range ${format.toUpperCase()} report`);
-            setTimeout(() => setError(''), 3000);
+            showToast(`Failed to export custom range ${format.toUpperCase()} report: ` + (error.message || ''), 'error');
         } finally {
             setAttendanceExportLoading(false);
         }
-    }, [uiPermissions.canExport, uiPermissions.canExportExcel, employeeData, API_BASE_URL, API_TOKEN]);
+    }, [uiPermissions.canExport, uiPermissions.canExportExcel, employeeData]);
 
     // ADD HANDLER FUNCTIONS
     const handleAttendanceReportClick = useCallback(() => {
         if (!uiPermissions.canView) {
-            setError('You do not have permission to view attendance reports');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to view attendance reports', 'error');
             return;
         }
         setShowAttendanceReportSelectionModal(true);
@@ -927,34 +711,16 @@ const EmployeeDetailsPage = () => {
     const handleDeleteEmployee = async (employeeId, employeeName) => {
         try {
             setDeleteLoading(true);
-            setError(null);
 
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_TOKEN}`
-            };
+            await employeeApi.delete(employeeId);
 
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/delete/`, {
-                method: 'DELETE',
-                headers
-            });
+            showToast(`Employee "${employeeName}" has been successfully deleted.`, 'success');
 
-            if (response.ok) {
-                // Show success message
-                showAlert(`Employee "${employeeName}" has been successfully deleted.`);
-
-                // Redirect to employee list
-                router.push('/employees/employee-list');
-            } else {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || `Failed to delete employee. Status: ${response.status}`);
-            }
+            // Redirect to employee list
+            router.push('/employees/employee-list');
         } catch (error) {
             console.error('Error deleting employee:', error);
-            setError(`Failed to delete employee: ${error.message}`);
-
-            // Clear error after 5 seconds
-            setTimeout(() => setError(null), 5000);
+            showToast(`Failed to delete employee: ${error.message}`, 'error');
         } finally {
             setDeleteLoading(false);
         }
@@ -967,8 +733,7 @@ const EmployeeDetailsPage = () => {
 
     const handleSidebarDeleteClick = () => {
         if (!uiPermissions.canDelete) {
-            setError('You do not have permission to delete employees');
-            setTimeout(() => setError(''), 3000);
+            showToast('You do not have permission to delete employees', 'error');
             return;
         }
         setShowDeleteModal(true);
