@@ -194,7 +194,49 @@ const MyLeaveRequestDetailsPage = () => {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <>
+            <div className="details-anim-container">
+                <style dangerouslySetInnerHTML={{
+                    __html: `
+                    @keyframes detailsFadeSlideIn {
+                        from {
+                            opacity: 0;
+                            transform: translateY(12px);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0);
+                        }
+                    }
+
+                    .details-anim-container {
+                        animation: detailsFadeSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    }
+
+                    .kpi-hover-card {
+                        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease !important;
+                    }
+                    .kpi-hover-card:hover {
+                        transform: translateY(-3px) !important;
+                        box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.12) !important;
+                    }
+
+                    .doc-tile-hover {
+                        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
+                    }
+                    .doc-tile-hover:hover {
+                        transform: translateY(-3px) !important;
+                        box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.14) !important;
+                        border-color: rgba(var(--bs-primary-rgb), 0.4) !important;
+                    }
+                    .doc-tile-hover .doc-icon-wrapper {
+                        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+                    }
+                    .doc-tile-hover:hover .doc-icon-wrapper {
+                        transform: scale(1.12) rotate(4deg) !important;
+                    }
+                    `
+                }} />
+
                 <PageTitle title={`Leave Request #${leaveId}`} />
 
                 <DetailsPageHeader
@@ -231,40 +273,48 @@ const MyLeaveRequestDetailsPage = () => {
                 {/* KPI Metrics Strip */}
                 <Row className="g-2 mb-3">
                     <Col xs={6} lg={3}>
-                        <KpiTile
-                            label="Requested Duration"
-                            value={`${details?.leave_days || 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
-                            icon="solar:calendar-broken"
-                            variant="primary"
-                            sub={`${formatDate(details?.leave_start_date, '—')} to ${formatDate(details?.leave_end_date, '—')}`}
-                        />
+                        <div className="kpi-hover-card h-100">
+                            <KpiTile
+                                label="Requested Duration"
+                                value={`${details?.leave_days || 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
+                                icon="solar:calendar-broken"
+                                variant="primary"
+                                sub={`${formatDate(details?.leave_start_date, '—')} to ${formatDate(details?.leave_end_date, '—')}`}
+                            />
+                        </div>
                     </Col>
                     <Col xs={6} lg={3}>
-                        <KpiTile
-                            label="Leave Type"
-                            value={policy.leave_type || '—'}
-                            icon="solar:tag-broken"
-                            variant="info"
-                            sub={`${policy.leave_days_per_year || 0} Days/Year Entitlement`}
-                        />
+                        <div className="kpi-hover-card h-100">
+                            <KpiTile
+                                label="Leave Type"
+                                value={policy.leave_type || '—'}
+                                icon="solar:tag-broken"
+                                variant="info"
+                                sub={`${policy.leave_days_per_year || 0} Days/Year Entitlement`}
+                            />
+                        </div>
                     </Col>
                     <Col xs={6} lg={3}>
-                        <KpiTile
-                            label="Current Status"
-                            value={details?.status || '—'}
-                            icon="solar:shield-check-broken"
-                            variant={getStatusVariant(details?.status)}
-                            sub={`Application #${details?.id || '—'}`}
-                        />
+                        <div className="kpi-hover-card h-100">
+                            <KpiTile
+                                label="Current Status"
+                                value={details?.status || '—'}
+                                icon="solar:shield-check-broken"
+                                variant={getStatusVariant(details?.status)}
+                                sub={`Application #${details?.id || '—'}`}
+                            />
+                        </div>
                     </Col>
                     <Col xs={6} lg={3}>
-                        <KpiTile
-                            label="Approval Workflow"
-                            value={approvals.length > 0 ? `${approvals.length} Step(s)` : details?.status || 'Pending'}
-                            icon="solar:user-check-broken"
-                            variant="success"
-                            sub={isPending ? 'Awaiting Signatory Action' : 'Workflow Completed'}
-                        />
+                        <div className="kpi-hover-card h-100">
+                            <KpiTile
+                                label="Approval Workflow"
+                                value={approvals.length > 0 ? `${approvals.length} Step(s)` : details?.status || 'Pending'}
+                                icon="solar:user-check-broken"
+                                variant="success"
+                                sub={isPending ? 'Awaiting Signatory Action' : 'Workflow Completed'}
+                            />
+                        </div>
                     </Col>
                 </Row>
 
@@ -365,7 +415,7 @@ const MyLeaveRequestDetailsPage = () => {
                                             return (
                                                 <Col xs={12} sm={6} lg={4} key={idx}>
                                                     <div
-                                                        className="p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between h-100 transition-all shadow-none"
+                                                        className="doc-tile-hover p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between h-100 shadow-none"
                                                         style={{ cursor: docUrl ? 'pointer' : 'default' }}
                                                         onClick={() => {
                                                             if (!docUrl) return;
@@ -378,7 +428,7 @@ const MyLeaveRequestDetailsPage = () => {
                                                     >
                                                         <div className="d-flex align-items-center gap-3 overflow-hidden me-2">
                                                             <div
-                                                                className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
+                                                                className={`doc-icon-wrapper rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
                                                                 style={{ width: '42px', height: '42px' }}
                                                             >
                                                                 <IconifyIcon icon={icon} className="fs-22" />
@@ -399,12 +449,11 @@ const MyLeaveRequestDetailsPage = () => {
                                                             {isImage && docUrl && (
                                                                 <button
                                                                     type="button"
-                                                                    className="btn btn-sm btn-outline-info rounded-circle d-flex align-items-center justify-content-center p-0"
-                                                                    style={{ width: '32px', height: '32px' }}
+                                                                    className="btn btn-sm btn-icon btn-light rounded-circle border"
+                                                                    title="Preview Image"
                                                                     onClick={() => setPreviewImage({ show: true, url: docUrl, name: docName })}
-                                                                    title="Quick Preview"
                                                                 >
-                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-15" />
+                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-15 text-primary" />
                                                                 </button>
                                                             )}
                                                             {docUrl && (
@@ -412,11 +461,11 @@ const MyLeaveRequestDetailsPage = () => {
                                                                     href={docUrl}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
-                                                                    className="btn btn-sm btn-outline-primary rounded-circle d-flex align-items-center justify-content-center p-0"
-                                                                    style={{ width: '32px', height: '32px' }}
-                                                                    title="Download Document"
+                                                                    download
+                                                                    className="btn btn-sm btn-icon btn-light rounded-circle border"
+                                                                    title="Open / Download"
                                                                 >
-                                                                    <IconifyIcon icon="solar:download-broken" className="fs-15" />
+                                                                    <IconifyIcon icon="solar:download-broken" className="fs-15 text-muted" />
                                                                 </a>
                                                             )}
                                                         </div>
@@ -440,12 +489,13 @@ const MyLeaveRequestDetailsPage = () => {
                     formErrors={formErrors}
                 />
 
-                {/* Image Preview Lightbox Modal */}
+                {/* Supporting Document Lightbox Preview Modal */}
                 <Modal
                     show={previewImage.show}
                     onHide={() => setPreviewImage({ show: false, url: '', name: '' })}
-                    size="lg"
                     centered
+                    size="lg"
+                    backdrop="static"
                 >
                     <Modal.Header closeButton className="py-2 px-3">
                         <Modal.Title className="fs-14 fw-semibold text-truncate d-flex align-items-center gap-2">
@@ -480,7 +530,7 @@ const MyLeaveRequestDetailsPage = () => {
                         )}
                     </Modal.Footer>
                 </Modal>
-            </>
+            </div>
         </PageAccessGuard>
     );
 };

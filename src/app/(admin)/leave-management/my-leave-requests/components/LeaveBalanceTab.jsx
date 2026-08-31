@@ -70,6 +70,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
     const [balances, setBalances] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [animateProgress, setAnimateProgress] = useState(false);
 
     const yearOptions = useMemo(() => {
         const years = [];
@@ -81,6 +82,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
     const fetchBalances = useCallback(async () => {
         setLoading(true);
+        setAnimateProgress(false);
         try {
             const data = await myLeaveRequestApi.getLeaveBalance({
                 year: selectedYear,
@@ -98,6 +100,17 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
     useEffect(() => {
         fetchBalances();
     }, [fetchBalances]);
+
+    // Trigger smooth progress bar growth after data loads
+    useEffect(() => {
+        if (!loading && balances.length > 0) {
+            setAnimateProgress(false);
+            const timer = setTimeout(() => {
+                setAnimateProgress(true);
+            }, 80);
+            return () => clearTimeout(timer);
+        }
+    }, [loading, balances]);
 
     // Aggregate statistics
     const stats = useMemo(() => {
@@ -124,9 +137,72 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
     }, [balances]);
 
     return (
-        <div className="d-flex flex-column gap-3 mt-3">
+        <div className="d-flex flex-column gap-3 mt-3 leave-animate-container">
+            <style dangerouslySetInnerHTML={{
+                __html: `
+                @keyframes leaveSlideUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(14px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+
+                .leave-anim-1 {
+                    animation: leaveSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+                }
+                .leave-anim-2 {
+                    animation: leaveSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+                }
+                .leave-anim-3 {
+                    animation: leaveSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+                }
+                .leave-anim-4 {
+                    animation: leaveSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+                }
+
+                .leave-kpi-card {
+                    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease !important;
+                }
+                .leave-kpi-card:hover {
+                    transform: translateY(-4px) !important;
+                    box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.15) !important;
+                    border-color: rgba(var(--bs-primary-rgb), 0.4) !important;
+                }
+
+                .leave-policy-card {
+                    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease !important;
+                }
+                .leave-policy-card:hover {
+                    transform: translateY(-5px) !important;
+                    box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.2) !important;
+                    border-color: rgba(var(--bs-primary-rgb), 0.45) !important;
+                }
+                .leave-policy-card .policy-icon-wrapper {
+                    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+                }
+                .leave-policy-card:hover .policy-icon-wrapper {
+                    transform: scale(1.18) rotate(6deg) !important;
+                }
+
+                .leave-progress-animated .progress-bar {
+                    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                }
+
+                .leave-matrix-row {
+                    transition: background-color 0.2s ease, transform 0.2s ease !important;
+                }
+                .leave-matrix-row:hover {
+                    background-color: rgba(var(--bs-primary-rgb), 0.06) !important;
+                }
+                `
+            }} />
+
             {/* Top Control Bar: Year Filter & Refresh */}
-            <Card className="border shadow-none mb-0">
+            <Card className="border shadow-none mb-0 leave-anim-1">
                 <CardBody className="p-3">
                     <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
                         <div className="d-flex align-items-center gap-2">
@@ -172,9 +248,9 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
             </Card>
 
             {/* Aggregated KPI Strip */}
-            <Row className="g-2">
+            <Row className="g-2 leave-anim-2">
                 <Col xs={6} lg={3}>
-                    <div className="p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
+                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="text-muted fs-12 fw-medium text-uppercase">Available Leaves</span>
                             <div className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
@@ -191,7 +267,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
+                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="text-muted fs-12 fw-medium text-uppercase">Total Utilized</span>
                             <div className="avatar-xs rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
@@ -208,7 +284,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
+                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="text-muted fs-12 fw-medium text-uppercase">Carried Forward</span>
                             <div className="avatar-xs rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
@@ -225,7 +301,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 </Col>
 
                 <Col xs={6} lg={3}>
-                    <div className="p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
+                    <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
                             <span className="text-muted fs-12 fw-medium text-uppercase">Leave Policies</span>
                             <div className="avatar-xs rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
@@ -268,7 +344,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
             ) : (
                 <>
                     {/* Visual Policy Balance Cards */}
-                    <Row className="g-3">
+                    <Row className="g-3 leave-anim-3">
                         {balances.map((item) => {
                             const theme = getPolicyTheme(item.policy_name);
                             const balance = Number(item.leave_balance) || 0;
@@ -280,13 +356,13 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
                             return (
                                 <Col xs={12} md={6} xl={6} key={item.id}>
-                                    <div className="p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between transition-all shadow-none">
+                                    <div className="leave-policy-card p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between shadow-none">
                                         {/* Card Top: Policy Header */}
                                         <div>
                                             <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                                                 <div className="d-flex align-items-center gap-2">
                                                     <div
-                                                        className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${theme.iconBg}`}
+                                                        className={`policy-icon-wrapper rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${theme.iconBg}`}
                                                         style={{ width: '38px', height: '38px' }}
                                                     >
                                                         <IconifyIcon icon={theme.icon} className="fs-22" />
@@ -332,10 +408,10 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                             {/* Progress Bar with Dual Text */}
                                             <div className="my-3">
                                                 <ProgressBar
-                                                    now={usedPercent}
+                                                    now={animateProgress ? usedPercent : 0}
                                                     variant={theme.progressVariant}
                                                     style={{ height: '7px', borderRadius: '4px' }}
-                                                    className="bg-light"
+                                                    className="bg-light leave-progress-animated"
                                                 />
                                                 <div className="d-flex justify-content-between text-muted fs-11 mt-1.5">
                                                     <span>
@@ -378,7 +454,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                     </Row>
 
                     {/* Detailed Breakdown Data Table */}
-                    <Card className="border shadow-none mt-2">
+                    <Card className="border shadow-none mt-2 leave-anim-4">
                         <CardHeader className="py-2.5 px-3 bg-light border-bottom d-flex align-items-center justify-content-between">
                             <span className="fw-semibold text-dark fs-13 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:list-check-bold-duotone" className="fs-18 text-primary" />
@@ -411,7 +487,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                             const usedPct = total > 0 ? (used / total) * 100 : 0;
 
                                             return (
-                                                <tr key={row.id || idx}>
+                                                <tr key={row.id || idx} className="leave-matrix-row">
                                                     <td className="ps-3 text-muted">{idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
@@ -440,10 +516,10 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                     <td className="pe-3">
                                                         <div className="d-flex align-items-center gap-2">
                                                             <ProgressBar
-                                                                now={usedPct}
+                                                                now={animateProgress ? usedPct : 0}
                                                                 variant={theme.progressVariant}
                                                                 style={{ height: '6px', flex: 1 }}
-                                                                className="bg-light"
+                                                                className="bg-light leave-progress-animated"
                                                             />
                                                             <span className="text-muted fs-11 font-monospace text-nowrap" style={{ minWidth: '40px' }}>
                                                                 {usedPct.toFixed(0)}%
