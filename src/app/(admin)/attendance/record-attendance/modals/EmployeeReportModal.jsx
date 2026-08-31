@@ -213,7 +213,53 @@ const EmployeeReportModal = ({
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small mb-0.5">Status</span>
-                          <StatusBadge value={reportData.attendance_data?.status || 'no_record'} />
+                          <div className="d-flex flex-column align-items-start gap-1">
+                            {reportData.attendance_data?.leave_details?.applied_for_leave && (
+                              reportData.attendance_data.leave_details.link ? (
+                                <a
+                                  href={reportData.attendance_data.leave_details.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Leave</span>
+                                </a>
+                              ) : (
+                                <span
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Leave</span>
+                                </span>
+                              )
+                            )}
+                            {reportData.attendance_data?.regularization_details?.applied_for_regularization && (
+                              reportData.attendance_data.regularization_details.link ? (
+                                <a
+                                  href={reportData.attendance_data.regularization_details.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Regularization</span>
+                                </a>
+                              ) : (
+                                <span
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Regularization</span>
+                                </span>
+                              )
+                            )}
+                            <StatusBadge value={reportData.attendance_data?.status || 'no_record'} />
+                          </div>
                         </div>
                       </div>
                     )}

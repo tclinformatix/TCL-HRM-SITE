@@ -1,9 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Alert, Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+
+const MONTH_OPTIONS = [
+    { value: '1', label: 'January' },
+    { value: '2', label: 'February' },
+    { value: '3', label: 'March' },
+    { value: '4', label: 'April' },
+    { value: '5', label: 'May' },
+    { value: '6', label: 'June' },
+    { value: '7', label: 'July' },
+    { value: '8', label: 'August' },
+    { value: '9', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' }
+];
 
 const PayrollExportModal = ({
     show,
@@ -19,11 +35,19 @@ const PayrollExportModal = ({
     const [exportFormat, setExportFormat] = useState('pdf');
     const [error, setError] = useState('');
 
+    const yearOptions = useMemo(() => {
+        const currentYear = new Date().getFullYear();
+        return Array.from({ length: 5 }, (_, i) => {
+            const y = currentYear - 2 + i;
+            return { value: String(y), label: String(y) };
+        });
+    }, []);
+
     // Reset fields on show
     useEffect(() => {
         if (show) {
-            setMonth(new Date().getMonth() + 1);
-            setYear(new Date().getFullYear());
+            setMonth(String(new Date().getMonth() + 1));
+            setYear(String(new Date().getFullYear()));
             setExportFormat('pdf');
             setError('');
         }
@@ -121,28 +145,19 @@ const PayrollExportModal = ({
                         <Form.Label className="fw-medium">
                             Month <span className="text-danger">*</span>
                         </Form.Label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                            name="month"
+                            options={MONTH_OPTIONS}
                             value={month}
                             onChange={(e) => {
                                 setMonth(e.target.value);
                                 setError('');
                             }}
+                            placeholder="Select Month..."
+                            showIcon={false}
                             disabled={submitting}
-                        >
-                            <option value="">Select Month...</option>
-                            <option value="1">January</option>
-                            <option value="2">February</option>
-                            <option value="3">March</option>
-                            <option value="4">April</option>
-                            <option value="5">May</option>
-                            <option value="6">June</option>
-                            <option value="7">July</option>
-                            <option value="8">August</option>
-                            <option value="9">September</option>
-                            <option value="10">October</option>
-                            <option value="11">November</option>
-                            <option value="12">December</option>
-                        </Form.Select>
+                            isClearable={false}
+                        />
                     </Form.Group>
                 </Col>
                 <Col md={6}>
@@ -150,22 +165,19 @@ const PayrollExportModal = ({
                         <Form.Label className="fw-medium">
                             Year <span className="text-danger">*</span>
                         </Form.Label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                            name="year"
+                            options={yearOptions}
                             value={year}
                             onChange={(e) => {
                                 setYear(e.target.value);
                                 setError('');
                             }}
+                            placeholder="Select Year..."
+                            showIcon={false}
                             disabled={submitting}
-                        >
-                            <option value="">Select Year...</option>
-                            {Array.from({ length: 5 }, (_, i) => {
-                                const y = new Date().getFullYear() - 2 + i;
-                                return (
-                                    <option key={y} value={y}>{y}</option>
-                                );
-                            })}
-                        </Form.Select>
+                            isClearable={false}
+                        />
                     </Form.Group>
                 </Col>
             </Row>
@@ -174,3 +186,4 @@ const PayrollExportModal = ({
 };
 
 export default PayrollExportModal;
+

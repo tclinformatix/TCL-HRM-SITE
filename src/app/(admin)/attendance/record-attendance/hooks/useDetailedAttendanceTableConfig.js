@@ -42,39 +42,86 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         key: 'status',
         label: 'Status',
         align: 'start',
+        minWidth: '150px',
         render: (val, record) => (
-          <div className="d-flex align-items-center justify-content-start gap-2 w-100" style={{ minHeight: '24px' }}>
-            <StatusBadge value={record.status} />
-            {(record.is_holiday || record.is_weekend) ? (
-              <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                {record.is_holiday && (
-                  <OverlayTrigger
-                    placement="top"
-                    overlay={<Tooltip id={`holiday-tooltip-${record.date || record.id}`}>Holiday</Tooltip>}
-                  >
-                    <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
-                      <IconifyIcon
-                        icon="solar:calendar-broken"
-                        className="text-warning fs-14"
-                      />
-                    </span>
-                  </OverlayTrigger>
-                )}
-                {record.is_weekend && (
-                  <OverlayTrigger
-                    placement="top"
-                    overlay={<Tooltip id={`weekend-tooltip-${record.date || record.id}`}>Weekend</Tooltip>}
-                  >
-                    <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
-                      <IconifyIcon
-                        icon="solar:moon-broken"
-                        className="text-secondary fs-14"
-                      />
-                    </span>
-                  </OverlayTrigger>
-                )}
-              </div>
-            ) : null}
+          <div className="d-flex flex-column align-items-start gap-1 w-100">
+            {record.leave_details?.applied_for_leave && (
+              record.leave_details?.link ? (
+                <a
+                  href={record.leave_details.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                >
+                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                  <span>Applied for Leave</span>
+                </a>
+              ) : (
+                <span
+                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                  style={{ fontSize: '11px' }}
+                >
+                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                  <span>Applied for Leave</span>
+                </span>
+              )
+            )}
+            {record.regularization_details?.applied_for_regularization && (
+              record.regularization_details?.link ? (
+                <a
+                  href={record.regularization_details.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                >
+                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                  <span>Applied for Regularization</span>
+                </a>
+              ) : (
+                <span
+                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                  style={{ fontSize: '11px' }}
+                >
+                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                  <span>Applied for Regularization</span>
+                </span>
+              )
+            )}
+            <div className="d-flex align-items-center justify-content-start gap-2 w-100" style={{ minHeight: '24px' }}>
+              <StatusBadge value={record.status} />
+              {(record.is_holiday || record.is_weekend) ? (
+                <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                  {record.is_holiday && (
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={<Tooltip id={`holiday-tooltip-${record.date || record.id}`}>Holiday</Tooltip>}
+                    >
+                      <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
+                        <IconifyIcon
+                          icon="solar:calendar-broken"
+                          className="text-warning fs-14"
+                        />
+                      </span>
+                    </OverlayTrigger>
+                  )}
+                  {record.is_weekend && (
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={<Tooltip id={`weekend-tooltip-${record.date || record.id}`}>Weekend</Tooltip>}
+                    >
+                      <span className="d-inline-flex" style={{ cursor: 'pointer' }}>
+                        <IconifyIcon
+                          icon="solar:moon-broken"
+                          className="text-secondary fs-14"
+                        />
+                      </span>
+                    </OverlayTrigger>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         ),
       },
