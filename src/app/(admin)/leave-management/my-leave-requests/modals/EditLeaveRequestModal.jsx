@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form, Card, Badge, Alert } from 'react-bootstrap';
+import { Row, Col, Form, Card, Badge, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -99,7 +99,7 @@ const EditLeaveRequestModal = ({
     const policyOptions = useMemo(() => {
         return policies.map((p) => ({
             value: String(p.id),
-            label: `${p.leave_type} (${p.leave_days_per_year} Days / Year)`,
+            label: p.leave_type,
             ...p,
         }));
     }, [policies]);
@@ -290,42 +290,6 @@ const EditLeaveRequestModal = ({
                     <Col md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
-                                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <Badge bg="primary" className="px-2 py-1 fs-12">
-                                            Quota: {breakdown?.annual_leave_entitlement ?? selectedPolicy.leave_days_per_year} Days/Year
-                                        </Badge>
-                                        {selectedPolicy.allow_previous_date ? (
-                                            <Badge bg="info-subtle" text="info" className="border border-info-subtle">
-                                                Past Dates Allowed
-                                            </Badge>
-                                        ) : (
-                                            <Badge bg="secondary-subtle" text="secondary" className="border border-secondary-subtle">
-                                                No Past Dates
-                                            </Badge>
-                                        )}
-                                        {selectedPolicy.allow_document_upload && (
-                                            <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle">
-                                                Document Required
-                                            </Badge>
-                                        )}
-                                    </div>
-
-                                    {selectedPolicy.terms_and_conditions && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1"
-                                            onClick={() => setShowTerms((prev) => !prev)}
-                                        >
-                                            <IconifyIcon
-                                                icon={showTerms ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
-                                                className="fs-14"
-                                            />
-                                            {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
-                                        </button>
-                                    )}
-                                </div>
-
                                 {/* Leave Balance Breakdown Grid */}
                                 {loadingBreakdown ? (
                                     <div className="d-flex align-items-center gap-2 py-2 text-muted fs-12">
@@ -333,16 +297,8 @@ const EditLeaveRequestModal = ({
                                         <span>Fetching your leave balance breakdown...</span>
                                     </div>
                                 ) : breakdown ? (
-                                    <Row className="g-2 my-1">
-                                        <Col xs={6} md={3}>
-                                            <div className="p-2 rounded bg-white border text-center">
-                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Annual Quota</div>
-                                                <div className="fs-15 fw-bold text-dark mt-0.5">
-                                                    {breakdown.annual_leave_entitlement ?? '—'} <span className="fs-11 fw-normal text-muted">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                        <Col xs={6} md={3}>
+                                    <Row className="g-2">
+                                        <Col xs={12} sm={4}>
                                             <div className="p-2 rounded bg-white border text-center">
                                                 <div className="text-muted fs-11 text-uppercase fw-semibold">Current Balance</div>
                                                 <div className="fs-15 fw-bold text-primary mt-0.5">
@@ -350,7 +306,7 @@ const EditLeaveRequestModal = ({
                                                 </div>
                                             </div>
                                         </Col>
-                                        <Col xs={6} md={3}>
+                                        <Col xs={12} sm={4}>
                                             <div className="p-2 rounded bg-white border text-center">
                                                 <div className="text-muted fs-11 text-uppercase fw-semibold">Pending Approval</div>
                                                 <div className="fs-15 fw-bold text-warning mt-0.5">
@@ -358,7 +314,7 @@ const EditLeaveRequestModal = ({
                                                 </div>
                                             </div>
                                         </Col>
-                                        <Col xs={6} md={3}>
+                                        <Col xs={12} sm={4}>
                                             <div className={`p-2 rounded border text-center ${usableDays > 0 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger'}`}>
                                                 <div className="fs-11 text-uppercase fw-bold">Usable Balance</div>
                                                 <div className="fs-15 fw-bold mt-0.5">
@@ -369,6 +325,38 @@ const EditLeaveRequestModal = ({
                                     </Row>
                                 ) : null}
 
+                                {/* Optional Badges & Policy Terms Toggle */}
+                                {(selectedPolicy.allow_document_upload || selectedPolicy.terms_and_conditions) && (
+                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 pt-1">
+                                        <div>
+                                            {selectedPolicy.allow_document_upload && (
+                                                <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle">
+                                                    Document Required
+                                                </Badge>
+                                            )}
+                                        </div>
+
+                                        {selectedPolicy.terms_and_conditions && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 ms-auto fs-12 fw-medium"
+                                                onClick={() => setShowTerms((prev) => !prev)}
+                                                style={{ transition: 'color 0.15s ease' }}
+                                            >
+                                                <IconifyIcon
+                                                    icon="solar:alt-arrow-down-broken"
+                                                    className="fs-14"
+                                                    style={{
+                                                        transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                    }}
+                                                />
+                                                {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
                                 {hasZeroUsable && !loadingBreakdown && (
                                     <Alert variant="danger" className="py-2 px-3 mt-2 mb-0 fs-12 border-0 bg-danger-subtle text-danger d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
@@ -378,11 +366,15 @@ const EditLeaveRequestModal = ({
                                     </Alert>
                                 )}
 
-                                {showTerms && selectedPolicy.terms_and_conditions && (
-                                    <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
-                                        {selectedPolicy.terms_and_conditions}
+                                <Collapse in={showTerms}>
+                                    <div>
+                                        {selectedPolicy.terms_and_conditions && (
+                                            <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
+                                                {selectedPolicy.terms_and_conditions}
+                                            </div>
+                                        )}
                                     </div>
-                                )}
+                                </Collapse>
                             </Card.Body>
                         </Card>
                     </Col>
