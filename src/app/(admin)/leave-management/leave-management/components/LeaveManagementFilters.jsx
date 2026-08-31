@@ -6,6 +6,7 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import ResetButton from '@/components/ui/buttons/ResetButton';
+import AppButton from '@/components/ui/AppButton';
 
 const LeaveManagementFilters = ({
     companyOptions = [],
@@ -17,8 +18,10 @@ const LeaveManagementFilters = ({
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
+    canExport = false,
     canAuditViewModel = false,
     onCreateClick,
+    onExportSummaryClick,
     onOpenHistory,
     utilsLoading = false,
 }) => {
@@ -113,7 +116,21 @@ const LeaveManagementFilters = ({
                 showReset={false}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
-            />
+            >
+                {canExport && (
+                    <AppButton
+                        pill
+                        variant="soft-success"
+                        size="sm"
+                        onClick={onExportSummaryClick}
+                        icon="solar:download-minimalistic-broken"
+                        disabled={!company || utilsLoading}
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                    >
+                        Export Summary
+                    </AppButton>
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

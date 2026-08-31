@@ -1,7 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
-import { getDownloadFilename } from '@/utils/downloadBlob';
+import { getDownloadFilename, downloadBlobResponse } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -256,6 +256,33 @@ export const leaveManagementApi = {
 
     export: async (id) => {
         return leaveManagementApi.exportPdf(id);
+    },
+
+    /**
+     * Download leave request summary PDF report
+     */
+    downloadLeaveRequestSummary: async ({
+        company_id,
+        selected_date,
+        start_date,
+        end_date,
+        leave_status,
+        location_ids,
+    } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (company_id) queryParams.append('company_id', company_id);
+        if (selected_date) queryParams.append('selected_date', selected_date);
+        if (start_date) queryParams.append('start_date', start_date);
+        if (end_date) queryParams.append('end_date', end_date);
+        if (leave_status) queryParams.append('leave_status', leave_status);
+        if (location_ids) {
+            const locStr = Array.isArray(location_ids) ? location_ids.join(',') : location_ids;
+            if (locStr) queryParams.append('location_ids', locStr);
+        }
+
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-management/download_leave_request_summary/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return downloadBlobResponse(response, 'leave_request_summary.pdf');
     },
 
     /**

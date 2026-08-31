@@ -20,6 +20,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 // Feature Components & Modals
 import LeaveManagementFilters from './components/LeaveManagementFilters';
 import CreateLeaveModal from './modals/CreateLeaveModal';
+import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
 import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
 
@@ -144,6 +145,7 @@ const LeaveManagementPage = () => {
 
     // 6. Record Actions Orchestration
     const createModal = useModal();
+    const exportSummaryModal = useModal();
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
@@ -220,8 +222,10 @@ const LeaveManagementPage = () => {
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
+                            canExport={Boolean(can.export)}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
+                            onExportSummaryClick={exportSummaryModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={tableLoading}
                         />
@@ -256,6 +260,13 @@ const LeaveManagementPage = () => {
                     preselectedCompany={company}
                     submitting={submitting}
                     formErrors={formErrors}
+                />
+
+                <ExportLeaveSummaryModal
+                    show={exportSummaryModal.open}
+                    onHide={exportSummaryModal.hide}
+                    companies={companies}
+                    selectedCompany={company}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
