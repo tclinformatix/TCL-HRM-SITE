@@ -1095,21 +1095,19 @@ html[data-bs-theme='dark'] {
 }
 
 // ─── Global Smart Table & TableView Animations ─────────────────
-@keyframes tableRowFadeIn {
-    from {
-        opacity: 0.3;
+@keyframes tableRowSlideInLeft {
+    0% {
+        opacity: 0;
+        transform: translateX(-24px);
     }
-    to {
+    100% {
         opacity: 1;
+        transform: translateX(0);
     }
-}
-
-.smart-table-section-animate {
-    /* Kept lightweight without forced GPU layer promotion */
 }
 
 .table-row-fade-in {
-    animation: tableRowFadeIn 0.2s ease-out;
+    animation: tableRowSlideInLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .table tbody tr {
