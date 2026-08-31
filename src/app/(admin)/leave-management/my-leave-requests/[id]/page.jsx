@@ -1,0 +1,322 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Row, Col } from 'react-bootstrap';
+import { useParams, useRouter } from 'next/navigation';
+
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import StatusBadge from '@/components/ui/StatusBadge';
+import KpiTile from '@/components/ui/KpiTile';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { showToast } from '@/utils/toast';
+import formatDate from '@/utils/formatDate';
+import myLeaveRequestApi from '../utils/myLeaveRequestApi';
+
+const FEATURE_NAME = 'my-leave-requests';
+const LIST_URL = '/leave-management/my-leave-requests';
+
+const MyLeaveRequestDetailsPage = () => {
+    const params = useParams();
+    const router = useRouter();
+    const leaveId = params?.id;
+
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view',
+        'update',
+        'delete',
+        'cancel',
+        'audit-view',
+    ]);
+
+    const [details, setDetails] = useState(null);
+    const [pageLoading, setPageLoading] = useState(true);
+
+    const loadDetails = useCallback(async () => {
+        if (!leaveId) return;
+        setPageLoading(true);
+        try {
+            const data = await myLeaveRequestApi.getById(leaveId);
+            setDetails(data);
+        } catch (err) {
+            showToast(err.message || 'Failed to load leave request details.', 'danger');
+            setDetails(null);
+        } finally {
+            setPageLoading(false);
+        }
+    }, [leaveId]);
+
+    useEffect(() => {
+        loadDetails();
+    }, [loadDetails]);
+
+    const handleDeleteSuccess = useCallback(() => {
+        router.push(LIST_URL);
+    }, [router]);
+
+    if (permissionsLoading || pageLoading) {
+        return (
+            <LoadingComponent
+                subName="Leave Management"
+                title="Leave Request"
+                message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
+            />
+        );
+    }
+
+    const emp = details?.employee || {};
+    const policy = details?.leave_policy || {};
+    const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
+    const documents = Array.isArray(details?.documents) ? details.documents : [];
+
+    const isPending = String(details?.status || '').toLowerCase() === 'pending';
+    const canCancel = (can.cancel && details?.can_cancel) || (can.cancel && isPending);
+
+    const getStatusVariant = (status) => {
+        const s = String(status || '').toLowerCase();
+        if (s === 'approved') return 'success';
+        if (s === 'pending') return 'warning';
+        if (s === 'rejected' || s === 'cancelled') return 'danger';
+        return 'secondary';
+    };
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <>
+                <PageTitle title={`Leave Request #${leaveId}`} />
+
+                <DetailsPageHeader
+                    record={{ ...details, id: details?.id }}
+                    title={policy.leave_type || 'Leave Request'}
+                    can={can}
+                    api={myLeaveRequestApi}
+                    modelName="Leave Request"
+                    fallbackUrl={LIST_URL}
+                    onWorkflowSuccess={loadDetails}
+                    onDeleteSuccess={handleDeleteSuccess}
+                    canUpdate={false}
+                    canDelete={can.delete && String(details?.status || '').toLowerCase() === 'draft'}
+                    deleteMessage="Are you sure you want to delete this leave request? This cannot be undone."
+                    showHistory={false}
+                    subTitle={
+                        details
+                            ? `Application #${details.id} | Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
+                            : ''
+                    }
+                />
+
+                {/* KPI Metrics Strip */}
+                <Row className="g-2 mb-3">
+                    <Col xs={6} lg={3}>
+                        <KpiTile
+                            label="Requested Duration"
+                            value={`${details?.leave_days || 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
+                            icon="solar:calendar-broken"
+                            variant="primary"
+                            sub={`${formatDate(details?.leave_start_date, '—')} to ${formatDate(details?.leave_end_date, '—')}`}
+                        />
+                    </Col>
+                    <Col xs={6} lg={3}>
+                        <KpiTile
+                            label="Leave Type"
+                            value={policy.leave_type || '—'}
+                            icon="solar:tag-broken"
+                            variant="info"
+                            sub={`${policy.leave_days_per_year || 0} Days/Year Entitlement`}
+                        />
+                    </Col>
+                    <Col xs={6} lg={3}>
+                        <KpiTile
+                            label="Current Status"
+                            value={details?.status || '—'}
+                            icon="solar:shield-check-broken"
+                            variant={getStatusVariant(details?.status)}
+                            sub={`Application #${details?.id || '—'}`}
+                        />
+                    </Col>
+                    <Col xs={6} lg={3}>
+                        <KpiTile
+                            label="Approval Workflow"
+                            value={approvals.length > 0 ? `${approvals.length} Step(s)` : details?.status || 'Pending'}
+                            icon="solar:user-check-broken"
+                            variant="success"
+                            sub={isPending ? 'Awaiting Signatory Action' : 'Workflow Completed'}
+                        />
+                    </Col>
+                </Row>
+
+                <Row className="g-3">
+                    {/* Leave Specifications */}
+                    <Col md={12}>
+                        <DetailsCard title="Leave Specifications">
+                            <DetailsField
+                                label="Leave Type"
+                                value={policy.leave_type}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Annual Entitlement"
+                                value={policy.leave_days_per_year ? `${policy.leave_days_per_year} Days / Year` : '—'}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Start Date"
+                                value={formatDate(details?.leave_start_date, '—')}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="End Date"
+                                value={formatDate(details?.leave_end_date, '—')}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Total Days"
+                                value={`${details?.leave_days} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Applied On"
+                                value={formatDate(details?.created_at, '—')}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Includes Holidays"
+                                value={policy.include_holidays ? 'Yes' : 'No'}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Special Leave"
+                                value={policy.is_special_leave ? 'Yes' : 'No'}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField label="Status" xl={12} lg={12} md={12} sm={12}>
+                                <StatusBadge value={details?.status} />
+                            </DetailsField>
+                        </DetailsCard>
+                    </Col>
+                </Row>
+
+                {/* 3. Reason for Leave */}
+                <Row className="g-3 mt-1">
+                    <Col md={12}>
+                        <DetailsCard title="Reason for Leave">
+                            <DetailsField label="Statement / Purpose" xl={12} lg={12} md={12} sm={12}>
+                                <div
+                                    className="p-3 rounded fs-13 text-dark border bg-light"
+                                    style={{ whiteSpace: 'pre-wrap' }}
+                                >
+                                    {details?.leave_reason || 'No statement or reason provided.'}
+                                </div>
+                            </DetailsField>
+                        </DetailsCard>
+                    </Col>
+                </Row>
+
+                {/* 4. Policy Terms & Conditions */}
+                {policy.terms_and_conditions && (
+                    <Row className="g-3 mt-1">
+                        <Col md={12}>
+                            <DetailsCard title="Policy Terms & Guidelines">
+                                <DetailsField label="Terms and Conditions" xl={12} lg={12} md={12} sm={12}>
+                                    <div
+                                        className="p-3 rounded fs-13 text-muted border bg-white"
+                                        style={{ whiteSpace: 'pre-wrap' }}
+                                    >
+                                        {policy.terms_and_conditions}
+                                    </div>
+                                </DetailsField>
+                            </DetailsCard>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* 5. Supporting Documents */}
+                {documents.length > 0 && (
+                    <Row className="g-3 mt-1">
+                        <Col md={12}>
+                            <DetailsCard title="Supporting Documents">
+                                <Col xs={12}>
+                                    <div className="d-flex flex-column gap-2">
+                                        {documents.map((doc, idx) => {
+                                            const docUrl = typeof doc === 'string' ? doc : doc?.file || doc?.document || doc?.url;
+                                            const docName = doc?.name || `Document #${idx + 1}`;
+                                            return (
+                                                <div
+                                                    key={idx}
+                                                    className="d-flex align-items-center justify-content-between p-3 rounded bg-light border"
+                                                >
+                                                    <span className="d-flex align-items-center gap-2 text-dark fs-13">
+                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-18 text-primary" />
+                                                        {docName}
+                                                    </span>
+                                                    {docUrl && (
+                                                        <a
+                                                            href={docUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                                                        >
+                                                            <IconifyIcon icon="solar:download-broken" className="fs-14" />
+                                                            Download / View
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </Col>
+                            </DetailsCard>
+                        </Col>
+                    </Row>
+                )}
+
+                {/* 6. Approval Chain / History */}
+                {approvals.length > 0 && (
+                    <Row className="g-3 mt-1">
+                        <Col md={12}>
+                            <DetailsCard title="Approval Workflow History">
+                                <Col xs={12}>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm table-bordered align-middle mb-0 fs-13">
+                                            <thead className="table-light">
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Approver</th>
+                                                    <th>Role / Designation</th>
+                                                    <th>Status</th>
+                                                    <th>Action Date</th>
+                                                    <th>Remarks / Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {approvals.map((appr, idx) => (
+                                                    <tr key={idx}>
+                                                        <td>{idx + 1}</td>
+                                                        <td className="fw-medium text-dark">{appr.approver_name || appr.name || '—'}</td>
+                                                        <td>{appr.designation || appr.role || '—'}</td>
+                                                        <td>
+                                                            <StatusBadge value={appr.status} />
+                                                        </td>
+                                                        <td>{formatDate(appr.action_date || appr.created_at, '—')}</td>
+                                                        <td className="text-muted">{appr.remarks || appr.comment || '—'}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </Col>
+                            </DetailsCard>
+                        </Col>
+                    </Row>
+                )}
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default MyLeaveRequestDetailsPage;

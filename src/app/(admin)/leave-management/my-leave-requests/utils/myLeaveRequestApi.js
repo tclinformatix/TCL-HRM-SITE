@@ -100,8 +100,22 @@ export const myLeaveRequestApi = {
      */
     getById: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/`,
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/detail/`,
             { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete leave request (if in draft/allowed)
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
         );
         return handleApiError(response);
     },

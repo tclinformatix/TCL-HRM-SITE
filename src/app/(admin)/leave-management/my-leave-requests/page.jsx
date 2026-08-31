@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -27,6 +28,7 @@ import { myLeaveRequestApi } from './utils/myLeaveRequestApi';
 import { useMyLeaveRequestTableConfig } from './hooks/useMyLeaveRequestTableConfig';
 
 const MyLeaveRequestsPage = () => {
+    const router = useRouter();
     const FEATURE_NAME = 'my-leave-requests';
 
     // 1. RBAC Permissions
@@ -160,9 +162,13 @@ const MyLeaveRequestsPage = () => {
 
     // Handlers
     const handleViewRequest = useCallback((record) => {
-        setSelectedRequest(record);
-        viewModal.show();
-    }, [viewModal]);
+        if (record?.id) {
+            router.push(`/leave-management/my-leave-requests/${record.id}`);
+        } else {
+            setSelectedRequest(record);
+            viewModal.show();
+        }
+    }, [router, viewModal]);
 
     const handleCancelClick = useCallback((record) => {
         setSelectedRequest(record);
