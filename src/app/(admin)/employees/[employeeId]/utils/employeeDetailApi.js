@@ -807,14 +807,9 @@ export const employeeDetailAPI = {
     async exportEmployeePdf({ reportType, employeeId, date, companyId }) {
         const params = new URLSearchParams({
             employee_id: employeeId,
+            date: date,
             company_id: companyId
         });
-        if (reportType === 'monthly') {
-            const month = date && date.includes('-') && date.split('-').length >= 2 ? date.slice(0, 7) : date;
-            params.append('month', month);
-        } else {
-            params.append('date', date);
-        }
         const endpoint = `employee-${reportType}-pdf`;
         const response = await fetch(`${BaseURL}/api/employee/employee/${endpoint}/?${params.toString()}`, {
             headers: getAuthHeaders(false)
@@ -825,14 +820,9 @@ export const employeeDetailAPI = {
     async exportEmployeeExcel({ reportType, employeeId, date, companyId }) {
         const params = new URLSearchParams({
             employee_id: employeeId,
+            date: date,
             company_id: companyId
         });
-        if (reportType === 'monthly') {
-            const month = date && date.includes('-') && date.split('-').length >= 2 ? date.slice(0, 7) : date;
-            params.append('month', month);
-        } else {
-            params.append('date', date);
-        }
         const endpoint = `employee-${reportType}-excel`;
         const response = await fetch(`${BaseURL}/api/employee/employee/${endpoint}/?${params.toString()}`, {
             headers: getAuthHeaders(false)
