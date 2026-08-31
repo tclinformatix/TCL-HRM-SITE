@@ -85,6 +85,7 @@ const SmartTableSection = ({
   asDropdown = true,
   actionsDropdownIcon,
   actionsDropdownVariant,
+  className = '',
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -262,7 +263,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+    <Card className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}

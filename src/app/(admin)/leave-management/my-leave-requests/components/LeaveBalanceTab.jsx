@@ -345,7 +345,7 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 <>
                     {/* Visual Policy Balance Cards */}
                     <Row className="g-3 leave-anim-3">
-                        {balances.map((item) => {
+                        {balances.map((item, idx) => {
                             const theme = getPolicyTheme(item.policy_name);
                             const balance = Number(item.leave_balance) || 0;
                             const used = Number(item.total_used_days) || 0;
@@ -356,7 +356,13 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
                             return (
                                 <Col xs={12} md={6} xl={6} key={item.id}>
-                                    <div className="leave-policy-card p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between shadow-none">
+                                    <div
+                                        className="leave-policy-card p-3 rounded-3 border bg-white h-100 d-flex flex-column justify-content-between shadow-none"
+                                        style={{
+                                            animation: 'tableRowFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) both',
+                                            animationDelay: `${idx * 0.08}s`,
+                                        }}
+                                    >
                                         {/* Card Top: Policy Header */}
                                         <div>
                                             <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
@@ -487,7 +493,11 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                             const usedPct = total > 0 ? (used / total) * 100 : 0;
 
                                             return (
-                                                <tr key={row.id || idx} className="leave-matrix-row">
+                                                <tr
+                                                    key={row.id || idx}
+                                                    className="leave-matrix-row table-row-fade-in"
+                                                    style={{ animationDelay: `${idx * 0.06}s` }}
+                                                >
                                                     <td className="ps-3 text-muted">{idx + 1}</td>
                                                     <td>
                                                         <div className="d-flex align-items-center gap-2">
