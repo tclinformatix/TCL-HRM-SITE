@@ -137,6 +137,12 @@ const CreateLeaveRequestModal = ({
     const isExceedingUsable = hasUsableLimit && calculatedDays > usableDays;
     const hasZeroUsable = hasUsableLimit && usableDays <= 0;
 
+    // Past date constraint validation
+    const isPastDateInvalid =
+        !selectedPolicy?.allow_previous_date &&
+        formData.leave_start_date &&
+        formData.leave_start_date < today;
+
     // Handle file changes
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files.length > 0) {
@@ -158,13 +164,14 @@ const CreateLeaveRequestModal = ({
             !formData.leave_end_date ||
             !formData.leave_reason.trim() ||
             isExceedingUsable ||
-            hasZeroUsable
+            hasZeroUsable ||
+            isPastDateInvalid
         ) {
             return;
         }
 
-        // If documents are attached, use FormData; else plain object
-        if (documents.length > 0) {
+        // If documents are attached and allowed, use FormData; else plain object
+        if (selectedPolicy?.allow_document_upload && documents.length > 0) {
             const payload = new FormData();
             payload.append('leave_policy', formData.leave_policy);
             payload.append('leave_start_date', formData.leave_start_date);
@@ -194,6 +201,7 @@ const CreateLeaveRequestModal = ({
         !formData.leave_reason.trim() ||
         isExceedingUsable ||
         hasZeroUsable ||
+        isPastDateInvalid ||
         (formData.leave_start_date &&
             formData.leave_end_date &&
             formData.leave_end_date < formData.leave_start_date);
@@ -412,9 +420,9 @@ const CreateLeaveRequestModal = ({
                 {calculatedDays > 0 && (
                     <Col md={12}>
                         {isExceedingUsable ? (
-                            <div className="p-2.5 px-3 rounded bg-danger-subtle border border-danger-subtle text-danger">
+                            <div className="p-3 rounded bg-danger-subtle border border-danger-subtle text-danger">
                                 <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fs-13 fw-semibold d-flex align-items-center gap-1.5">
+                                    <span className="fs-13 fw-semibold d-flex align-items-center gap-2">
                                         <IconifyIcon icon="solar:danger-triangle-bold" className="fs-16" />
                                         Requested Duration Exceeds Usable Balance:
                                     </span>
@@ -428,7 +436,7 @@ const CreateLeaveRequestModal = ({
                             </div>
                         ) : (
                             <div className="d-flex align-items-center justify-content-between p-2 px-3 rounded bg-primary-subtle border border-primary-subtle text-primary">
-                                <span className="fs-13 fw-medium d-flex align-items-center gap-1.5">
+                                <span className="fs-13 fw-medium d-flex align-items-center gap-2">
                                     <IconifyIcon icon="solar:calendar-broken" className="fs-16" />
                                     Requested Duration:
                                     {hasUsableLimit && (
@@ -493,7 +501,7 @@ const CreateLeaveRequestModal = ({
                                             key={idx}
                                             className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
                                         >
-                                            <span className="text-truncate me-2 d-flex align-items-center gap-1.5">
+                                            <span className="text-truncate me-2 d-flex align-items-center gap-2">
                                                 <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
                                                 {file.name} ({(file.size / 1024).toFixed(1)} KB)
                                             </span>
