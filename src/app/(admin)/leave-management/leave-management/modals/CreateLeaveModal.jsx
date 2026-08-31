@@ -150,7 +150,7 @@ const CreateLeaveModal = ({
     const policyOptions = useMemo(() => {
         return eligiblePolicies.map((p) => ({
             value: String(p.id),
-            label: `${p.leave_type} (${p.leave_days_per_year ?? 0} Days/Year)`,
+            label: p.leave_type,
             ...p,
         }));
     }, [eligiblePolicies]);
@@ -352,62 +352,34 @@ const CreateLeaveModal = ({
                     </Form.Group>
                 </Col>
 
-                {/* Policy Rules & Terms Card */}
-                {selectedPolicy && (
+                {/* Policy Terms & Conditions Toggle (if available) */}
+                {selectedPolicy?.terms_and_conditions && (
                     <Col md={12}>
-                        <Card className="border bg-light mb-0 shadow-none">
-                            <Card.Body className="p-3">
-                                <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                                        <Badge bg="info-subtle" text="info" className="border border-info-subtle px-2 py-1 fs-12">
-                                            {selectedPolicy.leave_days_per_year ?? 0} Days / Year Quota
-                                        </Badge>
+                        <div className="d-flex justify-content-end">
+                            <button
+                                type="button"
+                                className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 fs-12 fw-medium"
+                                onClick={() => setShowTerms((prev) => !prev)}
+                            >
+                                <IconifyIcon
+                                    icon="solar:alt-arrow-down-broken"
+                                    className="fs-14"
+                                    style={{
+                                        transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
+                                        transition: 'transform 0.25s ease',
+                                    }}
+                                />
+                                {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
+                            </button>
+                        </div>
 
-                                        {selectedPolicy.allow_document_upload && (
-                                            <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle px-2 py-1 fs-12">
-                                                Document Required
-                                            </Badge>
-                                        )}
-
-                                        <Badge
-                                            bg={selectedPolicy.allow_previous_date ? 'success-subtle' : 'secondary-subtle'}
-                                            text={selectedPolicy.allow_previous_date ? 'success' : 'secondary'}
-                                            className="border px-2 py-1 fs-12"
-                                        >
-                                            {selectedPolicy.allow_previous_date ? 'Past Dates Allowed' : 'No Past Dates'}
-                                        </Badge>
-                                    </div>
-
-                                    {selectedPolicy.terms_and_conditions && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 ms-auto fs-12 fw-medium"
-                                            onClick={() => setShowTerms((prev) => !prev)}
-                                        >
-                                            <IconifyIcon
-                                                icon="solar:alt-arrow-down-broken"
-                                                className="fs-14"
-                                                style={{
-                                                    transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
-                                                    transition: 'transform 0.25s ease',
-                                                }}
-                                            />
-                                            {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
-                                        </button>
-                                    )}
+                        <Collapse in={showTerms}>
+                            <div>
+                                <div className="mt-2 p-2.5 rounded bg-light border fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
+                                    {selectedPolicy.terms_and_conditions}
                                 </div>
-
-                                <Collapse in={showTerms}>
-                                    <div>
-                                        {selectedPolicy.terms_and_conditions && (
-                                            <div className="mt-2 pt-2 border-top fs-12 text-muted" style={{ whiteSpace: 'pre-line' }}>
-                                                {selectedPolicy.terms_and_conditions}
-                                            </div>
-                                        )}
-                                    </div>
-                                </Collapse>
-                            </Card.Body>
-                        </Card>
+                            </div>
+                        </Collapse>
                     </Col>
                 )}
 
