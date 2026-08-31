@@ -495,7 +495,7 @@ const MyLeaveRequestDetailsPage = () => {
                     onHide={() => setPreviewImage({ show: false, url: '', name: '' })}
                     centered
                     size="lg"
-                    backdrop="static"
+                    backdrop={true}
                 >
                     <Modal.Header closeButton className="py-2 px-3">
                         <Modal.Title className="fs-14 fw-semibold text-truncate d-flex align-items-center gap-2">
