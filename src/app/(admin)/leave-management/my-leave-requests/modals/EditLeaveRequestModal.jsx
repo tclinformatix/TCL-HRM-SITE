@@ -216,9 +216,9 @@ const EditLeaveRequestModal = ({
         payload.append('leave_reason', formData.leave_reason);
 
         // Append removed_docs list
-        if (cleanRemovedDocs.length > 0) {
-            payload.append('removed_docs', JSON.stringify(cleanRemovedDocs));
-        }
+        cleanRemovedDocs.forEach((docId) => {
+            payload.append('removed_docs', docId);
+        });
 
         // Append newly attached documents
         newDocs.forEach((file) => {
