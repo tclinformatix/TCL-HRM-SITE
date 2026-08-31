@@ -1,20 +1,26 @@
+'use client'
+
 import React from 'react'
 import AppButton from './AppButton'
 import ModelHistoryButton from './ModelHistoryButton'
 import ResetButton from './buttons/ResetButton'
+import SlideActionDrawer from './SlideActionDrawer'
 
 /**
  * A global action buttons component for table filters and general views.
  * Standardizes the design, icons, and order:
- * 1. Reset Button (defaults to variant "outline-secondary", icon "solar:restart-broken")
- * 2. Model History Button (defaults to variant "soft-secondary", icon "solar:clipboard-check-broken")
- * 3. Create Button (defaults to variant "primary", icon "solar:add-circle-broken") — primary action, rendered last/rightmost
+ * 1. preActions (e.g. Summary / Show Analytics view toggle)
+ * 2. Standalone Reset Button (only when rendered standalone outside FilterContainer)
+ * 3. Global "More Actions" Drawer (secondary actions: ModelHistoryButton, custom extra actions)
+ * 4. Create Button (primary action, rendered last/rightmost)
  */
 const FilterActionButtons = React.forwardRef(({
   // Container props
   className = '',
   style,
   children,
+  prefixActions = null,
+  preActions = null,
 
   // Create Button Config
   showCreate = false,
@@ -26,7 +32,7 @@ const FilterActionButtons = React.forwardRef(({
   createLoading = false,
   createProps = {},
 
-  // Reset Button Config
+  // Reset Button Config (for standalone usage outside FilterContainer)
   showReset = false,
   onReset,
   resetLabel = 'Reset',
@@ -45,27 +51,19 @@ const FilterActionButtons = React.forwardRef(({
   historyDisabled = false,
   historyProps = {},
 
+  // More Actions Drawer Config
+  drawerLabel = 'More Actions',
+  drawerCloseLabel = 'Close',
+
   ...props
 }, ref) => {
-  return (
-    <div
-      ref={ref}
-      className={`d-flex flex-column flex-sm-row flex-sm-wrap justify-content-sm-end align-items-stretch align-items-sm-center gap-2 w-100 ${className}`}
-      style={style}
-      {...props}
-    >
-      {showReset && (
-        <ResetButton
-          variant={resetVariant}
-          onClick={onReset}
-          disabled={resetDisabled}
-          loading={resetLoading}
-          label={resetLabel}
-          style={resetProps.style}
-          {...resetProps}
-        />
-      )}
+  const effectivePreActions = preActions || prefixActions
 
+  // Check for secondary actions to place inside More Actions drawer
+  const hasSecondaryActions = Boolean(showHistory || children)
+
+  const secondaryActionsContent = hasSecondaryActions ? (
+    <>
       {showHistory && (
         <ModelHistoryButton
           show={showHistory}
@@ -73,24 +71,61 @@ const FilterActionButtons = React.forwardRef(({
           disabled={historyDisabled}
           variant={historyVariant}
           icon={historyIcon}
-          style={historyProps.style}
+          style={{ height: '34px', ...historyProps.style }}
           {...historyProps}
         >
           {historyLabel}
         </ModelHistoryButton>
       )}
-
       {children}
+    </>
+  ) : null
 
+  return (
+    <div
+      ref={ref}
+      className={`d-flex flex-row flex-wrap justify-content-end align-items-center gap-2 w-100 ${className}`}
+      style={style}
+      data-filter-actions="true"
+      {...props}
+    >
+      {/* 1. Pre-Actions (e.g. Summary / Analytics toggle) */}
+      {effectivePreActions}
+
+      {/* Standalone Reset (only if rendered standalone outside FilterContainer) */}
+      {showReset && (
+        <ResetButton
+          variant={resetVariant}
+          onClick={onReset}
+          disabled={resetDisabled}
+          loading={resetLoading}
+          label={resetLabel}
+          icon={resetIcon}
+          style={{ height: '34px', borderRadius: '50rem', ...resetProps.style }}
+          {...resetProps}
+        />
+      )}
+
+      {/* 2. Global Sliding "More Actions" Drawer for Secondary Actions */}
+      {hasSecondaryActions && (
+        <SlideActionDrawer
+          actions={secondaryActionsContent}
+          label={drawerLabel}
+          closeLabel={drawerCloseLabel}
+        />
+      )}
+
+      {/* 3. Essential Primary Action: Create Button */}
       {showCreate && (
         <AppButton
+          pill
           variant={createVariant}
           size="sm"
           onClick={onCreate}
           disabled={createDisabled}
           loading={createLoading}
           icon={createIcon}
-          style={createProps.style}
+          style={{ height: '34px', fontSize: '12.5px', fontWeight: '600', ...createProps.style }}
           {...createProps}
         >
           {createLabel}

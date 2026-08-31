@@ -9,6 +9,7 @@ import TrendChart from '@/components/dashboard/TrendChart'
 import RankedBarChart from '@/components/dashboard/RankedBarChart'
 import AlertsPanel from '@/components/dashboard/AlertsPanel'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 import {
   fmtAmount, fmtCompact, fmtInt, fmtPercent,
 } from '@/components/dashboard/dashboardHelpers'
@@ -68,7 +69,7 @@ export const BORROWING_MODULES = {
   },
 }
 
-const BorrowingDashboardSection = ({ moduleConfig, company }) => {
+const BorrowingDashboardSection = ({ moduleConfig, company, isOpen, onClose }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -176,13 +177,29 @@ const BorrowingDashboardSection = ({ moduleConfig, company }) => {
   if (!company) return null
 
   return (
-    <CollapsibleDashboardSection
-      title={moduleConfig.title}
+    <SmoothCollapse in={isOpen !== undefined ? isOpen : true}>
+      <CollapsibleDashboardSection
+        title={moduleConfig.title}
       subtitle={moduleConfig.blurb}
       icon={moduleConfig.icon}
       iconVariant="primary"
       storageKey={moduleConfig.storageKey}
-      defaultOpen={false}
+      defaultOpen={isOpen !== undefined ? isOpen : false}
+      open={isOpen}
+      onToggle={onClose}
+      headerExtra={onClose && (
+        <button
+          type="button"
+          className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+          onClick={(e) => {
+            e.stopPropagation()
+            onClose()
+          }}
+          title="Close Overview"
+        >
+          <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+        </button>
+      )}
       loading={loading && !data}
       loadingText={`Loading the ${moduleConfig.noun.toLowerCase()} dashboard…`}
     >
@@ -358,6 +375,7 @@ const BorrowingDashboardSection = ({ moduleConfig, company }) => {
         </div>
       )}
     </CollapsibleDashboardSection>
+    </SmoothCollapse>
   )
 }
 

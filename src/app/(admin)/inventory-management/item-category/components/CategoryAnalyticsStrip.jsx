@@ -7,6 +7,7 @@ import { itemApi } from '../../item/utils/itemApi'
 import StatTile from '../../warehouse-management/components/dashboard/StatTile'
 import RankedBarChart from '../../warehouse-management/components/dashboard/RankedBarChart'
 import CollapsibleDashboardSection from '@/components/dashboard/CollapsibleDashboardSection'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 const fmtInt = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v || 0))
 
@@ -20,7 +21,13 @@ const fmtInt = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 
  * @param {string} [title]
  * @param {function} [onCategorySelect]  deep-select a category bar (list pages pass a filter setter)
  */
-const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) => {
+const CategoryAnalyticsStrip = ({
+  companyId,
+  title = 'Catalogue Analytics',
+  open,
+  onToggle,
+  onClose,
+}) => {
   const [categories, setCategories] = useState([])
   const [dist, setDist] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -57,12 +64,15 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) =>
   const totalItems = dist?.total_items ?? categories.reduce((s, c) => s + (c.total_items || 0), 0)
 
   return (
-    <CollapsibleDashboardSection
-      title={title}
+    <SmoothCollapse in={open !== undefined ? open : true}>
+      <CollapsibleDashboardSection
+        title={title}
       icon="solar:chart-square-bold"
       iconVariant="primary"
       storageKey="inv-cat-analytics"
-      defaultOpen={false}
+      defaultOpen={open !== undefined ? open : false}
+      open={open}
+      onToggle={onClose || onToggle}
       loading={loading && categories.length === 0}
       loadingText="Loading catalogue analytics…"
     >
@@ -88,6 +98,7 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics' }) =>
         </Col>
       </Row>
     </CollapsibleDashboardSection>
+    </SmoothCollapse>
   )
 }
 

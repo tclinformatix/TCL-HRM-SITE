@@ -19,6 +19,7 @@ import { assetMaintenancePlanApi } from './utils/assetMaintenancePlanApi'
 import { useAssetMaintenancePlanTableConfig } from './hooks/useAssetMaintenancePlanTableConfig'
 import AssetMaintenancePlanFilters from './components/AssetMaintenancePlanFilters'
 import AssetMaintenancePlanStats from './components/AssetMaintenancePlanStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetMaintenancePlanModal from './modals/AssetMaintenancePlanModal'
 
@@ -35,6 +36,7 @@ const AssetMaintenancePlanPage = () => {
 
   // ── Company Selected State ────────────────────────────────────────────────
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyId) => {
@@ -212,10 +214,23 @@ const AssetMaintenancePlanPage = () => {
                 setShowFormModal(true)
               }}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
             />
 
             {company && (
-              <AssetMaintenancePlanStats totalPlans={stats.total} activePlans={stats.active} inactivePlans={stats.inactive} loading={tableLoading} />
+              <AssetMaintenancePlanStats
+                totalPlans={stats.total}
+                activePlans={stats.active}
+                inactivePlans={stats.inactive}
+                loading={tableLoading}
+                isOpen={showStats}
+                onClose={() => setShowStats(false)}
+              />
             )}
 
             <SmartTableSection

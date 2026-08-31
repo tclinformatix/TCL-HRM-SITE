@@ -1,9 +1,11 @@
 'use client'
 
-import { Row, Col, ProgressBar, Badge, Collapse } from 'react-bootstrap'
+import { Row, Col, ProgressBar, Badge, Collapse, Card } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import { useState, useEffect } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AnalyticsCard from '@/components/ui/AnalyticsCard'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 /**
  * RaisedRequisitionStats
@@ -11,7 +13,7 @@ import AnalyticsCard from '@/components/ui/AnalyticsCard'
  * Stats dashboard for Raised Requisition, mirroring the style and interactive 
  * features of Requisition Analytics Summary.
  */
-const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
+const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick }) => {
   const [animate, setAnimate] = useState(false)
 
   // Trigger progress bar mounting animation
@@ -42,43 +44,58 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
         return 'info'
       case 'PO_CREATED':
         return 'primary'
-      case 'PO_APPROVED':
+      case 'CLOSED':
         return 'success'
-      case 'CANCELLED':
+      case 'REJECTED':
         return 'danger'
       default:
         return 'secondary'
     }
   }
 
-  return (
-    <div className="mb-4">
-      {/* ── Header Toggle ───────────────────────────────────────────────── */}
-      <div className="d-flex justify-content-between align-items-center mb-2">
-        {show ? (
-          <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-            Requisition Analytics Summary
-          </h5>
-        ) : (
-          <span />
-        )}
-        <button
-          onClick={onToggle}
-          className="btn btn-link text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-          aria-expanded={show}
-        >
-          <IconifyIcon icon={show ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-          {show ? 'Hide Analytics' : 'Show Analytics'}
-        </button>
-      </div>
+  const getStatusLabel = (statusKey) => {
+    switch (statusKey) {
+      case 'PENDING':
+        return 'Pending'
+      case 'RFQ':
+        return 'RFQ In Progress'
+      case 'PO_CREATED':
+        return 'PO Created'
+      case 'CLOSED':
+        return 'Closed'
+      case 'REJECTED':
+        return 'Rejected'
+      default:
+        return statusKey || 'Unknown'
+    }
+  }
 
-      {/* ── Collapsible Dashboard ───────────────────────────────────────── */}
-      <Collapse in={show}>
-        <div>
-          <Row className="g-3 mb-2">
-            {/* Card 1: Total Raised Requisitions & Status Distribution */}
-            <Col xs={12} md={6} lg={4}>
+  return (
+    <SmoothCollapse in={show}>
+      <Card className="mb-4 shadow-sm border">
+        <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
+            <h5 className="mb-0 fs-15 fw-semibold text-dark">
+              Requisition Analytics Summary
+            </h5>
+          </div>
+          {(onClose || onToggle) && (
+            <AppButton
+              variant="link"
+              size="sm"
+              className="p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+              onClick={onClose || onToggle}
+              title="Close Analytics"
+            >
+              <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+            </AppButton>
+          )}
+        </Card.Header>
+        <Card.Body className="p-3">
+        <Row className="g-3 mb-2">
+          {/* Card 1: Total Raised Requisitions & Status Distribution */}
+          <Col xs={12} md={6} lg={4}>
               <AnalyticsCard
                 title="Total Raised"
                 value={total_count}
@@ -153,8 +170,7 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
               </AnalyticsCard>
             </Col>
           </Row>
-        </div>
-      </Collapse>
+      </Card.Body>
 
       {/* ── Premium Styling ────────────────────────────────────────────── */}
       <style jsx global>{`
@@ -273,7 +289,8 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
           color: #0f172a !important;
         }
       `}</style>
-    </div>
+    </Card>
+    </SmoothCollapse>
   )
 }
 

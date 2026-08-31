@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col, Row, Collapse } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -23,6 +23,8 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -142,6 +144,7 @@ const SalaryAdvanceManagementPage = () => {
     }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
+    const [showOverview, setShowOverview] = useState(false);
     const [showStats, setShowStats] = useState(false);
     const [statistics, setStatistics] = useState(null);
     const [statsLoading, setStatsLoading] = useState(false);
@@ -167,11 +170,13 @@ const SalaryAdvanceManagementPage = () => {
         }
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
+    const hasPayPeriod = Boolean(activeFilters.pay_period_id);
+
     useEffect(() => {
-        if (showStats) {
+        if (showStats && hasPayPeriod) {
             fetchStatistics();
         }
-    }, [fetchStatistics, showStats]);
+    }, [fetchStatistics, showStats, hasPayPeriod]);
 
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -307,11 +312,6 @@ const SalaryAdvanceManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <BorrowingDashboardSection
-                            moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
-                            company={company}
-                        />
-
                         <SalaryAdvanceFilters
                             companyOptions={companies}
                             company={company}
@@ -327,33 +327,49 @@ const SalaryAdvanceManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
                             onExportClick={() => router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)}
+                            preActions={
+                                <>
+                                    <AnalyticsButton
+                                        show={showOverview}
+                                        onClick={() => setShowOverview((prev) => !prev)}
+                                        label="Advance Overview"
+                                        icon="solar:chart-square-bold"
+                                    />
+                                    {hasPayPeriod && (
+                                        <AnalyticsButton
+                                            show={showStats}
+                                            onClick={() => setShowStats((prev) => !prev)}
+                                            label="Pay Period Detail"
+                                            icon="solar:calculator-bold-duotone"
+                                        />
+                                    )}
+                                </>
+                            }
                         />
 
-                        <div className="d-flex justify-content-end mt-2">
-                            <AppButton
-                                variant="link"
-                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-                                onClick={() => setShowStats(!showStats)}
-                                aria-expanded={showStats}
-                            >
-                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                                {showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                            </AppButton>
-                        </div>
+                        {company && (
+                            <SmoothCollapse in={showOverview}>
+                                <div className="mb-3">
+                                    <BorrowingDashboardSection
+                                        moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
+                                        company={company}
+                                        isOpen={true}
+                                        onClose={() => setShowOverview(false)}
+                                    />
+                                </div>
+                            </SmoothCollapse>
+                        )}
 
-                        <Collapse in={showStats}>
+                        <SmoothCollapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
-                                {statistics?.pay_period && (
-                                    <div className="mt-3">
-                                        <PayPeriodStatistics
-                                            statistics={statistics.pay_period}
-                                            loading={statsLoading}
-                                            onView={handleViewRepaymentAdvance}
-                                        />
-                                    </div>
-                                )}
+                                <PayPeriodStatistics
+                                    statistics={statistics?.pay_period}
+                                    loading={statsLoading}
+                                    onView={handleViewRepaymentAdvance}
+                                    onClose={() => setShowStats(false)}
+                                />
                             </div>
-                        </Collapse>
+                        </SmoothCollapse>
 
                         <SmartTableSection
                             data={salaryAdvances}

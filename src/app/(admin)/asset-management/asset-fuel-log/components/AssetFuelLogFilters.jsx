@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 
 const AssetFuelLogFilters = ({
   companyOptions = [],
@@ -23,6 +24,7 @@ const AssetFuelLogFilters = ({
   canAuditViewModel = false,
   onCreateLog,
   onOpenHistory,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -119,21 +121,25 @@ const AssetFuelLogFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateLog}
-            createLabel="Create Fuel Log"
-            createDisabled={!company}
-            showReset={true}
-            onReset={onResetFilter}
-            resetDisabled={!canResetFilter}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      {/* Reset Button on bottom right of filter panel with default height */}
+      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+        <ResetButton
+          variant="outline-secondary"
+          onClick={onResetFilter}
+          disabled={!canResetFilter}
+        />
+      </div>
+
+      <FilterActionButtons
+        preActions={preActions}
+        showCreate={canCreate}
+        onCreate={onCreateLog}
+        createLabel="Create Fuel Log"
+        createDisabled={!company}
+        showReset={false}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }
