@@ -38,8 +38,20 @@ const LeaveManagementPage = () => {
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(
         () => ({
+            location: {
+                dependsOn: 'company',
+                apiKey: 'location',
+                queryParamKey: 'location_ids',
+                responseKey: 'locations',
+                searchParam: 'location_search',
+                pageParam: 'location_page',
+                label: 'Location',
+                valueKey: 'id',
+                labelKey: (loc) => loc.location_code ? `${loc.name} (${loc.location_code})` : loc.name,
+            },
             employee: {
                 dependsOn: 'company',
+                optionalDependsOn: ['location'],
                 apiKey: 'employee',
                 queryParamKey: 'employee_id',
                 responseKey: 'employees',
@@ -109,6 +121,7 @@ const LeaveManagementPage = () => {
         leaveManagementApi.getUtils,
         {
             company: { value: company, queryParamKey: 'company_id' },
+            location: dropdownFields.location,
             employee: dropdownFields.employee,
             leave_policy: dropdownFields.leave_policy,
             status: dropdownFields.status,
@@ -131,6 +144,7 @@ const LeaveManagementPage = () => {
         page: pageNo,
         pageSize: pageSize,
         filters: {
+            location_ids: activeFilters.location_ids || undefined,
             employee_id: activeFilters.employee_id || undefined,
             leave_policy_id: activeFilters.leave_policy_id || undefined,
             status: activeFilters.status || undefined,

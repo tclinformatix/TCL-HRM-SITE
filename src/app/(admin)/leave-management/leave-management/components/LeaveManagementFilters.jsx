@@ -1,7 +1,7 @@
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import SearchableFilterDropdown from '@/components/form/SearchableFilterDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
@@ -46,8 +46,8 @@ const LeaveManagementFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             {/* Dropdown Filters Row */}
-            <Row className="align-items-end g-2">
-                <Col xs={12} xl={3} lg={4} md={6}>
+            <Row className="row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-2 align-items-end">
+                <Col>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -57,29 +57,33 @@ const LeaveManagementFilters = ({
                     />
                 </Col>
 
-                {dropdownFields.map((field) => (
-                    <Col xs={12} xl={3} lg={4} md={6} key={field.queryParamKey}>
-                        <UniversalSearchableDropdown
-                            label={field.label}
-                            options={field.options}
-                            fetchOptions={field.fetchOptions}
-                            value={field.value}
-                            onChange={(e, payload) => onFilterChange(field.queryParamKey, e.target.value, payload)}
-                            placeholder={field.placeholder || `All ${field.label}`}
-                            showIcon={false}
-                            disabled={field.disabled || !company}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={field.hasMore}
-                            nextUrl={field.nextUrl}
-                        />
-                    </Col>
-                ))}
+                {dropdownFields.map((field) => {
+                    const isStatic = field.apiKey === 'static' || field.queryParamKey === 'status';
+
+                    return (
+                        <Col key={field.queryParamKey}>
+                            <SearchableFilterDropdown
+                                label={field.label}
+                                options={field.options}
+                                value={field.value}
+                                queryParamKey={field.queryParamKey}
+                                onFilterChange={onFilterChange}
+                                placeholder={field.placeholder}
+                                disabled={field.disabled || !company}
+                                isStatic={isStatic}
+                                fetchOptions={isStatic ? null : field.fetchOptions}
+                                hasMore={field.hasMore}
+                                nextUrl={field.nextUrl}
+                                emptyText={`No ${field.label.toLowerCase()} found`}
+                            />
+                        </Col>
+                    );
+                })}
             </Row>
 
-            {/* Date Range Filters Row */}
+            {/* Date Range Filters Row & Action Buttons */}
             <Row className="align-items-end g-2 mt-2">
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col xs={12} sm={6} md={3} lg={3}>
                     <UniversalDatePicker
                         label="Start Date"
                         value={startDateValue}
@@ -88,7 +92,7 @@ const LeaveManagementFilters = ({
                     />
                 </Col>
 
-                <Col xs={12} xl={3} lg={3} md={6}>
+                <Col xs={12} sm={6} md={3} lg={3}>
                     <UniversalDatePicker
                         label="End Date"
                         value={endDateValue}
@@ -98,7 +102,7 @@ const LeaveManagementFilters = ({
                     />
                 </Col>
 
-                <Col xs={12} xl={6} lg={6} md={12} className="d-flex justify-content-md-end align-items-center mt-2 mt-md-0">
+                <Col xs={12} sm={12} md={6} lg={6} className="d-flex justify-content-md-end align-items-center mt-2 mt-md-0">
                     <ResetButton
                         variant="outline-secondary"
                         onClick={onResetFilters}
