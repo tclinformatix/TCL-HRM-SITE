@@ -81,6 +81,20 @@ export const leaveManagementApi = {
     },
 
     /**
+     * Fetch leave policy breakdown for an employee
+     */
+    getLeavePolicyBreakdown: async ({ leave_policy_id, employee_id, company_id } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (leave_policy_id) queryParams.append('leave_policy_id', leave_policy_id);
+        if (employee_id) queryParams.append('employee_id', employee_id);
+        if (company_id) queryParams.append('company_id', company_id);
+
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-management/leave-policy-breakdown/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
      * Create a new leave request (accepts JSON or FormData)
      */
     create: async (data) => {
