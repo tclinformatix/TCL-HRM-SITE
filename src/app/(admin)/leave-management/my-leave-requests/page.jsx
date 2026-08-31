@@ -1,0 +1,322 @@
+'use client';
+
+import React, { useState, useMemo, useCallback } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import CardTabs from '@/components/ui/CardTabs';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import { showToast } from '@/utils/toast';
+
+// Global Hooks
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useTabState from '@/hooks/useTabState';
+
+// Module Components & Modals
+import MyLeaveRequestFilters from './components/MyLeaveRequestFilters';
+import LeaveBalanceTab from './components/LeaveBalanceTab';
+import CreateLeaveRequestModal from './modals/CreateLeaveRequestModal';
+import ViewLeaveRequestModal from './modals/ViewLeaveRequestModal';
+import { myLeaveRequestApi } from './utils/myLeaveRequestApi';
+import { useMyLeaveRequestTableConfig } from './hooks/useMyLeaveRequestTableConfig';
+
+const MyLeaveRequestsPage = () => {
+    const FEATURE_NAME = 'my-leave-requests';
+
+    // 1. RBAC Permissions
+    const customActions = useMemo(
+        () => ['view', 'create', 'update', 'delete', 'cancel', 'audit-view', 'audit-view-model'],
+        []
+    );
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+
+    // 2. Cascading Dropdown Schema
+    const dropdownFields = useMemo(
+        () => ({
+            leave_policy: {
+                dependsOn: 'company',
+                apiKey: 'leave',
+                queryParamKey: 'leave_policy_id',
+                responseKey: 'leave',
+                label: 'Leave Policy',
+                valueKey: 'id',
+                labelKey: 'leave_type',
+            },
+            status: {
+                apiKey: 'static',
+                responseKey: 'status',
+                queryParamKey: 'status',
+                label: 'Status',
+                valueKey: 'id',
+                labelKey: 'name',
+            },
+            start_date: {
+                queryParamKey: 'start_date',
+                label: 'Start Date',
+            },
+            end_date: {
+                queryParamKey: 'end_date',
+                label: 'End Date',
+            },
+        }),
+        []
+    );
+
+    // 3. Global Company Context
+    const {
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() =>
+        myLeaveRequestApi.getUtils({ static: 'true' }).then((r) => r.companies || [])
+    );
+
+    // 4. Cascading Dropdowns & URL Sync
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        handlePageChange,
+        handlePageSizeChange,
+    } = useDependencyDropdowns(
+        myLeaveRequestApi.getUtils,
+        {
+            company: { value: company, queryParamKey: 'company_id' },
+            leave_policy: dropdownFields.leave_policy,
+            status: dropdownFields.status,
+            start_date: dropdownFields.start_date,
+            end_date: dropdownFields.end_date,
+        },
+        { defaultPageSize: 20 }
+    );
+
+    // 5. Paginated List Fetching
+    const {
+        dataList: leaveRequests,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList: fetchRequests,
+    } = useFetchList(myLeaveRequestApi.get, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: {
+            leave_policy_id: activeFilters.leave_policy_id || undefined,
+            status: activeFilters.status || undefined,
+            start_date: activeFilters.start_date || undefined,
+            end_date: activeFilters.end_date || undefined,
+            search: activeFilters.search || undefined,
+        },
+        passAsObject: true,
+        autoFetch: !initLoading,
+        errorMessage: 'Failed to fetch leave request records.',
+    });
+
+    // 6. Tabs Management
+    const [activeTab, setActiveTab] = useTabState('tab', 'requests');
+
+    const TABS = useMemo(
+        () => [
+            {
+                eventKey: 'requests',
+                label: 'My Requests',
+                icon: 'solar:document-text-broken',
+                badge: pagination?.count ?? (leaveRequests?.length || undefined),
+            },
+            {
+                eventKey: 'balance',
+                label: 'Leave Balance',
+                icon: 'solar:wallet-money-broken',
+            },
+        ],
+        [pagination?.count, leaveRequests?.length]
+    );
+
+    // 7. Modals & Action States
+    const createModal = useModal();
+    const viewModal = useModal();
+    const cancelModal = useModal();
+
+    const [selectedRequest, setSelectedRequest] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const [formErrors, setFormErrors] = useState({});
+
+    // Handlers
+    const handleViewRequest = useCallback((record) => {
+        setSelectedRequest(record);
+        viewModal.show();
+    }, [viewModal]);
+
+    const handleCancelClick = useCallback((record) => {
+        setSelectedRequest(record);
+        cancelModal.show();
+    }, [cancelModal]);
+
+    const handleCreate = async (formData) => {
+        setSubmitting(true);
+        setFormErrors({});
+        try {
+            await myLeaveRequestApi.create(formData);
+            showToast('Leave request submitted successfully.', 'success');
+            createModal.hide();
+            fetchRequests();
+        } catch (err) {
+            showToast(err.message || 'Failed to submit leave request.', 'danger');
+            try {
+                const parsed = JSON.parse(err.message);
+                if (parsed && typeof parsed === 'object') {
+                    setFormErrors(parsed);
+                }
+            } catch (e) {
+                // Ignore parse errors
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleCancelConfirm = async () => {
+        if (!selectedRequest?.id) return;
+        setCancelling(true);
+        try {
+            await myLeaveRequestApi.cancel(selectedRequest.id);
+            showToast('Leave request cancelled successfully.', 'success');
+            cancelModal.hide();
+            setSelectedRequest(null);
+            fetchRequests();
+        } catch (err) {
+            showToast(err.message || 'Failed to cancel leave request.', 'danger');
+        } finally {
+            setCancelling(false);
+        }
+    };
+
+    // 8. Table Configuration
+    const { columns, actions } = useMyLeaveRequestTableConfig({
+        onView: handleViewRequest,
+        onCancel: handleCancelClick,
+    });
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || initLoading}
+                subName="Leave Management"
+                title="My Leave Requests"
+            >
+                <PageTitle title="My Leave Requests" />
+
+                <Row>
+                    <Col xl={12}>
+                        {/* 1. Filter Section */}
+                        <MyLeaveRequestFilters
+                            companyOptions={companies}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={appliedFilters}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateClick={createModal.show}
+                        />
+
+                        {/* 2. Tab Navigation */}
+                        <div className="mt-3">
+                            <CardTabs
+                                tabs={TABS}
+                                activeKey={activeTab}
+                                onSelect={setActiveTab}
+                            />
+                        </div>
+
+                        {/* 3. Tab Content */}
+                        {activeTab === 'requests' && (
+                            <SmartTableSection
+                                data={leaveRequests}
+                                columns={columns}
+                                actions={actions}
+                                can={can}
+                                pagination={pagination}
+                                tableLoading={tableLoading}
+                                searchText={searchText}
+                                onSearchChange={setSearchText}
+                                searchPlaceholder="search by leave policy type"
+                                pageSize={pageSize}
+                                onPageSizeChange={handlePageSizeChange}
+                                onPageChange={handlePageChange}
+                                company={company}
+                                onRowClick={handleViewRequest}
+                                title="Leave Requests"
+                                titleIcon="solar:document-text-broken"
+                                className="mt-2"
+                            />
+                        )}
+
+                        {activeTab === 'balance' && (
+                            <LeaveBalanceTab company={company} />
+                        )}
+                    </Col>
+                </Row>
+
+                {/* Create Modal */}
+                <CreateLeaveRequestModal
+                    show={createModal.open}
+                    onHide={createModal.hide}
+                    onSubmit={handleCreate}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                    formErrors={formErrors}
+                />
+
+                {/* View Details Modal */}
+                <ViewLeaveRequestModal
+                    show={viewModal.open}
+                    onHide={viewModal.hide}
+                    record={selectedRequest}
+                />
+
+                {/* Cancel Confirmation Modal */}
+                <ActionConfirmModal
+                    show={cancelModal.open}
+                    onHide={cancelModal.hide}
+                    onConfirm={handleCancelConfirm}
+                    actionName="Cancel Request"
+                    variant="danger"
+                    icon="solar:close-circle-broken"
+                    message="Are you sure you want to cancel this leave application?"
+                    itemName={
+                        selectedRequest
+                            ? `${selectedRequest.leave_policy?.leave_type || 'Leave Application'} #${selectedRequest.id} (${selectedRequest.leave_start_date} to ${selectedRequest.leave_end_date})`
+                            : ''
+                    }
+                    submitting={cancelling}
+                />
+            </ModuleStateGuard>
+        </PageAccessGuard>
+    );
+};
+
+export default MyLeaveRequestsPage;

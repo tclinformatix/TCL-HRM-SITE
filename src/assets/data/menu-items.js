@@ -355,6 +355,12 @@ export const MENU_ITEMS = [
         parentKey: 'leave-management',
       },
       {
+        key: 'my-leave-requests',
+        label: 'My Leave Requests',
+        url: '/leave-management/my-leave-requests',
+        parentKey: 'leave-management',
+      },
+      {
         key: 'encashment-signatory-layers',
         label: 'Encashment Signatory Layers',
         url: '/leave-management/encashment-signatory-layers',

@@ -1,0 +1,122 @@
+import React from 'react';
+import { Col, Row } from 'react-bootstrap';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
+import FilterContainer from '@/components/ui/FilterContainer';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import ResetButton from '@/components/ui/buttons/ResetButton';
+
+const MyLeaveRequestFilters = ({
+    companyOptions = [],
+    company = '',
+    onCompanyChange,
+    fields = [],
+    onFilterChange,
+    onResetFilters,
+    activeFilterCount = 0,
+    appliedFilters = [],
+    canCreate = false,
+    canAuditViewModel = false,
+    onCreateClick,
+    onOpenHistory,
+}) => {
+    const handleRemoveFilter = (key) => {
+        onFilterChange(key, '');
+    };
+
+    const startDateField = fields.find((f) => f.queryParamKey === 'start_date');
+    const endDateField = fields.find((f) => f.queryParamKey === 'end_date');
+
+    const startDateValue = startDateField ? startDateField.value : '';
+    const endDateValue = endDateField ? endDateField.value : '';
+
+    const dropdownFields = fields.filter(
+        (f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date'
+    );
+
+    return (
+        <FilterContainer
+            activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={handleRemoveFilter}
+        >
+            {/* First Row: Company & Dropdown Filters */}
+            <Row className="align-items-end g-2">
+                <Col xs={12} xl lg md={4}>
+                    <CompanyFilter
+                        options={companyOptions}
+                        value={company}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        valueKey="id"
+                        labelKey="name"
+                    />
+                </Col>
+
+                {dropdownFields.map((field) => (
+                    <Col xs={12} xl lg md={4} key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e, payload) => onFilterChange(field.queryParamKey, e.target.value, payload)}
+                            placeholder={field.placeholder || `All ${field.label}`}
+                            showIcon={false}
+                            disabled={field.disabled || !company}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                        />
+                    </Col>
+                ))}
+            </Row>
+
+            {/* Second Row: Date Range */}
+            <Row className="align-items-end g-2 mt-2">
+                <Col xs={12} xl={3} lg={3} md={6}>
+                    <UniversalDatePicker
+                        label="Start Date"
+                        value={startDateValue}
+                        onChange={(e) => onFilterChange('start_date', e.target.value)}
+                        max={endDateValue || undefined}
+                        disabled={!company}
+                    />
+                </Col>
+
+                <Col xs={12} xl={3} lg={3} md={6}>
+                    <UniversalDatePicker
+                        label="End Date"
+                        value={endDateValue}
+                        onChange={(e) => onFilterChange('end_date', e.target.value)}
+                        min={startDateValue || undefined}
+                        disabled={!company}
+                    />
+                </Col>
+            </Row>
+
+            {/* Reset Button */}
+            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+                <ResetButton
+                    variant="outline-secondary"
+                    onClick={onResetFilters}
+                    disabled={activeFilterCount === 0}
+                />
+            </div>
+
+            {/* Filter Action Buttons */}
+            <FilterActionButtons
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Apply for Leave"
+                createDisabled={!company}
+                showReset={false}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+            />
+        </FilterContainer>
+    );
+};
+
+export default MyLeaveRequestFilters;

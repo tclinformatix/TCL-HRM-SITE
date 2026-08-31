@@ -1,0 +1,110 @@
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+import { handleApiError } from '@/utils/api';
+
+const API_BASE_URL = BaseURL;
+
+const getHeaders = (isFormData = false) => {
+    const token = secureTokenManager.getToken('access_token');
+    const headers = {
+        Authorization: `Bearer ${token}`,
+    };
+    if (!isFormData) {
+        headers['Content-Type'] = 'application/json';
+    }
+    return headers;
+};
+
+export const myLeaveRequestApi = {
+    /**
+     * Fetch utility metadata (companies, status list, leave policies)
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const apiKey = key === 'companyId' ? 'company_id' : key;
+                queryParams.append(apiKey, val);
+            }
+        });
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch paginated list of leave requests
+     */
+    get: async ({
+        companyId,
+        leave_policy_id,
+        status,
+        start_date,
+        end_date,
+        search,
+        page = 1,
+        pageSize = 20,
+    } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId);
+        if (leave_policy_id) queryParams.append('leave_policy_id', leave_policy_id);
+        if (status) queryParams.append('status', status);
+        if (start_date) queryParams.append('start_date', start_date);
+        if (end_date) queryParams.append('end_date', end_date);
+        if (search) queryParams.append('search', search);
+        if (page) queryParams.append('page', page);
+        if (pageSize) queryParams.append('page_size', pageSize);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/fetch/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Create a new leave request
+     */
+    create: async (data) => {
+        const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/create/`,
+            {
+                method: 'POST',
+                headers: getHeaders(isFormData),
+                body: isFormData ? data : JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Cancel an existing pending leave request
+     */
+    cancel: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/cancel/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch single leave request detail
+     */
+    getById: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+};
+
+export default myLeaveRequestApi;
