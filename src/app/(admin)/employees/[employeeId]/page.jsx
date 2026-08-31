@@ -644,7 +644,7 @@ const EmployeeDetailsPage = () => {
                 endDate,
                 companyId: employeeData.employee_company
             });
-            setShowAttendanceCustomRangeModal(false);
+            showToast(`Custom range ${format.toUpperCase()} report exported successfully`, 'success');
         } catch (error) {
             console.error(`Error exporting custom range ${format}:`, error);
             showToast(`Failed to export custom range ${format.toUpperCase()} report: ` + (error.message || ''), 'error');
