@@ -27,21 +27,22 @@ const SlideActionDrawer = ({
   const containerRef = useRef(null)
   const trackRef = useRef(null)
 
-  // Dynamically count valid action children
+  // Dynamically count valid action children (recursively unwrapping fragments)
   const actionCount = useMemo(() => {
-    let count = 0
-    React.Children.forEach(actions, (child) => {
-      if (!child) return
-      if (child.type === React.Fragment) {
-        React.Children.forEach(child.props?.children, (nested) => {
-          if (nested) count++
-        })
-      } else {
-        count++
-      }
-    })
-    return count || totalActionsCount
-  }, [actions, totalActionsCount])
+    const countNodes = (nodes) => {
+      let count = 0
+      React.Children.forEach(nodes, (child) => {
+        if (!child) return
+        if (child.type === React.Fragment) {
+          count += countNodes(child.props?.children)
+        } else {
+          count++
+        }
+      })
+      return count
+    }
+    return countNodes(actions)
+  }, [actions])
 
   // Measure exact content width for physically accurate 60fps spring transition
   const measureTrack = useCallback(() => {
@@ -112,6 +113,15 @@ const SlideActionDrawer = ({
   // If no secondary actions are available, don't render an empty drawer
   if (!actions || actionCount === 0) {
     return null
+  }
+
+  // If there is only 1 action, show it directly without the "More Actions" drawer
+  if (actionCount === 1) {
+    return (
+      <div className={`d-inline-flex align-items-center ${className}`}>
+        {actions}
+      </div>
+    )
   }
 
   return (
