@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -48,6 +48,8 @@ const defaultFilterValues = (report) => {
 
 const InventoryReportsPage = () => {
   const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
   const patchUrl = useUrlFilter()
   const { can, loading: permissionsLoading } = useModulePermissions('inventory-reports', ['view', 'export'])
 
@@ -58,7 +60,6 @@ const InventoryReportsPage = () => {
   const [groups, setGroups] = useState([])
   const [filterOptions, setFilterOptions] = useState({})
 
-  const [activeReport, setActiveReport] = useState(null)
   const [filterValues, setFilterValues] = useState({})
   const [preview, setPreview] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -109,23 +110,47 @@ const InventoryReportsPage = () => {
 
   const allGroups = useMemo(() => [...groups, INTERACTIVE_GROUP], [groups])
 
+  // The open report is identified by `?report=<slug>` so the URL is shareable and
+  // the browser back button steps catalogue → report → wherever the user came
+  // from. `activeReport` is derived from that param rather than stored.
+  const reportSlug = searchParams.get('report') || ''
+  const activeReport = useMemo(() => {
+    if (!reportSlug) return null
+    for (const group of allGroups) {
+      const hit = (group.reports || []).find((report) => report.slug === reportSlug)
+      if (hit) return hit
+    }
+    return null
+  }, [reportSlug, allGroups])
+
   const handleCompanyChange = (id) => {
     setCompany(id)
     patchUrl({ company: id })
   }
 
-  const openReport = (report) => {
-    setActiveReport(report)
-    setFilterValues(defaultFilterValues(report))
-    setPreview(null)
-    setPreviewError('')
+  const navigateReport = (slug) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (slug) params.set('report', slug)
+    else params.delete('report')
+    router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  const closeReport = () => {
-    setActiveReport(null)
+  const openReport = (report) => navigateReport(report.slug)
+
+  const closeReport = () => navigateReport('')
+
+  // Per-report state is reset whenever the URL points at a different report
+  // (opening one, closing one, or a back/forward step between two).
+  useEffect(() => {
+    if (!activeReport) {
+      setPreview(null)
+      setPreviewError('')
+      return
+    }
+    setFilterValues(defaultFilterValues(activeReport))
     setPreview(null)
     setPreviewError('')
-  }
+  }, [activeReport?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── preview load (generic reports only) ───────────────────────────────────
   const loadPreview = useCallback(async () => {

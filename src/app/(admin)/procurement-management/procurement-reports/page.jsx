@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -28,6 +28,8 @@ const defaultFilterValues = (report) => {
 
 const ProcurementReportsPage = () => {
   const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
   const patchUrl = useUrlFilter()
   const { can, loading: permissionsLoading } = useModulePermissions('procurement-reports', ['view', 'export'])
 
@@ -38,7 +40,6 @@ const ProcurementReportsPage = () => {
   const [groups, setGroups] = useState([])
   const [filterOptions, setFilterOptions] = useState({})
 
-  const [activeReport, setActiveReport] = useState(null)
   const [filterValues, setFilterValues] = useState({})
   const [preview, setPreview] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -89,25 +90,44 @@ const ProcurementReportsPage = () => {
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
+  // The open report is identified by `?report=<slug>` so the URL is shareable and
+  // the browser back button steps catalogue → report → wherever the user came
+  // from. `activeReport` is derived from that param rather than stored.
+  const reportSlug = searchParams.get('report') || ''
+  const activeReport = reportSlug
+    ? (groups.flatMap((group) => group.reports || []).find((report) => report.slug === reportSlug) || null)
+    : null
+
   const handleCompanyChange = (id) => {
     setCompany(id)
     patchUrl({ company: id })
     setDetailPage(1)
   }
 
-  const openReport = (report) => {
-    setActiveReport(report)
-    setFilterValues(defaultFilterValues(report))
+  const navigateReport = (slug) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (slug) params.set('report', slug)
+    else params.delete('report')
+    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  const openReport = (report) => navigateReport(report.slug)
+
+  const closeReport = () => navigateReport('')
+
+  // Per-report state is reset whenever the URL points at a different report
+  // (opening one, closing one, or a back/forward step between two).
+  useEffect(() => {
+    if (!activeReport) {
+      setPreview(null)
+      setPreviewError('')
+      return
+    }
+    setFilterValues(defaultFilterValues(activeReport))
     setPreview(null)
     setPreviewError('')
     setDetailPage(1)
-  }
-
-  const closeReport = () => {
-    setActiveReport(null)
-    setPreview(null)
-    setPreviewError('')
-  }
+  }, [activeReport?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFilterChange = (key, value) => {
     setFilterValues((current) => ({ ...current, [key]: value }))
