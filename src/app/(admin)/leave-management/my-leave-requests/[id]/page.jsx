@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Row, Col } from 'react-bootstrap';
+import { Row, Col, Badge, Modal } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -23,6 +23,60 @@ import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
 const FEATURE_NAME = 'my-leave-requests';
 const LIST_URL = '/leave-management/my-leave-requests';
 
+const getDocInfo = (doc, idx) => {
+    const docUrl = typeof doc === 'string' ? doc : (doc?.file || doc?.document || doc?.url || '');
+    let docName = doc?.name;
+    if (!docName && docUrl) {
+        try {
+            const urlParts = docUrl.split('/');
+            const rawFileName = urlParts[urlParts.length - 1];
+            if (rawFileName) {
+                docName = decodeURIComponent(rawFileName.split('?')[0]);
+            }
+        } catch {
+            docName = `Document #${idx + 1}`;
+        }
+    }
+    if (!docName) docName = `Document #${idx + 1}`;
+
+    const ext = docName.split('.').pop()?.toLowerCase() || '';
+    const isImage = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'].includes(ext);
+
+    let icon = 'solar:document-text-bold-duotone';
+    let iconBg = 'bg-primary-subtle text-primary';
+    let badgeBg = 'primary-subtle';
+    let badgeText = 'primary';
+
+    if (['pdf'].includes(ext)) {
+        icon = 'solar:file-text-bold-duotone';
+        iconBg = 'bg-danger-subtle text-danger';
+        badgeBg = 'danger-subtle';
+        badgeText = 'danger';
+    } else if (isImage) {
+        icon = 'solar:gallery-bold-duotone';
+        iconBg = 'bg-info-subtle text-info';
+        badgeBg = 'info-subtle';
+        badgeText = 'info';
+    } else if (['doc', 'docx'].includes(ext)) {
+        icon = 'solar:document-bold-duotone';
+        iconBg = 'bg-primary-subtle text-primary';
+        badgeBg = 'primary-subtle';
+        badgeText = 'primary';
+    } else if (['xls', 'xlsx', 'csv'].includes(ext)) {
+        icon = 'solar:table-bold-duotone';
+        iconBg = 'bg-success-subtle text-success';
+        badgeBg = 'success-subtle';
+        badgeText = 'success';
+    } else if (['zip', 'rar', '7z'].includes(ext)) {
+        icon = 'solar:archive-bold-duotone';
+        iconBg = 'bg-warning-subtle text-warning';
+        badgeBg = 'warning-subtle';
+        badgeText = 'warning';
+    }
+
+    return { docUrl, docName, ext: ext ? ext.toUpperCase() : 'FILE', isImage, icon, iconBg, badgeBg, badgeText };
+};
+
 const MyLeaveRequestDetailsPage = () => {
     const params = useParams();
     const router = useRouter();
@@ -40,6 +94,7 @@ const MyLeaveRequestDetailsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
     const editModal = useModal();
 
@@ -273,36 +328,74 @@ const MyLeaveRequestDetailsPage = () => {
                 {documents.length > 0 && (
                     <Row className="g-3 mt-1">
                         <Col md={12}>
-                            <DetailsCard title="Supporting Documents">
+                            <DetailsCard title={`Supporting Documents (${documents.length})`}>
                                 <Col xs={12}>
-                                    <div className="d-flex flex-column gap-2">
+                                    <Row className="g-3 my-1">
                                         {documents.map((doc, idx) => {
-                                            const docUrl = typeof doc === 'string' ? doc : doc?.file || doc?.document || doc?.url;
-                                            const docName = doc?.name || `Document #${idx + 1}`;
+                                            const { docUrl, docName, ext, isImage, icon, iconBg, badgeBg, badgeText } = getDocInfo(doc, idx);
                                             return (
-                                                <div
-                                                    key={idx}
-                                                    className="d-flex align-items-center justify-content-between p-3 rounded bg-light border"
-                                                >
-                                                    <span className="d-flex align-items-center gap-2 text-dark fs-13">
-                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-18 text-primary" />
-                                                        {docName}
-                                                    </span>
-                                                    {docUrl && (
-                                                        <a
-                                                            href={docUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
-                                                        >
-                                                            <IconifyIcon icon="solar:download-broken" className="fs-14" />
-                                                            Download / View
-                                                        </a>
-                                                    )}
-                                                </div>
+                                                <Col xs={12} sm={6} lg={4} key={idx}>
+                                                    <div
+                                                        className="p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between h-100 transition-all shadow-none"
+                                                        style={{ cursor: docUrl ? 'pointer' : 'default' }}
+                                                        onClick={() => {
+                                                            if (!docUrl) return;
+                                                            if (isImage) {
+                                                                setPreviewImage({ show: true, url: docUrl, name: docName });
+                                                            } else {
+                                                                window.open(docUrl, '_blank');
+                                                            }
+                                                        }}
+                                                    >
+                                                        <div className="d-flex align-items-center gap-3 overflow-hidden me-2">
+                                                            <div
+                                                                className={`rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 ${iconBg}`}
+                                                                style={{ width: '42px', height: '42px' }}
+                                                            >
+                                                                <IconifyIcon icon={icon} className="fs-22" />
+                                                            </div>
+                                                            <div className="overflow-hidden">
+                                                                <div className="fw-semibold text-dark text-truncate fs-13" title={docName}>
+                                                                    {docName}
+                                                                </div>
+                                                                <div className="d-flex align-items-center gap-2 mt-1">
+                                                                    <Badge bg={badgeBg} text={badgeText} className="px-2 py-0.5 fs-10 fw-semibold text-uppercase">
+                                                                        {ext}
+                                                                    </Badge>
+                                                                    <span className="text-muted fs-11">Attachment #{idx + 1}</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="d-flex align-items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                                                            {isImage && docUrl && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-outline-info rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                                    style={{ width: '32px', height: '32px' }}
+                                                                    onClick={() => setPreviewImage({ show: true, url: docUrl, name: docName })}
+                                                                    title="Quick Preview"
+                                                                >
+                                                                    <IconifyIcon icon="solar:eye-broken" className="fs-15" />
+                                                                </button>
+                                                            )}
+                                                            {docUrl && (
+                                                                <a
+                                                                    href={docUrl}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="btn btn-sm btn-outline-primary rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                                    style={{ width: '32px', height: '32px' }}
+                                                                    title="Download Document"
+                                                                >
+                                                                    <IconifyIcon icon="solar:download-broken" className="fs-15" />
+                                                                </a>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </Col>
                                             );
                                         })}
-                                    </div>
+                                    </Row>
                                 </Col>
                             </DetailsCard>
                         </Col>
@@ -357,6 +450,47 @@ const MyLeaveRequestDetailsPage = () => {
                     submitting={submitting}
                     formErrors={formErrors}
                 />
+
+                {/* Image Preview Lightbox Modal */}
+                <Modal
+                    show={previewImage.show}
+                    onHide={() => setPreviewImage({ show: false, url: '', name: '' })}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton className="py-2 px-3">
+                        <Modal.Title className="fs-14 fw-semibold text-truncate d-flex align-items-center gap-2">
+                            <IconifyIcon icon="solar:gallery-bold-duotone" className="fs-18 text-info" />
+                            {previewImage.name}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body className="p-3 text-center bg-light">
+                        {previewImage.url && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                                src={previewImage.url}
+                                alt={previewImage.name}
+                                className="img-fluid rounded border shadow-sm"
+                                style={{ maxHeight: '75vh', objectFit: 'contain' }}
+                            />
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer className="py-2 px-3 d-flex justify-content-between align-items-center">
+                        <small className="text-muted fs-12">Click outside or press Esc to close</small>
+                        {previewImage.url && (
+                            <a
+                                href={previewImage.url}
+                                download
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                            >
+                                <IconifyIcon icon="solar:download-broken" className="fs-14" />
+                                Download Original
+                            </a>
+                        )}
+                    </Modal.Footer>
+                </Modal>
             </>
         </PageAccessGuard>
     );
