@@ -147,14 +147,32 @@ const EditLeaveRequestModal = ({
         }
     };
 
+    const getDocFileName = (doc, idx) => {
+        if (typeof doc === 'string') {
+            const parts = doc.split('/');
+            return decodeURIComponent(parts[parts.length - 1].split('?')[0]) || `Document #${idx + 1}`;
+        }
+        if (doc?.name) return doc.name;
+        const docUrl = doc?.document || doc?.file || doc?.url;
+        if (docUrl) {
+            try {
+                const parts = docUrl.split('/');
+                return decodeURIComponent(parts[parts.length - 1].split('?')[0]) || `Document #${idx + 1}`;
+            } catch {
+                return `Document #${idx + 1}`;
+            }
+        }
+        return `Document #${idx + 1}`;
+    };
+
     const handleRemoveNewFile = (index) => {
         setNewDocs((prev) => prev.filter((_, i) => i !== index));
     };
 
     const handleRemoveExistingDoc = (doc, index) => {
-        const docIdentifier = typeof doc === 'object' && doc !== null ? (doc.id ?? doc.document_id ?? doc.name ?? doc.file) : doc;
-        if (docIdentifier !== undefined && docIdentifier !== null) {
-            setRemovedDocs((prev) => (prev.includes(docIdentifier) ? prev : [...prev, docIdentifier]));
+        const docId = typeof doc === 'object' && doc !== null ? (doc.id ?? doc.document_id) : doc;
+        if (docId !== undefined && docId !== null) {
+            setRemovedDocs((prev) => (prev.includes(docId) ? prev : [...prev, docId]));
         }
         setExistingDocs((prev) => prev.filter((_, i) => i !== index));
     };
@@ -174,26 +192,38 @@ const EditLeaveRequestModal = ({
             return;
         }
 
-        // Build FormData in parity with standard leave request update format
+        // Prepare removed document IDs
+        const cleanRemovedDocs = removedDocs.map((docId) => Number(docId) || docId);
+
+        if (newDocs.length === 0) {
+            // No new binary files, send structured JSON payload with removed_docs list
+            const jsonPayload = {
+                leave_policy: Number(formData.leave_policy) || formData.leave_policy,
+                leave_start_date: formData.leave_start_date,
+                leave_end_date: formData.leave_end_date,
+                leave_reason: formData.leave_reason,
+                removed_docs: cleanRemovedDocs,
+            };
+            onSubmit(record?.id, jsonPayload);
+            return;
+        }
+
+        // New files present, build FormData with removed_docs list
         const payload = new FormData();
         payload.append('leave_policy', formData.leave_policy);
         payload.append('leave_start_date', formData.leave_start_date);
         payload.append('leave_end_date', formData.leave_end_date);
         payload.append('leave_reason', formData.leave_reason);
 
-        // Append removed documents
-        if (removedDocs.length > 0) {
-            removedDocs.forEach((docId) => {
-                payload.append('removed_docs', docId);
-            });
+        // Append removed_docs list
+        if (cleanRemovedDocs.length > 0) {
+            payload.append('removed_docs', JSON.stringify(cleanRemovedDocs));
         }
 
         // Append newly attached documents
-        if (newDocs.length > 0) {
-            newDocs.forEach((file) => {
-                payload.append('documents', file);
-            });
-        }
+        newDocs.forEach((file) => {
+            payload.append('documents', file);
+        });
 
         onSubmit(record?.id, payload);
     };
@@ -473,7 +503,7 @@ const EditLeaveRequestModal = ({
                         <Form.Label className="fw-semibold">Existing Attached Documents</Form.Label>
                         <div className="d-flex flex-column gap-1">
                             {existingDocs.map((doc, idx) => {
-                                const docName = typeof doc === 'object' ? (doc.name || doc.file || `Document #${idx + 1}`) : `Document #${idx + 1}`;
+                                const docName = getDocFileName(doc, idx);
                                 return (
                                     <div
                                         key={idx}
