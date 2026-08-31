@@ -21,7 +21,6 @@ import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
-import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
 
 const FEATURE_NAME = 'leave-management';
 const LIST_URL = '/leave-management/leave-management';
@@ -104,7 +103,6 @@ const LeaveManagementDetailsPage = () => {
     const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
     const editModal = useModal();
-    const signatoryModal = useModal();
 
     const loadDetails = useCallback(async () => {
         if (!leaveId) return;
@@ -527,16 +525,6 @@ const LeaveManagementDetailsPage = () => {
                 record={details}
                 submitting={submitting}
                 formErrors={formErrors}
-            />
-
-            {/* Signatory Flow & Approvals Modal */}
-            <LeaveSignatoryModal
-                show={signatoryModal.open}
-                onHide={signatoryModal.hide}
-                approvals={approvals}
-                leaveId={leaveId}
-                status={details?.status}
-                onActionSuccess={loadDetails}
             />
 
             {/* Cancel Request Confirmation Modal */}

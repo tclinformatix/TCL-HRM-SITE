@@ -176,7 +176,10 @@ export const leaveManagementApi = {
      * Approve leave request by signatory
      */
     approve: async (id, comments = 'Approved') => {
-        const payload = typeof comments === 'object' ? comments : { comments: comments || 'Approved' };
+        const text = typeof comments === 'string' ? comments.trim() || 'Approved' : 'Approved';
+        const payload = typeof comments === 'object' && comments !== null
+            ? comments
+            : { comments: text, comment: text, remarks: text };
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/approve/`,
             {
@@ -192,7 +195,10 @@ export const leaveManagementApi = {
      * Reject leave request by signatory
      */
     reject: async (id, comments = '') => {
-        const payload = typeof comments === 'object' ? comments : { comments };
+        const text = typeof comments === 'string' ? comments.trim() : '';
+        const payload = typeof comments === 'object' && comments !== null
+            ? comments
+            : { comments: text, comment: text, remarks: text };
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/reject/`,
             {
@@ -208,7 +214,10 @@ export const leaveManagementApi = {
      * Override approve leave request (admin/HR)
      */
     overrideApprove: async (id, comments = 'Approved') => {
-        const payload = typeof comments === 'object' ? comments : { comments: comments || 'Approved' };
+        const text = typeof comments === 'string' ? comments.trim() || 'Approved' : 'Approved';
+        const payload = typeof comments === 'object' && comments !== null
+            ? comments
+            : { comments: text, comment: text, remarks: text };
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/override-approve/`,
             {
@@ -224,7 +233,10 @@ export const leaveManagementApi = {
      * Override reject leave request (admin/HR)
      */
     overrideReject: async (id, comments = '') => {
-        const payload = typeof comments === 'object' ? comments : { comments };
+        const text = typeof comments === 'string' ? comments.trim() : '';
+        const payload = typeof comments === 'object' && comments !== null
+            ? comments
+            : { comments: text, comment: text, remarks: text };
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/override-reject/`,
             {
