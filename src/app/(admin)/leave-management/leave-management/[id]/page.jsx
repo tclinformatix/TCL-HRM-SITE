@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Row, Col, Badge, Modal } from 'react-bootstrap';
+import { Row, Col, Badge, Modal, Button, Card } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -11,6 +11,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import KpiTile from '@/components/ui/KpiTile';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -20,6 +21,7 @@ import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
+import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
 
 const FEATURE_NAME = 'leave-management';
 const LIST_URL = '/leave-management/leave-management';
@@ -95,10 +97,13 @@ const LeaveManagementDetailsPage = () => {
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const [showCancelModal, setShowCancelModal] = useState(false);
     const [formErrors, setFormErrors] = useState({});
     const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
     const editModal = useModal();
+    const signatoryModal = useModal();
 
     const loadDetails = useCallback(async () => {
         if (!leaveId) return;
@@ -117,6 +122,32 @@ const LeaveManagementDetailsPage = () => {
     useEffect(() => {
         loadDetails();
     }, [loadDetails]);
+
+    // Adapt approvals array into standard signatory_details schema for DetailsPageHeader
+    const transformedSignatoryDetails = useMemo(() => {
+        if (!Array.isArray(details?.approvals) || details.approvals.length === 0) return null;
+        const result = {};
+        details.approvals.forEach((layer) => {
+            const seq = String(layer.layer_number ?? Object.keys(result).length + 1);
+            result[seq] = (layer.all_signatories || []).map((sig) => ({
+                pk: sig.approval_id,
+                sequence_approver_informtion: {
+                    id: sig.employee_id,
+                    full_name: sig.employee_name,
+                    designation: sig.designation,
+                },
+                status: sig.status,
+                layer_final_status: layer.layer_status || sig.status,
+                comments: sig.comments,
+                action_at: sig.action_date,
+                can_approve: Boolean(sig.can_approve),
+                can_reject: Boolean(sig.can_reject),
+                can_override_approve: Boolean(sig.can_override_approve),
+                can_override_reject: Boolean(sig.can_override_reject),
+            }));
+        });
+        return result;
+    }, [details?.approvals]);
 
     const handleUpdate = async (recordId, payload) => {
         setSubmitting(true);
@@ -138,6 +169,20 @@ const LeaveManagementDetailsPage = () => {
             }
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleCancelRequest = async () => {
+        setCancelling(true);
+        try {
+            await leaveManagementApi.cancel(leaveId);
+            showToast('Leave request cancelled successfully.', 'success');
+            setShowCancelModal(false);
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to cancel leave request.', 'danger');
+        } finally {
+            setCancelling(false);
         }
     };
 
@@ -175,6 +220,7 @@ const LeaveManagementDetailsPage = () => {
     const employee = details?.employee || {};
     const policy = details?.leave_policy || {};
     const createdBy = details?.created_by || {};
+    const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
     const documents = Array.isArray(details?.documents) ? details.documents : [];
 
     const getStatusVariant = (status) => {
@@ -185,6 +231,19 @@ const LeaveManagementDetailsPage = () => {
         return 'secondary';
     };
 
+    // Extra action buttons (Cancel Request when can_cancel is true)
+    const extraActionButtons = details?.can_cancel ? (
+        <Button
+            variant="soft-danger"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={() => setShowCancelModal(true)}
+        >
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
+            Cancel Request
+        </Button>
+    ) : null;
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <PageTitle title={`Leave Request #${leaveId}`} />
@@ -193,8 +252,14 @@ const LeaveManagementDetailsPage = () => {
                 record={{
                     ...details,
                     id: details?.id,
+                    can_cancel: details?.can_cancel,
+                    can_update: details?.can_update,
+                    can_edit: details?.can_update,
+                    signatory_details: transformedSignatoryDetails,
                     name: `${employee.employee_full_name || 'Leave Request'} (${policy.leave_type || 'Leave'})`,
                 }}
+                signatory_details={transformedSignatoryDetails}
+                showSignatory={Boolean(transformedSignatoryDetails)}
                 title={policy.leave_type || 'Leave Request'}
                 subTitle={
                     details
@@ -207,8 +272,8 @@ const LeaveManagementDetailsPage = () => {
                 fallbackUrl={LIST_URL}
                 onBack={handleBack}
                 setIsEditing={editModal.show}
-                canUpdate={Boolean(can.update)}
-                canDelete={Boolean(can.delete)}
+                canUpdate={Boolean(details?.can_update)}
+                canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'pending')}
                 onWorkflowSuccess={loadDetails}
                 onDeleteSuccess={() => {
                     const company = searchParams.get('company_id') || searchParams.get('company') || '';
@@ -216,6 +281,7 @@ const LeaveManagementDetailsPage = () => {
                 }}
                 deleteMessage="Are you sure you want to delete this leave application? This action cannot be undone."
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
+                extraActions={extraActionButtons}
             />
 
             {/* KPI Metric Tiles */}
@@ -282,11 +348,13 @@ const LeaveManagementDetailsPage = () => {
                             value={employee.employee_department}
                             xl={6} lg={6} md={12} sm={12}
                         />
-                        <DetailsField
-                            label="Working Location"
-                            value={employee.employee_working_location}
-                            xl={12} lg={12} md={12} sm={12}
-                        />
+                        {employee.employee_working_location && (
+                            <DetailsField
+                                label="Working Location"
+                                value={employee.employee_working_location}
+                                xl={12} lg={12} md={12} sm={12}
+                            />
+                        )}
                     </DetailsCard>
                 </Col>
 
@@ -349,6 +417,8 @@ const LeaveManagementDetailsPage = () => {
                 </Col>
             </Row>
 
+
+
             {/* Policy Terms & Conditions if available */}
             {policy.terms_and_conditions && (
                 <Row className="g-3 mt-1">
@@ -357,7 +427,7 @@ const LeaveManagementDetailsPage = () => {
                             <DetailsField label="Terms and Conditions" xl={12} lg={12} md={12} sm={12}>
                                 <div
                                     className="p-3 rounded fs-13 text-muted border bg-white"
-                                    style={{ whiteSpace: 'pre-wrap' }}
+                                    style={{ whiteSpace: 'pre-line' }}
                                 >
                                     {policy.terms_and_conditions}
                                 </div>
@@ -444,6 +514,7 @@ const LeaveManagementDetailsPage = () => {
                 </Row>
             )}
 
+            {/* Edit Leave Request Modal */}
             <EditLeaveModal
                 show={editModal.open}
                 onHide={editModal.hide}
@@ -452,6 +523,31 @@ const LeaveManagementDetailsPage = () => {
                 submitting={submitting}
                 formErrors={formErrors}
             />
+
+            {/* Signatory Flow & Approvals Modal */}
+            <LeaveSignatoryModal
+                show={signatoryModal.open}
+                onHide={signatoryModal.hide}
+                approvals={approvals}
+                leaveId={leaveId}
+                status={details?.status}
+                onActionSuccess={loadDetails}
+            />
+
+            {/* Cancel Request Confirmation Modal */}
+            {details?.can_cancel && (
+                <ActionConfirmModal
+                    show={showCancelModal}
+                    onHide={() => setShowCancelModal(false)}
+                    actionName="Cancel Leave Request"
+                    variant="danger"
+                    message="Are you sure you want to cancel this leave application? This action cannot be reversed."
+                    onConfirm={handleCancelRequest}
+                    submitting={cancelling}
+                    icon="solar:close-circle-broken"
+                    itemName={`Application #${leaveId}`}
+                />
+            )}
 
             {/* Supporting Document Lightbox Modal */}
             <Modal

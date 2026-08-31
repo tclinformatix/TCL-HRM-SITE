@@ -144,6 +144,84 @@ export const leaveManagementApi = {
     },
 
     /**
+     * Cancel a pending leave request
+     */
+    cancel: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/cancel/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Approve leave request by signatory
+     */
+    approve: async (id, comments = 'Approved') => {
+        const payload = typeof comments === 'object' ? comments : { comments: comments || 'Approved' };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/approve/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Reject leave request by signatory
+     */
+    reject: async (id, comments = '') => {
+        const payload = typeof comments === 'object' ? comments : { comments };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/reject/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Override approve leave request (admin/HR)
+     */
+    overrideApprove: async (id, comments = 'Approved') => {
+        const payload = typeof comments === 'object' ? comments : { comments: comments || 'Approved' };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/override-approve/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Override reject leave request (admin/HR)
+     */
+    overrideReject: async (id, comments = '') => {
+        const payload = typeof comments === 'object' ? comments : { comments };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/override-reject/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Record History & Model History audit logs
      */
     getHistory: async (id = null) => {

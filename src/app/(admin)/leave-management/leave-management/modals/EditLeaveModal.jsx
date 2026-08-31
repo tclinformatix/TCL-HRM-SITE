@@ -22,7 +22,9 @@ const EditLeaveModal = ({
         leave_reason: '',
     });
 
-    const [documents, setDocuments] = useState([]);
+    const [existingDocs, setExistingDocs] = useState([]);
+    const [removedDocs, setRemovedDocs] = useState([]);
+    const [newDocs, setNewDocs] = useState([]);
 
     useEffect(() => {
         if (show && record) {
@@ -31,11 +33,14 @@ const EditLeaveModal = ({
                 leave_end_date: record.leave_end_date || '',
                 leave_reason: record.leave_reason || '',
             });
-            setDocuments([]);
+            setExistingDocs(Array.isArray(record?.documents) ? record.documents : []);
+            setRemovedDocs([]);
+            setNewDocs([]);
         }
     }, [show, record]);
 
     const policy = record?.leave_policy || {};
+    const employee = record?.employee || {};
 
     const calculatedDays = useMemo(() => {
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
@@ -46,15 +51,41 @@ const EditLeaveModal = ({
         return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
     }, [formData.leave_start_date, formData.leave_end_date]);
 
-    const handleFileChange = (e) => {
+    const handleNewFileChange = (e) => {
         if (e.target.files && e.target.files.length > 0) {
-            const newFiles = Array.from(e.target.files);
-            setDocuments((prev) => [...prev, ...newFiles]);
+            const files = Array.from(e.target.files);
+            setNewDocs((prev) => [...prev, ...files]);
         }
     };
 
-    const handleRemoveFile = (index) => {
-        setDocuments((prev) => prev.filter((_, i) => i !== index));
+    const handleRemoveNewFile = (index) => {
+        setNewDocs((prev) => prev.filter((_, i) => i !== index));
+    };
+
+    const getDocFileName = (doc, idx) => {
+        if (typeof doc === 'string') {
+            const parts = doc.split('/');
+            return decodeURIComponent(parts[parts.length - 1].split('?')[0]) || `Document #${idx + 1}`;
+        }
+        if (doc?.name) return doc.name;
+        const docUrl = doc?.document || doc?.file || doc?.url;
+        if (docUrl) {
+            try {
+                const parts = docUrl.split('/');
+                return decodeURIComponent(parts[parts.length - 1].split('?')[0]) || `Document #${idx + 1}`;
+            } catch {
+                return `Document #${idx + 1}`;
+            }
+        }
+        return `Document #${idx + 1}`;
+    };
+
+    const handleRemoveExistingDoc = (doc, index) => {
+        const docId = typeof doc === 'object' && doc !== null ? (doc.id ?? doc.document_id) : doc;
+        if (docId !== undefined && docId !== null) {
+            setRemovedDocs((prev) => (prev.includes(docId) ? prev : [...prev, docId]));
+        }
+        setExistingDocs((prev) => prev.filter((_, i) => i !== index));
     };
 
     const handleFormSubmit = (e) => {
@@ -64,23 +95,39 @@ const EditLeaveModal = ({
             return;
         }
 
-        if (policy?.allow_document_upload && documents.length > 0) {
-            const payload = new FormData();
-            payload.append('leave_start_date', formData.leave_start_date);
-            payload.append('leave_end_date', formData.leave_end_date);
-            payload.append('leave_reason', formData.leave_reason);
-            documents.forEach((file) => {
-                payload.append('documents', file);
-            });
-            onSubmit(record?.id, payload);
-        } else {
-            const payload = {
+        const employeeId = employee.employee_id || record?.employee_id || (typeof record?.employee === 'string' ? record.employee : '');
+        const policyId = policy.id || record?.leave_policy_id || (typeof record?.leave_policy === 'number' ? record.leave_policy : 1);
+        const cleanRemovedDocs = removedDocs.map((docId) => Number(docId) || docId);
+
+        if (newDocs.length === 0) {
+            const jsonPayload = {
+                employee: employeeId,
+                leave_policy: Number(policyId),
                 leave_start_date: formData.leave_start_date,
                 leave_end_date: formData.leave_end_date,
                 leave_reason: formData.leave_reason,
+                removed_docs: cleanRemovedDocs,
             };
-            onSubmit(record?.id, payload);
+            onSubmit(record?.id, jsonPayload);
+            return;
         }
+
+        const payload = new FormData();
+        payload.append('employee', employeeId);
+        payload.append('leave_policy', String(policyId));
+        payload.append('leave_start_date', formData.leave_start_date);
+        payload.append('leave_end_date', formData.leave_end_date);
+        payload.append('leave_reason', formData.leave_reason);
+
+        cleanRemovedDocs.forEach((docId) => {
+            payload.append('removed_docs', docId);
+        });
+
+        newDocs.forEach((file) => {
+            payload.append('documents', file);
+        });
+
+        onSubmit(record?.id, payload);
     };
 
     const isSubmitDisabled =
@@ -113,7 +160,7 @@ const EditLeaveModal = ({
                                 <div>
                                     <span className="text-muted fs-11 text-uppercase fw-semibold d-block">Employee</span>
                                     <span className="fw-semibold text-dark fs-13">
-                                        {record?.employee?.employee_full_name || '—'} ({record?.employee?.employee_id || '—'})
+                                        {employee.employee_full_name || '—'} ({employee.employee_id || '—'})
                                     </span>
                                 </div>
                                 <div>
@@ -215,7 +262,51 @@ const EditLeaveModal = ({
                     </Form.Group>
                 </Col>
 
-                {/* Document Upload if allowed */}
+                {/* Existing Attached Documents */}
+                {existingDocs.length > 0 && (
+                    <Col md={12}>
+                        <Form.Label className="fw-semibold">Existing Attached Documents</Form.Label>
+                        <div className="d-flex flex-column gap-1">
+                            {existingDocs.map((doc, idx) => {
+                                const docName = getDocFileName(doc, idx);
+                                return (
+                                    <div
+                                        key={idx}
+                                        className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
+                                    >
+                                        <span className="text-truncate me-2 d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
+                                            {docName}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-link text-danger p-0 border-0"
+                                            onClick={() => handleRemoveExistingDoc(doc, idx)}
+                                            title="Remove document"
+                                        >
+                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </Col>
+                )}
+
+                {/* Removed Docs Indicator */}
+                {removedDocs.length > 0 && (
+                    <Col md={12}>
+                        <div className="p-2 px-3 rounded bg-danger-subtle border border-danger-subtle text-danger fs-12 d-flex align-items-center justify-content-between">
+                            <span className="d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:trash-bin-trash-bold" className="fs-14" />
+                                {removedDocs.length} {removedDocs.length === 1 ? 'document' : 'documents'} marked for removal
+                            </span>
+                            <span className="text-muted fst-italic fs-11">will be deleted on save</span>
+                        </div>
+                    </Col>
+                )}
+
+                {/* New Documents Upload */}
                 {policy?.allow_document_upload && (
                     <Col md={12}>
                         <Form.Group>
@@ -226,25 +317,25 @@ const EditLeaveModal = ({
                             <Form.Control
                                 type="file"
                                 multiple
-                                onChange={handleFileChange}
+                                onChange={handleNewFileChange}
                                 accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                             />
 
-                            {documents.length > 0 && (
+                            {newDocs.length > 0 && (
                                 <div className="mt-2 d-flex flex-column gap-1">
-                                    {documents.map((file, idx) => (
+                                    {newDocs.map((file, idx) => (
                                         <div
                                             key={idx}
                                             className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
                                         >
                                             <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
+                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-success flex-shrink-0" />
                                                 {file.name} ({(file.size / 1024).toFixed(1)} KB)
                                             </span>
                                             <button
                                                 type="button"
                                                 className="btn btn-sm btn-link text-danger p-0 border-0"
-                                                onClick={() => handleRemoveFile(idx)}
+                                                onClick={() => handleRemoveNewFile(idx)}
                                                 title="Remove file"
                                             >
                                                 <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />

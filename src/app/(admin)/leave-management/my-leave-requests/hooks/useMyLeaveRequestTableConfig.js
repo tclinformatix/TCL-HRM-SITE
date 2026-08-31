@@ -99,14 +99,7 @@ export const useMyLeaveRequestTableConfig = ({
                 loading: (row) => exportingId === row.id,
                 onClick: onExport,
             },
-            {
-                key: 'cancel',
-                onClick: onCancel,
-                visibleWhen: (row) => {
-                    const status = String(row?.status || '').toLowerCase();
-                    return status === 'pending';
-                },
-            },
+
         ],
         [onView, onCancel, onExport, canExport, exportingId]
     );
