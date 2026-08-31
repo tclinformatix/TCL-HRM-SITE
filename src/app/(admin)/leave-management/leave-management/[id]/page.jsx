@@ -326,77 +326,80 @@ const LeaveManagementDetailsPage = () => {
                 </Col>
             </Row>
 
-            {/* Employee & Leave Specifications Details */}
+            {/* Employee Profile Information */}
             <Row className="g-3">
-                <Col md={6}>
+                <Col md={12}>
                     <DetailsCard title="Employee Profile Information">
                         <DetailsField
                             label="Employee Full Name"
                             value={employee.employee_full_name}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Employee ID"
                             value={employee.employee_id}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Designation"
                             value={employee.employee_designation}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Department"
                             value={employee.employee_department}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         {employee.employee_working_location && (
                             <DetailsField
                                 label="Working Location"
                                 value={employee.employee_working_location}
-                                xl={12} lg={12} md={12} sm={12}
+                                xl={3} lg={3} md={6} sm={6}
                             />
                         )}
                     </DetailsCard>
                 </Col>
+            </Row>
 
-                <Col md={6}>
+            {/* Leave Application Specifications */}
+            <Row className="g-3 mt-1">
+                <Col md={12}>
                     <DetailsCard title="Leave Application Specifications">
                         <DetailsField
                             label="Leave Type"
                             value={policy.leave_type}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Application Status"
                             value={<StatusBadge value={details?.status} />}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Start Date"
                             value={formatDate(details?.leave_start_date, '—')}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="End Date"
                             value={formatDate(details?.leave_end_date, '—')}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Total Days"
                             value={`${details?.leave_days ?? 0} ${details?.leave_days === 1 ? 'Day' : 'Days'}`}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         <DetailsField
                             label="Applied On"
                             value={formatDate(details?.created_at, '—')}
-                            xl={6} lg={6} md={12} sm={12}
+                            xl={3} lg={3} md={6} sm={6}
                         />
                         {createdBy.employee_full_name && (
                             <DetailsField
                                 label="Created By"
                                 value={`${createdBy.employee_full_name} (${createdBy.employee_id || ''})`}
-                                xl={12} lg={12} md={12} sm={12}
+                                xl={6} lg={6} md={12} sm={12}
                             />
                         )}
                     </DetailsCard>
