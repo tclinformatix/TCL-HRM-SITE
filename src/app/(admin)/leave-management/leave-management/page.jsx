@@ -29,7 +29,7 @@ const LeaveManagementPage = () => {
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);

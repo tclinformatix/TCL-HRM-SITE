@@ -1,6 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
+import { getDownloadFilename } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -233,6 +234,28 @@ export const leaveManagementApi = {
             }
         );
         return handleApiError(response);
+    },
+
+    /**
+     * Download / Export leave request PDF document
+     */
+    exportPdf: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/download_leave_request_pdf/`,
+            { headers: getHeaders() }
+        );
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export leave request to PDF.');
+        }
+        return {
+            blob: await response.blob(),
+            filename: getDownloadFilename(response, `leave_request_${id}.pdf`),
+        };
+    },
+
+    export: async (id) => {
+        return leaveManagementApi.exportPdf(id);
     },
 
     /**

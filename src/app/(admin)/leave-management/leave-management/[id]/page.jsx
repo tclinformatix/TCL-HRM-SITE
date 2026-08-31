@@ -90,6 +90,7 @@ const LeaveManagementDetailsPage = () => {
         'view',
         'update',
         'delete',
+        'export',
         'audit-view',
         'audit-view-model',
     ]);
@@ -273,6 +274,7 @@ const LeaveManagementDetailsPage = () => {
                 onBack={handleBack}
                 setIsEditing={editModal.show}
                 canUpdate={Boolean(details?.can_update)}
+                canExport={Boolean(can.export)}
                 canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'pending')}
                 onWorkflowSuccess={loadDetails}
                 onDeleteSuccess={() => {
