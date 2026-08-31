@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Row, Col, Badge, Modal } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 
@@ -143,6 +143,30 @@ const MyLeaveRequestDetailsPage = () => {
         router.push(LIST_URL);
     }, [router]);
 
+    // Adapt approvals array into standard signatory_details schema for DetailsPageHeader
+    const transformedSignatoryDetails = useMemo(() => {
+        if (!Array.isArray(details?.approvals) || details.approvals.length === 0) return null;
+        const result = {};
+        details.approvals.forEach((layer) => {
+            const seq = String(layer.layer_number ?? Object.keys(result).length + 1);
+            result[seq] = (layer.all_signatories || []).map((sig) => ({
+                pk: sig.approval_id,
+                sequence_approver_informtion: {
+                    id: sig.employee_id,
+                    full_name: sig.employee_name,
+                    designation: sig.designation,
+                },
+                status: sig.status,
+                layer_final_status: layer.layer_status || sig.status,
+                comments: sig.comments,
+                action_at: sig.action_date,
+                can_approve: false,
+                can_reject: false,
+            }));
+        });
+        return result;
+    }, [details?.approvals]);
+
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
@@ -179,7 +203,10 @@ const MyLeaveRequestDetailsPage = () => {
                         can_cancel: details?.can_cancel,
                         can_update: details?.can_update,
                         can_edit: details?.can_update,
+                        signatory_details: transformedSignatoryDetails,
                     }}
+                    signatory_details={transformedSignatoryDetails}
+                    showSignatory={Boolean(transformedSignatoryDetails)}
                     title={policy.leave_type || 'Leave Request'}
                     can={can}
                     api={myLeaveRequestApi}
@@ -396,46 +423,6 @@ const MyLeaveRequestDetailsPage = () => {
                                             );
                                         })}
                                     </Row>
-                                </Col>
-                            </DetailsCard>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* 6. Approval Chain / History */}
-                {approvals.length > 0 && (
-                    <Row className="g-3 mt-1">
-                        <Col md={12}>
-                            <DetailsCard title="Approval Workflow History">
-                                <Col xs={12}>
-                                    <div className="table-responsive">
-                                        <table className="table table-sm table-bordered align-middle mb-0 fs-13">
-                                            <thead className="table-light">
-                                                <tr>
-                                                    <th>#</th>
-                                                    <th>Approver</th>
-                                                    <th>Role / Designation</th>
-                                                    <th>Status</th>
-                                                    <th>Action Date</th>
-                                                    <th>Remarks / Notes</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {approvals.map((appr, idx) => (
-                                                    <tr key={idx}>
-                                                        <td>{idx + 1}</td>
-                                                        <td className="fw-medium text-dark">{appr.approver_name || appr.name || '—'}</td>
-                                                        <td>{appr.designation || appr.role || '—'}</td>
-                                                        <td>
-                                                            <StatusBadge value={appr.status} />
-                                                        </td>
-                                                        <td>{formatDate(appr.action_date || appr.created_at, '—')}</td>
-                                                        <td className="text-muted">{appr.remarks || appr.comment || '—'}</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
                                 </Col>
                             </DetailsCard>
                         </Col>
