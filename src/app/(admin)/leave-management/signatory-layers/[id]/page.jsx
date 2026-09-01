@@ -59,7 +59,8 @@ const SignatoryLayerDetailsPage = () => {
     }, [fetchLayerDetails]);
 
     const handleBack = () => {
-        const query = companyId ? `?company_id=${companyId}` : '';
+        const resolvedCompId = details?.company_id || details?.company?.id || companyId;
+        const query = resolvedCompId ? `?company_id=${resolvedCompId}` : '';
         router.push(`/leave-management/signatory-layers${query}`);
     };
 
@@ -281,6 +282,7 @@ const SignatoryLayerDetailsPage = () => {
                         onHide={editModal.hide}
                         onSubmit={handleUpdateLayer}
                         record={details}
+                        companyId={details?.company_id || details?.company?.id || companyId}
                         submitting={submitting}
                     />
                 </>

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Row, Col, Form, Spinner, Badge } from 'react-bootstrap';
+import { Row, Col, Form, Badge, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { toggleEmployeeId } from '@/utils/employeeToggle';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 
@@ -13,87 +14,61 @@ const EditSignatoryLayerModal = ({
     onHide,
     onSubmit,
     record = null,
+    companyId: initialCompanyId = '',
     submitting = false,
 }) => {
-    const [departmentOptions, setDepartmentOptions] = useState([]);
     const [employeesList, setEmployeesList] = useState([]);
     const [loadingDetails, setLoadingDetails] = useState(false);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
     const [employeeNextUrl, setEmployeeNextUrl] = useState(null);
 
-    const [formData, setFormData] = useState({
-        signatory_department: '',
-        signatories: [],
-    });
-
+    const [selectedSignatories, setSelectedSignatories] = useState([]);
     const [detailedRecord, setDetailedRecord] = useState(null);
+    const [resolvedCompanyId, setResolvedCompanyId] = useState(initialCompanyId || '');
+    const [locationId, setLocationId] = useState('');
     const [errors, setErrors] = useState({});
     const cachedEmployeesRef = useRef(new Map());
 
-    // Fetch full layer details (including full signatories list) when modal opens
-    const fetchFullDetails = useCallback(async (recordId) => {
-        if (!recordId) return;
-        setLoadingDetails(true);
-        try {
-            const data = await signatoryLayerApi.getById(recordId);
-            setDetailedRecord(data);
-            const deptId = data.signatory_department?.id || data.signatory_department || '';
-            const sigIds = (data.signatories || []).map((s) => String(s.employee_id || s));
+    // 1. Cascading Dependency Dropdown for Department
+    const dropdownFieldsConfig = useMemo(
+        () => ({
+            company: {
+                value: resolvedCompanyId,
+                queryParamKey: 'company_id',
+            },
+            department: {
+                dependsOn: 'company',
+                apiKey: 'department',
+                responseKey: 'departments',
+                queryParamKey: 'department_id',
+                label: 'Department',
+                valueKey: 'id',
+                labelKey: (item) =>
+                    item.department_code ? `${item.name} (${item.department_code})` : item.name,
+                extraParams: locationId ? { location_id: locationId } : {},
+            },
+        }),
+        [resolvedCompanyId, locationId]
+    );
 
-            // Cache current signatories
-            (data.signatories || []).forEach((s) => {
-                if (s && s.employee_id) {
-                    const fullName = s.name || s.employee_id;
-                    const subtitle = [s.designation, s.department, s.working_location]
-                        .filter(Boolean)
-                        .join(' • ');
-                    cachedEmployeesRef.current.set(String(s.employee_id), {
-                        id: String(s.employee_id),
-                        name: `${fullName} (${s.employee_id})`,
-                        subtitle: subtitle || 'Signatory',
-                    });
-                }
-            });
+    const {
+        fields = [],
+        handleFilterChange,
+        setFilterValue,
+    } = useDependencyDropdowns(signatoryLayerApi.getUtils, dropdownFieldsConfig, {
+        syncUrl: false,
+    });
 
-            setFormData({
-                signatory_department: deptId ? String(deptId) : '',
-                signatories: sigIds,
-            });
-        } catch (err) {
-            console.error('Failed to load layer details for edit:', err);
-        } finally {
-            setLoadingDetails(false);
-        }
-    }, []);
+    const departmentField = fields.find((f) => f.name === 'department' || f.queryParamKey === 'department_id');
 
-    // Load departments for the record's location
-    const loadDepartments = useCallback(async (locationId) => {
-        try {
-            const params = { department: 'true' };
-            if (locationId) {
-                params.location_id = locationId;
-            }
-            const deptRes = await signatoryLayerApi.getUtils(params);
-            const departments = deptRes?.departments?.results || deptRes?.departments || [];
-            setDepartmentOptions(
-                departments.map((d) => ({
-                    value: String(d.id),
-                    label: d.department_code
-                        ? `${d.name} (${d.department_code})`
-                        : d.name,
-                }))
-            );
-        } catch (err) {
-            console.error('Failed to load departments:', err);
-        }
-    }, []);
-
-    // Load initial employees list
-    const loadEmployees = useCallback(async (search = '') => {
+    // 2. Load Employees
+    const loadEmployees = useCallback(async (companyId, search = '') => {
+        if (!companyId) return;
         setLoadingEmployees(true);
         try {
             const params = {
+                company_id: companyId,
                 employee: 'true',
                 employees_page: 1,
             };
@@ -138,7 +113,7 @@ const EditSignatoryLayerModal = ({
         }
     }, []);
 
-    // Load more employees
+    // 3. Load More Employees
     const handleLoadMoreEmployees = async () => {
         if (!employeeNextUrl || loadingMoreEmployees) return;
         setLoadingMoreEmployees(true);
@@ -151,6 +126,10 @@ const EditSignatoryLayerModal = ({
             urlObj.searchParams.forEach((v, k) => {
                 params[k] = v;
             });
+
+            if (resolvedCompanyId && !params.company_id) {
+                params.company_id = resolvedCompanyId;
+            }
 
             const empRes = await signatoryLayerApi.getUtils(params);
             const empData = empRes?.employees || {};
@@ -194,21 +173,62 @@ const EditSignatoryLayerModal = ({
         }
     };
 
+    // 4. Fetch full layer details when modal opens
+    const fetchFullDetails = useCallback(async (recordId) => {
+        if (!recordId) return;
+        setLoadingDetails(true);
+        try {
+            const data = await signatoryLayerApi.getById(recordId);
+            setDetailedRecord(data);
+            const compId = data.company_id || data.company?.id || record?.company_id || initialCompanyId || '';
+            setResolvedCompanyId(String(compId));
+
+            const locId = data.signatory_location?.id || data.signatory_location || '';
+            setLocationId(String(locId));
+
+            const deptId = data.signatory_department?.id || data.signatory_department || '';
+            setFilterValue?.('department', deptId ? String(deptId) : '');
+
+            const sigIds = (data.signatories || []).map((s) => String(s.employee_id || s));
+            setSelectedSignatories(sigIds);
+
+            // Cache current signatories
+            (data.signatories || []).forEach((s) => {
+                if (s && s.employee_id) {
+                    const fullName = s.name || s.employee_id;
+                    const subtitle = [s.designation, s.department, s.working_location]
+                        .filter(Boolean)
+                        .join(' • ');
+                    cachedEmployeesRef.current.set(String(s.employee_id), {
+                        id: String(s.employee_id),
+                        name: `${fullName} (${s.employee_id})`,
+                        subtitle: subtitle || 'Signatory',
+                    });
+                }
+            });
+
+            if (compId) {
+                loadEmployees(compId, '');
+            }
+        } catch (err) {
+            console.error('Failed to load layer details for edit:', err);
+        } finally {
+            setLoadingDetails(false);
+        }
+    }, [initialCompanyId, record?.company_id, setFilterValue, loadEmployees]);
+
     useEffect(() => {
         if (show && record?.id) {
             setErrors({});
             fetchFullDetails(record.id);
-            const locId = record.signatory_location?.id || record.signatory_location || '';
-            loadDepartments(locId);
-            loadEmployees('');
         }
-    }, [show, record?.id, fetchFullDetails, loadDepartments, loadEmployees, record?.signatory_location]);
+    }, [show, record?.id, fetchFullDetails]);
 
     const activeRecord = detailedRecord || record;
 
     const toggleEmployee = (empId) => {
-        const updated = toggleEmployeeId(empId, formData.signatories);
-        setFormData((prev) => ({ ...prev, signatories: updated }));
+        const updated = toggleEmployeeId(empId, selectedSignatories);
+        setSelectedSignatories(updated);
         if (errors.signatories && updated.length > 0) {
             setErrors((prev) => ({ ...prev, signatories: null }));
         }
@@ -216,14 +236,14 @@ const EditSignatoryLayerModal = ({
 
     const handleSelectAll = (ids, select) => {
         const stringIds = ids.map(String);
-        const currentStringIds = formData.signatories.map(String);
+        const currentStringIds = selectedSignatories.map(String);
         let newSelection;
         if (select) {
             newSelection = Array.from(new Set([...currentStringIds, ...stringIds]));
         } else {
             newSelection = currentStringIds.filter((id) => !stringIds.includes(id));
         }
-        setFormData((prev) => ({ ...prev, signatories: newSelection }));
+        setSelectedSignatories(newSelection);
         if (errors.signatories && newSelection.length > 0) {
             setErrors((prev) => ({ ...prev, signatories: null }));
         }
@@ -233,7 +253,7 @@ const EditSignatoryLayerModal = ({
         const list = [...employeesList];
         const listIds = new Set(list.map((e) => e.id));
 
-        formData.signatories.forEach((id) => {
+        selectedSignatories.forEach((id) => {
             const strId = String(id);
             if (!listIds.has(strId)) {
                 const cached = cachedEmployeesRef.current.get(strId) || {
@@ -245,13 +265,13 @@ const EditSignatoryLayerModal = ({
             }
         });
         return list;
-    }, [employeesList, formData.signatories]);
+    }, [employeesList, selectedSignatories]);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
 
         const newErrors = {};
-        if (!formData.signatories || formData.signatories.length === 0) {
+        if (!selectedSignatories || selectedSignatories.length === 0) {
             newErrors.signatories = 'At least one signatory employee is required';
         }
 
@@ -261,10 +281,10 @@ const EditSignatoryLayerModal = ({
         }
 
         const payload = {
-            signatories: formData.signatories.map(String),
+            signatories: selectedSignatories.map(String),
         };
-        if (formData.signatory_department) {
-            payload.signatory_department = Number(formData.signatory_department);
+        if (departmentField?.value) {
+            payload.signatory_department = Number(departmentField.value);
         } else {
             payload.signatory_department = null;
         }
@@ -281,7 +301,7 @@ const EditSignatoryLayerModal = ({
             onSubmit={handleSubmit}
             submitLabel="Update Layer"
             submitting={submitting}
-            submitDisabled={formData.signatories.length === 0 || submitting || loadingDetails}
+            submitDisabled={selectedSignatories.length === 0 || submitting || loadingDetails}
         >
             {loadingDetails ? (
                 <div className="text-center py-5">
@@ -319,16 +339,14 @@ const EditSignatoryLayerModal = ({
                         <Form.Group>
                             <UniversalSearchableDropdown
                                 label="Signatory Department (Optional)"
-                                options={departmentOptions}
-                                value={formData.signatory_department}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        signatory_department: e.target.value,
-                                    }))
-                                }
+                                options={departmentField?.options || []}
+                                value={departmentField?.value || ''}
+                                onChange={(e) => handleFilterChange('department_id', e.target.value)}
                                 placeholder="All Departments (Default)"
-                                disabled={submitting}
+                                disabled={submitting || departmentField?.disabled}
+                                loading={departmentField?.loading}
+                                fetchOptions={departmentField?.fetchOptions}
+                                hasMore={departmentField?.hasMore}
                                 clearable={true}
                             />
                             <Form.Text className="text-muted">
@@ -350,10 +368,10 @@ const EditSignatoryLayerModal = ({
                                 labelText="Assigned Signatory Employees"
                                 required
                                 items={displayEmployeesList}
-                                selectedIds={formData.signatories.map(String)}
+                                selectedIds={selectedSignatories.map(String)}
                                 onToggle={toggleEmployee}
                                 onSelectAll={handleSelectAll}
-                                onSearchChange={loadEmployees}
+                                onSearchChange={(search) => loadEmployees(resolvedCompanyId, search)}
                                 placeholder="Search employees by name or ID..."
                                 disabled={submitting}
                                 maxHeight="250px"

@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
+import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { toggleEmployeeId } from '@/utils/employeeToggle';
 import { signatoryLayerApi } from '../utils/signatoryLayerApi';
 
@@ -18,106 +19,68 @@ const CreateSignatoryLayerModal = ({
     submitting = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
-    const [policyOptions, setPolicyOptions] = useState([]);
-    const [locationOptions, setLocationOptions] = useState([]);
-    const [departmentOptions, setDepartmentOptions] = useState([]);
     const [employeesList, setEmployeesList] = useState([]);
-
-    const [loadingUtils, setLoadingUtils] = useState(false);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
     const [employeeNextUrl, setEmployeeNextUrl] = useState(null);
-    const [employeeSearch, setEmployeeSearch] = useState('');
-
-    const [formData, setFormData] = useState({
-        company_leave_policy: '',
-        signatory_location: '',
-        signatory_department: '',
-        signatories: [],
-    });
-
+    const [selectedSignatories, setSelectedSignatories] = useState([]);
     const [errors, setErrors] = useState({});
     const cachedEmployeesRef = useRef(new Map());
 
-    // Reset and initialize when modal opens
-    useEffect(() => {
-        if (show) {
-            const comp = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
-            setSelectedCompany(comp);
-            setFormData({
-                company_leave_policy: '',
-                signatory_location: '',
-                signatory_department: '',
-                signatories: [],
-            });
-            setErrors({});
-            setEmployeeSearch('');
-            cachedEmployeesRef.current = new Map();
-        }
-    }, [show, preselectedCompany, companies]);
+    // 1. Cascading Dependency Dropdowns Schema
+    const dropdownFieldsConfig = useMemo(
+        () => ({
+            company: {
+                value: selectedCompany,
+                queryParamKey: 'company_id',
+            },
+            policy: {
+                dependsOn: 'company',
+                apiKey: 'leave',
+                responseKey: 'leave',
+                queryParamKey: 'policy_id',
+                label: 'Leave Policy',
+                valueKey: 'id',
+                labelKey: 'leave_type',
+            },
+            location: {
+                dependsOn: 'company',
+                apiKey: 'location',
+                responseKey: 'locations',
+                queryParamKey: 'location_id',
+                label: 'Location',
+                valueKey: 'id',
+                labelKey: (item) =>
+                    item.location_code ? `${item.name} (${item.location_code})` : item.name,
+            },
+            department: {
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'department',
+                responseKey: 'departments',
+                queryParamKey: 'department_id',
+                label: 'Department',
+                valueKey: 'id',
+                labelKey: (item) =>
+                    item.department_code ? `${item.name} (${item.department_code})` : item.name,
+            },
+        }),
+        [selectedCompany]
+    );
 
-    // Load Policies, Locations, and Employees when Company changes
-    const loadCompanyDropdowns = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setLoadingUtils(true);
-        try {
-            const [policyRes, locRes] = await Promise.all([
-                signatoryLayerApi.getUtils({ company_id: companyId, leave: 'true' }),
-                signatoryLayerApi.getUtils({ company_id: companyId, location: 'true' }),
-            ]);
+    const {
+        fields = [],
+        handleFilterChange,
+        handleClearFilters,
+    } = useDependencyDropdowns(signatoryLayerApi.getUtils, dropdownFieldsConfig, {
+        syncUrl: false,
+    });
 
-            const policies = policyRes?.leave?.results || policyRes?.leave || [];
-            const locations = locRes?.locations?.results || locRes?.locations || [];
+    const policyField = fields.find((f) => f.name === 'policy' || f.queryParamKey === 'policy_id');
+    const locationField = fields.find((f) => f.name === 'location' || f.queryParamKey === 'location_id');
+    const departmentField = fields.find((f) => f.name === 'department' || f.queryParamKey === 'department_id');
 
-            setPolicyOptions(
-                policies.map((p) => ({
-                    value: String(p.id),
-                    label: p.leave_type || p.name || String(p.id),
-                }))
-            );
-
-            setLocationOptions(
-                locations.map((loc) => ({
-                    value: String(loc.id),
-                    label: loc.location_code
-                        ? `${loc.name} (${loc.location_code})`
-                        : loc.name,
-                }))
-            );
-        } catch (err) {
-            console.error('Failed to load company dropdown utils:', err);
-        } finally {
-            setLoadingUtils(false);
-        }
-    }, []);
-
-    // Load Departments when Company or Location changes
-    const loadDepartments = useCallback(async (companyId, locationId) => {
-        if (!companyId) {
-            setDepartmentOptions([]);
-            return;
-        }
-        try {
-            const params = { company_id: companyId, department: 'true' };
-            if (locationId) {
-                params.location_id = locationId;
-            }
-            const deptRes = await signatoryLayerApi.getUtils(params);
-            const departments = deptRes?.departments?.results || deptRes?.departments || [];
-            setDepartmentOptions(
-                departments.map((d) => ({
-                    value: String(d.id),
-                    label: d.department_code
-                        ? `${d.name} (${d.department_code})`
-                        : d.name,
-                }))
-            );
-        } catch (err) {
-            console.error('Failed to load departments:', err);
-        }
-    }, []);
-
-    // Load initial employees list
+    // 2. Load Employees when Company changes
     const loadEmployees = useCallback(async (companyId, search = '') => {
         if (!companyId) {
             setEmployeesList([]);
@@ -171,7 +134,7 @@ const CreateSignatoryLayerModal = ({
         }
     }, []);
 
-    // Load more employees for infinite scroll / pagination
+    // 3. Load More Employees for pagination
     const handleLoadMoreEmployees = async () => {
         if (!employeeNextUrl || loadingMoreEmployees) return;
         setLoadingMoreEmployees(true);
@@ -184,6 +147,9 @@ const CreateSignatoryLayerModal = ({
             urlObj.searchParams.forEach((v, k) => {
                 params[k] = v;
             });
+            if (selectedCompany && !params.company_id) {
+                params.company_id = selectedCompany;
+            }
 
             const empRes = await signatoryLayerApi.getUtils(params);
             const empData = empRes?.employees || {};
@@ -227,34 +193,34 @@ const CreateSignatoryLayerModal = ({
         }
     };
 
+    // Reset when modal opens
     useEffect(() => {
-        if (show && selectedCompany) {
-            loadCompanyDropdowns(selectedCompany);
-            loadDepartments(selectedCompany, formData.signatory_location);
-            loadEmployees(selectedCompany, '');
+        if (show) {
+            const comp = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
+            setSelectedCompany(comp);
+            setSelectedSignatories([]);
+            setErrors({});
+            cachedEmployeesRef.current = new Map();
+            handleClearFilters();
+            if (comp) {
+                loadEmployees(comp, '');
+            }
         }
-    }, [show, selectedCompany, loadCompanyDropdowns, loadDepartments, loadEmployees, formData.signatory_location]);
+    }, [show, preselectedCompany, companies, handleClearFilters, loadEmployees]);
 
-    const handleLocationChange = (locId) => {
-        setFormData((prev) => ({
-            ...prev,
-            signatory_location: locId,
-            signatory_department: '',
-        }));
-        if (errors.signatory_location) {
-            setErrors((prev) => ({ ...prev, signatory_location: null }));
+    const handleCompanyChange = (e) => {
+        const newComp = e.target.value;
+        setSelectedCompany(newComp);
+        handleClearFilters();
+        setSelectedSignatories([]);
+        if (newComp) {
+            loadEmployees(newComp, '');
         }
-        loadDepartments(selectedCompany, locId);
-    };
-
-    const handleEmployeeSearchChange = (searchTerm) => {
-        setEmployeeSearch(searchTerm);
-        loadEmployees(selectedCompany, searchTerm);
     };
 
     const toggleEmployee = (empId) => {
-        const updated = toggleEmployeeId(empId, formData.signatories);
-        setFormData((prev) => ({ ...prev, signatories: updated }));
+        const updated = toggleEmployeeId(empId, selectedSignatories);
+        setSelectedSignatories(updated);
         if (errors.signatories && updated.length > 0) {
             setErrors((prev) => ({ ...prev, signatories: null }));
         }
@@ -262,25 +228,24 @@ const CreateSignatoryLayerModal = ({
 
     const handleSelectAll = (ids, select) => {
         const stringIds = ids.map(String);
-        const currentStringIds = formData.signatories.map(String);
+        const currentStringIds = selectedSignatories.map(String);
         let newSelection;
         if (select) {
             newSelection = Array.from(new Set([...currentStringIds, ...stringIds]));
         } else {
             newSelection = currentStringIds.filter((id) => !stringIds.includes(id));
         }
-        setFormData((prev) => ({ ...prev, signatories: newSelection }));
+        setSelectedSignatories(newSelection);
         if (errors.signatories && newSelection.length > 0) {
             setErrors((prev) => ({ ...prev, signatories: null }));
         }
     };
 
-    // Combine loaded employees list with cached selected employees
     const displayEmployeesList = useMemo(() => {
         const list = [...employeesList];
         const listIds = new Set(list.map((e) => e.id));
 
-        formData.signatories.forEach((id) => {
+        selectedSignatories.forEach((id) => {
             const strId = String(id);
             if (!listIds.has(strId)) {
                 const cached = cachedEmployeesRef.current.get(strId) || {
@@ -292,19 +257,16 @@ const CreateSignatoryLayerModal = ({
             }
         });
         return list;
-    }, [employeesList, formData.signatories]);
+    }, [employeesList, selectedSignatories]);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
 
         const newErrors = {};
-        if (!formData.company_leave_policy) {
-            newErrors.company_leave_policy = 'Leave policy is required';
-        }
-        if (!formData.signatory_location) {
-            newErrors.signatory_location = 'Signatory location is required';
-        }
-        if (!formData.signatories || formData.signatories.length === 0) {
+        if (!selectedCompany) newErrors.company = 'Company is required';
+        if (!policyField?.value) newErrors.company_leave_policy = 'Leave Policy is required';
+        if (!locationField?.value) newErrors.signatory_location = 'Signatory Location is required';
+        if (!selectedSignatories || selectedSignatories.length === 0) {
             newErrors.signatories = 'At least one signatory employee is required';
         }
 
@@ -314,16 +276,25 @@ const CreateSignatoryLayerModal = ({
         }
 
         const payload = {
-            company_leave_policy: Number(formData.company_leave_policy),
-            signatory_location: Number(formData.signatory_location),
-            signatories: formData.signatories.map(String),
+            company: Number(selectedCompany),
+            company_leave_policy: Number(policyField.value),
+            signatory_location: Number(locationField.value),
+            signatories: selectedSignatories.map(String),
         };
-        if (formData.signatory_department) {
-            payload.signatory_department = Number(formData.signatory_department);
+
+        if (departmentField?.value) {
+            payload.signatory_department = Number(departmentField.value);
         }
 
         onSubmit(payload);
     };
+
+    const isSubmitDisabled =
+        !selectedCompany ||
+        !policyField?.value ||
+        !locationField?.value ||
+        selectedSignatories.length === 0 ||
+        submitting;
 
     return (
         <AppModal
@@ -332,35 +303,24 @@ const CreateSignatoryLayerModal = ({
             title="Create Signatory Layer"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel="Create Layer"
+            submitLabel="Create Signatory Layer"
             submitting={submitting}
-            submitDisabled={
-                !formData.company_leave_policy ||
-                !formData.signatory_location ||
-                formData.signatories.length === 0 ||
-                submitting
-            }
+            submitDisabled={isSubmitDisabled}
         >
             <Row className="g-3">
-                {/* 1. Company selector */}
+                {/* 1. Company Selector */}
                 {companies.length > 0 && (
                     <Col md={12}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}
-                            onChange={(e) => {
-                                setSelectedCompany(e.target.value);
-                                setFormData({
-                                    company_leave_policy: '',
-                                    signatory_location: '',
-                                    signatory_department: '',
-                                    signatories: [],
-                                });
-                            }}
-                            disabled={true}
-                            valueKey="id"
-                            labelKey="name"
+                            onChange={handleCompanyChange}
+                            required
+                            disabled={Boolean(preselectedCompany) || submitting}
                         />
+                        {errors.company && (
+                            <div className="text-danger fs-12 mt-1">{errors.company}</div>
+                        )}
                     </Col>
                 )}
 
@@ -369,21 +329,20 @@ const CreateSignatoryLayerModal = ({
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Leave Policy"
-                            required
-                            options={policyOptions}
-                            value={formData.company_leave_policy}
+                            options={policyField?.options || []}
+                            value={policyField?.value || ''}
                             onChange={(e) => {
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    company_leave_policy: e.target.value,
-                                }));
+                                handleFilterChange('policy_id', e.target.value);
                                 if (errors.company_leave_policy) {
                                     setErrors((prev) => ({ ...prev, company_leave_policy: null }));
                                 }
                             }}
                             placeholder="Select Leave Policy"
-                            disabled={loadingUtils || submitting}
-                            isInvalid={Boolean(errors.company_leave_policy)}
+                            required
+                            disabled={!selectedCompany || policyField?.disabled || submitting}
+                            loading={policyField?.loading}
+                            fetchOptions={policyField?.fetchOptions}
+                            hasMore={policyField?.hasMore}
                         />
                         {errors.company_leave_policy && (
                             <div className="text-danger fs-12 mt-1">
@@ -393,18 +352,25 @@ const CreateSignatoryLayerModal = ({
                     </Form.Group>
                 </Col>
 
-                {/* 3. Location */}
+                {/* 3. Signatory Location */}
                 <Col md={6}>
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Signatory Location"
-                            required
-                            options={locationOptions}
-                            value={formData.signatory_location}
-                            onChange={(e) => handleLocationChange(e.target.value)}
+                            options={locationField?.options || []}
+                            value={locationField?.value || ''}
+                            onChange={(e) => {
+                                handleFilterChange('location_id', e.target.value);
+                                if (errors.signatory_location) {
+                                    setErrors((prev) => ({ ...prev, signatory_location: null }));
+                                }
+                            }}
                             placeholder="Select Location"
-                            disabled={loadingUtils || submitting}
-                            isInvalid={Boolean(errors.signatory_location)}
+                            required
+                            disabled={!selectedCompany || locationField?.disabled || submitting}
+                            loading={locationField?.loading}
+                            fetchOptions={locationField?.fetchOptions}
+                            hasMore={locationField?.hasMore}
                         />
                         {errors.signatory_location && (
                             <div className="text-danger fs-12 mt-1">
@@ -414,21 +380,19 @@ const CreateSignatoryLayerModal = ({
                     </Form.Group>
                 </Col>
 
-                {/* 4. Department (Optional) */}
+                {/* 4. Signatory Department (Optional) */}
                 <Col md={12}>
                     <Form.Group>
                         <UniversalSearchableDropdown
                             label="Signatory Department (Optional)"
-                            options={departmentOptions}
-                            value={formData.signatory_department}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    signatory_department: e.target.value,
-                                }))
-                            }
+                            options={departmentField?.options || []}
+                            value={departmentField?.value || ''}
+                            onChange={(e) => handleFilterChange('department_id', e.target.value)}
                             placeholder="All Departments (Default)"
-                            disabled={submitting}
+                            disabled={!selectedCompany || departmentField?.disabled || submitting}
+                            loading={departmentField?.loading}
+                            fetchOptions={departmentField?.fetchOptions}
+                            hasMore={departmentField?.hasMore}
                             clearable={true}
                         />
                         <Form.Text className="text-muted">
@@ -447,15 +411,15 @@ const CreateSignatoryLayerModal = ({
                     ) : (
                         <SearchableCheckboxList
                             label="Signatories"
-                            labelText="Select Signatory Employees"
+                            labelText="Assigned Signatory Employees"
                             required
                             items={displayEmployeesList}
-                            selectedIds={formData.signatories.map(String)}
+                            selectedIds={selectedSignatories.map(String)}
                             onToggle={toggleEmployee}
                             onSelectAll={handleSelectAll}
-                            onSearchChange={handleEmployeeSearchChange}
+                            onSearchChange={(search) => loadEmployees(selectedCompany, search)}
                             placeholder="Search employees by name or ID..."
-                            disabled={submitting}
+                            disabled={!selectedCompany || submitting}
                             maxHeight="250px"
                             hasMore={Boolean(employeeNextUrl)}
                             onLoadMore={handleLoadMoreEmployees}
