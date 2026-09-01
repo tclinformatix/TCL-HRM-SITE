@@ -265,7 +265,7 @@ const MyLeaveRequestDetailsPage = () => {
                     showHistory={false}
                     subTitle={
                         details
-                            ? `Application #${details.id} | Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
+                            ? `Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
                             : ''
                     }
                 />
@@ -290,7 +290,6 @@ const MyLeaveRequestDetailsPage = () => {
                                 value={policy.leave_type || '—'}
                                 icon="solar:tag-broken"
                                 variant="info"
-                                sub={`${policy.leave_days_per_year || 0} Days/Year Entitlement`}
                             />
                         </div>
                     </Col>
@@ -301,7 +300,6 @@ const MyLeaveRequestDetailsPage = () => {
                                 value={details?.status || '—'}
                                 icon="solar:shield-check-broken"
                                 variant={getStatusVariant(details?.status)}
-                                sub={`Application #${details?.id || '—'}`}
                             />
                         </div>
                     </Col>
@@ -325,11 +323,6 @@ const MyLeaveRequestDetailsPage = () => {
                             <DetailsField
                                 label="Leave Type"
                                 value={policy.leave_type}
-                                xl={3} lg={3} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Annual Entitlement"
-                                value={policy.leave_days_per_year ? `${policy.leave_days_per_year} Days / Year` : '—'}
                                 xl={3} lg={3} md={6} sm={12}
                             />
                             <DetailsField
@@ -362,9 +355,6 @@ const MyLeaveRequestDetailsPage = () => {
                                 value={policy.is_special_leave ? 'Yes' : 'No'}
                                 xl={3} lg={3} md={6} sm={12}
                             />
-                            <DetailsField label="Status" xl={12} lg={12} md={12} sm={12}>
-                                <StatusBadge value={details?.status} />
-                            </DetailsField>
                         </DetailsCard>
                     </Col>
                 </Row>
