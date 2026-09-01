@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, Collapse, Badge } from 'react-bootstrap';
+import { Card, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -70,22 +70,22 @@ const ApprovalWorkflowConfig = ({
                         style={{
                             width: 38,
                             height: 38,
-                            backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.1)',
-                            color: isDark ? '#60a5fa' : '#2563eb',
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+                            color: isDark ? '#94a3b8' : '#64748b',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
                         }}
                     >
                         <IconifyIcon icon="solar:shield-check-broken" className="fs-20" />
                     </div>
                     <div className="min-w-0">
                         <span
-                            className="fw-bold fs-14 d-block text-truncate"
-                            style={{ color: isDark ? '#f1f5f9' : '#0f172a' }}
+                            className="fw-semibold fs-14 d-block text-truncate text-body-emphasis"
                         >
                             Approval Workflow Configuration
                         </span>
                         <span
-                            className="fs-12 d-none d-sm-block"
-                            style={{ color: isDark ? '#94a3b8' : '#64748b', marginTop: '2px' }}
+                            className="fs-12 d-none d-sm-block text-muted"
+                            style={{ marginTop: '2px' }}
                         >
                             Configure multi-level approval hierarchy and skip conditions for leave requests
                         </span>
@@ -93,14 +93,19 @@ const ApprovalWorkflowConfig = ({
                 </div>
 
                 <div className="d-flex align-items-center ms-auto flex-shrink-0" style={{ gap: '12px' }}>
-                    <Badge
-                        bg="primary-subtle"
-                        className="text-primary border border-primary-subtle fs-11 px-2.5 py-1.5 fw-semibold d-none d-sm-inline-flex align-items-center"
-                        style={{ gap: '6px' }}
+                    <span
+                        className="rounded-pill d-none d-sm-inline-flex align-items-center fs-11 fw-medium"
+                        style={{
+                            padding: '4px 10px',
+                            gap: '6px',
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
+                            color: isDark ? '#cbd5e1' : '#64748b',
+                            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #e2e8f0',
+                        }}
                     >
                         <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-14" />
                         <span>Multi-Level Hierarchy</span>
-                    </Badge>
+                    </span>
 
                     <div
                         className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
@@ -132,20 +137,14 @@ const ApprovalWorkflowConfig = ({
                                         style={{
                                             width: 32,
                                             height: 32,
-                                            backgroundColor: isLineManagerActive
-                                                ? '#2563eb'
-                                                : (isDark ? '#1e293b' : '#f1f5f9'),
-                                            color: isLineManagerActive ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                                            backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                                            color: isLineManagerActive ? (isDark ? '#f1f5f9' : '#334155') : (isDark ? '#94a3b8' : '#64748b'),
                                             border: isLineManagerActive
-                                                ? '2px solid #3b82f6'
-                                                : (isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1'),
+                                                ? (isDark ? '2px solid rgba(255, 255, 255, 0.3)' : '2px solid #64748b')
+                                                : (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1'),
                                         }}
                                     >
-                                        {isLineManagerActive ? (
-                                            <IconifyIcon icon="solar:user-check-bold" className="fs-16" />
-                                        ) : (
-                                            <span>1</span>
-                                        )}
+                                        <span>1</span>
                                     </div>
                                     <div
                                         className="flex-grow-1"
@@ -153,9 +152,7 @@ const ApprovalWorkflowConfig = ({
                                             width: 2,
                                             minHeight: 48,
                                             margin: '8px auto',
-                                            backgroundColor: isLineManagerActive
-                                                ? (isDark ? '#3b82f6' : '#93c5fd')
-                                                : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
                                         }}
                                     />
                                 </div>
@@ -166,12 +163,8 @@ const ApprovalWorkflowConfig = ({
                                         className="rounded-3 border"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isLineManagerActive
-                                                ? (isDark ? 'rgba(37, 99, 235, 0.12)' : '#eff6ff')
-                                                : (isDark ? '#1e293b' : '#f8fafc'),
-                                            borderColor: isLineManagerActive
-                                                ? (isDark ? 'rgba(59, 130, 246, 0.4)' : '#bfdbfe')
-                                                : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'),
+                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -181,24 +174,21 @@ const ApprovalWorkflowConfig = ({
                                                     style={{
                                                         width: 40,
                                                         height: 40,
-                                                        backgroundColor: isLineManagerActive
-                                                            ? (isDark ? 'rgba(59, 130, 246, 0.25)' : '#dbeafe')
-                                                            : (isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0'),
-                                                        color: isLineManagerActive ? '#3b82f6' : '#64748b',
+                                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                                                        color: isDark ? '#94a3b8' : '#64748b',
                                                     }}
                                                 >
                                                     <IconifyIcon icon="solar:user-hand-up-broken" className="fs-20" />
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="fw-bold fs-14 d-block"
-                                                        style={{ color: isDark ? '#f1f5f9' : '#0f172a' }}
+                                                        className="fw-semibold fs-14 d-block text-body-emphasis"
                                                     >
                                                         Line Manager Approval
                                                     </span>
                                                     <span
-                                                        className="fs-12 d-block"
-                                                        style={{ color: isDark ? '#94a3b8' : '#64748b', marginTop: '3px', lineHeight: 1.4 }}
+                                                        className="fs-12 d-block text-muted"
+                                                        style={{ marginTop: '3px', lineHeight: 1.4 }}
                                                     >
                                                         First level review & recommendation before reaching higher authorities
                                                     </span>
@@ -211,9 +201,8 @@ const ApprovalWorkflowConfig = ({
                                                 onClick={() => handleToggle('is_line_manager_first_signatory', isLineManagerActive)}
                                             >
                                                 <span
-                                                    className="fs-12 fw-semibold user-select-none"
+                                                    className="fs-12 fw-medium user-select-none text-body-emphasis"
                                                     style={{
-                                                        color: isLineManagerActive ? '#3b82f6' : (isDark ? '#94a3b8' : '#64748b'),
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
@@ -249,8 +238,8 @@ const ApprovalWorkflowConfig = ({
                                                     marginTop: '16px',
                                                     padding: '12px 18px',
                                                     gap: '14px',
-                                                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.1)' : '#fffbeb',
-                                                    borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : '#fde68a',
+                                                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f1f5f9',
+                                                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                                 }}
                                             >
                                                 <div className="d-flex align-items-center" style={{ gap: '12px' }}>
@@ -259,22 +248,21 @@ const ApprovalWorkflowConfig = ({
                                                         style={{
                                                             width: 32,
                                                             height: 32,
-                                                            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#fef3c7',
-                                                            color: '#d97706',
+                                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                                                            color: isDark ? '#94a3b8' : '#64748b',
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:bell-bing-bold" className="fs-16" />
                                                     </div>
                                                     <div>
                                                         <span
-                                                            className="fw-bold fs-13 d-block"
-                                                            style={{ color: isDark ? '#fef3c7' : '#92400e' }}
+                                                            className="fw-semibold fs-13 d-block text-body-emphasis"
                                                         >
                                                             Skip if Line Manager is also a Signatory
                                                         </span>
                                                         <span
-                                                            className="fs-12 d-block"
-                                                            style={{ color: isDark ? '#e2e8f0' : '#b45309', marginTop: '2px' }}
+                                                            className="fs-12 d-block text-muted"
+                                                            style={{ marginTop: '2px' }}
                                                         >
                                                             Avoid redundant reviews when the line manager is already in the signatory list
                                                         </span>
@@ -300,9 +288,8 @@ const ApprovalWorkflowConfig = ({
                                                     />
                                                     <label
                                                         htmlFor="workflow-skip-step1"
-                                                        className="fs-12 fw-bold ms-1 user-select-none mb-0"
+                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0 text-body-emphasis"
                                                         style={{
-                                                            color: skipLineManager ? '#d97706' : (isDark ? '#94a3b8' : '#64748b'),
                                                             cursor: readOnly ? 'default' : 'pointer',
                                                         }}
                                                     >
@@ -324,20 +311,14 @@ const ApprovalWorkflowConfig = ({
                                         style={{
                                             width: 32,
                                             height: 32,
-                                            backgroundColor: isDeptLeadActive
-                                                ? '#16a34a'
-                                                : (isDark ? '#1e293b' : '#f1f5f9'),
-                                            color: isDeptLeadActive ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                                            backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                                            color: isDeptLeadActive ? (isDark ? '#f1f5f9' : '#334155') : (isDark ? '#94a3b8' : '#64748b'),
                                             border: isDeptLeadActive
-                                                ? '2px solid #22c55e'
-                                                : (isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #cbd5e1'),
+                                                ? (isDark ? '2px solid rgba(255, 255, 255, 0.3)' : '2px solid #64748b')
+                                                : (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1'),
                                         }}
                                     >
-                                        {isDeptLeadActive ? (
-                                            <IconifyIcon icon="solar:users-group-two-rounded-bold" className="fs-16" />
-                                        ) : (
-                                            <span>2</span>
-                                        )}
+                                        <span>2</span>
                                     </div>
                                     <div
                                         className="flex-grow-1"
@@ -345,9 +326,7 @@ const ApprovalWorkflowConfig = ({
                                             width: 2,
                                             minHeight: 48,
                                             margin: '8px auto',
-                                            backgroundColor: isDeptLeadActive
-                                                ? (isDark ? '#22c55e' : '#bbf7d0')
-                                                : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
                                         }}
                                     />
                                 </div>
@@ -358,12 +337,8 @@ const ApprovalWorkflowConfig = ({
                                         className="rounded-3 border"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDeptLeadActive
-                                                ? (isDark ? 'rgba(22, 163, 74, 0.12)' : '#f0fdf4')
-                                                : (isDark ? '#1e293b' : '#f8fafc'),
-                                            borderColor: isDeptLeadActive
-                                                ? (isDark ? 'rgba(34, 197, 94, 0.4)' : '#bbf7d0')
-                                                : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0'),
+                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -373,24 +348,21 @@ const ApprovalWorkflowConfig = ({
                                                     style={{
                                                         width: 40,
                                                         height: 40,
-                                                        backgroundColor: isDeptLeadActive
-                                                            ? (isDark ? 'rgba(34, 197, 94, 0.25)' : '#dcfce7')
-                                                            : (isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0'),
-                                                        color: isDeptLeadActive ? '#16a34a' : '#64748b',
+                                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                                                        color: isDark ? '#94a3b8' : '#64748b',
                                                     }}
                                                 >
                                                     <IconifyIcon icon="solar:buildings-2-broken" className="fs-20" />
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="fw-bold fs-14 d-block"
-                                                        style={{ color: isDark ? '#f1f5f9' : '#0f172a' }}
+                                                        className="fw-semibold fs-14 d-block text-body-emphasis"
                                                     >
                                                         Department Lead Approval
                                                     </span>
                                                     <span
-                                                        className="fs-12 d-block"
-                                                        style={{ color: isDark ? '#94a3b8' : '#64748b', marginTop: '3px', lineHeight: 1.4 }}
+                                                        className="fs-12 d-block text-muted"
+                                                        style={{ marginTop: '3px', lineHeight: 1.4 }}
                                                     >
                                                         Second level departmental recommendation before final sanction
                                                     </span>
@@ -403,9 +375,8 @@ const ApprovalWorkflowConfig = ({
                                                 onClick={() => handleToggle('is_department_lead_first_signatory', isDeptLeadActive)}
                                             >
                                                 <span
-                                                    className="fs-12 fw-semibold user-select-none"
+                                                    className="fs-12 fw-medium user-select-none text-body-emphasis"
                                                     style={{
-                                                        color: isDeptLeadActive ? '#16a34a' : (isDark ? '#94a3b8' : '#64748b'),
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
                                                 >
@@ -441,8 +412,8 @@ const ApprovalWorkflowConfig = ({
                                                     marginTop: '16px',
                                                     padding: '12px 18px',
                                                     gap: '14px',
-                                                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.1)' : '#fffbeb',
-                                                    borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : '#fde68a',
+                                                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#f1f5f9',
+                                                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                                 }}
                                             >
                                                 <div className="d-flex align-items-center" style={{ gap: '12px' }}>
@@ -451,22 +422,21 @@ const ApprovalWorkflowConfig = ({
                                                         style={{
                                                             width: 32,
                                                             height: 32,
-                                                            backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#fef3c7',
-                                                            color: '#d97706',
+                                                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                                                            color: isDark ? '#94a3b8' : '#64748b',
                                                         }}
                                                     >
                                                         <IconifyIcon icon="solar:bell-bing-bold" className="fs-16" />
                                                     </div>
                                                     <div>
                                                         <span
-                                                            className="fw-bold fs-13 d-block"
-                                                            style={{ color: isDark ? '#fef3c7' : '#92400e' }}
+                                                            className="fw-semibold fs-13 d-block text-body-emphasis"
                                                         >
                                                             Skip if Department Lead is also a Signatory
                                                         </span>
                                                         <span
-                                                            className="fs-12 d-block"
-                                                            style={{ color: isDark ? '#e2e8f0' : '#b45309', marginTop: '2px' }}
+                                                            className="fs-12 d-block text-muted"
+                                                            style={{ marginTop: '2px' }}
                                                         >
                                                             Avoid redundant reviews when the department head is in the signatory list
                                                         </span>
@@ -492,9 +462,8 @@ const ApprovalWorkflowConfig = ({
                                                     />
                                                     <label
                                                         htmlFor="workflow-skip-step2"
-                                                        className="fs-12 fw-bold ms-1 user-select-none mb-0"
+                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0 text-body-emphasis"
                                                         style={{
-                                                            color: skipDeptLead ? '#d97706' : (isDark ? '#94a3b8' : '#64748b'),
                                                             cursor: readOnly ? 'default' : 'pointer',
                                                         }}
                                                     >
@@ -516,12 +485,12 @@ const ApprovalWorkflowConfig = ({
                                         style={{
                                             width: 32,
                                             height: 32,
-                                            backgroundColor: '#0891b2',
-                                            color: '#ffffff',
-                                            border: '2px solid #06b6d4',
+                                            backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                                            color: isDark ? '#94a3b8' : '#64748b',
+                                            border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
                                         }}
                                     >
-                                        <IconifyIcon icon="solar:pen-new-square-bold" className="fs-16" />
+                                        <span>3</span>
                                     </div>
                                 </div>
 
@@ -531,8 +500,8 @@ const ApprovalWorkflowConfig = ({
                                         className="rounded-3 border"
                                         style={{
                                             padding: '20px 22px',
-                                            backgroundColor: isDark ? 'rgba(8, 145, 178, 0.12)' : '#f0fdfa',
-                                            borderColor: isDark ? 'rgba(6, 182, 212, 0.4)' : '#99f6e4',
+                                            backgroundColor: isDark ? '#1e293b' : '#f8fafc',
+                                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                                         }}
                                     >
                                         <div className="d-flex align-items-center justify-content-between flex-wrap flex-sm-nowrap" style={{ gap: '16px' }}>
@@ -542,30 +511,35 @@ const ApprovalWorkflowConfig = ({
                                                     style={{
                                                         width: 40,
                                                         height: 40,
-                                                        backgroundColor: isDark ? 'rgba(6, 182, 212, 0.25)' : '#ccfbf1',
-                                                        color: '#0891b2',
+                                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#e2e8f0',
+                                                        color: isDark ? '#94a3b8' : '#64748b',
                                                     }}
                                                 >
-                                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-20" />
+                                                    <IconifyIcon icon="solar:pen-new-square-broken" className="fs-20" />
                                                 </div>
                                                 <div>
                                                     <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
                                                         <span
-                                                            className="fw-bold fs-14"
-                                                            style={{ color: isDark ? '#f1f5f9' : '#0f172a' }}
+                                                            className="fw-semibold fs-14 text-body-emphasis"
                                                         >
                                                             Signatories Final Sanction
                                                         </span>
-                                                        <Badge
-                                                            bg="info-subtle"
-                                                            className="text-info border border-info-subtle fs-10 px-2 py-0.5 fw-bold text-uppercase"
+                                                        <span
+                                                            className="rounded-1 fs-10 fw-medium text-uppercase"
+                                                            style={{
+                                                                padding: '2px 8px',
+                                                                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                                                                color: isDark ? '#e2e8f0' : '#475569',
+                                                                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
+                                                                letterSpacing: '0.04em',
+                                                            }}
                                                         >
                                                             Mandatory
-                                                        </Badge>
+                                                        </span>
                                                     </div>
                                                     <span
-                                                        className="fs-12 d-block"
-                                                        style={{ color: isDark ? '#94a3b8' : '#64748b', marginTop: '3px', lineHeight: 1.4 }}
+                                                        className="fs-12 d-block text-muted"
+                                                        style={{ marginTop: '3px', lineHeight: 1.4 }}
                                                     >
                                                         Final approval will be executed by designated company signatories configured in HRM
                                                     </span>
@@ -573,10 +547,10 @@ const ApprovalWorkflowConfig = ({
                                             </div>
 
                                             <div
-                                                className="d-flex align-items-center fs-12 fw-semibold ms-auto ms-sm-0 flex-shrink-0"
-                                                style={{ gap: '6px', color: isDark ? '#38bdf8' : '#0891b2' }}
+                                                className="d-flex align-items-center fs-12 fw-medium ms-auto ms-sm-0 flex-shrink-0 text-muted"
+                                                style={{ gap: '6px' }}
                                             >
-                                                <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="fs-16" />
+                                                <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="fs-15" />
                                                 <span>Always Enforced</span>
                                             </div>
                                         </div>
@@ -596,11 +570,11 @@ const ApprovalWorkflowConfig = ({
                             }}
                         >
                             <div className="d-flex align-items-center justify-content-between flex-wrap" style={{ gap: '10px', marginBottom: '14px' }}>
-                                <div className="d-flex align-items-center" style={{ gap: '8px', color: isDark ? '#38bdf8' : '#0284c7' }}>
-                                    <IconifyIcon icon="solar:diagram-up-broken" className="fs-18 flex-shrink-0" />
-                                    <span className="fs-13 fw-bold">Live Approval Flow Hierarchy</span>
+                                <div className="d-flex align-items-center text-body-emphasis" style={{ gap: '8px' }}>
+                                    <IconifyIcon icon="solar:diagram-up-broken" className="fs-18 flex-shrink-0 text-muted" />
+                                    <span className="fs-13 fw-semibold">Live Approval Flow Hierarchy</span>
                                 </div>
-                                <span className="fs-11 font-monospace" style={{ color: isDark ? '#94a3b8' : '#64748b' }}>
+                                <span className="fs-11 font-monospace text-muted">
                                     Sequential Routing
                                 </span>
                             </div>
@@ -611,61 +585,60 @@ const ApprovalWorkflowConfig = ({
                             >
                                 {/* 1. Employee Request */}
                                 <div
-                                    className="rounded-2 fw-semibold fs-12 d-inline-flex align-items-center shadow-none"
+                                    className="rounded-2 fw-medium fs-12 d-inline-flex align-items-center"
                                     style={{
-                                        padding: '7px 14px',
+                                        padding: '6px 14px',
                                         gap: '6px',
-                                        backgroundColor: '#2563eb',
-                                        color: '#ffffff',
+                                        backgroundColor: isDark ? '#26344f' : '#e2e8f0',
+                                        color: isDark ? '#f1f5f9' : '#1e293b',
+                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #cbd5e1',
                                     }}
                                 >
-                                    <IconifyIcon icon="solar:user-bold" className="fs-15" />
+                                    <IconifyIcon icon="solar:user-bold" className="fs-14" />
                                     <span>Employee Request</span>
                                 </div>
 
                                 <IconifyIcon
                                     icon="solar:alt-arrow-right-linear"
                                     className="fs-15"
-                                    style={{ color: isDark ? '#94a3b8' : '#64748b', opacity: 0.8 }}
+                                    style={{ color: isDark ? '#64748b' : '#94a3b8' }}
                                 />
 
                                 {/* 2. Line Manager (if active) */}
                                 {isLineManagerActive && (
                                     <>
                                         <div
-                                            className="rounded-2 fw-semibold fs-12 d-inline-flex align-items-center shadow-none"
+                                            className="rounded-2 fw-medium fs-12 d-inline-flex align-items-center"
                                             style={{
-                                                padding: '7px 14px',
+                                                padding: '6px 14px',
                                                 gap: '6px',
-                                                backgroundColor: '#2563eb',
-                                                color: '#ffffff',
+                                                backgroundColor: isDark ? '#26344f' : '#e2e8f0',
+                                                color: isDark ? '#f1f5f9' : '#1e293b',
+                                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #cbd5e1',
                                             }}
                                         >
-                                            <IconifyIcon icon="solar:user-hand-up-bold" className="fs-15" />
+                                            <IconifyIcon icon="solar:user-hand-up-bold" className="fs-14" />
                                             <span>Line Manager</span>
                                             {skipLineManager && (
                                                 <span
-                                                    className="fw-bold d-inline-flex align-items-center"
+                                                    className="fw-semibold d-inline-flex align-items-center ms-1"
                                                     style={{
-                                                        marginLeft: '6px',
-                                                        padding: '2px 6px',
-                                                        backgroundColor: '#fef08a',
-                                                        color: '#713f12',
-                                                        borderRadius: '4px',
-                                                        fontSize: '10px',
-                                                        lineHeight: 1,
-                                                        gap: '2px',
+                                                        padding: '1px 5px',
+                                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#cbd5e1',
+                                                        color: isDark ? '#e2e8f0' : '#334155',
+                                                        borderRadius: '3px',
+                                                        fontSize: '9px',
+                                                        lineHeight: 1.2,
                                                     }}
                                                 >
-                                                    <span>Skip</span>
-                                                    <span>⚡</span>
+                                                    Skip⚡
                                                 </span>
                                             )}
                                         </div>
                                         <IconifyIcon
                                             icon="solar:alt-arrow-right-linear"
                                             className="fs-15"
-                                            style={{ color: isDark ? '#94a3b8' : '#64748b', opacity: 0.8 }}
+                                            style={{ color: isDark ? '#64748b' : '#94a3b8' }}
                                         />
                                     </>
                                 )}
@@ -674,74 +647,74 @@ const ApprovalWorkflowConfig = ({
                                 {isDeptLeadActive && (
                                     <>
                                         <div
-                                            className="rounded-2 fw-semibold fs-12 d-inline-flex align-items-center shadow-none"
+                                            className="rounded-2 fw-medium fs-12 d-inline-flex align-items-center"
                                             style={{
-                                                padding: '7px 14px',
+                                                padding: '6px 14px',
                                                 gap: '6px',
-                                                backgroundColor: '#16a34a',
-                                                color: '#ffffff',
+                                                backgroundColor: isDark ? '#26344f' : '#e2e8f0',
+                                                color: isDark ? '#f1f5f9' : '#1e293b',
+                                                border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #cbd5e1',
                                             }}
                                         >
-                                            <IconifyIcon icon="solar:buildings-2-bold" className="fs-15" />
+                                            <IconifyIcon icon="solar:buildings-2-bold" className="fs-14" />
                                             <span>Department Lead</span>
                                             {skipDeptLead && (
                                                 <span
-                                                    className="fw-bold d-inline-flex align-items-center"
+                                                    className="fw-semibold d-inline-flex align-items-center ms-1"
                                                     style={{
-                                                        marginLeft: '6px',
-                                                        padding: '2px 6px',
-                                                        backgroundColor: '#fef08a',
-                                                        color: '#713f12',
-                                                        borderRadius: '4px',
-                                                        fontSize: '10px',
-                                                        lineHeight: 1,
-                                                        gap: '2px',
+                                                        padding: '1px 5px',
+                                                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#cbd5e1',
+                                                        color: isDark ? '#e2e8f0' : '#334155',
+                                                        borderRadius: '3px',
+                                                        fontSize: '9px',
+                                                        lineHeight: 1.2,
                                                     }}
                                                 >
-                                                    <span>Skip</span>
-                                                    <span>⚡</span>
+                                                    Skip⚡
                                                 </span>
                                             )}
                                         </div>
                                         <IconifyIcon
                                             icon="solar:alt-arrow-right-linear"
                                             className="fs-15"
-                                            style={{ color: isDark ? '#94a3b8' : '#64748b', opacity: 0.8 }}
+                                            style={{ color: isDark ? '#64748b' : '#94a3b8' }}
                                         />
                                     </>
                                 )}
 
                                 {/* 4. Signatories */}
                                 <div
-                                    className="rounded-2 fw-semibold fs-12 d-inline-flex align-items-center shadow-none"
+                                    className="rounded-2 fw-medium fs-12 d-inline-flex align-items-center"
                                     style={{
-                                        padding: '7px 14px',
+                                        padding: '6px 14px',
                                         gap: '6px',
-                                        backgroundColor: '#0891b2',
-                                        color: '#ffffff',
+                                        backgroundColor: isDark ? '#26344f' : '#e2e8f0',
+                                        color: isDark ? '#f1f5f9' : '#1e293b',
+                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #cbd5e1',
                                     }}
                                 >
-                                    <IconifyIcon icon="solar:pen-new-square-bold" className="fs-15" />
+                                    <IconifyIcon icon="solar:pen-new-square-bold" className="fs-14" />
                                     <span>Signatories</span>
                                 </div>
 
                                 <IconifyIcon
                                     icon="solar:alt-arrow-right-linear"
                                     className="fs-15"
-                                    style={{ color: isDark ? '#94a3b8' : '#64748b', opacity: 0.8 }}
+                                    style={{ color: isDark ? '#64748b' : '#94a3b8' }}
                                 />
 
                                 {/* 5. Approved */}
                                 <div
-                                    className="rounded-2 fw-semibold fs-12 d-inline-flex align-items-center shadow-none"
+                                    className="rounded-2 fw-medium fs-12 d-inline-flex align-items-center"
                                     style={{
-                                        padding: '7px 14px',
+                                        padding: '6px 14px',
                                         gap: '6px',
-                                        backgroundColor: '#16a34a',
-                                        color: '#ffffff',
+                                        backgroundColor: isDark ? '#26344f' : '#e2e8f0',
+                                        color: isDark ? '#f1f5f9' : '#1e293b',
+                                        border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid #cbd5e1',
                                     }}
                                 >
-                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-15" />
+                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-14 text-success" />
                                     <span>Approved</span>
                                 </div>
                             </div>
