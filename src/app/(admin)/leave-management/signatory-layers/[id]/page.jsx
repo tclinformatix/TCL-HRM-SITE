@@ -99,7 +99,10 @@ const SignatoryLayerDetailsPage = () => {
             {details && (
                 <>
                     <DetailsPageHeader
-                        record={details}
+                        record={{
+                            ...details,
+                            name: headerTitle,
+                        }}
                         can={can}
                         api={signatoryLayerApi}
                         modelName="Signatory Layer"
@@ -109,6 +112,7 @@ const SignatoryLayerDetailsPage = () => {
                         onBack={handleBack}
                         onDeleteSuccess={handleBack}
                         deleteItemName={`Layer ${details.signatory_layer} (${details.company_leave_policy?.leave_type || ''})`}
+                        historyFetchData={() => signatoryLayerApi.getHistory(id)}
                     />
 
                     <Row className="g-3">
@@ -118,10 +122,12 @@ const SignatoryLayerDetailsPage = () => {
                                 <DetailsField
                                     label="Leave Policy"
                                     value={details.company_leave_policy?.leave_type}
-                                    xl={4}
-                                    lg={4}
+                                    xl={3}
+                                    lg={3}
+                                    md={6}
+                                    sm={12}
                                 />
-                                <DetailsField label="Signatory Layer" xl={4} lg={4}>
+                                <DetailsField label="Signatory Layer" xl={3} lg={3} md={6} sm={12}>
                                     <Badge
                                         bg="primary"
                                         className="bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1.5 fw-semibold fs-12"
@@ -132,16 +138,20 @@ const SignatoryLayerDetailsPage = () => {
                                 <DetailsField
                                     label="Signatory Location"
                                     value={details.signatory_location?.name}
-                                    xl={4}
-                                    lg={4}
+                                    xl={3}
+                                    lg={3}
+                                    md={6}
+                                    sm={12}
                                 />
                                 <DetailsField
                                     label="Signatory Department"
                                     value={details.signatory_department?.name || 'All Departments / Unassigned'}
-                                    xl={4}
-                                    lg={4}
+                                    xl={3}
+                                    lg={3}
+                                    md={6}
+                                    sm={12}
                                 />
-                                <DetailsField label="Total Signatories" xl={4} lg={4}>
+                                <DetailsField label="Total Signatories" xl={3} lg={3} md={6} sm={12}>
                                     <Badge
                                         bg="info"
                                         className="bg-opacity-10 text-info border border-info border-opacity-25 px-2.5 py-1.5 fw-medium fs-12 d-inline-flex align-items-center gap-1"
@@ -161,15 +171,19 @@ const SignatoryLayerDetailsPage = () => {
                                 <DetailsField
                                     label="Created At"
                                     value={details.created_at ? formatDateText(details.created_at) : '—'}
-                                    xl={4}
-                                    lg={4}
+                                    xl={3}
+                                    lg={3}
+                                    md={6}
+                                    sm={12}
                                 />
                                 {details.updated_at && (
                                     <DetailsField
                                         label="Last Updated At"
                                         value={formatDateText(details.updated_at)}
-                                        xl={4}
-                                        lg={4}
+                                        xl={3}
+                                        lg={3}
+                                        md={6}
+                                        sm={12}
                                     />
                                 )}
                             </DetailsCard>

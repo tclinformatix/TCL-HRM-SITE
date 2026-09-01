@@ -6,12 +6,29 @@ import formatDateText from '@/utils/formatDateText';
 export const useSignatoryLayerTableConfig = ({
     can = {},
     onView,
-    onEdit,
     onDelete,
     onHistory,
 } = {}) => {
     const columns = useMemo(
         () => [
+            {
+                key: 'company_leave_policy',
+                label: 'Leave Policy',
+                underlineOnHover: true,
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => {
+                    const leaveType =
+                        row?.company_leave_policy?.leave_type ||
+                        (typeof value === 'object' ? value?.leave_type : value) ||
+                        '—';
+                    return (
+                        <span className="fw-semibold text-dark fs-13">
+                            {leaveType}
+                        </span>
+                    );
+                },
+            },
             {
                 key: 'signatory_layer',
                 label: 'Layer',
@@ -30,30 +47,7 @@ export const useSignatoryLayerTableConfig = ({
                     );
                 },
             },
-            {
-                key: 'company_leave_policy',
-                label: 'Leave Policy',
-                underlineOnHover: true,
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (value, row) => {
-                    const leaveType =
-                        row?.company_leave_policy?.leave_type ||
-                        (typeof value === 'object' ? value?.leave_type : value) ||
-                        '—';
-                    return (
-                        <div className="d-flex align-items-center gap-1.5 py-0.5">
-                            <IconifyIcon
-                                icon="solar:diploma-verified-broken"
-                                className="text-primary fs-16 flex-shrink-0"
-                            />
-                            <span className="fw-semibold text-dark fs-13">
-                                {leaveType}
-                            </span>
-                        </div>
-                    );
-                },
-            },
+
             {
                 key: 'signatory_location',
                 label: 'Signatory Location',
@@ -65,13 +59,7 @@ export const useSignatoryLayerTableConfig = ({
                         (typeof value === 'object' ? value?.name : value) ||
                         '—';
                     return (
-                        <div className="d-flex align-items-center gap-1.5">
-                            <IconifyIcon
-                                icon="solar:map-point-broken"
-                                className="text-secondary fs-15 flex-shrink-0"
-                            />
-                            <span className="text-secondary fs-13">{locationName}</span>
-                        </div>
+                        <span className="text-secondary fs-13">{locationName}</span>
                     );
                 },
             },
@@ -95,13 +83,7 @@ export const useSignatoryLayerTableConfig = ({
                         );
                     }
                     return (
-                        <div className="d-flex align-items-center gap-1.5">
-                            <IconifyIcon
-                                icon="solar:buildings-2-broken"
-                                className="text-secondary fs-15 flex-shrink-0"
-                            />
-                            <span className="text-secondary fs-13">{dept.name}</span>
-                        </div>
+                        <span className="text-secondary fs-13">{dept.name}</span>
                     );
                 },
             },
@@ -154,14 +136,6 @@ export const useSignatoryLayerTableConfig = ({
             onClick: (row) => onView?.(row),
         },
         {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-warning',
-            visible: can.update !== false,
-            onClick: (row) => onEdit?.(row),
-        },
-        {
             key: 'history',
             label: 'Record Audit History',
             icon: 'solar:history-broken',
@@ -177,7 +151,7 @@ export const useSignatoryLayerTableConfig = ({
             visible: can.delete !== false,
             onClick: (row) => onDelete?.(row),
         },
-    ], [can, onView, onEdit, onHistory, onDelete]);
+    ], [can, onView, onHistory, onDelete]);
 
     return { columns, actions };
 };

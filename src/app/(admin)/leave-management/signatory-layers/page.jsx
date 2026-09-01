@@ -20,7 +20,6 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 // Feature Components & Modals
 import SignatoryLayerFilters from './components/SignatoryLayerFilters';
 import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
-import EditSignatoryLayerModal from './modals/EditSignatoryLayerModal';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
 import { useSignatoryLayerTableConfig } from './hooks/useSignatoryLayerTableConfig';
 
@@ -128,8 +127,6 @@ const SignatoryLayersPage = () => {
 
     // 6. Record Actions Orchestration
     const createModal = useModal();
-    const editModal = useModal();
-    const [selectedLayerForEdit, setSelectedLayerForEdit] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
@@ -149,15 +146,9 @@ const SignatoryLayersPage = () => {
         },
     });
 
-    const handleOpenEdit = (row) => {
-        setSelectedLayerForEdit(row);
-        editModal.show();
-    };
-
     const { columns, actions } = useSignatoryLayerTableConfig({
         can,
         onView: recordActions.handleView,
-        onEdit: handleOpenEdit,
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
     });
@@ -176,21 +167,6 @@ const SignatoryLayersPage = () => {
             }
         } catch (err) {
             showToast(err.message || 'Failed to create signatory layer.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleUpdate = async (id, payload) => {
-        setSubmitting(true);
-        try {
-            await signatoryLayerApi.update(id, payload);
-            showToast('Signatory layer updated successfully.', 'success');
-            editModal.hide();
-            setSelectedLayerForEdit(null);
-            fetchLayers();
-        } catch (err) {
-            showToast(err.message || 'Failed to update signatory layer.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -257,18 +233,6 @@ const SignatoryLayersPage = () => {
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
-                    submitting={submitting}
-                />
-
-                {/* Edit Modal */}
-                <EditSignatoryLayerModal
-                    show={editModal.open}
-                    onHide={() => {
-                        editModal.hide();
-                        setSelectedLayerForEdit(null);
-                    }}
-                    onSubmit={handleUpdate}
-                    record={selectedLayerForEdit}
                     submitting={submitting}
                 />
 
