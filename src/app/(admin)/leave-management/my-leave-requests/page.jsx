@@ -215,10 +215,15 @@ const MyLeaveRequestsPage = () => {
         setSubmitting(true);
         setFormErrors({});
         try {
-            await myLeaveRequestApi.create(data);
+            const res = await myLeaveRequestApi.create(data);
             showToast('Leave request applied successfully.', 'success');
             createModal.hide();
-            fetchRequests();
+            const newId = res?.id || res?.data?.id || res?.leave_request_id || res?.pk;
+            if (newId) {
+                router.push(`/leave-management/my-leave-requests/${newId}`);
+            } else {
+                fetchRequests();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to submit leave request.', 'danger');
             try {

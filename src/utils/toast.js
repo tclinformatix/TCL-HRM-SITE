@@ -1,3 +1,4 @@
+import React from 'react'
 import { toast } from 'react-hot-toast'
 
 // Keep track of shown success toasts to prevent duplicates and handle generic overrides
@@ -16,13 +17,86 @@ const GENERIC_SUCCESS_MESSAGES = new Set([
 ])
 
 /**
+ * Parses raw toast messages, extracts human-readable text from JSON strings,
+ * and converts specific entity references (like overlapping leave request IDs)
+ * into interactive new-tab links.
+ */
+const formatToastMessage = (rawMessage) => {
+  if (React.isValidElement(rawMessage)) {
+    return { content: rawMessage, hasLink: false }
+  }
+
+  let text = rawMessage
+  if (typeof rawMessage === 'string') {
+    const trimmed = rawMessage.trim()
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (parsed && typeof parsed === 'object') {
+          const extracted =
+            parsed.error ||
+            parsed.detail ||
+            parsed.message ||
+            (Array.isArray(parsed.non_field_errors) ? parsed.non_field_errors[0] : parsed.non_field_errors) ||
+            Object.values(parsed)[0]
+          text = Array.isArray(extracted) ? extracted[0] : (extracted || rawMessage)
+        }
+      } catch {
+        text = rawMessage
+      }
+    }
+  }
+
+  const str = String(text || '')
+
+  // Match leave overlap pattern: "overlaps with an existing leave request with id: 2202" or similar
+  const overlapMatch = str.match(/overlaps with an existing leave request(?:\s*with id:\s*|\s*id:\s*|\s*#?)(\d+)/i)
+  if (overlapMatch) {
+    const id = overlapMatch[1]
+    return {
+      hasLink: true,
+      content: (
+        <span style={{ lineHeight: 1.45 }}>
+          This leave request overlaps with an existing request.{' '}
+          <a
+            href={`/leave-management/my-leave-requests/${id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              color: '#3b82f6',
+              textDecoration: 'underline',
+              fontWeight: 700,
+              marginLeft: '4px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+            }}
+          >
+            View conflicting request ↗
+          </a>
+        </span>
+      ),
+    }
+  }
+
+  return { content: str, hasLink: false }
+}
+
+/**
  * showToast
  * Global helper for showing toast notifications using react-hot-toast.
- * @param {string} message - The message to display.
+ * @param {string|React.ReactNode} message - The message to display.
  * @param {string} type - 'success', 'error', 'info', 'warning', 'danger'.
  */
 export const showToast = (message, type = 'info', options = {}) => {
   if (!message) return
+
+  const { content, hasLink } = formatToastMessage(message)
+  const toastOptions = {
+    ...(hasLink ? { duration: 8000 } : {}),
+    ...options,
+  }
 
   const now = Date.now()
 
@@ -36,7 +110,7 @@ export const showToast = (message, type = 'info', options = {}) => {
       }
     }
 
-    const msgLower = String(message).toLowerCase().trim()
+    const msgLower = typeof message === 'string' ? message.toLowerCase().trim() : ''
     const isGeneric = GENERIC_SUCCESS_MESSAGES.has(msgLower)
 
     // 1. Prevent duplicate identical success toasts within 1 second
@@ -62,7 +136,7 @@ export const showToast = (message, type = 'info', options = {}) => {
       pendingGenericTimeout = setTimeout(() => {
         lastSuccessToastMessage = message
         lastSuccessToastTime = Date.now()
-        triggerToast(message, type, options)
+        triggerToast(content, type, toastOptions)
         pendingGenericTimeout = null
       }, 100)
       
@@ -78,7 +152,7 @@ export const showToast = (message, type = 'info', options = {}) => {
     }
   }
 
-  triggerToast(message, type, options)
+  triggerToast(content, type, toastOptions)
 }
 
 const triggerToast = (message, type, options) => {
