@@ -351,6 +351,14 @@ export const RowActionsDropdown = memo(({
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
   const buttonRef = useRef(null)
   const menuRef = useRef(null)
+  const closeTimeoutRef = useRef(null)
+
+  const clearCloseTimeout = useCallback(() => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current)
+      closeTimeoutRef.current = null
+    }
+  }, [])
 
   // Filter visible actions for this specific row
   const visibleActions = useMemo(() => {
@@ -398,8 +406,22 @@ export const RowActionsDropdown = memo(({
     setMenuPos({ top, left })
   }, [visibleActions.length])
 
+  const handleMouseEnter = useCallback(() => {
+    clearCloseTimeout()
+    updatePosition()
+    setIsOpen(true)
+  }, [clearCloseTimeout, updatePosition])
+
+  const handleMouseLeave = useCallback(() => {
+    clearCloseTimeout()
+    closeTimeoutRef.current = setTimeout(() => {
+      setIsOpen(false)
+    }, 180)
+  }, [clearCloseTimeout])
+
   const handleToggle = (e) => {
     e?.stopPropagation?.()
+    clearCloseTimeout()
     if (!isOpen) {
       updatePosition()
       setIsOpen(true)
@@ -407,6 +429,12 @@ export const RowActionsDropdown = memo(({
       setIsOpen(false)
     }
   }
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimeout()
+    }
+  }, [clearCloseTimeout])
 
   useEffect(() => {
     if (!isOpen) return
@@ -418,11 +446,13 @@ export const RowActionsDropdown = memo(({
         buttonRef.current &&
         !buttonRef.current.contains(e.target)
       ) {
+        clearCloseTimeout()
         setIsOpen(false)
       }
     }
 
     const handleScrollOrResize = () => {
+      clearCloseTimeout()
       setIsOpen(false)
     }
 
@@ -435,7 +465,7 @@ export const RowActionsDropdown = memo(({
       document.removeEventListener('scroll', handleScrollOrResize, true)
       window.removeEventListener('resize', handleScrollOrResize)
     }
-  }, [isOpen])
+  }, [isOpen, clearCloseTimeout])
 
   useEffect(() => {
     if (isOpen && menuRef.current && buttonRef.current) {
@@ -527,6 +557,7 @@ export const RowActionsDropdown = memo(({
 
   const handleActionClick = async (action, e) => {
     e?.stopPropagation?.()
+    clearCloseTimeout()
     const key = action.key || action.label
     const isDisabled = typeof action.disabled === 'function' ? action.disabled(record) : !!action.disabled
     if (isDisabled) return
@@ -641,6 +672,8 @@ export const RowActionsDropdown = memo(({
         ref={menuRef}
         className="border shadow-lg"
         onClick={(e) => e.stopPropagation()}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         style={{
           position: 'fixed',
           top: `${menuPos.top}px`,
@@ -673,7 +706,11 @@ export const RowActionsDropdown = memo(({
   ) : null
 
   return (
-    <div className="d-inline-block position-relative">
+    <div
+      className="d-inline-block position-relative"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <button
         ref={buttonRef}
         type="button"
