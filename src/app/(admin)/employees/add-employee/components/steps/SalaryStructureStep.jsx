@@ -36,7 +36,7 @@ const SalaryStructureStep = ({
         value: selectedCompany ? 'true' : '',
         dependsOn: 'company',
         apiKey: 'salary_structure',
-        responseKey: 'salary_structures',
+        responseKey: 'salary_structure',
         searchParam: 'salary_structure_search',
         pageParam: 'salary_structure_page',
         valueKey: 'id',
