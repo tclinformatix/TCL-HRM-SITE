@@ -194,58 +194,60 @@ const LeavePolicyDetailsPage = () => {
                             <ApprovalWorkflowConfig formData={details} readOnly={true} />
                         </Col>
 
-                        {/* 3. Earned Leave & Encashment Policy */}
-                        <Col xl={12}>
-                            <DetailsCard
-                                title="Earned Leave & Encashment Settings"
-                                titleTrailing={
-                                    renderBooleanBadge(details.include_earned_leave, 'Enabled', 'Disabled', 'success', 'secondary')
-                                }
-                            >
-                                <DetailsField label="Earned Leave Enabled" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.include_earned_leave, 'Yes', 'No', 'success', 'secondary')}
-                                </DetailsField>
-                                <DetailsField
-                                    label="Employee Eligibility (Service Months)"
-                                    value={details.employee_eligibilty ? `${details.employee_eligibilty} months` : '—'}
-                                    fontMonospace
-                                    xl={3}
-                                    lg={4}
-                                />
-                                <DetailsField
-                                    label="Max Earned Leave Balance"
-                                    value={details.max_earned_leave_balance ? `${details.max_earned_leave_balance} days` : 'No Limit'}
-                                    fontMonospace
-                                    xl={3}
-                                    lg={4}
-                                />
-                                <DetailsField
-                                    label="Max Encashment Requests / Year"
-                                    value={details.encashment_requests_per_year !== null && details.encashment_requests_per_year !== undefined ? `${details.encashment_requests_per_year} requests` : '—'}
-                                    fontMonospace
-                                    xl={3}
-                                    lg={4}
-                                />
-                                <DetailsField
-                                    label="Encashment Policy"
-                                    value={details.encashment_policy || '—'}
-                                    fontMonospace
-                                    xl={3}
-                                    lg={4}
-                                />
-                                {(details.number_of_days || details.leave_earned_for_number_of_days) && (
-                                    <Col xl={12} lg={12}>
-                                        <div className="p-2.5 rounded bg-info bg-opacity-10 border border-info border-opacity-25 d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
-                                            <span className="fs-13 text-dark">
-                                                <strong>Accrual Ratio: </strong>
-                                                Earns <strong>{details.leave_earned_for_number_of_days || 1} day</strong> of leave for every <strong>{details.number_of_days || 0} working days</strong>.
-                                            </span>
-                                        </div>
-                                    </Col>
-                                )}
-                            </DetailsCard>
-                        </Col>
+                        {/* 3. Earned Leave & Encashment Policy (Only shown if enabled) */}
+                        {Boolean(details.include_earned_leave) && (
+                            <Col xl={12}>
+                                <DetailsCard
+                                    title="Earned Leave & Encashment Settings"
+                                    titleTrailing={
+                                        renderBooleanBadge(details.include_earned_leave, 'Enabled', 'Disabled', 'success', 'secondary')
+                                    }
+                                >
+                                    <DetailsField label="Earned Leave Enabled" xl={3} lg={4}>
+                                        {renderBooleanBadge(details.include_earned_leave, 'Yes', 'No', 'success', 'secondary')}
+                                    </DetailsField>
+                                    <DetailsField
+                                        label="Employee Eligibility (Service Months)"
+                                        value={details.employee_eligibilty ? `${details.employee_eligibilty} months` : '—'}
+                                        fontMonospace
+                                        xl={3}
+                                        lg={4}
+                                    />
+                                    <DetailsField
+                                        label="Max Earned Leave Balance"
+                                        value={details.max_earned_leave_balance ? `${details.max_earned_leave_balance} days` : 'No Limit'}
+                                        fontMonospace
+                                        xl={3}
+                                        lg={4}
+                                    />
+                                    <DetailsField
+                                        label="Max Encashment Requests / Year"
+                                        value={details.encashment_requests_per_year !== null && details.encashment_requests_per_year !== undefined ? `${details.encashment_requests_per_year} requests` : '—'}
+                                        fontMonospace
+                                        xl={3}
+                                        lg={4}
+                                    />
+                                    <DetailsField
+                                        label="Encashment Policy"
+                                        value={details.encashment_policy || '—'}
+                                        fontMonospace
+                                        xl={3}
+                                        lg={4}
+                                    />
+                                    {(details.number_of_days || details.leave_earned_for_number_of_days) && (
+                                        <Col xl={12} lg={12}>
+                                            <div className="p-2.5 rounded bg-info bg-opacity-10 border border-info border-opacity-25 d-flex align-items-center gap-2">
+                                                <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
+                                                <span className="fs-13 text-dark">
+                                                    <strong>Accrual Ratio: </strong>
+                                                    Earns <strong>{details.leave_earned_for_number_of_days || 1} day</strong> of leave for every <strong>{details.number_of_days || 0} working days</strong>.
+                                                </span>
+                                            </div>
+                                        </Col>
+                                    )}
+                                </DetailsCard>
+                            </Col>
+                        )}
 
                         {/* 4. Terms and Conditions */}
                         {details.terms_and_conditions && (

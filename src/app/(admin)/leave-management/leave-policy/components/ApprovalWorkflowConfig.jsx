@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -8,9 +9,12 @@ const ApprovalWorkflowConfig = ({
     formData = {},
     onChange,
     readOnly = false,
+    defaultCollapsed = true,
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
+
+    const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
 
     const isLineManagerActive = Boolean(formData.is_line_manager_first_signatory);
     const skipLineManager = Boolean(formData.skip_line_manager_if_in_signatory);
@@ -38,14 +42,18 @@ const ApprovalWorkflowConfig = ({
                 transition: 'background-color 0.2s ease, border-color 0.2s ease',
             }}
         >
-            {/* ---------------- Section Header ---------------- */}
+            {/* ---------------- Section Header (Clickable Accordion) ---------------- */}
             <div
-                className="border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3"
+                className={`d-flex align-items-center justify-content-between flex-wrap gap-3 ${!isCollapsed ? 'border-bottom' : ''}`}
                 style={{
                     padding: '18px 26px',
                     backgroundColor: isDark ? '#111c3a' : '#f8fafc',
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                    transition: 'background-color 0.15s ease',
                 }}
+                onClick={() => setIsCollapsed((prev) => !prev)}
             >
                 <div className="d-flex align-items-center gap-3">
                     <div
@@ -74,114 +82,133 @@ const ApprovalWorkflowConfig = ({
                         </div>
                     </div>
                 </div>
-                <div
-                    className="px-3 py-1.5 rounded-pill d-inline-flex align-items-center fs-11 fw-bold"
-                    style={{
-                        gap: '8px',
-                        backgroundColor: isDark ? 'rgba(6, 182, 212, 0.15)' : '#e0f2fe',
-                        color: isDark ? '#22d3ee' : '#0369a1',
-                        border: isDark ? '1px solid rgba(6, 182, 212, 0.35)' : '1px solid #7dd3fc',
-                    }}
-                >
-                    <IconifyIcon icon="solar:layers-minimalistic-bold" className="fs-14 me-1" />
-                    <span>Multi-Level Routing</span>
+
+                <div className="d-flex align-items-center" style={{ gap: '12px' }}>
+                    <div
+                        className="px-3 py-1.5 rounded-pill d-inline-flex align-items-center fs-11 fw-bold"
+                        style={{
+                            gap: '8px',
+                            backgroundColor: isDark ? 'rgba(6, 182, 212, 0.15)' : '#e0f2fe',
+                            color: isDark ? '#22d3ee' : '#0369a1',
+                            border: isDark ? '1px solid rgba(6, 182, 212, 0.35)' : '1px solid #7dd3fc',
+                        }}
+                    >
+                        <IconifyIcon icon="solar:layers-minimalistic-bold" className="fs-14 me-1" />
+                        <span>Multi-Level Routing</span>
+                    </div>
+
+                    <div
+                        className="rounded-circle d-flex align-items-center justify-content-center"
+                        style={{
+                            width: 32,
+                            height: 32,
+                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
+                            color: isDark ? '#94a3b8' : '#475569',
+                            transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                            transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                        }}
+                    >
+                        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-16" />
+                    </div>
                 </div>
             </div>
 
-            {/* ---------------- Stepper Body ---------------- */}
-            <div style={{ padding: '28px 26px' }}>
-                <div className="position-relative">
-                    {/* ================= STEP 1: LINE MANAGER ================= */}
-                    <div className="d-flex gap-3 gap-md-4 position-relative pb-4">
-                        {/* Stepper Node & Vertical Connector Line */}
-                        <div className="d-flex flex-column align-items-center" style={{ width: 42, minWidth: 42, paddingTop: '4px' }}>
-                            <div
-                                className="rounded-circle d-flex align-items-center justify-content-center fw-bold fs-13"
-                                style={{
-                                    width: 38,
-                                    height: 38,
-                                    background: isLineManagerActive
-                                        ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
-                                        : (isDark ? '#16203c' : '#f1f5f9'),
-                                    color: isLineManagerActive ? '#ffffff' : (isDark ? '#94a3b8' : '#475569'),
-                                    border: isLineManagerActive
-                                        ? '2px solid #60a5fa'
-                                        : (isDark ? '2px solid rgba(148, 163, 184, 0.3)' : '2px solid #94a3b8'),
-                                    boxShadow: isLineManagerActive
-                                        ? '0 0 16px rgba(59, 130, 246, 0.5)'
-                                        : 'none',
-                                    transition: 'all 0.25s ease',
-                                    zIndex: 2,
-                                }}
-                            >
-                                {isLineManagerActive ? (
-                                    <IconifyIcon icon="solar:user-check-bold" className="fs-18" />
-                                ) : (
-                                    <span>1</span>
-                                )}
-                            </div>
-                            {/* Vertical Connector Line */}
-                            <div
-                                className="flex-grow-1 my-2"
-                                style={{
-                                    width: 2,
-                                    minHeight: 48,
-                                    background: isLineManagerActive
-                                        ? 'linear-gradient(to bottom, #3b82f6, rgba(148, 163, 184, 0.3))'
-                                        : (isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1'),
-                                    transition: 'all 0.25s ease',
-                                }}
-                            />
-                        </div>
-
-                        {/* Step 1 Card Content */}
-                        <div className="flex-grow-1">
-                            <div
-                                className="rounded-3 border"
-                                style={{
-                                    padding: '22px 24px',
-                                    backgroundColor: isLineManagerActive
-                                        ? (isDark ? 'rgba(30, 58, 138, 0.3)' : '#f0f7ff')
-                                        : (isDark ? '#131d38' : '#ffffff'),
-                                    borderColor: isLineManagerActive
-                                        ? (isDark ? '#3b82f6' : '#93c5fd')
-                                        : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
-                                    boxShadow: isLineManagerActive
-                                        ? (isDark ? '0 4px 20px rgba(59, 130, 246, 0.15)' : '0 4px 16px rgba(59, 130, 246, 0.08)')
-                                        : (isDark ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.03)'),
-                                    transition: 'all 0.25s ease',
-                                }}
-                            >
-                                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap flex-sm-nowrap">
-                                    <div className="d-flex align-items-center gap-3">
-                                        <div
-                                            className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                                            style={{
-                                                width: 44,
-                                                height: 44,
-                                                background: isLineManagerActive
-                                                    ? (isDark ? 'rgba(59, 130, 246, 0.3)' : 'rgba(59, 130, 246, 0.15)')
-                                                    : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'),
-                                                color: isLineManagerActive ? (isDark ? '#60a5fa' : '#1d4ed8') : (isDark ? '#94a3b8' : '#475569'),
-                                            }}
-                                        >
-                                            <IconifyIcon icon="solar:user-hand-up-bold" className="fs-22" />
-                                        </div>
-                                        <div>
-                                            <div className="fw-bold fs-14" style={{ color: isDark ? '#ffffff' : '#0f172a' }}>
-                                                Line Manager Approval
-                                            </div>
-                                            <div className="fs-12 mt-1" style={{ color: isDark ? '#cbd5e1' : '#334155', fontWeight: 500, lineHeight: 1.4 }}>
-                                                First level review & recommendation before reaching higher management
-                                            </div>
-                                        </div>
-                                    </div>
-
+            {/* ---------------- Collapsible Stepper Body ---------------- */}
+            <Collapse in={!isCollapsed}>
+                <div>
+                    <div style={{ padding: '28px 26px' }}>
+                        <div className="position-relative">
+                            {/* ================= STEP 1: LINE MANAGER ================= */}
+                            <div className="d-flex gap-3 gap-md-4 position-relative pb-4">
+                                {/* Stepper Node & Vertical Connector Line */}
+                                <div className="d-flex flex-column align-items-center" style={{ width: 42, minWidth: 42, paddingTop: '4px' }}>
                                     <div
-                                        className="d-flex align-items-center gap-3 ms-auto ms-sm-0 px-3 py-1.5 rounded-2 flex-shrink-0"
+                                        className="rounded-circle d-flex align-items-center justify-content-center fw-bold fs-13"
                                         style={{
-                                            cursor: readOnly ? 'default' : 'pointer',
+                                            width: 38,
+                                            height: 38,
+                                            background: isLineManagerActive
+                                                ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
+                                                : (isDark ? '#16203c' : '#f1f5f9'),
+                                            color: isLineManagerActive ? '#ffffff' : (isDark ? '#94a3b8' : '#475569'),
+                                            border: isLineManagerActive
+                                                ? '2px solid #60a5fa'
+                                                : (isDark ? '2px solid rgba(148, 163, 184, 0.3)' : '2px solid #94a3b8'),
+                                            boxShadow: isLineManagerActive
+                                                ? '0 0 16px rgba(59, 130, 246, 0.5)'
+                                                : 'none',
+                                            transition: 'all 0.25s ease',
+                                            zIndex: 2,
+                                        }}
+                                    >
+                                        {isLineManagerActive ? (
+                                            <IconifyIcon icon="solar:user-check-bold" className="fs-18" />
+                                        ) : (
+                                            <span>1</span>
+                                        )}
+                                    </div>
+                                    {/* Vertical Connector Line */}
+                                    <div
+                                        className="flex-grow-1 my-2"
+                                        style={{
+                                            width: 2,
+                                            minHeight: 48,
+                                            background: isLineManagerActive
+                                                ? 'linear-gradient(to bottom, #3b82f6, rgba(148, 163, 184, 0.3))'
+                                                : (isDark ? 'rgba(255, 255, 255, 0.12)' : '#cbd5e1'),
+                                            transition: 'all 0.25s ease',
+                                        }}
+                                    />
+                                </div>
+
+                                {/* Step 1 Card Content */}
+                                <div className="flex-grow-1">
+                                    <div
+                                        className="rounded-3 border"
+                                        style={{
+                                            padding: '22px 24px',
                                             backgroundColor: isLineManagerActive
+                                                ? (isDark ? 'rgba(30, 58, 138, 0.3)' : '#f0f7ff')
+                                                : (isDark ? '#131d38' : '#ffffff'),
+                                            borderColor: isLineManagerActive
+                                                ? (isDark ? '#3b82f6' : '#93c5fd')
+                                                : (isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0'),
+                                            boxShadow: isLineManagerActive
+                                                ? (isDark ? '0 4px 20px rgba(59, 130, 246, 0.15)' : '0 4px 16px rgba(59, 130, 246, 0.08)')
+                                                : (isDark ? 'none' : '0 1px 3px rgba(0, 0, 0, 0.03)'),
+                                            transition: 'all 0.25s ease',
+                                        }}
+                                    >
+                                        <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap flex-sm-nowrap">
+                                            <div className="d-flex align-items-center gap-3">
+                                                <div
+                                                    className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                                    style={{
+                                                        width: 44,
+                                                        height: 44,
+                                                        background: isLineManagerActive
+                                                            ? (isDark ? 'rgba(59, 130, 246, 0.3)' : 'rgba(59, 130, 246, 0.15)')
+                                                            : (isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9'),
+                                                        color: isLineManagerActive ? (isDark ? '#60a5fa' : '#1d4ed8') : (isDark ? '#94a3b8' : '#475569'),
+                                                    }}
+                                                >
+                                                    <IconifyIcon icon="solar:user-hand-up-bold" className="fs-22" />
+                                                </div>
+                                                <div>
+                                                    <div className="fw-bold fs-14" style={{ color: isDark ? '#ffffff' : '#0f172a' }}>
+                                                        Line Manager Approval
+                                                    </div>
+                                                    <div className="fs-12 mt-1" style={{ color: isDark ? '#cbd5e1' : '#334155', fontWeight: 500, lineHeight: 1.4 }}>
+                                                        First level review & recommendation before reaching higher management
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div
+                                                className="d-flex align-items-center gap-3 ms-auto ms-sm-0 px-3 py-1.5 rounded-2 flex-shrink-0"
+                                                style={{
+                                                    cursor: readOnly ? 'default' : 'pointer',
+                                                    backgroundColor: isLineManagerActive
                                                 ? (isDark ? 'rgba(59, 130, 246, 0.15)' : '#dbeafe')
                                                 : (isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8fafc'),
                                             border: isLineManagerActive
@@ -711,7 +738,9 @@ const ApprovalWorkflowConfig = ({
                         </div>
                     </div>
                 </div>
-            </div>
+                    </div>
+                </div>
+            </Collapse>
         </div>
     );
 };
