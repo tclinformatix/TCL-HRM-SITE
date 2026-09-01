@@ -697,19 +697,19 @@ const PayrollRunRecordsPage = () => {
         return can.update && !isCalculating && (status === 'DRAFT' || status === 'CALCULATED');
     }, [runDetails, can.update, isCalculating]);
 
+    // Mirrors the server's rule for editing *records*: PayrollRecordViewSet.update_payroll_record
+    // rejects only APPROVED and PAID runs, and update_payroll_record_calculation accepts
+    // DRAFT / CALCULATED / FINALIZED. This used to branch on `runDetails.can_update`, which the API
+    // has never returned - PayrollRunSerializer exposes `can_edit` - so the branch was dead and the
+    // fallback always ran. `can_edit` is not the right flag to switch to either: it is the
+    // run-level edit permission (DRAFT/CALCULATED only) and would lock FINALIZED runs the server
+    // still accepts record edits for.
     const isReadOnly = useMemo(() => {
         if (isCalculating) return true;
-        // Respect explicit can_update flag from details API if present
-        if (runDetails && typeof runDetails.can_update === 'boolean') {
-            return !runDetails.can_update || !can.update;
-        }
 
-        // Fallback status checks
-        return runDetails?.status === 'POSTED' ||
-            runDetails?.status === 'APPROVED' ||
-            runDetails?.status === 'Approved' ||
-            runDetails?.status === 'FINALIZED' ||
-            runDetails?.status === 'Finalized' ||
+        const status = (runDetails?.status || '').toUpperCase();
+        return status === 'POSTED' ||
+            status === 'APPROVED' ||
             runDetails?.is_paid ||
             !can.update;
     }, [runDetails, can.update, isCalculating]);
@@ -800,8 +800,13 @@ const PayrollRunRecordsPage = () => {
             .map(location => ({ value: location, label: location }));
     }, [excelData]);
 
+    // Must read `excelData`, not `records`. `records` is the pristine server copy; `excelData` is
+    // the edit buffer, and `handleCellChange` writes only to the latter. The table body, the
+    // summary tiles, the Excel export and fill-down all render from this memo, so pointing it at
+    // `records` bound every cell's controlled <input> to the *unedited* value - typing changed
+    // nothing on screen and the whole sheet read as non-editable.
     const filteredRecords = useMemo(() => {
-        let rows = records;
+        let rows = excelData;
         if (selectedLocation) {
             rows = rows.filter(r => r.employee_working_location === selectedLocation);
         }
@@ -815,7 +820,7 @@ const PayrollRunRecordsPage = () => {
             (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [records, searchQuery, selectedLocation]);
+    }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
