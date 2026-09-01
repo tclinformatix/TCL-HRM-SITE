@@ -10,6 +10,7 @@ const ApprovalWorkflowConfig = ({
     onChange,
     readOnly = false,
     defaultCollapsed = true,
+    className = '',
 }) => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
@@ -34,7 +35,7 @@ const ApprovalWorkflowConfig = ({
 
     return (
         <div
-            className="approval-workflow-wrapper rounded-3 overflow-hidden"
+            className={`approval-workflow-wrapper rounded-3 overflow-hidden mb-3 ${className}`}
             style={{
                 backgroundColor: isDark ? '#0b1329' : '#ffffff',
                 border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1',
@@ -44,9 +45,9 @@ const ApprovalWorkflowConfig = ({
         >
             {/* ---------------- Section Header (Clickable Accordion) ---------------- */}
             <div
-                className={`d-flex align-items-center justify-content-between flex-wrap gap-3 ${!isCollapsed ? 'border-bottom' : ''}`}
+                className={`d-flex align-items-center justify-content-between gap-3 ${!isCollapsed ? 'border-bottom' : ''}`}
                 style={{
-                    padding: '18px 26px',
+                    padding: '16px 24px',
                     backgroundColor: isDark ? '#111c3a' : '#f8fafc',
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
                     cursor: 'pointer',
@@ -55,7 +56,7 @@ const ApprovalWorkflowConfig = ({
                 }}
                 onClick={() => setIsCollapsed((prev) => !prev)}
             >
-                <div className="d-flex align-items-center gap-3">
+                <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
                     <div
                         className="rounded-3 d-flex align-items-center justify-content-center shadow-sm flex-shrink-0"
                         style={{
@@ -70,9 +71,9 @@ const ApprovalWorkflowConfig = ({
                     >
                         <IconifyIcon icon="solar:shield-check-bold" className="fs-20" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <div
-                            className="fs-14 fw-bold"
+                            className="fs-14 fw-bold text-truncate"
                             style={{ color: isDark ? '#ffffff' : '#0f172a', letterSpacing: '0.01em' }}
                         >
                             Approval Workflow Configuration
@@ -83,9 +84,9 @@ const ApprovalWorkflowConfig = ({
                     </div>
                 </div>
 
-                <div className="d-flex align-items-center" style={{ gap: '12px' }}>
+                <div className="d-flex align-items-center gap-2.5 ms-auto flex-shrink-0">
                     <div
-                        className="px-3 py-1.5 rounded-pill d-inline-flex align-items-center fs-11 fw-bold"
+                        className="px-3 py-1.5 rounded-pill d-none d-sm-inline-flex align-items-center fs-11 fw-bold"
                         style={{
                             gap: '8px',
                             backgroundColor: isDark ? 'rgba(6, 182, 212, 0.15)' : '#e0f2fe',
@@ -98,17 +99,17 @@ const ApprovalWorkflowConfig = ({
                     </div>
 
                     <div
-                        className="rounded-circle d-flex align-items-center justify-content-center"
+                        className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                         style={{
-                            width: 32,
-                            height: 32,
+                            width: 34,
+                            height: 34,
                             backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
                             color: isDark ? '#94a3b8' : '#475569',
                             transform: isCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
                             transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                         }}
                     >
-                        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-16" />
+                        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-18" />
                     </div>
                 </div>
             </div>
