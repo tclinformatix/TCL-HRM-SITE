@@ -179,6 +179,7 @@ const MyLeaveRequestDetailsPage = () => {
     }
 
     const policy = details?.leave_policy || {};
+    const createdBy = details?.created_by || {};
     const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
     const documents = Array.isArray(details?.documents) ? details.documents : [];
 
@@ -353,6 +354,15 @@ const MyLeaveRequestDetailsPage = () => {
                             <DetailsField
                                 label="Special Leave"
                                 value={policy.is_special_leave ? 'Yes' : 'No'}
+                                xl={3} lg={3} md={6} sm={12}
+                            />
+                            <DetailsField
+                                label="Created By"
+                                value={
+                                    typeof createdBy === 'object' && createdBy !== null
+                                        ? `${createdBy.employee_full_name || ''}${createdBy.employee_id ? ` (${createdBy.employee_id})` : ''}`.trim() || '—'
+                                        : createdBy || '—'
+                                }
                                 xl={3} lg={3} md={6} sm={12}
                             />
                         </DetailsCard>
