@@ -1,7 +1,7 @@
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import SearchableFilterDropdown from '@/components/form/SearchableFilterDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
@@ -51,16 +51,14 @@ const LeavePolicyFilters = ({
                 </Col>
 
                 <Col>
-                    <SearchableFilterDropdown
+                    <UniversalSearchableDropdown
                         label="Status"
                         options={STATUS_OPTIONS}
                         value={statusValue}
-                        queryParamKey="is_active"
-                        onFilterChange={onFilterChange}
+                        onChange={(e) => onFilterChange('is_active', e.target.value)}
                         placeholder="All Status"
                         disabled={!company}
-                        isStatic={true}
-                        emptyText="No status options"
+                        clearable={true}
                     />
                 </Col>
             </Row>
