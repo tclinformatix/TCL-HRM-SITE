@@ -371,8 +371,25 @@ const EditLeavePolicyModal = ({
                         </Card.Body>
                     </Card>
 
-                    {/* 3. Approval Workflow Configuration */}
-                    <ApprovalWorkflowConfig formData={formData} onChange={handleChange} />
+                    {/* 3. Terms and Conditions */}
+                    <Card className="border shadow-none mb-0">
+                        <Card.Header className="py-2 px-3 bg-light border-bottom">
+                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
+                                <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
+                                Terms & Conditions
+                            </span>
+                        </Card.Header>
+                        <Card.Body className="p-3">
+                            <Form.Control
+                                as="textarea"
+                                rows={3}
+                                name="terms_and_conditions"
+                                value={formData.terms_and_conditions}
+                                onChange={handleChange}
+                                placeholder="Enter any policy terms, conditions, or special instructions..."
+                            />
+                        </Card.Body>
+                    </Card>
 
                     {/* 4. Earned Leave & Encashment Settings Card */}
                     <Card className="border shadow-none mb-0">
@@ -486,25 +503,8 @@ const EditLeavePolicyModal = ({
                         )}
                     </Card>
 
-                    {/* 5. Terms and Conditions */}
-                    <Card className="border shadow-none mb-0">
-                        <Card.Header className="py-2 px-3 bg-light border-bottom">
-                            <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
-                                Terms & Conditions
-                            </span>
-                        </Card.Header>
-                        <Card.Body className="p-3">
-                            <Form.Control
-                                as="textarea"
-                                rows={3}
-                                name="terms_and_conditions"
-                                value={formData.terms_and_conditions}
-                                onChange={handleChange}
-                                placeholder="Enter any policy terms, conditions, or special instructions..."
-                            />
-                        </Card.Body>
-                    </Card>
+                    {/* 5. Approval Workflow Configuration */}
+                    <ApprovalWorkflowConfig formData={formData} onChange={handleChange} />
                 </div>
             )}
         </AppModal>

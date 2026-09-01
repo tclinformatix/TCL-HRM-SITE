@@ -196,11 +196,11 @@ const ViewLeavePolicyModal = ({
                                         'solar:history-broken'
                                     )}
                                     {renderInfoRow(
-                                        'Special Leave Status',
+                                        'Special Leave',
                                         <StatusBadge
                                             value={details.is_special_leave}
-                                            status_display={details.is_special_leave ? 'Special Leave' : 'Standard Leave'}
-                                            variant={details.is_special_leave ? 'warning' : 'secondary'}
+                                            status_display={details.is_special_leave ? 'Allowed' : 'Not Allowed'}
+                                            variant={details.is_special_leave ? 'success' : 'secondary'}
                                         />,
                                         'solar:star-broken'
                                     )}

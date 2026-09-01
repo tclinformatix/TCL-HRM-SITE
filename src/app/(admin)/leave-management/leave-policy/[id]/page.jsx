@@ -164,8 +164,8 @@ const LeavePolicyDetailsPage = () => {
                                 <DetailsField label="Special Leave" xl={3} lg={4}>
                                     <StatusBadge
                                         value={details.is_special_leave}
-                                        status_display={details.is_special_leave ? 'Special Leave' : 'Standard Leave'}
-                                        variant={details.is_special_leave ? 'warning' : 'secondary'}
+                                        status_display={details.is_special_leave ? 'Allowed' : 'Not Allowed'}
+                                        variant={details.is_special_leave ? 'success' : 'secondary'}
                                     />
                                 </DetailsField>
                                 <DetailsField label="Active Policy Status" xl={3} lg={4}>
@@ -174,10 +174,18 @@ const LeavePolicyDetailsPage = () => {
                             </DetailsCard>
                         </Col>
 
-                        {/* 2. Approval Workflow Configuration */}
-                        <Col xl={12}>
-                            <ApprovalWorkflowConfig formData={details} readOnly={true} />
-                        </Col>
+                        {/* 2. Terms and Conditions Card */}
+                        {details.terms_and_conditions && (
+                            <Col xl={12}>
+                                <DetailsCard title="Terms and Conditions">
+                                    <Col xl={12}>
+                                        <div className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                                            {details.terms_and_conditions}
+                                        </div>
+                                    </Col>
+                                </DetailsCard>
+                            </Col>
+                        )}
 
                         {/* 3. Earned Leave & Encashment Policy (Only shown if enabled) */}
                         {Boolean(details.include_earned_leave) && (
@@ -235,18 +243,10 @@ const LeavePolicyDetailsPage = () => {
                             </Col>
                         )}
 
-                        {/* 4. Terms and Conditions Card */}
-                        {details.terms_and_conditions && (
-                            <Col xl={12}>
-                                <DetailsCard title="Terms and Conditions">
-                                    <Col xl={12}>
-                                        <div className="text-muted fs-13" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
-                                            {details.terms_and_conditions}
-                                        </div>
-                                    </Col>
-                                </DetailsCard>
-                            </Col>
-                        )}
+                        {/* 4. Approval Workflow Configuration */}
+                        <Col xl={12}>
+                            <ApprovalWorkflowConfig formData={details} readOnly={true} />
+                        </Col>
                     </Row>
 
                     {/* Edit Modal */}
