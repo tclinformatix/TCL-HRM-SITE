@@ -30,6 +30,7 @@ _legacy/
 # testing
 /coverage
 /src/app/(admin)/asset-management/asset-category/asset-category-doc.txt
+**/test-results/
 /test-screenshots/
 /.auth/
 
