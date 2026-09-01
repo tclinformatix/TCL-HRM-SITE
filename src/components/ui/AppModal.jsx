@@ -31,12 +31,28 @@ const AppModal = ({
   bodyClassName = '',
   dialogClassName = '',
   scrollable = true,
+  animation = true,
+  loading = false,
+  loadingMessage = 'Loading...',
   onRefresh = null,
   refreshing = false,
 }) => {
   const modalBody = (
     <Modal.Body className={bodyClassName}>
-      {children}
+      {loading ? (
+        <div className="d-flex flex-column align-items-center justify-content-center py-5 my-3 text-center">
+          <div
+            className="spinner-border text-primary mb-3"
+            role="status"
+            style={{ width: '2.25rem', height: '2.25rem', borderWidth: '0.2rem' }}
+          >
+            <span className="visually-hidden">Loading...</span>
+          </div>
+          <div className="text-muted fs-13 fw-medium">{loadingMessage}</div>
+        </div>
+      ) : (
+        children
+      )}
     </Modal.Body>
   )
 
@@ -47,12 +63,12 @@ const AppModal = ({
       submitLabel={submitLabel}
       cancelLabel={cancelLabel}
       submitting={submitting}
-      submitDisabled={submitDisabled}
+      submitDisabled={submitDisabled || loading}
       submitVariant={submitVariant}
       cancelVariant={cancelVariant}
       submitIcon={submitIcon}
       cancelIcon={cancelIcon}
-      showSubmit={showSubmit}
+      showSubmit={showSubmit && !loading}
       showCancel={showCancel}
       extraRight={extraRight}
     >
@@ -64,10 +80,11 @@ const AppModal = ({
     <Modal
       show={show}
       onHide={submitting ? undefined : onHide}
+      animation={animation}
       size={size}
       centered={centered}
       backdrop={submitting ? 'static' : backdrop}
-      className={className}
+      className={['app-modal', className].filter(Boolean).join(' ')}
       dialogClassName={dialogClassName}
       scrollbarPadding={false}
       scrollable={scrollable}

@@ -29,6 +29,7 @@ const CreateLeaveRequestModal = ({
     const [documents, setDocuments] = useState([]);
     const [policies, setPolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
     // Leave policy balance breakdown
@@ -48,6 +49,9 @@ const CreateLeaveRequestModal = ({
             setDocuments([]);
             setShowTerms(false);
             setBreakdown(null);
+            setInitialLoading(true);
+        } else {
+            setInitialLoading(false);
         }
     }, [show, preselectedCompany]);
 
@@ -55,6 +59,7 @@ const CreateLeaveRequestModal = ({
     const fetchPolicies = useCallback(async (companyId) => {
         if (!companyId) {
             setPolicies([]);
+            setInitialLoading(false);
             return;
         }
         setLoadingPolicies(true);
@@ -67,6 +72,7 @@ const CreateLeaveRequestModal = ({
             setPolicies([]);
         } finally {
             setLoadingPolicies(false);
+            setInitialLoading(false);
         }
     }, []);
 
@@ -212,6 +218,8 @@ const CreateLeaveRequestModal = ({
             onHide={onHide}
             title="Apply for Leave"
             size="lg"
+            loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
+            loadingMessage="Loading leave policies..."
             onSubmit={handleFormSubmit}
             submitLabel="Submit Application"
             submitIcon="solar:plain-2-broken"

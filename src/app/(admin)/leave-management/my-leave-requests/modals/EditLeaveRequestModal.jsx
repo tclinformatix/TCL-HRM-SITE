@@ -29,6 +29,7 @@ const EditLeaveRequestModal = ({
 
     const [policies, setPolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
     // Leave policy balance breakdown
@@ -47,6 +48,7 @@ const EditLeaveRequestModal = ({
             setPolicies([]);
         } finally {
             setLoadingPolicies(false);
+            setInitialLoading(false);
         }
     }, []);
 
@@ -63,7 +65,10 @@ const EditLeaveRequestModal = ({
             setRemovedDocs([]);
             setNewDocs([]);
             setShowTerms(false);
+            setInitialLoading(true);
             fetchPolicies();
+        } else {
+            setInitialLoading(false);
         }
     }, [show, record, fetchPolicies]);
 
@@ -247,6 +252,8 @@ const EditLeaveRequestModal = ({
             onHide={onHide}
             title={`Edit Leave Request #${record?.id || ''}`}
             size="lg"
+            loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
+            loadingMessage="Loading request details..."
             onSubmit={handleFormSubmit}
             submitLabel="Save Changes"
             submitIcon="solar:diskette-broken"

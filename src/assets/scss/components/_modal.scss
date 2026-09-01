@@ -2,6 +2,29 @@
 // modal.scss
 //
 
+// Modal entrance & exit animations (smooth cubic-bezier scale + fade)
+.modal.fade .modal-dialog {
+  opacity: 0;
+  transform: scale(0.94) translateY(-12px);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.22s ease-out;
+  will-change: transform, opacity;
+}
+
+.modal.show .modal-dialog {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.modal.fade .modal-dialog.modal-dialog-centered {
+  transform: scale(0.94);
+}
+
+.modal.show .modal-dialog.modal-dialog-centered {
+  transform: scale(1);
+}
+
 // Title text within header
 .modal-title {
   margin-top: 0;

@@ -32,6 +32,7 @@ const CreateLeaveModal = ({
     const [documents, setDocuments] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     const [eligiblePolicies, setEligiblePolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
     const [breakdown, setBreakdown] = useState(null);
@@ -53,6 +54,9 @@ const CreateLeaveModal = ({
             setEligiblePolicies([]);
             setBreakdown(null);
             setShowTerms(false);
+            setInitialLoading(true);
+        } else {
+            setInitialLoading(false);
         }
     }, [show, preselectedCompany, companies]);
 
@@ -61,6 +65,7 @@ const CreateLeaveModal = ({
         const comp = formData.company || preselectedCompany;
         if (!comp) {
             setEmployees([]);
+            setInitialLoading(false);
             return;
         }
         setLoadingEmployees(true);
@@ -78,6 +83,7 @@ const CreateLeaveModal = ({
             setEmployees([]);
         } finally {
             setLoadingEmployees(false);
+            setInitialLoading(false);
         }
     }, [formData.company, preselectedCompany]);
 
@@ -277,6 +283,8 @@ const CreateLeaveModal = ({
             onHide={onHide}
             title="Create Leave Request"
             size="lg"
+            loading={initialLoading || (show && employees.length === 0 && loadingEmployees)}
+            loadingMessage="Loading employees..."
             onSubmit={handleFormSubmit}
             submitLabel="Create Leave Request"
             submitIcon="solar:plain-2-broken"
