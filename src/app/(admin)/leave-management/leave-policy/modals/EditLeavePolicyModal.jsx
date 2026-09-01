@@ -50,10 +50,13 @@ const EditLeavePolicyModal = ({
 
     useEffect(() => {
         const populateData = (data) => {
+            const isEarned = Boolean(data.include_earned_leave);
+            const isSpecial = Boolean(data.is_special_leave);
+
             setFormData({
                 leave_type: data.leave_type || '',
-                leave_days_per_year: data.leave_days_per_year ?? 0,
-                max_carry_forward_days: data.max_carry_forward_days ?? 0,
+                leave_days_per_year: isEarned ? 0 : (data.leave_days_per_year ?? 0),
+                max_carry_forward_days: (isEarned || isSpecial) ? 0 : (data.max_carry_forward_days ?? 0),
                 is_paid: Boolean(data.is_paid),
                 terms_and_conditions: data.terms_and_conditions || '',
                 include_holidays: Boolean(data.include_holidays),
@@ -62,7 +65,7 @@ const EditLeavePolicyModal = ({
                 skip_line_manager_if_in_signatory: Boolean(data.skip_line_manager_if_in_signatory),
                 skip_department_lead_if_in_signatory: Boolean(data.skip_department_lead_if_in_signatory),
 
-                include_earned_leave: Boolean(data.include_earned_leave),
+                include_earned_leave: isEarned,
                 employee_eligibilty: data.employee_eligibilty ?? '',
                 encashment_requests_per_year: data.encashment_requests_per_year ?? 2,
                 number_of_days: data.number_of_days ?? '',
@@ -70,7 +73,7 @@ const EditLeavePolicyModal = ({
                 encashment_policy: data.encashment_policy ?? '10.00',
                 max_earned_leave_balance: data.max_earned_leave_balance ?? '',
 
-                is_special_leave: Boolean(data.is_special_leave),
+                is_special_leave: isSpecial,
                 allow_document_upload: Boolean(data.allow_document_upload),
                 allow_previous_date: Boolean(data.allow_previous_date),
                 is_active: data.is_active !== undefined ? Boolean(data.is_active) : true,
@@ -109,11 +112,21 @@ const EditLeavePolicyModal = ({
                 [name]: finalValue,
             };
 
-            // Mutual exclusivity: Cannot set both earned leave and special leave together
-            if (name === 'include_earned_leave' && finalValue) {
-                next.is_special_leave = false;
-            } else if (name === 'is_special_leave' && finalValue) {
-                next.include_earned_leave = false;
+            // Rule 1: Enabling Earned Leave disables & zeros out Days Per Year and Max Carry Forward, and disables Special Leave
+            if (name === 'include_earned_leave') {
+                next.include_earned_leave = checked;
+                if (checked) {
+                    next.leave_days_per_year = 0;
+                    next.max_carry_forward_days = 0;
+                    next.is_special_leave = false;
+                }
+            } else if (name === 'is_special_leave') {
+                // Rule 2: Enabling Special Leave disables & zeros out Max Carry Forward, and disables Earned Leave
+                next.is_special_leave = checked;
+                if (checked) {
+                    next.max_carry_forward_days = 0;
+                    next.include_earned_leave = false;
+                }
             }
 
             return next;
@@ -133,10 +146,16 @@ const EditLeavePolicyModal = ({
             return;
         }
 
+        // Validate max_earned_leave_balance if specified
+        if (formData.include_earned_leave && formData.max_earned_leave_balance !== '' && Number(formData.max_earned_leave_balance) === 0) {
+            showToast('Max earned leave balance cannot be 0. Leave empty for no limit or enter a positive number.', 'danger');
+            return;
+        }
+
         const payload = {
             leave_type: formData.leave_type.trim(),
-            leave_days_per_year: Number(formData.leave_days_per_year) || 0,
-            max_carry_forward_days: Number(formData.max_carry_forward_days) || 0,
+            leave_days_per_year: formData.include_earned_leave ? 0 : (Number(formData.leave_days_per_year) || 0),
+            max_carry_forward_days: (formData.include_earned_leave || formData.is_special_leave) ? 0 : (Number(formData.max_carry_forward_days) || 0),
             is_paid: Boolean(formData.is_paid),
             terms_and_conditions: formData.terms_and_conditions || '',
             include_holidays: Boolean(formData.include_holidays),
@@ -169,24 +188,24 @@ const EditLeavePolicyModal = ({
             is_active: Boolean(formData.is_active),
         };
 
-        onSubmit(recordId, payload);
+        onSubmit(payload);
     };
 
     return (
         <AppModal
             show={show}
             onHide={onHide}
-            title={`Edit Leave Policy: ${formData.leave_type || record?.leave_type || ''}`}
+            title="Edit Leave Policy"
             size="lg"
             onSubmit={handleSubmit}
-            submitLabel="Save Changes"
+            submitLabel="Update Policy"
             submitting={submitting}
-            submitDisabled={!formData.leave_type.trim() || loadingDetail}
+            submitDisabled={!formData.leave_type.trim()}
         >
             {loadingDetail ? (
-                <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
-                    <Spinner animation="border" variant="primary" style={{ width: '2.5rem', height: '2.5rem' }} />
-                    <span className="text-muted fw-medium mt-3 fs-14">Loading policy details...</span>
+                <div className="text-center py-5">
+                    <Spinner animation="border" variant="primary" />
+                    <p className="mt-2 text-muted fs-13">Loading policy details...</p>
                 </div>
             ) : (
                 <div className="d-flex flex-column gap-3">
@@ -210,6 +229,7 @@ const EditLeavePolicyModal = ({
                                             name="leave_type"
                                             value={formData.leave_type}
                                             onChange={handleChange}
+                                            placeholder="e.g. Annual Leave, Casual Leave"
                                             required
                                             isInvalid={validated && !formData.leave_type.trim()}
                                         />
@@ -233,7 +253,13 @@ const EditLeavePolicyModal = ({
                                             name="leave_days_per_year"
                                             value={formData.leave_days_per_year}
                                             onChange={handleChange}
+                                            disabled={Boolean(formData.include_earned_leave)}
                                         />
+                                        {formData.include_earned_leave && (
+                                            <Form.Text className="text-muted fs-11">
+                                                Disabled for Earned Leave
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -246,7 +272,13 @@ const EditLeavePolicyModal = ({
                                             name="max_carry_forward_days"
                                             value={formData.max_carry_forward_days}
                                             onChange={handleChange}
+                                            disabled={Boolean(formData.include_earned_leave || formData.is_special_leave)}
                                         />
+                                        {(formData.include_earned_leave || formData.is_special_leave) && (
+                                            <Form.Text className="text-muted fs-11">
+                                                Disabled for {formData.include_earned_leave ? 'Earned Leave' : 'Special Leave'}
+                                            </Form.Text>
+                                        )}
                                     </Form.Group>
                                 </Col>
 
@@ -282,6 +314,7 @@ const EditLeavePolicyModal = ({
                                         label="Special Leave"
                                         checked={formData.is_special_leave}
                                         onChange={handleChange}
+                                        disabled={Boolean(formData.include_earned_leave)}
                                         className="fs-13 fw-medium pt-1"
                                     />
                                 </Col>
@@ -355,6 +388,7 @@ const EditLeavePolicyModal = ({
                                 label="Enable Earned Leave"
                                 checked={formData.include_earned_leave}
                                 onChange={handleChange}
+                                disabled={Boolean(formData.is_special_leave)}
                                 className="fs-13 fw-semibold mb-0"
                             />
                         </Card.Header>
@@ -402,9 +436,12 @@ const EditLeavePolicyModal = ({
                                     </Col>
                                     <Col sm={6} md={3}>
                                         <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Encashment Policy</Form.Label>
+                                            <Form.Label className="fs-13 fw-semibold">Encashment Policy (%)</Form.Label>
                                             <Form.Control
-                                                type="text"
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                max="100"
                                                 name="encashment_policy"
                                                 value={formData.encashment_policy}
                                                 onChange={handleChange}
@@ -414,20 +451,23 @@ const EditLeavePolicyModal = ({
                                     </Col>
                                     <Col sm={6} md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Working Days for Accrual</Form.Label>
+                                            <Form.Label className="fs-13 fw-semibold">Work Days Required</Form.Label>
                                             <Form.Control
                                                 type="number"
                                                 min="0"
                                                 name="number_of_days"
                                                 value={formData.number_of_days}
                                                 onChange={handleChange}
-                                                placeholder="e.g. 18 or 22"
+                                                placeholder="e.g. 18"
                                             />
+                                            <Form.Text className="text-muted fs-11">
+                                                Days of active work required to earn leave days
+                                            </Form.Text>
                                         </Form.Group>
                                     </Col>
                                     <Col sm={6} md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fs-13 fw-semibold">Days Earned for Accrual</Form.Label>
+                                            <Form.Label className="fs-13 fw-semibold">Leave Days Earned</Form.Label>
                                             <Form.Control
                                                 type="number"
                                                 min="0"
@@ -436,6 +476,9 @@ const EditLeavePolicyModal = ({
                                                 onChange={handleChange}
                                                 placeholder="e.g. 1"
                                             />
+                                            <Form.Text className="text-muted fs-11">
+                                                Leave days granted per work days cycle completed
+                                            </Form.Text>
                                         </Form.Group>
                                     </Col>
                                 </Row>
@@ -443,25 +486,23 @@ const EditLeavePolicyModal = ({
                         )}
                     </Card>
 
-                    {/* 4. Terms and Conditions Card */}
+                    {/* 5. Terms and Conditions */}
                     <Card className="border shadow-none mb-0">
                         <Card.Header className="py-2 px-3 bg-light border-bottom">
                             <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                                <IconifyIcon icon="solar:notes-broken" className="fs-16 text-secondary me-1" />
-                                Terms & Conditions (Optional)
+                                <IconifyIcon icon="solar:notes-broken" className="fs-16 text-primary me-1" />
+                                Terms & Conditions
                             </span>
                         </Card.Header>
                         <Card.Body className="p-3">
-                            <Form.Group>
-                                <Form.Control
-                                    as="textarea"
-                                    rows={3}
-                                    name="terms_and_conditions"
-                                    value={formData.terms_and_conditions}
-                                    onChange={handleChange}
-                                    placeholder="Enter specific policy terms, conditions, or guidelines..."
-                                />
-                            </Form.Group>
+                            <Form.Control
+                                as="textarea"
+                                rows={3}
+                                name="terms_and_conditions"
+                                value={formData.terms_and_conditions}
+                                onChange={handleChange}
+                                placeholder="Enter any policy terms, conditions, or special instructions..."
+                            />
                         </Card.Body>
                     </Card>
                 </div>
