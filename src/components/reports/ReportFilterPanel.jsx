@@ -6,6 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import DateInput from '@/components/ui/DateInput'
 
 /**
  * ReportFilterPanel — renders whatever filters the backend registry declares for
@@ -153,18 +154,16 @@ const ReportFilterPanel = ({
         />
       )
     }
+    // DD-MM-YYYY, not the browser's locale — see `DateInput`. The value it
+    // reads and writes is still ISO, which is what the backend parses.
     if (filter.type === 'date') {
       return (
-        <Form.Group>
-          <Form.Label className="fs-13 fw-semibold text-muted mb-1">{filter.label}</Form.Label>
-          <Form.Control
-            type="date"
-            size="md"
-            style={{ height: 42 }}
-            value={values[filter.key] || ''}
-            onChange={(e) => changeValue(filter.key, e.target.value)}
-          />
-        </Form.Group>
+        <DateInput
+          id={`report-filter-${filter.key}`}
+          label={filter.label}
+          value={values[filter.key] || ''}
+          onChange={(iso) => changeValue(filter.key, iso)}
+        />
       )
     }
     if (filter.type === 'boolean') {

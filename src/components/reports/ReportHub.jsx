@@ -59,6 +59,14 @@ const ReportHub = ({
   // interactive rather than exportable — see the accounting reports hub. Omitting
   // it leaves every existing hub behaving exactly as before.
   interactiveGroup = null,
+  // Optional predicate deciding which catalogue reports this hub shows. Used
+  // when one backend catalogue serves two pages behind two different grants —
+  // project_management splits its operational registers from its financial
+  // statements that way, so each page shows only what its own feature covers
+  // rather than listing cards the user will be refused at. Groups left empty by
+  // the filter are dropped by ReportCatalogue. Omitting it shows everything,
+  // which is what every existing hub does.
+  reportFilter = null,
 }) => {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -126,9 +134,14 @@ const ReportHub = ({
 
   const companyOptions = useOpt(companies, 'id', companyNameKey)
 
-  const allGroups = useMemo(
-    () => (interactiveGroup ? [...groups, interactiveGroup] : groups),
-    [groups, interactiveGroup])
+  const allGroups = useMemo(() => {
+    const combined = interactiveGroup ? [...groups, interactiveGroup] : groups
+    if (!reportFilter) return combined
+    return combined.map((group) => ({
+      ...group,
+      reports: (group.reports || []).filter(reportFilter),
+    }))
+  }, [groups, interactiveGroup, reportFilter])
 
   // The open report is identified by `?report=<slug>` so the URL is shareable and
   // the browser back button steps catalogue → report → wherever the user came

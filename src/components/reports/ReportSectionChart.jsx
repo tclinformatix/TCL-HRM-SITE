@@ -42,7 +42,14 @@ const DONUT_SLICES = 8
 const BAR_BAND = 26
 const BAR_CHROME = 90
 
-const toRows = (section) => {
+// Mirrors `_pairs` in `report_engine.charts`. `positiveOnly` is about what the
+// shape can express, not about the data: a donut slice or a cumulative
+// percentage of a negative number is meaningless, but a negative *bar* is
+// often the whole point — a loss-making project's margin, an overspent budget.
+// Filtering those out rendered no chart at all on exactly the portfolio that
+// most needed one. Zeros are dropped either way; the paired table still lists
+// the row.
+const toRows = (section, { positiveOnly = true } = {}) => {
   const { chart, rows = [] } = section
   if (!chart) return []
   return rows
@@ -50,14 +57,16 @@ const toRows = (section) => {
       label: String(row[chart.label_column] ?? '—'),
       value: Number(row[chart.value_column] ?? 0),
     }))
-    .filter((row) => row.value > 0)
+    .filter((row) => (positiveOnly ? row.value > 0 : row.value !== 0))
 }
 
 // Largest first, then the top `limit`. `_pairs` in the PDF builders sorts by
 // magnitude before it truncates for the same reason: a truncated chart has to
 // show the rows that matter, whatever order the query happened to return.
 const topRows = (rows, limit) =>
-  rows.length <= limit ? rows : [...rows].sort((a, b) => b.value - a.value).slice(0, limit)
+  (rows.length <= limit
+    ? rows
+    : [...rows].sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, limit))
 
 // The donut keeps its leading slices and folds the tail into one `Others` slice
 // rather than dropping it, so the centre total still equals the table's total.
@@ -385,7 +394,9 @@ const ReportSectionChart = ({ section, height = 300 }) => {
   }, [donutRows, isDark, cardBg, labelColor, textColor, chart?.kind])
 
   // Top-N only; the table beside the chart is the complete, ordered list.
-  const barRows = useMemo(() => topRows(rows, RANKED_BAR_LIMIT), [rows])
+  // A bar keeps its negatives — see `toRows`.
+  const signedRows = useMemo(() => toRows(section || {}, { positiveOnly: false }), [section])
+  const barRows = useMemo(() => topRows(signedRows, RANKED_BAR_LIMIT), [signedRows])
 
   if (!chart) return null
 
@@ -470,6 +481,7 @@ const ReportSectionChart = ({ section, height = 300 }) => {
       title={chart.title || section.header}
       data={barRows}
       color={PALETTE[0]}
+      allowNegative
       height={Math.max(height, barRows.length * BAR_BAND + BAR_CHROME)}
     />
   )

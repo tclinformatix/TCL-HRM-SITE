@@ -944,6 +944,25 @@ export const MENU_ITEMS = [
         url: '/project-management/budget-management/budget-items',
         parentKey: 'project-management',
       },
+      {
+        // The analytical reporting hub. Two feature slugs, not one: the
+        // operational registers (materials, procurement, progress, WBS) and the
+        // financial statements (P&L, cost ledger, budget, WIP, margin) are
+        // different disclosures, so finance can hold the second without every
+        // site user getting it, and site staff can hold the first without
+        // seeing margin. Both cards live in the same hub; the catalogue greys
+        // out whichever the user cannot open.
+        key: 'project-reports',
+        label: 'Project Reports',
+        url: '/project-management/project-reports',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'project-financial-reports',
+        label: 'Project Financial Reports',
+        url: '/project-management/project-financial-reports',
+        parentKey: 'project-management',
+      },
 
     ],
   },

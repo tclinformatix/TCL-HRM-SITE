@@ -175,7 +175,7 @@ const EntryInfoSection = ({
                 <Form.Control value={`${entry.journal_code || ''}${entry.journal_name ? ` - ${entry.journal_name}` : ''}`} disabled readOnly />
               </DetailsFormField>
 
-              <DetailsFormField label="Voucher Date" required>
+              <DetailsFormField label="Posting Date" required>
                 <UniversalDatePicker type="date" name="date" value={formData.date || ''} onChange={handleChange} required disabled={busy} />
               </DetailsFormField>
 
@@ -263,7 +263,9 @@ const EntryInfoSection = ({
       <DetailsField label="Voucher No" value={entry.doc_no || 'DRAFT'} fontMonospace />
       <DetailsField label="Voucher Type" value={`${entry.journal_name || '—'}${entry.journal_code ? ` (${entry.journal_code})` : ''}`} />
       <DetailsField label="Period" value={entry.period_name} />
-      <DetailsField label="Voucher Date" value={entry.date ? formatDate(entry.date) : '—'} fontMonospace />
+      <DetailsField label="Created Date" value={entry.created_at ? formatDate(entry.created_at) : '—'} fontMonospace />
+      {/* JournalEntry.date — the date the entry posts to the ledger. */}
+      <DetailsField label="Posting Date" value={entry.date ? formatDate(entry.date) : '—'} fontMonospace />
       {entry.coa_entity_type && <DetailsField label="Entity Type" value={entry.coa_entity_type} />}
       {entry.coa_entity_name && <DetailsField label="Entity Name" value={entry.coa_entity_name} />}
       {entry.reference_id && <DetailsField label="Reference ID" value={entry.reference_id} fontMonospace />}
