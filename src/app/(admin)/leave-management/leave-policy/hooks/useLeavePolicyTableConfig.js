@@ -22,11 +22,11 @@ export const useLeavePolicyTableConfig = ({
                     const isEarned = row?.include_earned_leave;
 
                     return (
-                        <div className="d-flex flex-column align-items-start py-0.5">
-                            <span className="fw-semibold fs-13 mb-1 text-body-emphasis">
+                        <div className="d-flex align-items-center flex-wrap gap-2 py-0.5">
+                            <span className="fw-semibold fs-13 text-body-emphasis">
                                 {leaveType}
                             </span>
-                            <div className="d-flex flex-wrap align-items-center gap-1">
+                            <div className="d-inline-flex align-items-center gap-1">
                                 <StatusBadge
                                     value={isPaid}
                                     status_display={isPaid ? 'Paid' : 'Unpaid'}
