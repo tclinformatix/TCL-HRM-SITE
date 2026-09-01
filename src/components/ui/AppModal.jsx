@@ -88,6 +88,7 @@ const AppModal = ({
       dialogClassName={dialogClassName}
       scrollbarPadding={false}
       scrollable={scrollable}
+      enforceFocus={false}
     >
       <Modal.Header closeButton={!submitting}>
         <Modal.Title className="fs-16 fw-semibold text-primary d-flex align-items-center">

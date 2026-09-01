@@ -57,14 +57,13 @@ const SearchableCheckboxList = ({
 
     const rect = triggerRef.current.getBoundingClientRect()
     const viewportPadding = 8
-    const minMenuHeight = 180
     const preferredMenuHeight = 320
     const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
     const spaceAbove = rect.top - viewportPadding
-    const shouldOpenUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+    const shouldOpenUpward = spaceBelow < preferredMenuHeight && spaceAbove > spaceBelow
     setOpenUpward(shouldOpenUpward)
 
-    const maxAvailableHeight = Math.max(1, shouldOpenUpward ? spaceAbove : spaceBelow)
+    const maxAvailableHeight = Math.max(120, shouldOpenUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
 
     const clientWidth = document.documentElement.clientWidth
