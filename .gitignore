@@ -30,9 +30,32 @@ _legacy/
 # testing
 /coverage
 /src/app/(admin)/asset-management/asset-category/asset-category-doc.txt
-**/test-results/
-/test-screenshots/
 /.auth/
+
+# playwright / e2e test suite — local only, not pushed to any branch
+/tests/
+/e2e/
+playwright.config.js
+playwright.config.ts
+playwright.config.mjs
+/playwright-report/
+/playwright/.cache/
+/blob-report/
+**/test-results/
+**/test-screenshots/
+/test-screenshots/
+**/__tests__/
+*.spec.js
+*.spec.ts
+*.spec.jsx
+*.spec.tsx
+*.test.js
+*.test.ts
+*.test.jsx
+*.test.tsx
+*.setup.js
+*.setup.ts
+.last-run.json
 
 # next.js
 /.next/
