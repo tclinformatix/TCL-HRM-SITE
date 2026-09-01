@@ -18,7 +18,7 @@ const KpiTile = ({ label, value, icon, variant = 'primary', sub, onClick, title,
 
   return (
     <div
-      className={`rounded-3 p-3 h-100 border ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`rounded-3 p-3 h-100 border kpi-tile-animated ${onClick ? 'cursor-pointer' : ''} ${className}`}
       role={onClick ? 'button' : undefined}
       title={title}
       onClick={onClick}
