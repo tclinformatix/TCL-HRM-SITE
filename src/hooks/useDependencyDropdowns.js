@@ -594,11 +594,14 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         return filters;
     }, [config, searchParams, syncUrl]);
 
-    // Dynamically calculate applied filter badges based on config and options
+    // Dynamically calculate applied filter badges based on config and options (excluding company context)
     const appliedFilters = useMemo(() => {
         const filters = [];
         Object.keys(config).forEach((key) => {
+            if (key === 'company') return;
             const field = config[key];
+            if (field.queryParamKey === 'company' || field.queryParamKey === 'company_id' || field.queryParamKey === 'companyId') return;
+
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
                 const opts = dropdownOptions[key] || field.options || [];
@@ -628,21 +631,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Count active filters (excluding root company parameter)
     const activeFilterCount = useMemo(() => {
-        if (!syncUrl) return 0;
-        let count = 0;
-        Object.keys(config).forEach((key) => {
-            const fieldConf = config[key];
-            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
-                if (searchParams.get(fieldConf.queryParamKey)) {
-                    count++;
-                }
-            }
-        });
-        if (searchParams.get('search')) {
-            count++;
-        }
-        return count;
-    }, [config, searchParams, syncUrl]);
+        const hasSearch = syncUrl && searchParams?.get('search') ? 1 : 0;
+        return appliedFilters.length + hasSearch;
+    }, [appliedFilters, syncUrl, searchParams]);
 
     const fields = useMemo(() => {
         return Object.keys(config)

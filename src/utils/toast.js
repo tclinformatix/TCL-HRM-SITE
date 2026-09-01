@@ -16,6 +16,38 @@ const GENERIC_SUCCESS_MESSAGES = new Set([
   'request processed successfully',
 ])
 
+const MAX_TOAST_LENGTH = 180
+
+/**
+ * Truncates overly verbose messages (e.g. backend stack dumps, Django ORM choice dumps)
+ */
+const truncateMessage = (msg, maxLen = MAX_TOAST_LENGTH) => {
+  if (!msg || typeof msg !== 'string') return msg
+
+  let cleaned = msg
+
+  // 1. Truncate Django ORM Choices dumps: "Cannot resolve keyword 'x' into field. Choices are: ..."
+  if (cleaned.includes('. Choices are:')) {
+    cleaned = cleaned.split('. Choices are:')[0] + '.'
+  } else if (cleaned.includes('Choices are:')) {
+    cleaned = cleaned.split('Choices are:')[0].trim()
+    if (cleaned && !cleaned.endsWith('.')) cleaned += '.'
+  }
+
+  // 2. Truncate multi-line tracebacks
+  if (cleaned.includes('\n')) {
+    const lines = cleaned.split('\n').map((l) => l.trim()).filter(Boolean)
+    cleaned = lines[0] || cleaned
+  }
+
+  // 3. Bound maximum character length
+  if (cleaned.length > maxLen) {
+    return cleaned.substring(0, maxLen).trim() + '...'
+  }
+
+  return cleaned
+}
+
 /**
  * Parses raw toast messages, extracts human-readable text from JSON strings,
  * and converts specific entity references (like overlapping leave request IDs)
@@ -47,7 +79,7 @@ const formatToastMessage = (rawMessage) => {
     }
   }
 
-  const str = String(text || '')
+  const str = truncateMessage(String(text || ''))
 
   // Match leave overlap pattern: "overlaps with an existing leave request with id: 2202" or similar
   const overlapMatch = str.match(/overlaps with an existing leave request(?:\s*with id:\s*|\s*id:\s*|\s*#?)(\d+)/i)
@@ -94,6 +126,15 @@ export const showToast = (message, type = 'info', options = {}) => {
 
   const { content, hasLink } = formatToastMessage(message)
   const toastOptions = {
+    style: {
+      maxWidth: '460px',
+      maxHeight: '180px',
+      overflowY: 'auto',
+      wordBreak: 'break-word',
+      lineHeight: '1.4',
+      fontSize: '13px',
+      ...options?.style,
+    },
     ...(hasLink ? { duration: 8000 } : {}),
     ...options,
   }
