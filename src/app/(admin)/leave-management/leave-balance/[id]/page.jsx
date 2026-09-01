@@ -84,6 +84,18 @@ const LeaveBalanceDetailsPage = () => {
         }
     };
 
+    const handleCarryForward = async () => {
+        if (!id) return;
+        try {
+            await leaveBalanceApi.carryForward(id);
+            showToast('Leave balance carried forward successfully.', 'success');
+            fetchDetails();
+        } catch (error) {
+            console.error('Failed to carry forward leave balance:', error);
+            showToast(error.message || 'Failed to carry forward leave balance', 'danger');
+        }
+    };
+
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
@@ -120,6 +132,17 @@ const LeaveBalanceDetailsPage = () => {
                         onDeleteSuccess={handleBack}
                         deleteItemName={`${empName} - ${policyName} (${details.year})`}
                         historyFetchData={() => leaveBalanceApi.getHistory(id)}
+                        extraActions={
+                            can.update ? (
+                                <button
+                                    type="button"
+                                    onClick={handleCarryForward}
+                                    className="btn btn-sm btn-soft-warning d-inline-flex align-items-center gap-1"
+                                >
+                                    <span>Carry Forward</span>
+                                </button>
+                            ) : null
+                        }
                     />
 
                     <Row className="g-3">

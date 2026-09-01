@@ -5,6 +5,7 @@ import formatDateText from '@/utils/formatDateText';
 export const useLeaveBalanceTableConfig = ({
     can = {},
     onView,
+    onCarryForward,
     onDelete,
     onHistory,
 } = {}) => {
@@ -143,6 +144,14 @@ export const useLeaveBalanceTableConfig = ({
             onClick: (row) => onView?.(row),
         },
         {
+            key: 'carry_forward',
+            label: 'Carry Forward',
+            icon: 'solar:restart-broken',
+            variant: 'soft-warning',
+            visible: can.update !== false,
+            onClick: (row) => onCarryForward?.(row),
+        },
+        {
             key: 'history',
             label: 'Record Audit History',
             icon: 'solar:history-broken',
@@ -158,7 +167,7 @@ export const useLeaveBalanceTableConfig = ({
             visible: can.delete !== false,
             onClick: (row) => onDelete?.(row),
         },
-    ], [can, onView, onHistory, onDelete]);
+    ], [can, onView, onCarryForward, onHistory, onDelete]);
 
     return { columns, actions };
 };

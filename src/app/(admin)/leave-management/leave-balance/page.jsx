@@ -153,9 +153,24 @@ const LeaveBalancesPage = () => {
         },
     });
 
+    const handleCarryForward = async (row) => {
+        if (!row?.id) return;
+        try {
+            await leaveBalanceApi.carryForward(row.id);
+            showToast(
+                `Leave balance carried forward successfully for ${row?.employee?.employee_full_name || 'employee'}.`,
+                'success'
+            );
+            fetchBalances();
+        } catch (err) {
+            showToast(err.message || 'Failed to carry forward leave balance.', 'danger');
+        }
+    };
+
     const { columns, actions } = useLeaveBalanceTableConfig({
         can,
         onView: recordActions.handleView,
+        onCarryForward: handleCarryForward,
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
     });
