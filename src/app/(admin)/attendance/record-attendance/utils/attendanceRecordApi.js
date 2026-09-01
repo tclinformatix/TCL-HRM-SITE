@@ -644,7 +644,15 @@ export const attendanceRecordApi = {
     },
 
     /**
-     * Fetch company monthly calendar Excel blob
+     * Queue the company monthly calendar Excel report.
+     *
+     * This one does NOT download. The workbook is rendered by a Celery worker
+     * (`generate_company_monthly_excel_report`) because a full month for a whole
+     * company is too slow to hold a request open for; the endpoint answers 202 and
+     * the finished file arrives as a notification carrying a `download-temp` link.
+     * Saving the 202 body handed the user an .xlsx containing `{"detail": ...}`.
+     *
+     * Returns `{queued, detail}` — there is no file to name here.
      */
     companyMonthlyCalendarExcel: async ({ date, companyId, locationId, departmentId, status }) => {
         const queryParams = new URLSearchParams({
@@ -665,7 +673,15 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return downloadBlobResponse(response, `company_monthly_calendar_report_${date}.xlsx`);
+        let detail = 'Your report is being generated. You will receive a notification when it is ready.';
+        try {
+            const body = await response.json();
+            detail = body.detail || detail;
+        } catch {
+            /* no JSON body — keep the default message */
+        }
+
+        return { queued: true, detail };
     },
 
     getHistory: async (pk) => {
