@@ -88,8 +88,6 @@ const PayrollRunRecordsPage = () => {
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
-    const [locationDropdownOpen, setLocationDropdownOpen] = useState(false);
-    const [locationSearchQuery, setLocationSearchQuery] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -797,27 +795,19 @@ const PayrollRunRecordsPage = () => {
                 locationsSet.add(r.employee_working_location);
             }
         });
-        return Array.from(seen)
+        return Array.from(locationsSet)
             .sort((a, b) => a.localeCompare(b))
             .map(location => ({ value: location, label: location }));
     }, [excelData]);
 
-    const filteredUniqueLocations = useMemo(() => {
-        if (!uniqueLocations) return [];
-        const query = locationSearchQuery.trim().toLowerCase();
-        if (!query) return uniqueLocations;
-        return uniqueLocations.filter(loc => loc.toLowerCase().includes(query));
-    }, [uniqueLocations, locationSearchQuery]);
-
     const filteredRecords = useMemo(() => {
-        // `selectedLocation` was read here and declared nowhere — a ReferenceError thrown on
-        // every render of the sheet. The block was dead as well as broken: it filtered into
-        // a local `records` that nothing below ever read, because the location filter moved
-        // to `locationFilter` (applied a few lines down) when the toolbar select replaced
-        // the old dropdown.
+        let rows = records;
+        if (selectedLocation) {
+            rows = rows.filter(r => r.employee_working_location === selectedLocation);
+        }
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return records;
-        return records.filter(r => 
+        if (!query) return rows;
+        return rows.filter(r =>
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
             (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
@@ -825,7 +815,7 @@ const PayrollRunRecordsPage = () => {
             (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery, selectedLocation]);
+    }, [records, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -2528,13 +2518,13 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {locationOptions.length > 1 && (
+                        {uniqueLocations.length > 1 && (
                             <UniversalSearchableDropdown
                                 name="location_filter"
                                 size="md"
-                                options={locationOptions}
-                                value={locationFilter}
-                                onChange={(e) => setLocationFilter(e.target.value)}
+                                options={uniqueLocations}
+                                value={selectedLocation}
+                                onChange={(e) => setSelectedLocation(e.target.value)}
                                 disabled={isCalculating}
                                 placeholder="All Locations"
                                 showIcon={false}
@@ -2582,7 +2572,7 @@ const PayrollRunRecordsPage = () => {
                             )
                         )}
                         {/* One control, not three.
-                            The old row put "Select All Unpaid in {locationFilter}",
+                            The old row put "Select All Unpaid in {selectedLocation}",
                             "Deselect All (n)" and "Disburse Selected" side by side, and
                             AppButton forces `text-nowrap` at a fixed 32px height — so a
                             location named anything longer than a word pushed the toolbar off
@@ -2613,8 +2603,8 @@ const PayrollRunRecordsPage = () => {
                                         disabledReason: 'Nobody is selected yet.',
                                     },
                                     {
-                                        label: locationFilter
-                                            ? `Select All Unpaid in ${locationFilter}`
+                                        label: selectedLocation
+                                            ? `Select All Unpaid in ${selectedLocation}`
                                             : 'Select All Unpaid',
                                         subtitle: 'Everyone in this run still awaiting payment',
                                         icon: 'solar:check-square-broken',
