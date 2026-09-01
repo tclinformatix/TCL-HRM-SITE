@@ -4,6 +4,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const LeaveBalanceFilters = ({
     companyOptions = [],
@@ -15,8 +16,10 @@ const LeaveBalanceFilters = ({
     activeFilterCount = 0,
     appliedFilters = [],
     canCreate = false,
+    canUpdate = false,
     canAuditViewModel = false,
     onCreateClick,
+    onBulkCarryForward,
     onOpenHistory,
 }) => {
     const handleRemoveFilter = (key) => {
@@ -104,12 +107,26 @@ const LeaveBalanceFilters = ({
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Leave Balance"
+                showReset={true}
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
-                historyLabel="Model History"
-                onReset={onResetFilters}
                 className="mt-2"
-            />
+            >
+                {canUpdate && (
+                    <AppButton
+                        pill
+                        variant="soft-warning"
+                        size="sm"
+                        onClick={onBulkCarryForward}
+                        icon="solar:restart-circle-broken"
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                    >
+                        Bulk Carry Forward
+                    </AppButton>
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

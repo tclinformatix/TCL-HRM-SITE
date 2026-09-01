@@ -12,11 +12,12 @@ const CreateLeaveBalanceModal = ({
     show,
     onHide,
     onSubmit,
-    companies = [],
+    companies: initialCompanies = [],
     preselectedCompany = '',
     submitting = false,
 }) => {
     const currentYear = new Date().getFullYear();
+    const [companies, setCompanies] = useState(initialCompanies || []);
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [formData, setFormData] = useState({
         employee: '',
@@ -82,8 +83,25 @@ const CreateLeaveBalanceModal = ({
     // Reset when modal opens
     useEffect(() => {
         if (show) {
-            const comp = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
-            setSelectedCompany(comp);
+            const loadCompanies = async () => {
+                if (initialCompanies && initialCompanies.length > 0) {
+                    setCompanies(initialCompanies);
+                    const comp = preselectedCompany || (initialCompanies[0]?.id ? String(initialCompanies[0].id) : '');
+                    setSelectedCompany(comp);
+                } else {
+                    try {
+                        const res = await leaveBalanceApi.getUtils({ static: 'true' });
+                        const list = res?.companies || [];
+                        setCompanies(list);
+                        const comp = preselectedCompany || (list[0]?.id ? String(list[0].id) : '');
+                        setSelectedCompany(comp);
+                    } catch (err) {
+                        console.error('Failed to load static companies for create modal:', err);
+                    }
+                }
+            };
+
+            loadCompanies();
             setFormData({
                 employee: '',
                 leave_policy: '',
@@ -93,7 +111,7 @@ const CreateLeaveBalanceModal = ({
             });
             setErrors({});
         }
-    }, [show, preselectedCompany, companies, currentYear]);
+    }, [show, initialCompanies, preselectedCompany, currentYear]);
 
     const handleCompanyChange = (e) => {
         const newComp = e.target.value;

@@ -22,6 +22,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import LeaveBalanceFilters from './components/LeaveBalanceFilters';
 import CreateLeaveBalanceModal from './modals/CreateLeaveBalanceModal';
+import BulkCarryForwardModal from './modals/BulkCarryForwardModal';
 import { leaveBalanceApi } from './utils/leaveBalanceApi';
 import { useLeaveBalanceTableConfig } from './hooks/useLeaveBalanceTableConfig';
 
@@ -134,7 +135,9 @@ const LeaveBalancesPage = () => {
 
     // 6. Record Actions Orchestration
     const createModal = useModal();
+    const bulkCarryForwardModal = useModal();
     const [submitting, setSubmitting] = useState(false);
+    const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
         modelName: 'Leave Balance',
@@ -194,6 +197,20 @@ const LeaveBalancesPage = () => {
         }
     };
 
+    const handleBulkCarryForward = async (payload) => {
+        setBulkSubmitting(true);
+        try {
+            const res = await leaveBalanceApi.bulkCarryForward(payload);
+            showToast(res?.message || 'Bulk carry forward completed successfully.', 'success');
+            bulkCarryForwardModal.hide();
+            fetchBalances();
+        } catch (err) {
+            showToast(err.message || 'Failed to execute bulk carry forward.', 'danger');
+        } finally {
+            setBulkSubmitting(false);
+        }
+    };
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -217,8 +234,10 @@ const LeaveBalancesPage = () => {
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
+                            canUpdate={can.update}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
+                            onBulkCarryForward={bulkCarryForwardModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
@@ -255,6 +274,17 @@ const LeaveBalancesPage = () => {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                {/* Bulk Carry Forward Modal */}
+                <BulkCarryForwardModal
+                    show={bulkCarryForwardModal.open}
+                    onHide={bulkCarryForwardModal.hide}
+                    onSubmit={handleBulkCarryForward}
+                    companies={companies}
+                    preselectedCompany={company}
+                    preselectedYear={activeFilters?.year || ''}
+                    submitting={bulkSubmitting}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

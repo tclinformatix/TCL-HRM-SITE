@@ -146,6 +146,21 @@ export const leaveBalanceApi = {
     },
 
     /**
+     * Bulk carry forward employee leave balances
+     */
+    bulkCarryForward: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/bulk-carry-forward/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Record History & Model History audit logs
      */
     getHistory: async (id = null) => {
