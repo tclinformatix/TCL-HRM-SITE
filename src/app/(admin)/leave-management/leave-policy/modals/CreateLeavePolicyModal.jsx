@@ -74,6 +74,13 @@ const CreateLeavePolicyModal = ({
                     next.leave_days_per_year = 0;
                     next.max_carry_forward_days = 0;
                     next.is_special_leave = false;
+                } else {
+                    next.employee_eligibilty = '';
+                    next.encashment_requests_per_year = 2;
+                    next.number_of_days = '';
+                    next.leave_earned_for_number_of_days = '';
+                    next.encashment_policy = '10.00';
+                    next.max_earned_leave_balance = '';
                 }
             } else if (name === 'is_special_leave') {
                 // Rule 2: Enabling Special Leave disables & zeros out Max Carry Forward, and disables Earned Leave
@@ -81,6 +88,12 @@ const CreateLeavePolicyModal = ({
                 if (checked) {
                     next.max_carry_forward_days = 0;
                     next.include_earned_leave = false;
+                    next.employee_eligibilty = '';
+                    next.encashment_requests_per_year = 2;
+                    next.number_of_days = '';
+                    next.leave_earned_for_number_of_days = '';
+                    next.encashment_policy = '10.00';
+                    next.max_earned_leave_balance = '';
                 }
             }
 
@@ -119,30 +132,33 @@ const CreateLeavePolicyModal = ({
             is_line_manager_first_signatory: Boolean(formData.is_line_manager_first_signatory),
             skip_line_manager_if_in_signatory: Boolean(formData.skip_line_manager_if_in_signatory),
             skip_department_lead_if_in_signatory: Boolean(formData.skip_department_lead_if_in_signatory),
-
             include_earned_leave: Boolean(formData.include_earned_leave),
-            employee_eligibilty: formData.include_earned_leave && formData.employee_eligibilty !== ''
-                ? Number(formData.employee_eligibilty)
-                : null,
-            encashment_requests_per_year: formData.include_earned_leave && formData.encashment_requests_per_year !== ''
-                ? Number(formData.encashment_requests_per_year)
-                : null,
-            number_of_days: formData.include_earned_leave && formData.number_of_days !== ''
-                ? Number(formData.number_of_days)
-                : null,
-            leave_earned_for_number_of_days: formData.include_earned_leave && formData.leave_earned_for_number_of_days !== ''
-                ? Number(formData.leave_earned_for_number_of_days)
-                : null,
-            encashment_policy: formData.include_earned_leave ? String(formData.encashment_policy || '10.00') : '',
-            max_earned_leave_balance: formData.include_earned_leave && formData.max_earned_leave_balance !== ''
-                ? Number(formData.max_earned_leave_balance)
-                : null,
-
             is_special_leave: Boolean(formData.is_special_leave),
             allow_document_upload: Boolean(formData.allow_document_upload),
             allow_previous_date: Boolean(formData.allow_previous_date),
             is_active: Boolean(formData.is_active),
         };
+
+        if (formData.include_earned_leave) {
+            if (formData.employee_eligibilty !== '') {
+                payload.employee_eligibilty = Number(formData.employee_eligibilty);
+            }
+            if (formData.encashment_requests_per_year !== '') {
+                payload.encashment_requests_per_year = Number(formData.encashment_requests_per_year);
+            }
+            if (formData.number_of_days !== '') {
+                payload.number_of_days = Number(formData.number_of_days);
+            }
+            if (formData.leave_earned_for_number_of_days !== '') {
+                payload.leave_earned_for_number_of_days = Number(formData.leave_earned_for_number_of_days);
+            }
+            if (formData.encashment_policy) {
+                payload.encashment_policy = String(formData.encashment_policy);
+            }
+            if (formData.max_earned_leave_balance !== '') {
+                payload.max_earned_leave_balance = Number(formData.max_earned_leave_balance);
+            }
+        }
 
         onSubmit(payload);
     };
@@ -217,11 +233,6 @@ const CreateLeavePolicyModal = ({
                                         onChange={handleChange}
                                         disabled={Boolean(formData.include_earned_leave)}
                                     />
-                                    {formData.include_earned_leave && (
-                                        <Form.Text className="text-muted fs-11">
-                                            Disabled for Earned Leave
-                                        </Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
 
@@ -236,11 +247,6 @@ const CreateLeavePolicyModal = ({
                                         onChange={handleChange}
                                         disabled={Boolean(formData.include_earned_leave || formData.is_special_leave)}
                                     />
-                                    {(formData.include_earned_leave || formData.is_special_leave) && (
-                                        <Form.Text className="text-muted fs-11">
-                                            Disabled for {formData.include_earned_leave ? 'Earned Leave' : 'Special Leave'}
-                                        </Form.Text>
-                                    )}
                                 </Form.Group>
                             </Col>
 
