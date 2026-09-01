@@ -262,7 +262,7 @@ const LeaveManagementDetailsPage = () => {
                 title={policy.leave_type || 'Leave Request'}
                 subTitle={
                     details
-                        ? `Application #${details.id} | Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
+                        ? `Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
                         : ''
                 }
                 can={can}
@@ -301,7 +301,6 @@ const LeaveManagementDetailsPage = () => {
                         value={policy.leave_type || '—'}
                         icon="solar:tag-broken"
                         variant="info"
-                        sub={policy.leave_days_per_year ? `${policy.leave_days_per_year} Days / Year Quota` : 'Standard Leave Policy'}
                     />
                 </Col>
                 <Col xs={6} lg={3}>
@@ -310,7 +309,6 @@ const LeaveManagementDetailsPage = () => {
                         value={details?.status || '—'}
                         icon="solar:shield-check-broken"
                         variant={getStatusVariant(details?.status)}
-                        sub={`Application #${details?.id || leaveId}`}
                     />
                 </Col>
                 <Col xs={6} lg={3}>
