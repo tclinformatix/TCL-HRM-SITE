@@ -253,7 +253,7 @@ const LeavePolicyDetailsPage = () => {
 
                     {/* Edit Modal */}
                     <EditLeavePolicyModal
-                        show={editModal.isOpen}
+                        show={editModal.open}
                         onHide={editModal.hide}
                         onSubmit={handleUpdatePolicy}
                         record={details}
