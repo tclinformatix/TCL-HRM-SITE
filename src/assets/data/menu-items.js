@@ -343,7 +343,7 @@ export const MENU_ITEMS = [
         parentKey: 'leave-management',
       },
       {
-        key: 'signatory-layers',
+        key: 'leave-signatory-layers',
         label: 'Signatory Layers',
         url: '/leave-management/signatory-layers',
         parentKey: 'leave-management',

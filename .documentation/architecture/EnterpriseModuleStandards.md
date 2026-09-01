@@ -373,13 +373,114 @@ const [Entity]DetailsPage = () => {
 
 ---
 
+## 7. Standard Table Configuration Hook Pattern (`hooks/use[Entity]TableConfig.js`)
+
+All table columns and row action menus consumed by `SmartTableSection` and `TableView` must strictly follow the standard column and action schemas. **Do NOT use TanStack Table properties (`header`, `accessorKey`, `cell`)**; `TableView` expects `key`, `label`, and `render`.
+
+```jsx
+import { useMemo } from 'react';
+import { Badge } from 'react-bootstrap';
+import StatusBadge from '@/components/ui/StatusBadge';
+import formatDateText from '@/utils/formatDateText';
+
+export const use[Entity]TableConfig = ({
+    can = {},
+    onView,
+    onEdit,
+    onDelete,
+    onHistory,
+} = {}) => {
+    // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
+    const columns = useMemo(
+        () => [
+            {
+                key: 'name',
+                label: 'Name',
+                underlineOnHover: true,
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => (
+                    <span className="fw-semibold text-dark fs-13">
+                        {value || row?.name || '—'}
+                    </span>
+                ),
+            },
+            {
+                key: 'status',
+                label: 'Status',
+                align: 'center',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value, row) => (
+                    <StatusBadge value={value ?? row?.status} />
+                ),
+            },
+            {
+                key: 'created_at',
+                label: 'Created At',
+                render: (value, row) => (
+                    <span className="text-muted fs-12 font-monospace">
+                        {value ? formatDateText(value) : '—'}
+                    </span>
+                ),
+            },
+        ],
+        []
+    );
+
+    // 2. Action Items: { key, label, icon, variant, visible, onClick }
+    const actions = useMemo(() => [
+        {
+            key: 'view',
+            label: 'View Details',
+            icon: 'solar:eye-broken',
+            variant: 'soft-info',
+            visible: can.view !== false,
+            onClick: (row) => onView?.(row),
+        },
+        {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-warning',
+            visible: can.update !== false,
+            onClick: (row) => onEdit?.(row),
+        },
+        {
+            key: 'history',
+            label: 'Record Audit History',
+            icon: 'solar:history-broken',
+            variant: 'soft-secondary',
+            visible: can.auditView !== false || can.auditViewModel !== false,
+            onClick: (row) => onHistory?.(row),
+        },
+        {
+            key: 'delete',
+            label: 'Delete',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
+            visible: can.delete !== false,
+            onClick: (row) => onDelete?.(row),
+        },
+    ], [can, onView, onEdit, onHistory, onDelete]);
+
+    return { columns, actions };
+};
+
+export default use[Entity]TableConfig;
+```
+
+---
+
 ## Summary Checklist for Modernizing Any Module
 
 1. [ ] **Folder Structure**: Create `modals/`, `components/`, `hooks/`, and `utils/` directories.
 2. [ ] **API Service Layer**: Update `[entity]Api.js` to serialize object query params (`getUtils` and `get`).
 3. [ ] **Company Context**: Integrate `useCompanyFilter` and `CompanyFilter` component.
 4. [ ] **Cascading Dropdowns**: Use `useDependencyDropdowns` for filter bar and creation/edit modals.
-5. [ ] **State & Permissions**: Wrap page with `PageAccessGuard`, `ModuleStateGuard`, `useFetchList`, and `useModulePermissions`.
-6. [ ] **Actions & History**: Implement `useRecordActions` and `ModuleActionModals`.
-7. [ ] **Modal Design**: Use `AppModal` for all overlays; replace inline edit modes with `EditModal`.
-8. [ ] **URL Sync**: Use `useUrlFilter` and `useDebounceSearchSync` for table search and pagination.
+5. [ ] **Table Configuration**: Use `use[Entity]TableConfig.js` with `{ key, label, render }` schema and standard `actions` array.
+6. [ ] **State & Permissions**: Wrap page with `PageAccessGuard`, `ModuleStateGuard`, `useFetchList`, and `useModulePermissions`.
+7. [ ] **Actions & History**: Implement `useRecordActions` and `ModuleActionModals`.
+8. [ ] **Modal Design**: Use `AppModal` for all overlays; replace inline edit modes with `EditModal`.
+9. [ ] **URL Sync**: Use `useUrlFilter` and `useDebounceSearchSync` for table search and pagination.
+
