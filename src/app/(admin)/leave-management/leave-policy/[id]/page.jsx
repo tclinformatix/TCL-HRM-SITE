@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
 import EditLeavePolicyModal from '../modals/EditLeavePolicyModal';
+import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
 
 const LeavePolicyDetailsPage = () => {
     const params = useParams();
@@ -188,22 +189,9 @@ const LeavePolicyDetailsPage = () => {
                             </DetailsCard>
                         </Col>
 
-                        {/* 2. Signatory & Approval Rules */}
+                        {/* 2. Approval Workflow Configuration */}
                         <Col xl={12}>
-                            <DetailsCard title="Approval & Signatory Hierarchy Rules">
-                                <DetailsField label="Department Lead is First Signatory" xl={3} lg={6}>
-                                    {renderBooleanBadge(details.is_department_lead_first_signatory, 'Yes', 'No', 'primary', 'secondary')}
-                                </DetailsField>
-                                <DetailsField label="Line Manager is First Signatory" xl={3} lg={6}>
-                                    {renderBooleanBadge(details.is_line_manager_first_signatory, 'Yes', 'No', 'primary', 'secondary')}
-                                </DetailsField>
-                                <DetailsField label="Skip Line Manager if in Signatories" xl={3} lg={6}>
-                                    {renderBooleanBadge(details.skip_line_manager_if_in_signatory, 'Skip', 'Do Not Skip', 'warning', 'secondary')}
-                                </DetailsField>
-                                <DetailsField label="Skip Department Lead if in Signatories" xl={3} lg={6}>
-                                    {renderBooleanBadge(details.skip_department_lead_if_in_signatory, 'Skip', 'Do Not Skip', 'warning', 'secondary')}
-                                </DetailsField>
-                            </DetailsCard>
+                            <ApprovalWorkflowConfig formData={details} readOnly={true} />
                         </Col>
 
                         {/* 3. Earned Leave & Encashment Policy */}

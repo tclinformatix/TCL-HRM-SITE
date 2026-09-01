@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { showToast } from '@/utils/toast';
+import ApprovalWorkflowConfig from '../components/ApprovalWorkflowConfig';
 
 const INITIAL_FORM_STATE = {
     company: '',
@@ -254,12 +255,12 @@ const CreateLeavePolicyModal = ({
                     </Card.Body>
                 </Card>
 
-                {/* 2. Application & Approval Rules Card */}
+                {/* 2. Application Rules Card */}
                 <Card className="border shadow-none mb-0">
                     <Card.Header className="py-2 px-3 bg-light border-bottom">
                         <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:shield-check-broken" className="fs-16 text-primary me-1" />
-                            Application & Signatory Rules
+                            <IconifyIcon icon="solar:settings-minimalistic-broken" className="fs-16 text-primary me-1" />
+                            Application Rules
                         </span>
                     </Card.Header>
                     <Card.Body className="p-3">
@@ -299,63 +300,14 @@ const CreateLeavePolicyModal = ({
                                     className="fs-13 fw-medium"
                                 />
                             </Col>
-
-                            <Col md={12}>
-                                <div className="border-top pt-3">
-                                    <div className="text-muted fs-12 fw-semibold text-uppercase mb-2">Signatory Hierarchy Preferences</div>
-                                    <Row className="g-2">
-                                        <Col sm={6} md={6}>
-                                            <Form.Check
-                                                type="switch"
-                                                id="create-is-dept-lead-first"
-                                                name="is_department_lead_first_signatory"
-                                                label="Dept Lead is First Signatory"
-                                                checked={formData.is_department_lead_first_signatory}
-                                                onChange={handleChange}
-                                                className="fs-13 fw-medium"
-                                            />
-                                        </Col>
-                                        <Col sm={6} md={6}>
-                                            <Form.Check
-                                                type="switch"
-                                                id="create-is-line-manager-first"
-                                                name="is_line_manager_first_signatory"
-                                                label="Line Manager is First Signatory"
-                                                checked={formData.is_line_manager_first_signatory}
-                                                onChange={handleChange}
-                                                className="fs-13 fw-medium"
-                                            />
-                                        </Col>
-                                        <Col sm={6} md={6}>
-                                            <Form.Check
-                                                type="switch"
-                                                id="create-skip-line-manager"
-                                                name="skip_line_manager_if_in_signatory"
-                                                label="Skip Line Manager if in Signatories"
-                                                checked={formData.skip_line_manager_if_in_signatory}
-                                                onChange={handleChange}
-                                                className="fs-13 fw-medium text-muted"
-                                            />
-                                        </Col>
-                                        <Col sm={6} md={6}>
-                                            <Form.Check
-                                                type="switch"
-                                                id="create-skip-dept-lead"
-                                                name="skip_department_lead_if_in_signatory"
-                                                label="Skip Dept Lead if in Signatories"
-                                                checked={formData.skip_department_lead_if_in_signatory}
-                                                onChange={handleChange}
-                                                className="fs-13 fw-medium text-muted"
-                                            />
-                                        </Col>
-                                    </Row>
-                                </div>
-                            </Col>
                         </Row>
                     </Card.Body>
                 </Card>
 
-                {/* 3. Earned Leave & Encashment Settings Card */}
+                {/* 3. Approval Workflow Configuration */}
+                <ApprovalWorkflowConfig formData={formData} onChange={handleChange} />
+
+                {/* 4. Earned Leave & Encashment Settings Card */}
                 <Card className="border shadow-none mb-0">
                     <Card.Header className="py-2 px-3 bg-light border-bottom d-flex align-items-center justify-content-between">
                         <span className="fw-semibold fs-13 text-dark d-flex align-items-center gap-2">
