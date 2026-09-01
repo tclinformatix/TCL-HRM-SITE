@@ -14,7 +14,7 @@
 
 .modal.show .modal-dialog {
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: none;
 }
 
 .modal.fade .modal-dialog.modal-dialog-centered {
@@ -22,7 +22,7 @@
 }
 
 .modal.show .modal-dialog.modal-dialog-centered {
-  transform: scale(1);
+  transform: none;
 }
 
 // Title text within header

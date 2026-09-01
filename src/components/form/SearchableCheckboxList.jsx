@@ -49,8 +49,7 @@ const SearchableCheckboxList = ({
 
   useEffect(() => {
     if (!dropdown || !isOpen || typeof document === 'undefined') return
-    const modalRoot = triggerRef.current?.closest('.modal-content') || triggerRef.current?.closest('.modal')
-    setPortalTarget(modalRoot || document.body)
+    setPortalTarget(document.body)
   }, [dropdown, isOpen])
 
   const calculatePosition = useCallback(() => {
