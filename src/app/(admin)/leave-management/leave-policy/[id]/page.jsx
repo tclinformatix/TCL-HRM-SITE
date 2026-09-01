@@ -10,7 +10,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { usePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
@@ -24,7 +24,9 @@ const LeavePolicyDetailsPage = () => {
     const companyId = searchParams.get('company_id');
 
     const id = params?.id;
-    const { can, loading: permissionsLoading } = usePermissions();
+    const { loading: permissionsLoading, can } = useModulePermissions('leave-policy', [
+        'view', 'update', 'delete', 'audit-view',
+    ]);
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
