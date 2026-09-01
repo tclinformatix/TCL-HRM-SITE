@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form, Card, Badge, Alert, Collapse } from 'react-bootstrap';
+import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
@@ -325,35 +325,25 @@ const EditLeaveRequestModal = ({
                                     </Row>
                                 ) : null}
 
-                                {/* Optional Badges & Policy Terms Toggle */}
-                                {(selectedPolicy.allow_document_upload || selectedPolicy.terms_and_conditions) && (
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 pt-1">
-                                        <div>
-                                            {selectedPolicy.allow_document_upload && (
-                                                <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle">
-                                                    Document Required
-                                                </Badge>
-                                            )}
-                                        </div>
-
-                                        {selectedPolicy.terms_and_conditions && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 ms-auto fs-12 fw-medium"
-                                                onClick={() => setShowTerms((prev) => !prev)}
-                                                style={{ transition: 'color 0.15s ease' }}
-                                            >
-                                                <IconifyIcon
-                                                    icon="solar:alt-arrow-down-broken"
-                                                    className="fs-14"
-                                                    style={{
-                                                        transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
-                                                        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                                                    }}
-                                                />
-                                                {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
-                                            </button>
-                                        )}
+                                {/* Optional Policy Terms Toggle */}
+                                {selectedPolicy.terms_and_conditions && (
+                                    <div className="d-flex justify-content-end mt-2 pt-1">
+                                        <button
+                                            type="button"
+                                            className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 fs-12 fw-medium"
+                                            onClick={() => setShowTerms((prev) => !prev)}
+                                            style={{ transition: 'color 0.15s ease' }}
+                                        >
+                                            <IconifyIcon
+                                                icon="solar:alt-arrow-down-broken"
+                                                className="fs-14"
+                                                style={{
+                                                    transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                    transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                }}
+                                            />
+                                            {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
+                                        </button>
                                     </div>
                                 )}
 
