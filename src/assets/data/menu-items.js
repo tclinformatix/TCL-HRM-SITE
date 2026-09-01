@@ -349,18 +349,6 @@ export const MENU_ITEMS = [
         parentKey: 'leave-management',
       },
       {
-        key: 'hr-leave-requests',
-        label: 'HR Leave Requests',
-        url: '/leave-management/hr-leave-requests',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'employee-leave',
-        label: 'Employee Leave Request',
-        url: '/leave-management/employee-leave',
-        parentKey: 'leave-management',
-      },
-      {
         key: 'my-leave-requests',
         label: 'My Leave Requests',
         url: '/leave-management/my-leave-requests',
