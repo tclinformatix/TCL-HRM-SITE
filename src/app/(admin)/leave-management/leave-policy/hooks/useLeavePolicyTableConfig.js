@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import StatusBadge from '@/components/ui/StatusBadge';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -24,28 +23,28 @@ export const useLeavePolicyTableConfig = ({
 
                     return (
                         <div className="d-flex flex-column align-items-start py-0.5">
-                            <span className="fw-semibold text-dark fs-13 mb-1">
+                            <span className="fw-semibold fs-13 mb-1 text-body-emphasis">
                                 {leaveType}
                             </span>
-                            <div className="d-flex flex-wrap gap-1">
+                            <div className="d-flex flex-wrap align-items-center gap-1">
                                 {isPaid ? (
-                                    <Badge bg="success-subtle" className="text-success border border-success-subtle fs-11 fw-medium px-1.5 py-0.5">
+                                    <span className="badge badge-soft-success border border-success border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
                                         Paid
-                                    </Badge>
+                                    </span>
                                 ) : (
-                                    <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle fs-11 fw-medium px-1.5 py-0.5">
+                                    <span className="badge badge-soft-secondary border border-secondary border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
                                         Unpaid
-                                    </Badge>
+                                    </span>
                                 )}
                                 {isSpecial && (
-                                    <Badge bg="warning-subtle" className="text-warning-emphasis border border-warning-subtle fs-11 fw-medium px-1.5 py-0.5">
+                                    <span className="badge badge-soft-warning border border-warning border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
                                         Special Leave
-                                    </Badge>
+                                    </span>
                                 )}
                                 {isEarned && (
-                                    <Badge bg="info-subtle" className="text-info border border-info-subtle fs-11 fw-medium px-1.5 py-0.5">
+                                    <span className="badge badge-soft-info border border-info border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
                                         Earned Leave
-                                    </Badge>
+                                    </span>
                                 )}
                             </div>
                         </div>
@@ -59,7 +58,7 @@ export const useLeavePolicyTableConfig = ({
                 render: (value, row) => {
                     const days = value !== undefined && value !== null ? value : row?.leave_days_per_year;
                     return (
-                        <span className="badge-soft-primary border border-primary border-opacity-25 px-2 py-1 rounded font-monospace fs-12 fw-semibold text-primary">
+                        <span className="badge badge-soft-primary border border-primary border-opacity-25 px-2 py-1 rounded font-monospace fs-12 fw-semibold">
                             {days !== null && days !== undefined ? `${days} days` : '0 days'}
                         </span>
                     );
