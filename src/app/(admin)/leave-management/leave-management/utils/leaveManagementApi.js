@@ -230,6 +230,30 @@ export const leaveManagementApi = {
     },
 
     /**
+     * Bulk approve or reject leave requests
+     * @param {Object} params
+     * @param {'approve'|'reject'} params.action
+     * @param {Array<number|string>} params.leave_request_ids
+     * @param {string} [params.comments]
+     */
+    bulkAction: async ({ action, leave_request_ids, comments = '' }) => {
+        const payload = {
+            action,
+            leave_request_ids: leave_request_ids.map(Number),
+            ...(comments ? { comments: comments.trim() } : {}),
+        };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-management/bulk-action/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(payload),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Override reject leave request (admin/HR)
      */
     overrideReject: async (id, comments = '') => {

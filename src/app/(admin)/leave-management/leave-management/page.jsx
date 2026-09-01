@@ -9,6 +9,9 @@ import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
+import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
 // Global Hooks
 import { useModal } from '@/hooks/useModalView';
 import useFetchList from '@/hooks/useFetchList';
@@ -16,11 +19,14 @@ import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useRowSelection from '@/hooks/useRowSelection';
+import makeSelectionColumn from '@/components/table/SelectionColumn';
 
 // Feature Components & Modals
 import LeaveManagementFilters from './components/LeaveManagementFilters';
 import CreateLeaveModal from './modals/CreateLeaveModal';
 import ExportLeaveSummaryModal from './modals/ExportLeaveSummaryModal';
+import BulkLeaveActionModal from './modals/BulkLeaveActionModal';
 import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
 
@@ -30,7 +36,7 @@ const LeaveManagementPage = () => {
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'export', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'delete', 'export', 'bulk', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -163,6 +169,28 @@ const LeaveManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
+    // Bulk Action Selection
+    const isActionable = (row) => {
+        const s = String(row?.status || '').toUpperCase();
+        return s !== 'CANCELLED';
+    };
+    const selection = useRowSelection(leaveRequests, isActionable);
+    const bulkActionModal = useModal();
+    const [bulkActionType, setBulkActionType] = useState('approve'); // 'approve' | 'reject'
+
+    const handleOpenBulkAction = (action) => {
+        if (!can.bulk) {
+            showToast('You do not have permission to perform bulk actions.', 'warning');
+            return;
+        }
+        if (!selection.validIds.length) {
+            showToast('Please select at least one leave request.', 'warning');
+            return;
+        }
+        setBulkActionType(action);
+        bulkActionModal.show();
+    };
+
     const recordActions = useRecordActions({
         modelName: 'Leave Request',
         basePath: '/leave-management/leave-management',
@@ -184,6 +212,17 @@ const LeaveManagementPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
     });
+
+    const selectionColumns = useMemo(
+        () =>
+            selection.filterColumns([
+                makeSelectionColumn(selection, {
+                    ineligibleTitle: 'Cancelled leave requests cannot be acted on.',
+                }),
+                ...columns,
+            ]),
+        [columns, selection]
+    );
 
     const handleCreate = async (payload) => {
         setSubmitting(true);
@@ -246,7 +285,7 @@ const LeaveManagementPage = () => {
 
                         <SmartTableSection
                             data={leaveRequests}
-                            columns={columns}
+                            columns={selectionColumns}
                             actions={actions}
                             can={can}
                             pagination={pagination}
@@ -262,6 +301,49 @@ const LeaveManagementPage = () => {
                             title="Leave Requests"
                             titleIcon="solar:document-text-broken"
                             className="mt-3"
+                            searchActions={
+                                company && can.bulk ? (
+                                    <AppButton
+                                        variant={selection.active ? 'danger' : 'outline-primary'}
+                                        icon={
+                                            selection.active
+                                                ? 'solar:close-circle-broken'
+                                                : 'solar:checklist-minimalistic-broken'
+                                        }
+                                        onClick={selection.toggle}
+                                    >
+                                        {selection.active ? 'Cancel Selection' : 'Multi-Select'}
+                                    </AppButton>
+                                ) : null
+                            }
+                            bulkActionsSection={
+                                selection.active && can.bulk ? (
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="fs-13 text-muted">
+                                            {selection.validIds.length} request
+                                            {selection.validIds.length === 1 ? '' : 's'} selected
+                                        </span>
+                                        <AppButton
+                                            variant="success"
+                                            size="sm"
+                                            icon="solar:check-circle-broken"
+                                            onClick={() => handleOpenBulkAction('approve')}
+                                            disabled={!selection.validIds.length}
+                                        >
+                                            Bulk Approve
+                                        </AppButton>
+                                        <AppButton
+                                            variant="danger"
+                                            size="sm"
+                                            icon="solar:close-circle-broken"
+                                            onClick={() => handleOpenBulkAction('reject')}
+                                            disabled={!selection.validIds.length}
+                                        >
+                                            Bulk Reject
+                                        </AppButton>
+                                    </div>
+                                ) : null
+                            }
                         />
                     </Col>
                 </Row>
@@ -281,6 +363,17 @@ const LeaveManagementPage = () => {
                     onHide={exportSummaryModal.hide}
                     companies={companies}
                     selectedCompany={company}
+                />
+
+                <BulkLeaveActionModal
+                    show={bulkActionModal.open}
+                    onHide={bulkActionModal.hide}
+                    action={bulkActionType}
+                    selectedRows={selection.validRows}
+                    onSuccess={() => {
+                        selection.clear();
+                        fetchLeaveRequests();
+                    }}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

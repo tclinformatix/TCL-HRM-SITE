@@ -1,7 +1,7 @@
 import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
-import SearchableFilterDropdown from '@/components/form/SearchableFilterDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
@@ -57,28 +57,24 @@ const LeaveManagementFilters = ({
                     />
                 </Col>
 
-                {dropdownFields.map((field) => {
-                    const isStatic = field.apiKey === 'static' || field.queryParamKey === 'status';
-
-                    return (
-                        <Col key={field.queryParamKey}>
-                            <SearchableFilterDropdown
-                                label={field.label}
-                                options={field.options}
-                                value={field.value}
-                                queryParamKey={field.queryParamKey}
-                                onFilterChange={onFilterChange}
-                                placeholder={field.placeholder}
-                                disabled={field.disabled || !company}
-                                isStatic={isStatic}
-                                fetchOptions={isStatic ? null : field.fetchOptions}
-                                hasMore={field.hasMore}
-                                nextUrl={field.nextUrl}
-                                emptyText={`No ${field.label.toLowerCase()} found`}
-                            />
-                        </Col>
-                    );
-                })}
+                {dropdownFields.map((field) => (
+                    <Col key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options || []}
+                            value={field.value || ''}
+                            onChange={(e, payload) => onFilterChange(field.queryParamKey, e.target.value, payload)}
+                            placeholder={field.placeholder || `All ${field.label}`}
+                            disabled={field.disabled || !company}
+                            fetchOptions={field.fetchOptions}
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                            showIcon={false}
+                            valueKey="value"
+                            labelKey="label"
+                        />
+                    </Col>
+                ))}
             </Row>
 
             {/* Date Range Filters Row & Action Buttons */}
