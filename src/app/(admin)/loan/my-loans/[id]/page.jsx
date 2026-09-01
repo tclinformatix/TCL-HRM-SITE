@@ -11,7 +11,6 @@ import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DownloadApplicationButton from '@/components/application-templates/DownloadApplicationButton'
 import CardTabs from '@/components/ui/CardTabs'
@@ -228,6 +227,7 @@ const MyLoanDetailsPage = () => {
           can={can}
           api={employeeLoanApi}
           modelName="Loan Request"
+          isHrm={true}
           setIsEditing={editModal.show}
           fallbackUrl={LIST_URL}
           onDeleteSuccess={handleDeleteSuccess}
@@ -353,20 +353,7 @@ const MyLoanDetailsPage = () => {
                 value={formatDate(details?.created_at, '—')}
                 xl={6} lg={6} md={12} sm={12}
               />
-              <Col xs={12}>
-                <hr className="my-2" />
-                <div className="d-flex justify-content-end">
-                  <SignatoryApprovalButton
-                    signatory_details={details?.signatory_details || {}}
-                    signatory_history={details?.signatory_history || {}}
-                    objectId={details?.id}
-                    modelName="loan"
-                    status={details?.status}
-                    onActionSuccess={loadDetails}
-                    isHrm={true}
-                  />
-                </div>
-              </Col>
+
             </DetailsCard>
           </Col>
         </Row>
