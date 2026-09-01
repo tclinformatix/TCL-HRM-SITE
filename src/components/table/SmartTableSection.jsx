@@ -106,13 +106,17 @@ const SmartTableSection = ({
     scrollTableToTop(sectionRef.current)
   }
 
-  const handlePageSizeChange =
-    onPageSizeChange ||
-    ((size) =>
+  const handlePageSizeChange = (size) => {
+    if (onPageSizeChange) {
+      onPageSizeChange(size)
+    } else {
       patchUrl({
         page_size: String(size),
         page: '1',
-      }))
+      })
+    }
+    scrollTableToTop(sectionRef.current)
+  }
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname

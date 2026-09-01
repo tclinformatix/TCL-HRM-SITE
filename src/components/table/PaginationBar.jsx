@@ -27,6 +27,12 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
     scrollTableToTop('.smart-table-section-animate, .table-responsive, .card')
   }
 
+  const handlePageSizeSelect = (newSize) => {
+    if (disabled || !onPageSizeChange) return
+    onPageSizeChange(Number(newSize))
+    scrollTableToTop('.smart-table-section-animate, .table-responsive, .card')
+  }
+
   return (
     <div className={`d-flex align-items-center justify-content-center justify-content-sm-end flex-wrap gap-2 gap-sm-3 ${compact ? 'py-0' : 'py-2'}`}>
       {onPageSizeChange && (
@@ -38,7 +44,7 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
             style={{ width: '80px', minHeight: compact ? '28px' : '31px' }}
             options={dropdownOptions}
             value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            onChange={(e) => handlePageSizeSelect(e.target.value)}
             disabled={disabled}
             showIcon={false}
             searchable={false}
