@@ -28,9 +28,8 @@ export const leaveBalanceApi = {
             }
         });
 
-        const url = `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/utils/${
-            queryParams.toString() ? '?' + queryParams.toString() : ''
-        }`;
+        const url = `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''
+            }`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
@@ -59,8 +58,8 @@ export const leaveBalanceApi = {
                     key === 'companyId'
                         ? 'company_id'
                         : key === 'pageSize'
-                        ? 'page_size'
-                        : key;
+                            ? 'page_size'
+                            : key;
                 queryParams.append(k, value);
             }
         });
@@ -109,7 +108,7 @@ export const leaveBalanceApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/employee-leave-balances/${id}/update/`,
             {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: getHeaders(),
                 body: JSON.stringify(data),
             }

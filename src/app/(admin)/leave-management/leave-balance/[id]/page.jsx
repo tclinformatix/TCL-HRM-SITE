@@ -8,7 +8,6 @@ import formatDateText from '@/utils/formatDateText';
 
 // Core Architecture & Guards
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
@@ -113,8 +112,6 @@ const LeaveBalanceDetailsPage = () => {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title={headerTitle} />
-
             {details && (
                 <>
                     <DetailsPageHeader
@@ -132,16 +129,19 @@ const LeaveBalanceDetailsPage = () => {
                         onDeleteSuccess={handleBack}
                         deleteItemName={`${empName} - ${policyName} (${details.year})`}
                         historyFetchData={() => leaveBalanceApi.getHistory(id)}
-                        extraActions={
-                            can.update ? (
-                                <button
-                                    type="button"
-                                    onClick={handleCarryForward}
-                                    className="btn btn-sm btn-soft-warning d-inline-flex align-items-center gap-1"
-                                >
-                                    <span>Carry Forward</span>
-                                </button>
-                            ) : null
+                        extraDropdownItems={
+                            can.update
+                                ? [
+                                      {
+                                          id: 'carry-forward',
+                                          label: 'Carry Forward',
+                                          icon: 'solar:restart-broken',
+                                          iconColor: 'text-warning',
+                                          variant: 'warning',
+                                          onClick: handleCarryForward,
+                                      },
+                                  ]
+                                : []
                         }
                     />
 

@@ -116,20 +116,7 @@ export const useLeaveBalanceTableConfig = ({
                     </Badge>
                 ),
             },
-            {
-                key: 'created_at',
-                label: 'Created At',
-                headerClassName: 'text-start',
-                className: 'text-start',
-                render: (value, row) => {
-                    const dateVal = value || row?.created_at;
-                    return (
-                        <span className="text-muted fs-12 font-monospace">
-                            {dateVal ? formatDateText(dateVal) : '—'}
-                        </span>
-                    );
-                },
-            },
+
         ],
         []
     );
