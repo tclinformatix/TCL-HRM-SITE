@@ -71,7 +71,7 @@ const ApprovalWorkflowConfig = ({
                             width: 38,
                             height: 38,
                             backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                            color: isDark ? '#94a3b8' : '#64748b',
+                            color: isDark ? '#94a3b8' : '#475569',
                             border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #e2e8f0',
                         }}
                     >
@@ -79,7 +79,12 @@ const ApprovalWorkflowConfig = ({
                     </div>
                     <div className="min-w-0">
                         <span
-                            className="fw-semibold fs-14 d-block text-truncate text-body-emphasis"
+                            className="d-block text-truncate"
+                            style={{
+                                fontSize: '15px',
+                                fontWeight: 600,
+                                color: isDark ? '#f8fafc' : '#1e293b',
+                            }}
                         >
                             Approval Workflow Configuration
                         </span>
@@ -138,7 +143,7 @@ const ApprovalWorkflowConfig = ({
                                             width: 32,
                                             height: 32,
                                             backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
-                                            color: isLineManagerActive ? (isDark ? '#f1f5f9' : '#334155') : (isDark ? '#94a3b8' : '#64748b'),
+                                            color: isLineManagerActive ? (isDark ? '#f8fafc' : '#1e293b') : (isDark ? '#94a3b8' : '#64748b'),
                                             border: isLineManagerActive
                                                 ? (isDark ? '2px solid rgba(255, 255, 255, 0.3)' : '2px solid #64748b')
                                                 : (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1'),
@@ -182,7 +187,12 @@ const ApprovalWorkflowConfig = ({
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="fw-semibold fs-14 d-block text-body-emphasis"
+                                                        className="d-block"
+                                                        style={{
+                                                            fontSize: '14px',
+                                                            fontWeight: 600,
+                                                            color: isDark ? '#f8fafc' : '#1e293b',
+                                                        }}
                                                     >
                                                         Line Manager Approval
                                                     </span>
@@ -201,7 +211,7 @@ const ApprovalWorkflowConfig = ({
                                                 onClick={() => handleToggle('is_line_manager_first_signatory', isLineManagerActive)}
                                             >
                                                 <span
-                                                    className="fs-12 fw-medium user-select-none text-body-emphasis"
+                                                    className="fs-12 fw-medium user-select-none text-muted"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
@@ -256,7 +266,12 @@ const ApprovalWorkflowConfig = ({
                                                     </div>
                                                     <div>
                                                         <span
-                                                            className="fw-semibold fs-13 d-block text-body-emphasis"
+                                                            className="d-block"
+                                                            style={{
+                                                                fontSize: '13px',
+                                                                fontWeight: 600,
+                                                                color: isDark ? '#f1f5f9' : '#334155',
+                                                            }}
                                                         >
                                                             Skip if Line Manager is also a Signatory
                                                         </span>
@@ -288,8 +303,9 @@ const ApprovalWorkflowConfig = ({
                                                     />
                                                     <label
                                                         htmlFor="workflow-skip-step1"
-                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0 text-body-emphasis"
+                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
+                                                            color: isDark ? '#cbd5e1' : '#475569',
                                                             cursor: readOnly ? 'default' : 'pointer',
                                                         }}
                                                     >
@@ -312,7 +328,7 @@ const ApprovalWorkflowConfig = ({
                                             width: 32,
                                             height: 32,
                                             backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
-                                            color: isDeptLeadActive ? (isDark ? '#f1f5f9' : '#334155') : (isDark ? '#94a3b8' : '#64748b'),
+                                            color: isDeptLeadActive ? (isDark ? '#f8fafc' : '#1e293b') : (isDark ? '#94a3b8' : '#64748b'),
                                             border: isDeptLeadActive
                                                 ? (isDark ? '2px solid rgba(255, 255, 255, 0.3)' : '2px solid #64748b')
                                                 : (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #cbd5e1'),
@@ -356,7 +372,12 @@ const ApprovalWorkflowConfig = ({
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="fw-semibold fs-14 d-block text-body-emphasis"
+                                                        className="d-block"
+                                                        style={{
+                                                            fontSize: '14px',
+                                                            fontWeight: 600,
+                                                            color: isDark ? '#f8fafc' : '#1e293b',
+                                                        }}
                                                     >
                                                         Department Lead Approval
                                                     </span>
@@ -375,7 +396,7 @@ const ApprovalWorkflowConfig = ({
                                                 onClick={() => handleToggle('is_department_lead_first_signatory', isDeptLeadActive)}
                                             >
                                                 <span
-                                                    className="fs-12 fw-medium user-select-none text-body-emphasis"
+                                                    className="fs-12 fw-medium user-select-none text-muted"
                                                     style={{
                                                         cursor: readOnly ? 'default' : 'pointer',
                                                     }}
@@ -430,7 +451,12 @@ const ApprovalWorkflowConfig = ({
                                                     </div>
                                                     <div>
                                                         <span
-                                                            className="fw-semibold fs-13 d-block text-body-emphasis"
+                                                            className="d-block"
+                                                            style={{
+                                                                fontSize: '13px',
+                                                                fontWeight: 600,
+                                                                color: isDark ? '#f1f5f9' : '#334155',
+                                                            }}
                                                         >
                                                             Skip if Department Lead is also a Signatory
                                                         </span>
@@ -462,8 +488,9 @@ const ApprovalWorkflowConfig = ({
                                                     />
                                                     <label
                                                         htmlFor="workflow-skip-step2"
-                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0 text-body-emphasis"
+                                                        className="fs-12 fw-medium ms-1 user-select-none mb-0"
                                                         style={{
+                                                            color: isDark ? '#cbd5e1' : '#475569',
                                                             cursor: readOnly ? 'default' : 'pointer',
                                                         }}
                                                     >
@@ -520,12 +547,17 @@ const ApprovalWorkflowConfig = ({
                                                 <div>
                                                     <div className="d-flex align-items-center flex-wrap" style={{ gap: '8px' }}>
                                                         <span
-                                                            className="fw-semibold fs-14 text-body-emphasis"
+                                                            className="d-block"
+                                                            style={{
+                                                                fontSize: '14px',
+                                                                fontWeight: 600,
+                                                                color: isDark ? '#f8fafc' : '#1e293b',
+                                                            }}
                                                         >
                                                             Signatories Final Sanction
                                                         </span>
                                                         <span
-                                                            className="rounded-1 fs-10 fw-medium text-uppercase"
+                                                            className="rounded-1 fs-10 fw-bold text-uppercase"
                                                             style={{
                                                                 padding: '2px 8px',
                                                                 backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0',
@@ -572,7 +604,15 @@ const ApprovalWorkflowConfig = ({
                             <div className="d-flex align-items-center justify-content-between flex-wrap" style={{ gap: '10px', marginBottom: '14px' }}>
                                 <div className="d-flex align-items-center text-body-emphasis" style={{ gap: '8px' }}>
                                     <IconifyIcon icon="solar:diagram-up-broken" className="fs-18 flex-shrink-0 text-muted" />
-                                    <span className="fs-13 fw-semibold">Live Approval Flow Hierarchy</span>
+                                    <span
+                                        style={{
+                                            fontSize: '13px',
+                                            fontWeight: 600,
+                                            color: isDark ? '#f8fafc' : '#1e293b',
+                                        }}
+                                    >
+                                        Live Approval Flow Hierarchy
+                                    </span>
                                 </div>
                                 <span className="fs-11 font-monospace text-muted">
                                     Sequential Routing
