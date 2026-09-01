@@ -12,7 +12,6 @@ import CardTabs from '@/components/ui/CardTabs';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { loanApi } from '../utils/loanApi';
 import { showToast } from '@/utils/toast';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import { useModal } from '@/hooks/useModalView';
@@ -328,6 +327,7 @@ const LoanDetailsPage = () => {
           can={can}
           api={loanApi}
           modelName="Loan"
+          isHrm={true}
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
@@ -368,16 +368,6 @@ const LoanDetailsPage = () => {
               <DownloadApplicationButton
                 basePath="/api/service_payroll/loan"
                 recordId={details?.id}
-              />
-
-              <SignatoryApprovalButton
-                signatory_details={details?.signatory_details || {}}
-                signatory_history={details?.signatory_history || {}}
-                objectId={details?.id}
-                modelName="loan"
-                status={details?.status}
-                onActionSuccess={loadRequest}
-                isHrm={true}
               />
             </>
           )}
