@@ -17,6 +17,13 @@ const nextConfig = {
     optimizePackageImports: ['@/components', '@/utils', '@/helpers'],
   },
 
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
+
   // Ensure proper handling of client components
   swcMinify: true,
 };

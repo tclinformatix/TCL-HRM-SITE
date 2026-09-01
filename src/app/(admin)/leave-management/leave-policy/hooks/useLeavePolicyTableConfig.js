@@ -27,24 +27,24 @@ export const useLeavePolicyTableConfig = ({
                                 {leaveType}
                             </span>
                             <div className="d-flex flex-wrap align-items-center gap-1">
-                                {isPaid ? (
-                                    <span className="badge badge-soft-success border border-success border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
-                                        Paid
-                                    </span>
-                                ) : (
-                                    <span className="badge badge-soft-secondary border border-secondary border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
-                                        Unpaid
-                                    </span>
-                                )}
+                                <StatusBadge
+                                    value={isPaid}
+                                    status_display={isPaid ? 'Paid' : 'Unpaid'}
+                                    variant={isPaid ? 'success' : 'secondary'}
+                                />
                                 {isSpecial && (
-                                    <span className="badge badge-soft-warning border border-warning border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
-                                        Special Leave
-                                    </span>
+                                    <StatusBadge
+                                        value="special_leave"
+                                        status_display="Special Leave"
+                                        variant="warning"
+                                    />
                                 )}
                                 {isEarned && (
-                                    <span className="badge badge-soft-info border border-info border-opacity-25 px-2 py-0.5 rounded fs-11 fw-medium">
-                                        Earned Leave
-                                    </span>
+                                    <StatusBadge
+                                        value="earned_leave"
+                                        status_display="Earned Leave"
+                                        variant="info"
+                                    />
                                 )}
                             </div>
                         </div>

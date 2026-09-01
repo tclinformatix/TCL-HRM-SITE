@@ -1,16 +1,16 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Row, Col, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Row, Col, Badge, Card } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
+import LoadingComponent from '@/components/ui/LoadingComponent';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useModulePermissions from '@/hooks/useModulePermissions';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 import { leavePolicyApi } from '../utils/leavePolicyApi';
@@ -21,56 +21,55 @@ const LeavePolicyDetailsPage = () => {
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const recordId = params?.id;
+    const companyId = searchParams.get('company_id');
 
-    // RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions('leave-policy', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-    ]);
+    const id = params?.id;
+    const { can, loading: permissionsLoading } = usePermissions();
 
-    const editModal = useModal();
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [formErrors, setFormErrors] = useState({});
 
-    const loadDetails = useCallback(async () => {
-        if (!recordId) return;
+    const editModal = useModal();
+
+    const fetchPolicyDetails = useCallback(async () => {
+        if (!id) return;
         setPageLoading(true);
         try {
-            const data = await leavePolicyApi.getById(recordId);
+            const data = await leavePolicyApi.getById(id);
             setDetails(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to load leave policy details.', 'danger');
+        } catch (error) {
+            console.error('Failed to load leave policy details:', error);
+            showToast(error.message || 'Failed to load policy details', 'danger');
         } finally {
             setPageLoading(false);
         }
-    }, [recordId]);
+    }, [id]);
 
     useEffect(() => {
-        loadDetails();
-    }, [loadDetails]);
+        fetchPolicyDetails();
+    }, [fetchPolicyDetails]);
 
     const handleBack = () => {
-        const companyId = details?.company || searchParams.get('company_id') || searchParams.get('company') || '';
-        const companyQuery = companyId ? `?company_id=${companyId}` : '';
-        router.push(`/leave-management/leave-policy${companyQuery}`);
+        router.push('/leave-management/leave-policy');
     };
 
-    const handleUpdate = async (id, payload) => {
+    const handleUpdatePolicy = async (payload) => {
         setSubmitting(true);
-        setFormErrors({});
         try {
             await leavePolicyApi.update(id, payload);
-            showToast('Leave policy updated successfully.', 'success');
+            showToast('Leave policy updated successfully', 'success');
             editModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to update leave policy.', 'danger');
+            fetchPolicyDetails();
+        } catch (error) {
+            console.error('Failed to update leave policy:', error);
             try {
-                const parsed = JSON.parse(err.message);
-                if (parsed && typeof parsed === 'object') {
-                    setFormErrors(parsed);
+                const parsed = JSON.parse(error.message);
+                if (typeof parsed === 'object') {
+                    const firstKey = Object.keys(parsed)[0];
+                    const firstMsg = Array.isArray(parsed[firstKey]) ? parsed[firstKey][0] : parsed[firstKey];
+                    showToast(`${firstKey}: ${firstMsg}`, 'danger');
+                    return;
                 }
             } catch (e) {
                 // Ignore parse errors
@@ -80,22 +79,7 @@ const LeavePolicyDetailsPage = () => {
         }
     };
 
-    const renderBooleanBadge = (value, trueText = 'Yes', falseText = 'No', trueVariant = 'success', falseVariant = 'secondary') => {
-        if (value) {
-            return (
-                <span className={`badge-soft-${trueVariant} border border-${trueVariant} border-opacity-25 px-2 py-0.5 rounded fs-12 fw-medium d-inline-flex align-items-center gap-1`}>
-                    <IconifyIcon icon="solar:check-circle-bold" className="fs-14" />
-                    {trueText}
-                </span>
-            );
-        }
-        return (
-            <span className={`badge-soft-${falseVariant} border border-${falseVariant} border-opacity-25 px-2 py-0.5 rounded fs-12 fw-medium d-inline-flex align-items-center gap-1`}>
-                <IconifyIcon icon="solar:close-circle-bold" className="fs-14 opacity-75" />
-                {falseText}
-            </span>
-        );
-    };
+
 
     if (permissionsLoading || pageLoading) {
         return (
@@ -132,25 +116,6 @@ const LeavePolicyDetailsPage = () => {
                         <Col xl={12}>
                             <DetailsCard
                                 title="General Policy Configuration"
-                                titleTrailing={
-                                    <div className="d-flex align-items-center gap-2">
-                                        {details.is_paid ? (
-                                            <Badge bg="success-subtle" className="text-success border border-success-subtle fs-12 px-2 py-1">
-                                                Paid Leave
-                                            </Badge>
-                                        ) : (
-                                            <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle fs-12 px-2 py-1">
-                                                Unpaid Leave
-                                            </Badge>
-                                        )}
-                                        {details.is_special_leave && (
-                                            <Badge bg="warning-subtle" className="text-warning-emphasis border border-warning-subtle fs-12 px-2 py-1">
-                                                Special Leave
-                                            </Badge>
-                                        )}
-                                        <StatusBadge value={details.is_active} />
-                                    </div>
-                                }
                             >
                                 <DetailsField label="Leave Type Name" value={details.leave_type} xl={3} lg={4} />
                                 <DetailsField label="Company" value={details.company_name} xl={3} lg={4} />
@@ -169,19 +134,39 @@ const LeavePolicyDetailsPage = () => {
                                     lg={4}
                                 />
                                 <DetailsField label="Paid Status" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.is_paid, 'Paid', 'Unpaid', 'success', 'secondary')}
+                                    <StatusBadge
+                                        value={details.is_paid}
+                                        status_display={details.is_paid ? 'Paid' : 'Unpaid'}
+                                        variant={details.is_paid ? 'success' : 'secondary'}
+                                    />
                                 </DetailsField>
                                 <DetailsField label="Include Holidays & Weekends" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.include_holidays, 'Included', 'Excluded', 'info', 'secondary')}
+                                    <StatusBadge
+                                        value={details.include_holidays}
+                                        status_display={details.include_holidays ? 'Included' : 'Excluded'}
+                                        variant={details.include_holidays ? 'success' : 'secondary'}
+                                    />
                                 </DetailsField>
                                 <DetailsField label="Allow Document Upload" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.allow_document_upload, 'Allowed', 'Not Allowed', 'primary', 'secondary')}
+                                    <StatusBadge
+                                        value={details.allow_document_upload}
+                                        status_display={details.allow_document_upload ? 'Allowed' : 'Not Allowed'}
+                                        variant={details.allow_document_upload ? 'success' : 'secondary'}
+                                    />
                                 </DetailsField>
                                 <DetailsField label="Allow Previous / Backdated Date" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.allow_previous_date, 'Allowed', 'Not Allowed', 'warning', 'secondary')}
+                                    <StatusBadge
+                                        value={details.allow_previous_date}
+                                        status_display={details.allow_previous_date ? 'Allowed' : 'Not Allowed'}
+                                        variant={details.allow_previous_date ? 'success' : 'secondary'}
+                                    />
                                 </DetailsField>
                                 <DetailsField label="Special Leave" xl={3} lg={4}>
-                                    {renderBooleanBadge(details.is_special_leave, 'Special Leave', 'Standard Leave', 'warning', 'secondary')}
+                                    <StatusBadge
+                                        value={details.is_special_leave}
+                                        status_display={details.is_special_leave ? 'Special Leave' : 'Standard Leave'}
+                                        variant={details.is_special_leave ? 'warning' : 'secondary'}
+                                    />
                                 </DetailsField>
                                 <DetailsField label="Active Policy Status" xl={3} lg={4}>
                                     <StatusBadge value={details.is_active} />
@@ -199,12 +184,13 @@ const LeavePolicyDetailsPage = () => {
                             <Col xl={12}>
                                 <DetailsCard
                                     title="Earned Leave & Encashment Settings"
-                                    titleTrailing={
-                                        renderBooleanBadge(details.include_earned_leave, 'Enabled', 'Disabled', 'success', 'secondary')
-                                    }
                                 >
                                     <DetailsField label="Earned Leave Enabled" xl={3} lg={4}>
-                                        {renderBooleanBadge(details.include_earned_leave, 'Yes', 'No', 'success', 'secondary')}
+                                        <StatusBadge
+                                            value={details.include_earned_leave}
+                                            status_display={details.include_earned_leave ? 'Enabled' : 'Disabled'}
+                                            variant={details.include_earned_leave ? 'success' : 'secondary'}
+                                        />
                                     </DetailsField>
                                     <DetailsField
                                         label="Employee Eligibility (Service Months)"
@@ -229,7 +215,7 @@ const LeavePolicyDetailsPage = () => {
                                     />
                                     <DetailsField
                                         label="Encashment Policy"
-                                        value={details.encashment_policy || '—'}
+                                        value={details.encashment_policy ? `${details.encashment_policy}%` : '—'}
                                         fontMonospace
                                         xl={3}
                                         lg={4}
@@ -249,29 +235,27 @@ const LeavePolicyDetailsPage = () => {
                             </Col>
                         )}
 
-                        {/* 4. Terms and Conditions */}
+                        {/* 4. Terms and Conditions Card */}
                         {details.terms_and_conditions && (
                             <Col xl={12}>
-                                <DetailsCard title="Terms & Conditions">
-                                    <Col xl={12} lg={12}>
-                                        <div className="p-3 rounded border bg-light-subtle text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+                                <DetailsCard title="Terms and Conditions">
+                                    <Col xl={12}>
+                                        <div className="text-muted fs-13" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
                                             {details.terms_and_conditions}
                                         </div>
                                     </Col>
                                 </DetailsCard>
                             </Col>
                         )}
-
-
                     </Row>
 
+                    {/* Edit Modal */}
                     <EditLeavePolicyModal
-                        show={editModal.open}
+                        show={editModal.isOpen}
                         onHide={editModal.hide}
-                        onSubmit={handleUpdate}
+                        onSubmit={handleUpdatePolicy}
                         record={details}
                         submitting={submitting}
-                        formErrors={formErrors}
                     />
                 </>
             )}
