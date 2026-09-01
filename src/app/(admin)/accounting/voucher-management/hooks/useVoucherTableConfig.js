@@ -19,8 +19,16 @@ export const useVoucherTableConfig = ({
         render: (v) => <span className="font-monospace text-secondary">{v || '--'}</span>,
       },
       {
+        key: 'created_at',
+        label: 'Created Date',
+        align: 'center',
+        render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
+      },
+      {
+        // JournalEntry.date is the posting date — the date the entry hits the
+        // ledger — as distinct from created_at above.
         key: 'date',
-        label: 'Date',
+        label: 'Posting Date',
         align: 'center',
         render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
       },
