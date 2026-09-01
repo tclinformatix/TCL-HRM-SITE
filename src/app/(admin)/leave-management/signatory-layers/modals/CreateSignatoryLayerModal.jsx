@@ -19,6 +19,11 @@ const CreateSignatoryLayerModal = ({
     submitting = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
+    const [formData, setFormData] = useState({
+        company_leave_policy: '',
+        signatory_location: '',
+        signatory_department: '',
+    });
     const [employeesList, setEmployeesList] = useState([]);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
@@ -63,15 +68,16 @@ const CreateSignatoryLayerModal = ({
                 valueKey: 'id',
                 labelKey: (item) =>
                     item.department_code ? `${item.name} (${item.department_code})` : item.name,
+                extraParams: formData.signatory_location
+                    ? { location_id: formData.signatory_location }
+                    : {},
             },
         }),
-        [selectedCompany]
+        [selectedCompany, formData.signatory_location]
     );
 
     const {
         fields = [],
-        handleFilterChange,
-        handleClearFilters,
     } = useDependencyDropdowns(signatoryLayerApi.getUtils, dropdownFieldsConfig, {
         syncUrl: false,
     });
@@ -198,20 +204,28 @@ const CreateSignatoryLayerModal = ({
         if (show) {
             const comp = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
             setSelectedCompany(comp);
+            setFormData({
+                company_leave_policy: '',
+                signatory_location: '',
+                signatory_department: '',
+            });
             setSelectedSignatories([]);
             setErrors({});
             cachedEmployeesRef.current = new Map();
-            handleClearFilters();
             if (comp) {
                 loadEmployees(comp, '');
             }
         }
-    }, [show, preselectedCompany, companies, handleClearFilters, loadEmployees]);
+    }, [show, preselectedCompany, companies, loadEmployees]);
 
     const handleCompanyChange = (e) => {
         const newComp = e.target.value;
         setSelectedCompany(newComp);
-        handleClearFilters();
+        setFormData({
+            company_leave_policy: '',
+            signatory_location: '',
+            signatory_department: '',
+        });
         setSelectedSignatories([]);
         if (newComp) {
             loadEmployees(newComp, '');
@@ -264,8 +278,8 @@ const CreateSignatoryLayerModal = ({
 
         const newErrors = {};
         if (!selectedCompany) newErrors.company = 'Company is required';
-        if (!policyField?.value) newErrors.company_leave_policy = 'Leave Policy is required';
-        if (!locationField?.value) newErrors.signatory_location = 'Signatory Location is required';
+        if (!formData.company_leave_policy) newErrors.company_leave_policy = 'Leave Policy is required';
+        if (!formData.signatory_location) newErrors.signatory_location = 'Signatory Location is required';
         if (!selectedSignatories || selectedSignatories.length === 0) {
             newErrors.signatories = 'At least one signatory employee is required';
         }
@@ -277,22 +291,19 @@ const CreateSignatoryLayerModal = ({
 
         const payload = {
             company: Number(selectedCompany),
-            company_leave_policy: Number(policyField.value),
-            signatory_location: Number(locationField.value),
+            company_leave_policy: Number(formData.company_leave_policy),
+            signatory_location: Number(formData.signatory_location),
             signatories: selectedSignatories.map(String),
+            signatory_department: formData.signatory_department ? Number(formData.signatory_department) : null,
         };
-
-        if (departmentField?.value) {
-            payload.signatory_department = Number(departmentField.value);
-        }
 
         onSubmit(payload);
     };
 
     const isSubmitDisabled =
         !selectedCompany ||
-        !policyField?.value ||
-        !locationField?.value ||
+        !formData.company_leave_policy ||
+        !formData.signatory_location ||
         selectedSignatories.length === 0 ||
         submitting;
 
@@ -330,9 +341,12 @@ const CreateSignatoryLayerModal = ({
                         <UniversalSearchableDropdown
                             label="Leave Policy"
                             options={policyField?.options || []}
-                            value={policyField?.value || ''}
+                            value={formData.company_leave_policy}
                             onChange={(e) => {
-                                handleFilterChange('policy_id', e.target.value);
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    company_leave_policy: e.target.value,
+                                }));
                                 if (errors.company_leave_policy) {
                                     setErrors((prev) => ({ ...prev, company_leave_policy: null }));
                                 }
@@ -358,9 +372,13 @@ const CreateSignatoryLayerModal = ({
                         <UniversalSearchableDropdown
                             label="Signatory Location"
                             options={locationField?.options || []}
-                            value={locationField?.value || ''}
+                            value={formData.signatory_location}
                             onChange={(e) => {
-                                handleFilterChange('location_id', e.target.value);
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    signatory_location: e.target.value,
+                                    signatory_department: '',
+                                }));
                                 if (errors.signatory_location) {
                                     setErrors((prev) => ({ ...prev, signatory_location: null }));
                                 }
@@ -386,8 +404,13 @@ const CreateSignatoryLayerModal = ({
                         <UniversalSearchableDropdown
                             label="Signatory Department (Optional)"
                             options={departmentField?.options || []}
-                            value={departmentField?.value || ''}
-                            onChange={(e) => handleFilterChange('department_id', e.target.value)}
+                            value={formData.signatory_department}
+                            onChange={(e) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    signatory_department: e.target.value,
+                                }))
+                            }
                             placeholder="All Departments (Default)"
                             disabled={!selectedCompany || departmentField?.disabled || submitting}
                             loading={departmentField?.loading}

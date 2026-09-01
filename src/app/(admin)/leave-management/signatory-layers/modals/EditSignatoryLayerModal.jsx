@@ -23,6 +23,9 @@ const EditSignatoryLayerModal = ({
     const [loadingMoreEmployees, setLoadingMoreEmployees] = useState(false);
     const [employeeNextUrl, setEmployeeNextUrl] = useState(null);
 
+    const [formData, setFormData] = useState({
+        signatory_department: '',
+    });
     const [selectedSignatories, setSelectedSignatories] = useState([]);
     const [detailedRecord, setDetailedRecord] = useState(null);
     const [resolvedCompanyId, setResolvedCompanyId] = useState(initialCompanyId || '');
@@ -54,8 +57,6 @@ const EditSignatoryLayerModal = ({
 
     const {
         fields = [],
-        handleFilterChange,
-        setFilterValue,
     } = useDependencyDropdowns(signatoryLayerApi.getUtils, dropdownFieldsConfig, {
         syncUrl: false,
     });
@@ -187,7 +188,9 @@ const EditSignatoryLayerModal = ({
             setLocationId(String(locId));
 
             const deptId = data.signatory_department?.id || data.signatory_department || '';
-            setFilterValue?.('department', deptId ? String(deptId) : '');
+            setFormData({
+                signatory_department: deptId ? String(deptId) : '',
+            });
 
             const sigIds = (data.signatories || []).map((s) => String(s.employee_id || s));
             setSelectedSignatories(sigIds);
@@ -215,7 +218,7 @@ const EditSignatoryLayerModal = ({
         } finally {
             setLoadingDetails(false);
         }
-    }, [initialCompanyId, record?.company_id, setFilterValue, loadEmployees]);
+    }, [initialCompanyId, record?.company_id, loadEmployees]);
 
     useEffect(() => {
         if (show && record?.id) {
@@ -282,12 +285,8 @@ const EditSignatoryLayerModal = ({
 
         const payload = {
             signatories: selectedSignatories.map(String),
+            signatory_department: formData.signatory_department ? Number(formData.signatory_department) : null,
         };
-        if (departmentField?.value) {
-            payload.signatory_department = Number(departmentField.value);
-        } else {
-            payload.signatory_department = null;
-        }
 
         onSubmit(activeRecord?.id, payload);
     };
@@ -340,8 +339,13 @@ const EditSignatoryLayerModal = ({
                             <UniversalSearchableDropdown
                                 label="Signatory Department (Optional)"
                                 options={departmentField?.options || []}
-                                value={departmentField?.value || ''}
-                                onChange={(e) => handleFilterChange('department_id', e.target.value)}
+                                value={formData.signatory_department}
+                                onChange={(e) =>
+                                    setFormData((prev) => ({
+                                        ...prev,
+                                        signatory_department: e.target.value,
+                                    }))
+                                }
                                 placeholder="All Departments (Default)"
                                 disabled={submitting || departmentField?.disabled}
                                 loading={departmentField?.loading}
