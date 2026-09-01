@@ -67,10 +67,23 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
+    const hasInitialFieldsToLoad = () => {
+        if (!config || typeof config !== 'object') return false;
+        return Object.keys(config).some((key) => {
+            const fieldConf = config[key];
+            if (!fieldConf || !fieldConf.apiKey || fieldConf.apiKey === 'static' || fieldConf.isStatic) return false;
+            if (!fieldConf.dependsOn) return true;
+            const parentConf = config[fieldConf.dependsOn];
+            const parentVal = fieldConf.value !== undefined ? fieldConf.value : (parentConf?.value || (syncUrl && parentConf?.queryParamKey ? searchParams.get(parentConf.queryParamKey) : ''));
+            return Boolean(parentVal);
+        });
+    };
+
     const [dropdownOptions, setDropdownOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
     const [nextUrlMap, setNextUrlMap] = useState({});
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(hasInitialFieldsToLoad);
+    const [initialLoading, setInitialLoading] = useState(hasInitialFieldsToLoad);
 
     // Keep a ref to the configuration object to avoid stale closures in async callbacks
     const configRef = useRef(config);
@@ -396,6 +409,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     console.error('Error loading dependency dropdowns:', err);
                 } finally {
                     setLoading(false);
+                    setInitialLoading(false);
                 }
             };
 
@@ -791,6 +805,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         optionMaps,
         fetchers,
         loading,
+        initialLoading,
         appliedFilters,
         getDependentKeysToClear,
         fields,

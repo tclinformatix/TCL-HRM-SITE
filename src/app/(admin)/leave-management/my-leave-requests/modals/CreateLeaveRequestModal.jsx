@@ -219,7 +219,6 @@ const CreateLeaveRequestModal = ({
             title="Apply for Leave"
             size="lg"
             loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
-            loadingMessage="Loading leave policies..."
             onSubmit={handleFormSubmit}
             submitLabel="Submit Application"
             submitIcon="solar:plain-2-broken"

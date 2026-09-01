@@ -253,7 +253,6 @@ const EditLeaveRequestModal = ({
             title={`Edit Leave Request #${record?.id || ''}`}
             size="lg"
             loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
-            loadingMessage="Loading request details..."
             onSubmit={handleFormSubmit}
             submitLabel="Save Changes"
             submitIcon="solar:diskette-broken"

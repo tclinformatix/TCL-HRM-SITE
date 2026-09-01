@@ -284,7 +284,6 @@ const CreateLeaveModal = ({
             title="Create Leave Request"
             size="lg"
             loading={initialLoading || (show && employees.length === 0 && loadingEmployees)}
-            loadingMessage="Loading employees..."
             onSubmit={handleFormSubmit}
             submitLabel="Create Leave Request"
             submitIcon="solar:plain-2-broken"
