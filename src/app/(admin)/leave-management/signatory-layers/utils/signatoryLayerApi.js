@@ -232,13 +232,22 @@ export const signatoryLayerApi = {
      * Delete a signatory layer
      */
     delete: async (id) => {
-        const response = await fetch(
+        let response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/${id}/delete/`,
             {
                 method: 'DELETE',
                 headers: getHeaders(),
             }
         );
+        if (!response.ok && (response.status === 404 || response.status === 405)) {
+            response = await fetch(
+                `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/${id}/`,
+                {
+                    method: 'DELETE',
+                    headers: getHeaders(),
+                }
+            );
+        }
         return handleApiError(response);
     },
 

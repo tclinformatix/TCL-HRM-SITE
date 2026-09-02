@@ -371,8 +371,28 @@ const SignatoryLayersPage = () => {
             row?.company_leave_policy?.leave_type
                 ? `Layer ${row.signatory_layer} (${row.company_leave_policy.leave_type})`
                 : `Layer ${row?.signatory_layer || row?.id}`,
-        onDeleteSuccess: () => {
+        onDeleteSuccess: (deletedRow) => {
             fetchActiveStepData();
+            if (currentStep === 3) {
+                const pId =
+                    deletedRow?.company_leave_policy?.id ||
+                    deletedRow?.company_leave_policy ||
+                    deletedRow?.policy_id;
+                if (pId) {
+                    fetchPolicyLayers(pId);
+                }
+                if (deletedRow?.id) {
+                    setLayersByPolicy((prev) => {
+                        const next = {};
+                        Object.entries(prev).forEach(([key, list]) => {
+                            next[key] = (list || []).filter(
+                                (l) => String(l.id) !== String(deletedRow.id)
+                            );
+                        });
+                        return next;
+                    });
+                }
+            }
         },
     });
 
@@ -394,6 +414,9 @@ const SignatoryLayersPage = () => {
                 );
             } else {
                 fetchActiveStepData();
+                if (payload?.company_leave_policy) {
+                    fetchPolicyLayers(payload.company_leave_policy);
+                }
             }
         } catch (err) {
             showToast(err.message || 'Failed to create signatory layer.', 'danger');
@@ -412,9 +435,16 @@ const SignatoryLayersPage = () => {
         try {
             await signatoryLayerApi.update(id, payload);
             showToast('Signatory layer updated successfully.', 'success');
+            const pId =
+                editingRecord?.company_leave_policy?.id ||
+                editingRecord?.company_leave_policy ||
+                editingRecord?.policy_id;
             editModal.hide();
             setEditingRecord(null);
             fetchActiveStepData();
+            if (pId) {
+                fetchPolicyLayers(pId);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to update signatory layer.', 'danger');
         } finally {
@@ -429,6 +459,9 @@ const SignatoryLayersPage = () => {
             showToast('Signatory layers created successfully in bulk.', 'success');
             bulkCreateModal.hide();
             fetchActiveStepData();
+            (payload?.leave_policies || []).forEach((pId) => {
+                fetchPolicyLayers(pId);
+            });
         } catch (err) {
             showToast(err.message || 'Failed to bulk create signatory layers.', 'danger');
         } finally {
@@ -595,8 +628,8 @@ const SignatoryLayersPage = () => {
                                 onPageSizeChange={handlePageSizeChange}
                                 onViewLayer={handleViewLayer}
                                 onEditLayer={handleOpenEdit}
-                                onDeleteLayer={recordActions.deleteConfirmModal.show}
-                                onHistoryLayer={recordActions.recordHistoryModal.show}
+                                onDeleteLayer={recordActions.openDelete}
+                                onHistoryLayer={recordActions.openHistory}
                                 onOpenSignatoriesModal={handleOpenSignatoriesModal}
                                 onCreateLayerForPolicy={handleCreateLayerForPolicy}
                                 onFetchPolicyLayers={fetchPolicyLayers}
