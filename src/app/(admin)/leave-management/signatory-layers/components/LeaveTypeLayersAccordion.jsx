@@ -5,6 +5,7 @@ import { Card, Badge, Table, Spinner, Button, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import formatDateText from '@/utils/formatDateText';
+import { RowActionsDropdown } from '@/components/table/TableView';
 
 /**
  * LeaveTypeLayersAccordion
@@ -285,7 +286,7 @@ const LeaveTypeLayersAccordion = ({
                                                         <th>Signatory Department</th>
                                                         <th>Signatories</th>
                                                         <th style={{ width: '150px' }}>Created At</th>
-                                                        <th style={{ width: '130px' }} className="text-end">Actions</th>
+                                                        <th style={{ width: '72px' }} className="text-end pe-3">Actions</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -300,6 +301,41 @@ const LeaveTypeLayersAccordion = ({
                                                                 : signatoriesList.length > 1
                                                                 ? signatoriesList.length - 1
                                                                 : 0;
+
+                                                        const rowActions = [
+                                                            {
+                                                                key: 'view',
+                                                                label: 'View Details',
+                                                                icon: 'solar:eye-broken',
+                                                                variant: 'soft-info',
+                                                                visible: can?.view !== false,
+                                                                onClick: () => onViewLayer?.(layer),
+                                                            },
+                                                            {
+                                                                key: 'edit',
+                                                                label: 'Edit',
+                                                                icon: 'solar:pen-2-broken',
+                                                                variant: 'soft-warning',
+                                                                visible: can?.update !== false,
+                                                                onClick: () => onEditLayer?.(layer),
+                                                            },
+                                                            {
+                                                                key: 'history',
+                                                                label: 'Record Audit History',
+                                                                icon: 'solar:history-broken',
+                                                                variant: 'soft-secondary',
+                                                                visible: can?.auditView !== false || can?.auditViewModel !== false,
+                                                                onClick: () => onHistoryLayer?.(layer),
+                                                            },
+                                                            {
+                                                                key: 'delete',
+                                                                label: 'Delete',
+                                                                icon: 'solar:trash-bin-trash-broken',
+                                                                variant: 'soft-danger',
+                                                                visible: can?.delete !== false,
+                                                                onClick: () => onDeleteLayer?.(layer),
+                                                            },
+                                                        ];
 
                                                         return (
                                                             <tr
@@ -377,97 +413,53 @@ const LeaveTypeLayersAccordion = ({
                                                                                     bg="light"
                                                                                     className="text-primary border px-2.5 py-1.5 fw-semibold fs-11 cursor-pointer hover-shadow-sm transition-all"
                                                                                     onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    onOpenSignatoriesModal?.(layer);
-                                                                                }}
-                                                                                title="Click to view all signatories"
-                                                                                style={{ cursor: 'pointer' }}
-                                                                            >
-                                                                                +{remainingCount} more
-                                                                            </Badge>
-                                                                        )}
+                                                                                        e.stopPropagation();
+                                                                                        onOpenSignatoriesModal?.(layer);
+                                                                                    }}
+                                                                                    title="Click to view all signatories"
+                                                                                    style={{ cursor: 'pointer' }}
+                                                                                >
+                                                                                    +{remainingCount} more
+                                                                                </Badge>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </td>
+
+                                                                {/* Created At */}
+                                                                <td>
+                                                                    <span className="text-muted fs-12 font-monospace">
+                                                                        {layer.created_at ? formatDateText(layer.created_at) : '—'}
+                                                                    </span>
+                                                                </td>
+
+                                                                {/* Actions: Hoverable 3 dots dropdown */}
+                                                                <td className="text-end pe-3" onClick={(e) => e.stopPropagation()}>
+                                                                    <div className="d-flex align-items-center justify-content-end">
+                                                                        <RowActionsDropdown
+                                                                            actions={rowActions}
+                                                                            record={layer}
+                                                                            can={can}
+                                                                            rowIndex={idx}
+                                                                            totalRows={layers.length}
+                                                                        />
                                                                     </div>
-                                                                )}
-                                                            </td>
-
-                                                            {/* Created At */}
-                                                            <td>
-                                                                <span className="text-muted fs-12 font-monospace">
-                                                                    {layer.created_at ? formatDateText(layer.created_at) : '—'}
-                                                                </span>
-                                                            </td>
-
-                                                            {/* Actions */}
-                                                            <td className="text-end" onClick={(e) => e.stopPropagation()}>
-                                                                <div className="d-inline-flex align-items-center justify-content-end gap-1.5">
-                                                                    {/* View */}
-                                                                    {can?.view && (
-                                                                        <Button
-                                                                            variant="outline-primary"
-                                                                            size="sm"
-                                                                            className="btn-icon p-1.5 rounded"
-                                                                            onClick={() => onViewLayer?.(layer)}
-                                                                            title="View Details"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:eye-broken" className="fs-14" />
-                                                                        </Button>
-                                                                    )}
-
-                                                                    {/* Edit */}
-                                                                    {can?.update && (
-                                                                        <Button
-                                                                            variant="outline-warning"
-                                                                            size="sm"
-                                                                            className="btn-icon p-1.5 rounded"
-                                                                            onClick={() => onEditLayer?.(layer)}
-                                                                            title="Edit Layer"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:pen-2-broken" className="fs-14" />
-                                                                        </Button>
-                                                                    )}
-
-                                                                    {/* Delete */}
-                                                                    {can?.delete && (
-                                                                        <Button
-                                                                            variant="outline-danger"
-                                                                            size="sm"
-                                                                            className="btn-icon p-1.5 rounded"
-                                                                            onClick={() => onDeleteLayer?.(layer)}
-                                                                            title="Delete Layer"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-14" />
-                                                                        </Button>
-                                                                    )}
-
-                                                                    {/* Audit History */}
-                                                                    {can?.auditView && (
-                                                                        <Button
-                                                                            variant="outline-secondary"
-                                                                            size="sm"
-                                                                            className="btn-icon p-1.5 rounded"
-                                                                            onClick={() => onHistoryLayer?.(layer)}
-                                                                            title="Audit History"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:history-broken" className="fs-14" />
-                                                                        </Button>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </Table>
-                                    </div>
-                                )}
+                                                                </td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </Table>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    </Collapse>
-                </Card>
-            );
-        })}
-    </div>
-);
+                        </Collapse>
+                    </Card>
+                );
+            })}
+        </div>
+    );
 };
 
 export default LeaveTypeLayersAccordion;

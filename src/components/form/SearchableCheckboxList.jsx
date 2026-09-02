@@ -15,11 +15,15 @@ const SearchableCheckboxList = ({
   // Array of { id, name, subtitle, badgeText?, badgeTitle?, badgeVariant?, pills? }
   //   pills: [{ text, title?, variant? }] — small tags shown on the meta row
   items = [],
-  selectedIds = [], // Array of string IDs
-  onToggle, // Callback function (id) => void
+  selectedIds: propSelectedIds = [], // Array of string IDs
+  selectedItems = [],
+  onToggle: propOnToggle, // Callback function (id) => void
+  onItemToggle,
   onSelectAll, // Callback function (ids, select) => void
-  onSearchChange = null, // Optional callback function (searchText) => void
-  placeholder = 'Search...',
+  onSearchChange: propOnSearchChange = null, // Optional callback function (searchText) => void
+  onSearch = null,
+  placeholder: propPlaceholder = 'Search...',
+  searchPlaceholder,
   maxHeight = '280px',
   disabled = false,
   label = '',
@@ -33,10 +37,16 @@ const SearchableCheckboxList = ({
   gridMinWidth = '260px',
   hasMore = false,
   onLoadMore = null,
-  loadMoreLoading = false,
+  loadMoreLoading: propLoadMoreLoading = false,
+  loadingMore = false,
   dropdown = true,
   className = '',
 }) => {
+  const onToggle = propOnToggle || onItemToggle || (() => {})
+  const selectedIds = (propSelectedIds && propSelectedIds.length > 0) ? propSelectedIds : (selectedItems || [])
+  const onSearchChange = propOnSearchChange || onSearch || null
+  const placeholder = searchPlaceholder || propPlaceholder || 'Search...'
+  const loadMoreLoading = propLoadMoreLoading || loadingMore || false
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)

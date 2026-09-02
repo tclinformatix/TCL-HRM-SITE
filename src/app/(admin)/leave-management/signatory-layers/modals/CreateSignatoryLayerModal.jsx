@@ -509,21 +509,21 @@ const CreateSignatoryLayerModal = ({
                             <div className="border rounded p-2">
                                 <SearchableCheckboxList
                                     items={displayEmployeesList}
-                                    selectedItems={selectedSignatories}
-                                    onItemToggle={toggleEmployee}
+                                    selectedIds={selectedSignatories}
+                                    onToggle={toggleEmployee}
                                     onSelectAll={handleSelectAll}
-                                    searchPlaceholder="Search employees by name or ID..."
+                                    placeholder="Search employees by name or ID..."
                                     showSelectAll={true}
-                                    onSearch={(query) => {
+                                    onSearchChange={(query) => {
                                         if (selectedCompany) {
                                             loadEmployees(selectedCompany, query);
                                         }
                                     }}
                                     hasMore={Boolean(employeeNextUrl)}
                                     onLoadMore={handleLoadMoreEmployees}
-                                    loadingMore={loadingMoreEmployees}
-                                    maxHeight={260}
-                                    itemClassName="py-1.5 px-2 border-bottom"
+                                    loadMoreLoading={loadingMoreEmployees}
+                                    maxHeight="260px"
+                                    dropdown={false}
                                 />
                             </div>
                         )}
