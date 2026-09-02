@@ -68,77 +68,90 @@ const ProfileDropdown = () => {
         </span>
       </DropdownToggle>
 
-      <DropdownMenu className="dropdown-menu-end shadow border-0 rounded-3 py-1" style={{ minWidth: '230px' }}>
-        <div className="px-3 py-2 border-bottom border-light-subtle bg-light bg-opacity-30 mb-1">
-          <div className="d-flex align-items-center gap-2">
+      <DropdownMenu className="dropdown-menu-end profile-dropdown-menu">
+        {/* User Header Card */}
+        <div className="profile-header-card">
+          <div className="profile-avatar-wrap">
             {user?.profile_photo_url ? (
               <Image
-                className="rounded-circle border border-1 border-primary-subtle"
-                width={36}
-                height={36}
+                className="rounded-circle"
+                width={40}
+                height={40}
                 src={user.profile_photo_url}
                 alt="avatar"
                 style={{ objectFit: 'cover' }}
               />
             ) : (
               <div
-                className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
-                style={{ width: '36px', height: '36px', minWidth: '36px', fontSize: '14px' }}
+                className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-14"
+                style={{ width: '40px', height: '40px', minWidth: '40px' }}
               >
                 {getUserDisplayName().charAt(0).toUpperCase()}
               </div>
             )}
-            <div className="d-flex flex-column overflow-hidden ms-1">
-              <span className="text-dark fw-bold fs-13 text-truncate" style={{ lineHeight: '1.2' }}>
-                {getUserDisplayName()}
+            <span className="profile-online-dot" />
+          </div>
+
+          <div className="profile-user-info">
+            <span className="profile-user-name text-truncate">
+              {getUserDisplayName()}
+            </span>
+            {user?.designation && (
+              <span className="profile-user-role text-truncate">
+                {user.designation}
               </span>
-              {user?.designation && (
-                <span className="text-muted fs-11 text-truncate mt-0.5" style={{ lineHeight: '1.1' }}>
-                  {user.designation}
-                </span>
-              )}
-              {user?.employee_id && (
-                <span className="text-secondary fs-10 text-truncate mt-0.5">
-                  ID: {user.employee_id}
-                </span>
-              )}
-            </div>
+            )}
+            {user?.employee_id && (
+              <span className="profile-user-id">
+                ID: {user.employee_id}
+              </span>
+            )}
           </div>
         </div>
 
-        <DropdownItem as={Link} href="/profile" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
-          <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18 text-muted" />
-          <span className="align-middle">My Profile</span>
+        {/* Menu Items */}
+        <DropdownItem as={Link} href="/profile" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:user-circle-bold-duotone" />
+          </span>
+          <span>My Profile</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/settings" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
-          <IconifyIcon icon="solar:settings-broken" className="align-middle me-2 fs-18 text-muted" />
-          <span className="align-middle">Settings</span>
+        <DropdownItem as={Link} href="/settings" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:settings-bold-duotone" />
+          </span>
+          <span>Settings</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/auth/change-password" className="d-flex align-items-center py-2 px-3 text-dark fs-13">
-          <IconifyIcon icon="solar:lock-keyhole-broken" className="align-middle me-2 fs-18 text-muted" />
-          <span className="align-middle">Change Password</span>
+        <DropdownItem as={Link} href="/auth/change-password" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:lock-keyhole-bold-duotone" />
+          </span>
+          <span>Change Password</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <DropdownItem
-          className="text-danger d-flex align-items-center py-2.5 px-3 fs-13 border-top border-light-subtle mt-1"
+        <div className="profile-menu-divider" />
+
+        {/* Logout Item */}
+        <button
+          type="button"
+          className="profile-logout-item"
           onClick={handleLogout}
           disabled={loggingOut}
-          style={{ cursor: loggingOut ? 'not-allowed' : 'pointer' }}
         >
-          {loggingOut ? (
-            <>
-              <Spinner animation="border" size="sm" className="me-2" />
-              <span className="align-middle">Logging out...</span>
-            </>
-          ) : (
-            <>
-              <IconifyIcon icon="solar:logout-3-broken" className="align-middle me-2 fs-18" />
-              <span className="align-middle fw-medium">Logout</span>
-            </>
-          )}
-        </DropdownItem>
+          <span className="profile-logout-icon">
+            {loggingOut ? (
+              <Spinner animation="border" size="sm" />
+            ) : (
+              <IconifyIcon icon="solar:logout-3-bold-duotone" />
+            )}
+          </span>
+          <span>{loggingOut ? 'Logging out...' : 'Logout'}</span>
+        </button>
       </DropdownMenu>
     </Dropdown>
   );

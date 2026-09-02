@@ -156,6 +156,81 @@ html[data-bs-theme='dark'] {
     }
   }
 
+  // Dark Mode Profile Dropdown
+  .profile-dropdown-menu {
+    background: #161922 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5) !important;
+
+    .profile-header-card {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.1) 0%, rgba(91, 79, 225, 0.08) 50%, rgba(192, 38, 211, 0.1) 100%), #1a1e2b !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+
+      .profile-online-dot {
+        border-color: #161922 !important;
+      }
+
+      .profile-user-name {
+        color: #f8fafc !important;
+      }
+
+      .profile-user-role {
+        color: #94a3b8 !important;
+      }
+
+      .profile-user-id {
+        background: rgba(99, 102, 241, 0.2) !important;
+        color: #818cf8 !important;
+      }
+    }
+
+    .profile-menu-item {
+      color: #cbd5e1 !important;
+
+      .profile-item-icon {
+        background: rgba(99, 102, 241, 0.14) !important;
+        color: #818cf8 !important;
+      }
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        color: #ffffff !important;
+
+        .profile-item-icon {
+          background: #6366f1 !important;
+          color: #ffffff !important;
+        }
+
+        .profile-item-arrow {
+          color: #cbd5e1 !important;
+        }
+      }
+    }
+
+    .profile-menu-divider {
+      background: rgba(255, 255, 255, 0.07) !important;
+    }
+
+    .profile-logout-item {
+      color: #f87171 !important;
+
+      .profile-logout-icon {
+        background: rgba(239, 68, 68, 0.15) !important;
+        color: #f87171 !important;
+      }
+
+      &:hover:not(:disabled) {
+        background-color: rgba(239, 68, 68, 0.12) !important;
+        color: #fca5a5 !important;
+
+        .profile-logout-icon {
+          background: #ef4444 !important;
+          color: #ffffff !important;
+        }
+      }
+    }
+  }
+
   .main-nav {
     background: #11141d !important;
     border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
