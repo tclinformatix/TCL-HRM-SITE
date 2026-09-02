@@ -634,7 +634,17 @@ body,
   cursor: var(--nexora-cursor-default) !important;
 }
 
-/* Interactive elements */
+/* Interactive elements & Sidebar */
+.main-nav,
+.main-nav *,
+.navbar-nav,
+.navbar-nav *,
+.sub-navbar-nav,
+.sub-navbar-nav *,
+.nav-item,
+.nav-item *,
+.side-nav,
+.side-nav *,
 a,
 a *,
 button,
