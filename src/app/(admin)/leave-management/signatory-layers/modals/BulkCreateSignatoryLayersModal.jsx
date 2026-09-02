@@ -491,7 +491,12 @@ const BulkCreateSignatoryLayersModal = ({
             leave_policies: selectedPolicies.map((id) => parseInt(id, 10)),
             signatory_location: parseInt(selectedLocation, 10),
             layers: layers.map((layer) => ({
-                signatories: layer.signatories.map((id) => parseInt(id, 10)),
+                signatories: layer.signatories
+                    .map((id) => {
+                        const str = String(id).trim();
+                        return /^\d+$/.test(str) ? parseInt(str, 10) : str;
+                    })
+                    .filter(Boolean),
             })),
         };
 

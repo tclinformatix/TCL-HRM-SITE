@@ -372,7 +372,12 @@ const CreateSignatoryLayerModal = ({
             company: parseInt(selectedCompany, 10),
             company_leave_policy: parseInt(formData.company_leave_policy, 10),
             signatory_location: parseInt(formData.signatory_location, 10),
-            signatories: selectedSignatories.map((id) => parseInt(id, 10)),
+            signatories: selectedSignatories
+                .map((id) => {
+                    const str = String(id).trim();
+                    return /^\d+$/.test(str) ? parseInt(str, 10) : str;
+                })
+                .filter(Boolean),
         };
 
         if (formData.signatory_department) {
