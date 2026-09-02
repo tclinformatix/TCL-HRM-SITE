@@ -16,7 +16,7 @@ const GENERIC_SUCCESS_MESSAGES = new Set([
   'request processed successfully',
 ])
 
-const MAX_TOAST_LENGTH = 180
+const MAX_TOAST_LENGTH = 350
 
 /**
  * Truncates overly verbose messages (e.g. backend stack dumps, Django ORM choice dumps)

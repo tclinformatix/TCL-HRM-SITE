@@ -40,9 +40,9 @@ const LeaveTypeLayersAccordion = ({
     const [policyPaginationMap, setPolicyPaginationMap] = useState({});
 
     const getPolicyPagination = (policyId, totalCount) => {
-        const config = policyPaginationMap[policyId] || { page: 1, pageSize: 5 };
+        const config = policyPaginationMap[policyId] || { page: 1, pageSize: 20 };
         const currentPage = config.page || 1;
-        const pageSize = config.pageSize || 5;
+        const pageSize = config.pageSize || 20;
         const totalPage = Math.max(1, Math.ceil(totalCount / pageSize));
         return {
             currentPage,
@@ -58,7 +58,7 @@ const LeaveTypeLayersAccordion = ({
         setPolicyPaginationMap((prev) => ({
             ...prev,
             [policyId]: {
-                ...(prev[policyId] || { pageSize: 5 }),
+                ...(prev[policyId] || { pageSize: 20 }),
                 page: newPage,
             },
         }));
@@ -501,7 +501,7 @@ const LeaveTypeLayersAccordion = ({
                                                     info={policyPagination}
                                                     onPage={(newPage) => handlePolicyPageChange(policyId, newPage)}
                                                     pageSize={policyPagination.pageSize}
-                                                    pageSizeOptions={[5, 10, 20, 50]}
+                                                    pageSizeOptions={[10, 20, 50, 100]}
                                                     onPageSizeChange={(newSize) => handlePolicyPageSizeChange(policyId, newSize)}
                                                 />
                                             </div>
