@@ -5,6 +5,7 @@ import { Row, Col, Form, Card, Badge, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
 const EditLeaveModal = ({
@@ -26,6 +27,7 @@ const EditLeaveModal = ({
     const [existingDocs, setExistingDocs] = useState([]);
     const [removedDocs, setRemovedDocs] = useState([]);
     const [newDocs, setNewDocs] = useState([]);
+    const [previewDoc, setPreviewDoc] = useState(null);
     const [breakdown, setBreakdown] = useState(null);
     const [loadingBreakdown, setLoadingBreakdown] = useState(false);
 
@@ -182,10 +184,11 @@ const EditLeaveModal = ({
             formData.leave_end_date < formData.leave_start_date);
 
     return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Leave Request #${record?.id || ''}`}
+        <>
+            <AppModal
+                show={show && !previewDoc}
+                onHide={onHide}
+                title={`Edit Leave Request #${record?.id || ''}`}
             size="lg"
             onSubmit={handleFormSubmit}
             submitLabel="Save Changes"
@@ -378,30 +381,13 @@ const EditLeaveModal = ({
                 {existingDocs.length > 0 && (
                     <Col md={12}>
                         <Form.Label className="fw-semibold">Existing Attached Documents</Form.Label>
-                        <div className="d-flex flex-column gap-1">
-                            {existingDocs.map((doc, idx) => {
-                                const docName = getDocFileName(doc, idx);
-                                return (
-                                    <div
-                                        key={idx}
-                                        className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                    >
-                                        <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
-                                            {docName}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-link text-danger p-0 border-0"
-                                            onClick={() => handleRemoveExistingDoc(doc, idx)}
-                                            title="Remove document"
-                                        >
-                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        <FileAttachmentList
+                            files={existingDocs}
+                            onRemove={handleRemoveExistingDoc}
+                            onPreview={setPreviewDoc}
+                            badgeText="Existing"
+                            badgeVariant="primary"
+                        />
                     </Col>
                 )}
 
@@ -435,33 +421,27 @@ const EditLeaveModal = ({
                             />
 
                             {newDocs.length > 0 && (
-                                <div className="mt-2 d-flex flex-column gap-1">
-                                    {newDocs.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                        >
-                                            <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-success flex-shrink-0" />
-                                                {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                                            </span>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-link text-danger p-0 border-0"
-                                                onClick={() => handleRemoveNewFile(idx)}
-                                                title="Remove file"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                <FileAttachmentList
+                                    files={newDocs}
+                                    onRemove={handleRemoveNewFile}
+                                    onPreview={setPreviewDoc}
+                                    badgeText="New"
+                                    badgeVariant="success"
+                                    className="mt-2"
+                                />
                             )}
                         </Form.Group>
                     </Col>
                 )}
             </Row>
         </AppModal>
+
+        <FilePreviewModal
+            show={!!previewDoc}
+            file={previewDoc}
+            onHide={() => setPreviewDoc(null)}
+        />
+    </>
     );
 };
 

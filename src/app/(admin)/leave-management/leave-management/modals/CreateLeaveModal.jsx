@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
 const CreateLeaveModal = ({
@@ -30,6 +31,7 @@ const CreateLeaveModal = ({
     });
 
     const [documents, setDocuments] = useState([]);
+    const [previewDoc, setPreviewDoc] = useState(null);
     const [employees, setEmployees] = useState([]);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [initialLoading, setInitialLoading] = useState(false);
@@ -278,10 +280,11 @@ const CreateLeaveModal = ({
             formData.leave_end_date < formData.leave_start_date);
 
     return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Create Leave Request"
+        <>
+            <AppModal
+                show={show && !previewDoc}
+                onHide={onHide}
+                title="Create Leave Request"
             size="lg"
             loading={initialLoading || (show && employees.length === 0 && loadingEmployees)}
             onSubmit={handleFormSubmit}
@@ -594,33 +597,25 @@ const CreateLeaveModal = ({
                             />
 
                             {documents.length > 0 && (
-                                <div className="mt-2 d-flex flex-column gap-1">
-                                    {documents.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                        >
-                                            <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
-                                                {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                                            </span>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-link text-danger p-0 border-0"
-                                                onClick={() => handleRemoveFile(idx)}
-                                                title="Remove file"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                <FileAttachmentList
+                                    files={documents}
+                                    onRemove={handleRemoveFile}
+                                    onPreview={setPreviewDoc}
+                                    className="mt-2"
+                                />
                             )}
                         </Form.Group>
                     </Col>
                 )}
             </Row>
         </AppModal>
+
+        <FilePreviewModal
+            show={!!previewDoc}
+            file={previewDoc}
+            onHide={() => setPreviewDoc(null)}
+        />
+    </>
     );
 };
 
