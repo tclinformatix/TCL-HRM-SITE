@@ -560,9 +560,9 @@ const BulkCreateSignatoryLayersModal = ({
                                             ? 'Loading locations...'
                                             : 'Select location...'
                                     }
-                                    disabled={!selectedCompany || locationsLoading || submitting}
+                                    disabled={Boolean(preselectedLocation) || !selectedCompany || locationsLoading || submitting}
                                     required
-                                    clearable={false}
+                                    clearable={!preselectedLocation}
                                     error={errors.signatory_location}
                                 />
                             </Col>

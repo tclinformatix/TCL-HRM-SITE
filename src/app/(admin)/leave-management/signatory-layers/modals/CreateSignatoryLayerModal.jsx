@@ -434,9 +434,9 @@ const CreateSignatoryLayerModal = ({
                                     ? 'Loading policies...'
                                     : 'Select leave policy...'
                             }
-                            disabled={!selectedCompany || policyField?.disabled || submitting}
+                            disabled={Boolean(preselectedPolicy) || !selectedCompany || policyField?.disabled || submitting}
                             required
-                            clearable={false}
+                            clearable={!preselectedPolicy}
                             fetchOptions={policyField?.fetchOptions}
                             hasMore={policyField?.hasMore}
                             error={errors.company_leave_policy}
@@ -457,9 +457,9 @@ const CreateSignatoryLayerModal = ({
                                     ? 'Loading locations...'
                                     : 'Select location...'
                             }
-                            disabled={!selectedCompany || locationField?.disabled || submitting}
+                            disabled={Boolean(preselectedLocation) || !selectedCompany || locationField?.disabled || submitting}
                             required
-                            clearable={false}
+                            clearable={!preselectedLocation}
                             fetchOptions={locationField?.fetchOptions}
                             hasMore={locationField?.hasMore}
                             error={errors.signatory_location}
