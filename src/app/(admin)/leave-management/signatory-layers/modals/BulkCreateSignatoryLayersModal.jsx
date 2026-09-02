@@ -621,7 +621,6 @@ const BulkCreateSignatoryLayersModal = ({
                                 placeholder="Search leave policies..."
                                 showSelectAll={true}
                                 dropdown={true}
-                                label="Leave Policies"
                                 disabled={submitting}
                                 maxHeight="240px"
                             />
@@ -658,10 +657,13 @@ const BulkCreateSignatoryLayersModal = ({
                         </div>
 
                         <div className="d-flex flex-column gap-3">
-                            {layers.map((layer, idx) => {
-                                const layerNum = idx + 1;
-                                const isRemovable = layers.length > 1;
-                                const layerError = errors[`layer_${idx}`];
+                            {[...layers]
+                                .map((layer, idx) => ({ layer, idx }))
+                                .reverse()
+                                .map(({ layer, idx }) => {
+                                    const layerNum = idx + 1;
+                                    const isRemovable = layers.length > 1;
+                                    const layerError = errors[`layer_${idx}`];
 
                                 return (
                                     <div
