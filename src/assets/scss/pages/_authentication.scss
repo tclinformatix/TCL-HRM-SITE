@@ -105,3 +105,32 @@ p.no-span {
           box-shadow: 0 0 0 0.15rem rgba(96, 75, 227, 0.15) !important;
      }
 }
+
+.btn-nexora {
+     background: linear-gradient(135deg, #0284c7 0%, #5b4fe1 50%, #c026d3 100%) !important;
+     color: #ffffff !important;
+     border: none !important;
+     box-shadow: 0 4px 14px rgba(91, 79, 225, 0.25) !important;
+     transition: all 0.25s ease-in-out !important;
+     font-weight: 600;
+
+     &:hover {
+          background: linear-gradient(135deg, #0369a1 0%, #4f46e5 50%, #a21caf 100%) !important;
+          box-shadow: 0 6px 18px rgba(91, 79, 225, 0.35) !important;
+          transform: translateY(-1px);
+          color: #ffffff !important;
+     }
+
+     &:active {
+          transform: translateY(0);
+          box-shadow: 0 2px 6px rgba(91, 79, 225, 0.25) !important;
+     }
+
+     &:disabled,
+     &.disabled {
+          opacity: 0.65 !important;
+          box-shadow: none !important;
+          transform: none !important;
+          cursor: not-allowed;
+     }
+}

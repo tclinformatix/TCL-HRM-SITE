@@ -239,11 +239,9 @@ const SignUp = () => {
 
                   <div className="mb-3 text-center d-grid">
                     <Button
-                      variant="primary"
                       type="submit"
-                      className="py-2.5 fw-semibold rounded-3 shadow-sm border-0"
+                      className="btn-nexora py-2.5 fw-semibold rounded-3 border-0"
                       disabled={loading}
-                      style={{ transition: 'all 0.2s' }}
                     >
                       {loading ? (
                         <>
