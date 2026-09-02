@@ -51,6 +51,7 @@ import ReportSelectionModal from './modals/ReportSelectionModal'
 import useOpt from '@/hooks/useOpt'
 import { getStatusVariant } from '@/components/ui/StatusBadge'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
+import IngestHealthBanner from './components/IngestHealthBanner'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
 import LoadingComponent from '@/components/ui/LoadingComponent'
@@ -2186,7 +2187,12 @@ const AttendanceRecordPage = () => {
                 `}</style>
         <PageTitle title="Attendance Records" />
 
-
+        {/*
+          Surfaces a stalled BioTime sync where it cannot be missed. Checked on page
+          load rather than by a scheduled job, because the failure that started this -
+          celery beat dying overnight - takes any beat-scheduled monitor down with it.
+        */}
+        <IngestHealthBanner />
 
         <AttendanceRecordFilters
           companyOptions={companyOptions}

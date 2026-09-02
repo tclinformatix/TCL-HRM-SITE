@@ -684,6 +684,27 @@ export const attendanceRecordApi = {
         return { queued: true, detail };
     },
 
+    /**
+     * Is attendance ingestion actually running?
+     *
+     * Answered by the web process from stored state, with no dependency on Celery.
+     * That is the point: beat died at 04:15 one morning and nothing reported it,
+     * because anything scheduled to notice dies with it.
+     */
+    getIngestHealth: async () => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/ingest-health/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
     getHistory: async (pk) => {
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/${pk}/history/`;
         const response = await fetch(url, {
