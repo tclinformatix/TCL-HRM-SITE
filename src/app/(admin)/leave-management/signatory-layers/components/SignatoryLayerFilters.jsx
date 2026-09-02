@@ -107,24 +107,9 @@ const SignatoryLayerFilters = ({
             </Row>
 
             <FilterActionButtons
-                preActions={
-                    canCreate && (
-                        <AppButton
-                            pill
-                            variant="outline-primary"
-                            size="sm"
-                            onClick={onBulkCreateClick}
-                            disabled={utilsLoading}
-                            icon="solar:layers-minimalistic-broken"
-                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
-                        >
-                            Bulk Create Layers
-                        </AppButton>
-                    )
-                }
                 showCreate={canCreate}
-                onCreate={onCreateClick}
-                createLabel="Create Signatory Layer"
+                onCreate={onBulkCreateClick}
+                createLabel="Bulk Create Layers"
                 createDisabled={utilsLoading}
                 showReset={true}
                 onReset={onResetFilters}
