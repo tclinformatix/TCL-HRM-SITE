@@ -58,9 +58,20 @@ const SignatoryLayerDetailsPage = () => {
         fetchLayerDetails();
     }, [fetchLayerDetails]);
 
+    const locationId = searchParams.get('location_id');
+    const policyId = searchParams.get('policy_id');
+
     const handleBack = () => {
         const resolvedCompId = details?.company_id || details?.company?.id || companyId;
-        const query = resolvedCompId ? `?company_id=${resolvedCompId}` : '';
+        const resolvedLocId = details?.signatory_location?.id || details?.signatory_location || locationId;
+        const resolvedPolId = details?.company_leave_policy?.id || details?.company_leave_policy || policyId;
+
+        const urlParams = new URLSearchParams();
+        if (resolvedCompId) urlParams.set('company_id', resolvedCompId);
+        if (resolvedLocId) urlParams.set('location_id', resolvedLocId);
+        if (resolvedPolId) urlParams.set('policy_id', resolvedPolId);
+
+        const query = urlParams.toString() ? `?${urlParams.toString()}` : '';
         router.push(`/leave-management/signatory-layers${query}`);
     };
 

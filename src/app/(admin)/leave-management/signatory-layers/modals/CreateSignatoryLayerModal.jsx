@@ -16,12 +16,14 @@ const CreateSignatoryLayerModal = ({
     onSubmit,
     companies = [],
     preselectedCompany = '',
+    preselectedLocation = '',
+    preselectedPolicy = '',
     submitting = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [formData, setFormData] = useState({
-        company_leave_policy: '',
-        signatory_location: '',
+        company_leave_policy: preselectedPolicy || '',
+        signatory_location: preselectedLocation || '',
         signatory_department: '',
     });
     const [employeesList, setEmployeesList] = useState([]);
@@ -205,8 +207,8 @@ const CreateSignatoryLayerModal = ({
             const comp = preselectedCompany || (companies[0]?.id ? String(companies[0].id) : '');
             setSelectedCompany(comp);
             setFormData({
-                company_leave_policy: '',
-                signatory_location: '',
+                company_leave_policy: preselectedPolicy ? String(preselectedPolicy) : '',
+                signatory_location: preselectedLocation ? String(preselectedLocation) : '',
                 signatory_department: '',
             });
             setSelectedSignatories([]);
@@ -216,7 +218,7 @@ const CreateSignatoryLayerModal = ({
                 loadEmployees(comp, '');
             }
         }
-    }, [show, preselectedCompany, companies, loadEmployees]);
+    }, [show, preselectedCompany, preselectedLocation, preselectedPolicy, companies, loadEmployees]);
 
     const handleCompanyChange = (e) => {
         const newComp = e.target.value;
