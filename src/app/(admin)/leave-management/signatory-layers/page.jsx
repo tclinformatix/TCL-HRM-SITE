@@ -18,7 +18,6 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 
 // Feature Components & Modals
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
-import SignatoryLayerFilters from './components/SignatoryLayerFilters';
 import LeaveTypeLayersAccordion from './components/LeaveTypeLayersAccordion';
 import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
 import EditSignatoryLayerModal from './modals/EditSignatoryLayerModal';
@@ -564,29 +563,6 @@ const SignatoryLayersPage = () => {
                     onBack={handleBack}
                 />
 
-                {/* STEP 3: Signatory Layers Filter Toolbar */}
-                {currentStep === 3 && (
-                    <SignatoryLayerFilters
-                        companyName={companyName}
-                        locationName={locationName}
-                        fields={tableFilterFields}
-                        onFilterChange={handleDepartmentFilterChange}
-                        onResetFilters={handleResetDepartmentFilter}
-                        activeFilterCount={appliedTableFilters.length}
-                        appliedFilters={appliedTableFilters}
-                        canCreate={can.create}
-                        canAuditViewModel={can.auditViewModel}
-                        onCreateClick={() => {
-                            setPreselectedPolicyForModal('');
-                            createModal.show();
-                        }}
-                        onBulkCreateClick={bulkCreateModal.show}
-                        onOpenHistory={recordActions.modelHistoryModal.show}
-                        utilsLoading={departmentsLoading}
-                        onChangeStep={handleStepSelect}
-                    />
-                )}
-
                 {/* Main Content Area */}
                 <Row>
                     <Col xl={12}>
@@ -633,6 +609,8 @@ const SignatoryLayersPage = () => {
                                 onOpenSignatoriesModal={handleOpenSignatoriesModal}
                                 onCreateLayerForPolicy={handleCreateLayerForPolicy}
                                 onFetchPolicyLayers={fetchPolicyLayers}
+                                onBulkCreateClick={bulkCreateModal.show}
+                                onOpenHistory={recordActions.modelHistoryModal.show}
                                 navigatingRowId={navigatingRowId}
                                 searchText={searchText}
                                 departmentId={departmentId}

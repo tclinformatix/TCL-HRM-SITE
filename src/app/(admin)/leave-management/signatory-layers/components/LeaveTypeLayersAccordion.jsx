@@ -29,6 +29,8 @@ const LeaveTypeLayersAccordion = ({
     onOpenSignatoriesModal,
     onCreateLayerForPolicy,
     onFetchPolicyLayers,
+    onBulkCreateClick,
+    onOpenHistory,
     navigatingRowId = null,
     searchText = '',
     departmentId = '',
@@ -186,18 +188,42 @@ const LeaveTypeLayersAccordion = ({
                 </div>
 
                 <div className="d-flex align-items-center gap-2">
-                    <Button
+                    {can?.auditViewModel && onOpenHistory && (
+                        <AppButton
+                            variant="outline-secondary"
+                            pill
+                            size="sm"
+                            onClick={onOpenHistory}
+                            icon="solar:clipboard-check-broken"
+                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
+                        >
+                            Feature Audit History
+                        </AppButton>
+                    )}
+
+                    {can?.create && onBulkCreateClick && (
+                        <AppButton
+                            variant="primary"
+                            pill
+                            size="sm"
+                            onClick={onBulkCreateClick}
+                            icon="solar:layers-minimalistic-bold"
+                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                        >
+                            Bulk Create Layers
+                        </AppButton>
+                    )}
+
+                    <AppButton
                         variant="outline-secondary"
+                        pill
                         size="sm"
                         onClick={allExpanded ? handleCollapseAll : handleExpandAll}
-                        className="d-inline-flex align-items-center gap-1.5 py-1.5 px-3 rounded-pill fs-12 fw-medium border-light-subtle shadow-none text-body"
+                        icon={allExpanded ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
                     >
-                        <IconifyIcon
-                            icon={allExpanded ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
-                            className="fs-14 text-muted"
-                        />
-                        <span>{allExpanded ? 'Collapse All' : 'Expand All'}</span>
-                    </Button>
+                        {allExpanded ? 'Collapse All' : 'Expand All'}
+                    </AppButton>
                 </div>
             </div>
 
