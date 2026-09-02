@@ -63,10 +63,14 @@ export const attendancePayRuleApi = {
   // Signature matches what `useFetchList` calls with. Page and page size are accepted
   // and ignored: the endpoint returns the company's whole rule set in one response.
   list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
+    // `search` is forwarded like every other filter — the endpoint searches over
+    // status, scope and rule type. It used to be dropped here, which left the table's
+    // search box inert: `TableView` renders the rows it is handed and does no
+    // filtering of its own.
     const params = buildParams({ company_id: companyId })
     Object.entries(filters || {}).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return
-      if (key === 'company_id' || key === 'search') return
+      if (key === 'company_id') return
       params.set(key, String(value))
     })
 

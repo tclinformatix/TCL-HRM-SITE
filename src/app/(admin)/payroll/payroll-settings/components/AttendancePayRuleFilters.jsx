@@ -22,9 +22,13 @@ const AttendancePayRuleFilters = ({
   locationOptions = [],
   locationId = '',
   onLocationChange = () => {},
+  locationLoading = false,
+  onLocationSearch = null,
   departmentOptions = [],
   departmentId = '',
   onDepartmentChange = () => {},
+  departmentLoading = false,
+  onDepartmentSearch = null,
   isActive = '',
   onIsActiveChange = () => {},
   onResetFilters = () => {},
@@ -81,6 +85,9 @@ const AttendancePayRuleFilters = ({
                   options={locationOptions}
                   value={locationId}
                   onChange={(e) => onLocationChange(e.target.value)}
+                  loading={locationLoading}
+                  serverSearch={!!onLocationSearch}
+                  onSearchChange={onLocationSearch || undefined}
                   placeholder="All Locations"
                   showIcon={false}
                   isClearable={true}
@@ -96,6 +103,9 @@ const AttendancePayRuleFilters = ({
                   options={departmentOptions}
                   value={departmentId}
                   onChange={(e) => onDepartmentChange(e.target.value)}
+                  loading={departmentLoading}
+                  serverSearch={!!onDepartmentSearch}
+                  onSearchChange={onDepartmentSearch || undefined}
                   placeholder="All Departments"
                   showIcon={false}
                   isClearable={true}

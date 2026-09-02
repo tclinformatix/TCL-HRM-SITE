@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast'
 
 import { attendancePayRuleApi } from './utils/attendancePayRuleApi'
 import { useAttendancePayRuleTableConfig } from './hooks/useAttendancePayRuleTableConfig'
+import { useScopePickers } from './hooks/useScopePickers'
 import AttendancePayRuleFilters from './components/AttendancePayRuleFilters'
 import CreateAttendancePayRuleModal from './modals/CreateAttendancePayRuleModal'
 import EditAttendancePayRuleModal from './modals/EditAttendancePayRuleModal'
@@ -51,7 +52,6 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
 
     const [company, setCompany] = useState(() => searchParams.get('company') || '')
     const [choices, setChoices] = useState({ status_choices: {}, mode_choices: {} })
-    const [scopeOptions, setScopeOptions] = useState({ locations: [], departments: [] })
 
     // 1. Company context and the static choices behind the form's selectors.
     const { companies, loading: initLoading } = useCompanyFilter(
@@ -75,37 +75,17 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
         }
     )
 
-    // 2. The scope selectors. Fetched separately from the static choices because they
-    //    only exist once a company is chosen. The preview modal fetches its own
-    //    employees and pay periods, on demand and searched server-side — those lists
-    //    are far too long to preload.
-    useEffect(() => {
-        if (!company) {
-            setScopeOptions({ locations: [], departments: [] })
-            return
-        }
-        let cancelled = false
-        const load = async () => {
-            try {
-                const res = await attendancePayRuleApi.getUtils({
-                    company_id: company,
-                    location: 'true',
-                    department: 'true',
-                })
-                if (cancelled || !res) return
-                setScopeOptions({
-                    locations: rowsOf(res.locations),
-                    departments: rowsOf(res.departments),
-                })
-            } catch (err) {
-                console.error('Error fetching attendance pay rule scope options:', err)
-            }
-        }
-        load()
-        return () => {
-            cancelled = true
-        }
-    }, [company])
+    // 2. The location and department pickers, searched on the server. The backend
+    //    returns 20 rows per request and this company has 141 departments, so a
+    //    client-side filter over one preloaded page could never find most of them.
+    const {
+        locationOptions,
+        locationLoading,
+        onLocationSearch,
+        departmentOptions,
+        departmentLoading,
+        onDepartmentSearch,
+    } = useScopePickers(company)
 
     // 3. Filter and pagination state, synced to the URL.
     const {
@@ -212,14 +192,6 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
     const statusOptions = useMemo(() => toOptions(choices.status_choices), [choices.status_choices])
     const modeOptions = useMemo(() => toOptions(choices.mode_choices), [choices.mode_choices])
 
-    const locationOptions = useMemo(
-        () => (scopeOptions.locations || []).map((l) => ({ value: String(l.id), label: l.name })),
-        [scopeOptions.locations]
-    )
-    const departmentOptions = useMemo(
-        () => (scopeOptions.departments || []).map((d) => ({ value: String(d.id), label: d.name })),
-        [scopeOptions.departments]
-    )
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -254,9 +226,13 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
                             locationOptions={locationOptions}
                             locationId={activeFilters.location_id || ''}
                             onLocationChange={(value) => handleFilterChange('location_id', value)}
+                            locationLoading={locationLoading}
+                            onLocationSearch={onLocationSearch}
                             departmentOptions={departmentOptions}
                             departmentId={activeFilters.department_id || ''}
                             onDepartmentChange={(value) => handleFilterChange('department_id', value)}
+                            departmentLoading={departmentLoading}
+                            onDepartmentSearch={onDepartmentSearch}
                             isActive={activeFilters.is_active || ''}
                             onIsActiveChange={(value) => handleFilterChange('is_active', value)}
                             onResetFilters={handleClearFilters}
@@ -294,7 +270,14 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
                             searchText={searchText}
                             searchValue={searchText}
                             onSearchChange={setSearchText}
-                            emptyText="No attendance pay rules for this company yet."
+                            emptyText={
+                                // "none configured" and "none match your filters" are
+                                // different facts, and showing the first while a filter
+                                // is applied reads as data loss.
+                                activeFilterCount > 0 || searchText
+                                    ? 'No attendance pay rules match these filters.'
+                                    : 'No attendance pay rules for this company yet.'
+                            }
                             showSerial={true}
                             striped={false}
                             bordered={true}
@@ -311,7 +294,11 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
                     statusOptions={statusOptions}
                     modeOptions={modeOptions}
                     locationOptions={locationOptions}
+                    locationLoading={locationLoading}
+                    onLocationSearch={onLocationSearch}
                     departmentOptions={departmentOptions}
+                    departmentLoading={departmentLoading}
+                    onDepartmentSearch={onDepartmentSearch}
                     submitting={submitting}
                 />
 
@@ -323,7 +310,11 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
                     statusOptions={statusOptions}
                     modeOptions={modeOptions}
                     locationOptions={locationOptions}
+                    locationLoading={locationLoading}
+                    onLocationSearch={onLocationSearch}
                     departmentOptions={departmentOptions}
+                    departmentLoading={departmentLoading}
+                    onDepartmentSearch={onDepartmentSearch}
                     submitting={submitting}
                 />
 

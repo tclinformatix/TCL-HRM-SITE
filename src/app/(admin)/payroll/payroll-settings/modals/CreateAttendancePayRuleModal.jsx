@@ -36,7 +36,11 @@ const CreateAttendancePayRuleModal = ({
   statusOptions = [],
   modeOptions = [],
   locationOptions = [],
+  locationLoading = false,
+  onLocationSearch = null,
   departmentOptions = [],
+  departmentLoading = false,
+  onDepartmentSearch = null,
   submitting = false,
 }) => {
   const [formData, setFormData] = useState(() => emptyForm(companyId))
@@ -207,6 +211,9 @@ const CreateAttendancePayRuleModal = ({
               options={locationOptions}
               value={formData.location}
               onChange={(e) => handleChange('location', e.target.value)}
+              loading={locationLoading}
+              serverSearch={!!onLocationSearch}
+              onSearchChange={onLocationSearch || undefined}
               placeholder="All Locations"
               showIcon={false}
               isClearable={true}
@@ -224,6 +231,9 @@ const CreateAttendancePayRuleModal = ({
               options={departmentOptions}
               value={formData.department}
               onChange={(e) => handleChange('department', e.target.value)}
+              loading={departmentLoading}
+              serverSearch={!!onDepartmentSearch}
+              onSearchChange={onDepartmentSearch || undefined}
               placeholder="All Departments"
               showIcon={false}
               isClearable={true}
