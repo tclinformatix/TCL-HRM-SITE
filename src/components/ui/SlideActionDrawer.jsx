@@ -129,6 +129,7 @@ const SlideActionDrawer = ({
           padding: 0;
           height: 34px;
           max-width: 100%;
+          flex-shrink: 1;
         }
 
         /* Seamless Dock Track: removes double-border around pill buttons so all buttons are perfectly parallel */
@@ -151,15 +152,23 @@ const SlideActionDrawer = ({
           box-shadow: none;
         }
 
-        /* Expanding Inner Track - Smooth, balanced slide transition */
+        /* Expanding Inner Track - Smooth, balanced slide transition with scroll safety */
         .slide-track-viewport {
-          overflow: hidden;
+          overflow-x: auto;
+          overflow-y: hidden;
           display: flex;
           align-items: center;
           height: 34px;
+          max-width: 100%;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
           transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                       opacity 0.32s ease;
           will-change: width, opacity;
+        }
+
+        .slide-track-viewport::-webkit-scrollbar {
+          display: none;
         }
 
         .slide-track-content {
@@ -169,6 +178,12 @@ const SlideActionDrawer = ({
           padding: 0 0.5rem 0 0;
           white-space: nowrap;
           height: 34px;
+          flex-shrink: 0;
+        }
+
+        .slide-track-content > * {
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
         }
 
         /* Cascading Button Reveal Animation - Crisp, natural reveal */
@@ -202,12 +217,15 @@ const SlideActionDrawer = ({
           display: inline-flex;
           align-items: center;
           gap: 6px;
+          flex-shrink: 0 !important;
+          white-space: nowrap !important;
           transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
           user-select: none;
         }
 
         .slide-dock-trigger .trigger-icon {
           transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+          flex-shrink: 0;
         }
 
         .slide-dock-trigger.is-pinned .trigger-icon {
@@ -223,38 +241,22 @@ const SlideActionDrawer = ({
 
         .trigger-arrow {
           transition: transform 0.3s ease;
+          flex-shrink: 0;
+        }
+
+        .trigger-label {
+          white-space: nowrap;
         }
 
         /* ── Responsive Styling ── */
         @media (max-width: 768px) {
-          .slide-dock-capsule {
-            max-width: 100%;
-          }
-          .slide-track-viewport {
-            max-width: calc(100vw - 120px) !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-          }
-          .slide-track-viewport::-webkit-scrollbar {
-            display: none;
-          }
           .slide-track-content {
             gap: 0.35rem;
-            padding: 0 0.35rem;
+            padding: 0 0.35rem 0 0;
           }
           .slide-dock-trigger {
-            padding: 0 9px;
+            padding: 0 10px;
             font-size: 11.5px;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .slide-track-viewport {
-            max-width: calc(100vw - 90px) !important;
-          }
-          .slide-dock-trigger span.trigger-label {
-            display: none;
           }
         }
       `}</style>
