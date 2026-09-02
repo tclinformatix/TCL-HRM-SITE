@@ -11,21 +11,22 @@ header {
 }
 
 .topbar {
-     transition: all 0.3s ease-in-out;
+     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
      height: $topbar-height;
-     background-color: var(--bs-card-bg, $topbar-bg);
+     background-color: #ffffff;
      margin-left: $main-nav-width;
-     margin-right: 10px;
-     border-bottom: $card-border-width solid $card-border-color;
-     border-top-left-radius: 15px;
-     border-top-right-radius: 15px;
-     box-shadow: $box-shadow-sm;
+     margin-right: 12px;
+     border: 1px solid #eef2f6;
+     border-radius: 12px;
+     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.03);
 
      .navbar-header {
           display: flex;
           margin: 0 auto;
           align-items: center;
           justify-content: space-between;
+          height: 100%;
+          padding: 0 14px;
      }
 
      .topbar-item {
@@ -35,19 +36,44 @@ header {
           height: $topbar-height;
 
           .topbar-button {
-               border: none;
-               border-radius: 50%;
+               width: 38px;
+               height: 38px;
+               border-radius: 10px;
+               border: 1px solid transparent;
                background: transparent;
-               transition: all 0.3s ease-in-out;
-               color: $topbar-item-color;
-               padding: $btn-padding-y $btn-padding-y;
+               transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+               color: #64748b;
+               padding: 0;
                position: relative;
+               display: inline-flex;
+               align-items: center;
+               justify-content: center;
+
+               &:hover {
+                    color: #4f46e5;
+                    background-color: #f8fafc;
+                    border-color: #e2e8f0;
+                    transform: translateY(-1px);
+               }
 
                &.show,
                &.active,
-               &:active,
-               &:hover {
-                    color: $primary;
+               &:active {
+                    color: #4f46e5;
+                    background-color: #eef2ff !important;
+                    border-color: rgba(99, 102, 241, 0.2) !important;
+               }
+
+               img.rounded-circle,
+               .rounded-circle {
+                    border: 2px solid #e2e8f0;
+                    transition: all 0.2s ease;
+               }
+
+               &:hover img.rounded-circle,
+               &:hover .rounded-circle {
+                    border-color: #4f46e5;
+                    box-shadow: 0 0 8px rgba(79, 70, 229, 0.25);
                }
           }
      }
@@ -59,8 +85,17 @@ header {
 
      .app-search {
           .form-control {
-               background: $topbar-search-bg;
-               color: $topbar-item-color;
+               background: #f8fafc;
+               border: 1px solid #e2e8f0;
+               color: #1e293b;
+               border-radius: 8px;
+               font-size: 13px;
+
+               &:focus {
+                    background: #ffffff;
+                    border-color: #4f46e5;
+                    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+               }
           }
      }
 }
