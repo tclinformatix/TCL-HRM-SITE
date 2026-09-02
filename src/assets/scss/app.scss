@@ -108,6 +108,87 @@ tr:hover .tree-table-hover-underline {
 
 // Global Dark Mode Theme Alternates and Overrides
 html[data-bs-theme='dark'] {
+  .main-nav {
+    background: #11141d !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+
+    .logo-box {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .menu-title {
+      color: #64748b !important;
+    }
+
+    .navbar-nav .nav-item .nav-link {
+      color: #94a3b8;
+
+      .nav-icon {
+        color: #64748b;
+      }
+
+      .menu-arrow {
+        color: #64748b;
+      }
+
+      &:hover {
+        color: #f1f5f9;
+        background-color: rgba(255, 255, 255, 0.04);
+
+        .nav-icon {
+          color: #818cf8;
+        }
+
+        .menu-arrow {
+          color: #94a3b8;
+        }
+      }
+
+      &.active {
+        background-color: rgba(99, 102, 241, 0.14) !important;
+        color: #818cf8 !important;
+
+        .nav-icon {
+          color: #818cf8 !important;
+        }
+
+        .menu-arrow {
+          color: #818cf8;
+        }
+      }
+
+      &[aria-expanded='true'] {
+        color: #818cf8;
+
+        .nav-icon {
+          color: #818cf8;
+        }
+
+        .menu-arrow {
+          color: #818cf8;
+        }
+      }
+    }
+
+    .sub-navbar-nav {
+      border-left-color: rgba(255, 255, 255, 0.08) !important;
+
+      .sub-nav-item .sub-nav-link {
+        color: #94a3b8;
+
+        &:hover {
+          color: #f8fafc;
+          background-color: rgba(255, 255, 255, 0.04);
+        }
+
+        &.active {
+          color: #818cf8 !important;
+          background-color: rgba(99, 102, 241, 0.14) !important;
+        }
+      }
+    }
+  }
+
   // Core theme color variable maps for Bootstrap dark mode
   --bs-primary: #60a5fa !important;
   --bs-primary-rgb: 96, 165, 250 !important;

@@ -5,16 +5,15 @@
 header {
      position: sticky;
      top: 0;
-     background: $main-nav-bg;
+     background: transparent;
      z-index: 1005;
      padding-top: 10px;
 }
 
-
 .topbar {
      transition: all 0.3s ease-in-out;
      height: $topbar-height;
-     background-color: $topbar-bg;
+     background-color: var(--bs-card-bg, $topbar-bg);
      margin-left: $main-nav-width;
      margin-right: 10px;
      border-bottom: $card-border-width solid $card-border-color;
@@ -66,7 +65,6 @@ header {
      }
 }
 
-
 // fullscreen exit icon
 [data-toggle="fullscreen"] {
      .fullscreen {
@@ -87,35 +85,6 @@ header {
           display: block;
      }
 }
-
-
-// Dark Mode Icon
-.topbar {
-     #light-dark-mode {
-          .light-mode {
-               display: block;
-          }
-
-          .dark-mode {
-               display: none;
-          }
-     }
-}
-
-[data-bs-theme="dark"] {
-     .topbar {
-          #light-dark-mode {
-               .light-mode {
-                    display: none;
-               }
-
-               .dark-mode {
-                    display: block;
-               }
-          }
-     }
-}
-
 
 html[data-menu-size="hidden"] {
      .topbar {
