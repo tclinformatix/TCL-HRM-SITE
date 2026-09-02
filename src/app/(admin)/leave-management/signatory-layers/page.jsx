@@ -19,15 +19,15 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 // Feature Components & Modals
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
 import SignatoryLayerFilters from './components/SignatoryLayerFilters';
+import LeaveTypeLayersAccordion from './components/LeaveTypeLayersAccordion';
 import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
+import EditSignatoryLayerModal from './modals/EditSignatoryLayerModal';
 import BulkCreateSignatoryLayersModal from './modals/BulkCreateSignatoryLayersModal';
 import SignatoryListModal from './modals/SignatoryListModal';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
 import {
     useCompanyTableConfig,
     useLocationTableConfig,
-    useLeaveTypeTableConfig,
-    useSignatoryLayerTableConfig,
 } from './hooks/useSignatoryLayerTableConfig';
 
 const extractList = (data) => {
@@ -69,20 +69,17 @@ const SignatoryLayersPage = () => {
     const companyName = searchParams.get('company_name') || '';
     const locationId = searchParams.get('location_id') || '';
     const locationName = searchParams.get('location_name') || '';
-    const policyId = searchParams.get('policy_id') || '';
-    const policyName = searchParams.get('policy_name') || '';
     const departmentId = searchParams.get('department_id') || '';
     const searchText = searchParams.get('search') || '';
     const pageNo = parseInt(searchParams.get('page') || '1', 10);
     const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
 
-    // Determine current level in hierarchy (1: Company, 2: Location, 3: Leave Type, 4: Signatories Table)
+    // Determine current level in hierarchy (1: Company, 2: Location, 3: Signatory Layers by Leave Types)
     const currentStep = useMemo(() => {
-        if (companyId && locationId && policyId) return 4;
         if (companyId && locationId) return 3;
         if (companyId) return 2;
         return 1;
-    }, [companyId, locationId, policyId]);
+    }, [companyId, locationId]);
 
     // 3. Table Data & Loading States
     const [dataList, setDataList] = useState([]);
@@ -91,11 +88,45 @@ const SignatoryLayersPage = () => {
     const [navigatingRowId, setNavigatingRowId] = useState(null);
     const [apiError, setApiError] = useState(null);
 
-    // 4. Department Dropdown options for Step 4
+    // Step 3 Specific states: Leave Types & Grouped Layers
+    const [leaveTypesList, setLeaveTypesList] = useState([]);
+    const [layersByPolicy, setLayersByPolicy] = useState({});
+    const [policyLoadingMap, setPolicyLoadingMap] = useState({});
+    const [preselectedPolicyForModal, setPreselectedPolicyForModal] = useState('');
+
+    // Fetch layers for a specific policy on demand when expanded
+    const fetchPolicyLayers = useCallback(
+        async (policyId) => {
+            if (!companyId || !locationId || !policyId) return;
+            const pIdStr = String(policyId);
+            setPolicyLoadingMap((prev) => ({ ...prev, [pIdStr]: true }));
+            try {
+                const res = await signatoryLayerApi.fetchSignatories({
+                    company_id: companyId,
+                    location_id: locationId,
+                    policy_id: policyId,
+                    department_id: departmentId,
+                    search: searchText,
+                });
+                const layers = extractList(res);
+                setLayersByPolicy((prev) => ({
+                    ...prev,
+                    [pIdStr]: layers,
+                }));
+            } catch (err) {
+                console.error(`Failed to load layers for policy ${policyId}:`, err);
+            } finally {
+                setPolicyLoadingMap((prev) => ({ ...prev, [pIdStr]: false }));
+            }
+        },
+        [companyId, locationId, departmentId, searchText]
+    );
+
+    // 4. Department Dropdown options for Step 3
     const [departmentOptions, setDepartmentOptions] = useState([]);
     const [departmentsLoading, setDepartmentsLoading] = useState(false);
 
-    // Fetch Departments only when reaching Step 4
+    // Fetch Departments only when reaching Step 3
     const fetchDepartments = useCallback(async (cId, lId) => {
         if (!cId) {
             setDepartmentOptions([]);
@@ -121,69 +152,59 @@ const SignatoryLayersPage = () => {
     }, []);
 
     useEffect(() => {
-        if (currentStep === 4 && companyId) {
+        if (currentStep === 3 && companyId) {
             fetchDepartments(companyId, locationId);
         } else {
             setDepartmentOptions([]);
         }
     }, [currentStep, companyId, locationId, fetchDepartments]);
 
-    // 5. Fetch Active Step Table Data strictly with 1 API call
+    // 5. Fetch Active Step Data
     const fetchActiveStepData = useCallback(async () => {
         setTableLoading(true);
         setApiError(null);
         try {
-            let res;
             if (currentStep === 1) {
                 // Step 1: Companies
-                res = await signatoryLayerApi.fetchCompanies({
+                const res = await signatoryLayerApi.fetchCompanies({
                     page: pageNo,
                     page_size: pageSize,
                     search: searchText,
                 });
+                if (res) {
+                    setDataList(extractList(res));
+                    setPagination(extractPagination(res, pageNo));
+                }
             } else if (currentStep === 2) {
                 // Step 2: Locations
-                res = await signatoryLayerApi.fetchLocations({
+                const res = await signatoryLayerApi.fetchLocations({
                     company_id: companyId,
                     page: pageNo,
                     page_size: pageSize,
                     search: searchText,
                 });
+                if (res) {
+                    setDataList(extractList(res));
+                    setPagination(extractPagination(res, pageNo));
+                }
             } else if (currentStep === 3) {
-                // Step 3: Leave Types
-                res = await signatoryLayerApi.fetchLeaveTypes({
+                // Step 3: First fetch the list of leave types
+                const typesRes = await signatoryLayerApi.fetchLeaveTypes({
                     company_id: companyId,
                     location_id: locationId,
-                    page: pageNo,
-                    page_size: pageSize,
-                    search: searchText,
                 });
-            } else if (currentStep === 4) {
-                // Step 4: Signatory Layers Table
-                res = await signatoryLayerApi.fetchSignatories({
-                    company_id: companyId,
-                    location_id: locationId,
-                    policy_id: policyId,
-                    department_id: departmentId,
-                    search: searchText,
-                    page: pageNo,
-                    page_size: pageSize,
-                });
-            }
-
-            if (res) {
-                setDataList(extractList(res));
-                setPagination(extractPagination(res, pageNo));
+                const rawTypes = extractList(typesRes);
+                setLeaveTypesList(rawTypes);
             }
         } catch (err) {
-            console.error('Failed to load table data:', err);
+            console.error('Failed to load active step data:', err);
             setApiError(err);
             showToast(err.message || 'Failed to fetch records.', 'danger');
         } finally {
             setTableLoading(false);
             setNavigatingRowId(null);
         }
-    }, [currentStep, companyId, locationId, policyId, departmentId, searchText, pageNo, pageSize]);
+    }, [currentStep, companyId, locationId, searchText, pageNo, pageSize]);
 
     useEffect(() => {
         fetchActiveStepData();
@@ -199,7 +220,7 @@ const SignatoryLayersPage = () => {
                 search: '',
                 page: '1',
             },
-            ['location_id', 'location_name', 'policy_id', 'policy_name', 'department_id']
+            ['location_id', 'location_name', 'department_id']
         );
     };
 
@@ -209,19 +230,6 @@ const SignatoryLayersPage = () => {
             {
                 location_id: String(selectedId),
                 location_name: selectedName,
-                search: '',
-                page: '1',
-            },
-            ['policy_id', 'policy_name', 'department_id']
-        );
-    };
-
-    const handleSelectPolicy = (selectedId, selectedName = '') => {
-        setNavigatingRowId(String(selectedId));
-        patchUrl(
-            {
-                policy_id: String(selectedId),
-                policy_name: selectedName,
                 search: '',
                 page: '1',
             },
@@ -239,8 +247,6 @@ const SignatoryLayersPage = () => {
                     'company_name',
                     'location_id',
                     'location_name',
-                    'policy_id',
-                    'policy_name',
                     'department_id',
                     'search',
                     'page',
@@ -254,28 +260,14 @@ const SignatoryLayersPage = () => {
                     search: '',
                     page: '1',
                 },
-                ['location_id', 'location_name', 'policy_id', 'policy_name', 'department_id']
-            );
-        } else if (targetStep === 3) {
-            patchUrl(
-                {
-                    company_id: companyId,
-                    company_name: companyName,
-                    location_id: locationId,
-                    location_name: locationName,
-                    search: '',
-                    page: '1',
-                },
-                ['policy_id', 'policy_name', 'department_id']
+                ['location_id', 'location_name', 'department_id']
             );
         }
     };
 
     const handleBack = () => {
         setNavigatingRowId(null);
-        if (currentStep === 4) {
-            handleStepSelect(3);
-        } else if (currentStep === 3) {
+        if (currentStep === 3) {
             handleStepSelect(2);
         } else if (currentStep === 2) {
             handleStepSelect(1);
@@ -301,7 +293,7 @@ const SignatoryLayersPage = () => {
         });
     };
 
-    // 8. Step 4 Filters & Action Modals
+    // 8. Step 3 Filters & Action Modals
     const tableFilterFields = useMemo(
         () => [
             {
@@ -358,8 +350,10 @@ const SignatoryLayersPage = () => {
 
     // 9. Record Actions Orchestration
     const createModal = useModal();
+    const editModal = useModal();
     const bulkCreateModal = useModal();
     const [submitting, setSubmitting] = useState(false);
+    const [editingRecord, setEditingRecord] = useState(null);
 
     const recordActions = useRecordActions({
         modelName: 'Signatory Layer',
@@ -384,6 +378,7 @@ const SignatoryLayersPage = () => {
             const res = await signatoryLayerApi.create(payload);
             showToast('Signatory layer created successfully.', 'success');
             createModal.hide();
+            setPreselectedPolicyForModal('');
             const newId = res?.id || res?.data?.id || res?.pk;
             if (newId) {
                 router.push(
@@ -391,13 +386,33 @@ const SignatoryLayersPage = () => {
                         companyName
                     )}&location_id=${locationId}&location_name=${encodeURIComponent(
                         locationName
-                    )}&policy_id=${policyId}&policy_name=${encodeURIComponent(policyName)}`
+                    )}`
                 );
             } else {
                 fetchActiveStepData();
             }
         } catch (err) {
             showToast(err.message || 'Failed to create signatory layer.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleOpenEdit = (layer) => {
+        setEditingRecord(layer);
+        editModal.show();
+    };
+
+    const handleUpdate = async (id, payload) => {
+        setSubmitting(true);
+        try {
+            await signatoryLayerApi.update(id, payload);
+            showToast('Signatory layer updated successfully.', 'success');
+            editModal.hide();
+            setEditingRecord(null);
+            fetchActiveStepData();
+        } catch (err) {
+            showToast(err.message || 'Failed to update signatory layer.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -417,17 +432,13 @@ const SignatoryLayersPage = () => {
         }
     };
 
-    // 10. Table Configurations for All 4 Steps
+    // 10. Table Configurations for Step 1 & Step 2
     const companyTable = useCompanyTableConfig({
         onSelect: (row) => handleSelectCompany(row.id, row.name),
     });
 
     const locationTable = useLocationTableConfig({
         onSelect: (row) => handleSelectLocation(row.id, row.name),
-    });
-
-    const leaveTypeTable = useLeaveTypeTableConfig({
-        onSelect: (row) => handleSelectPolicy(row.id, row.leave_type || row.name),
     });
 
     const handleViewLayer = useCallback(
@@ -439,13 +450,13 @@ const SignatoryLayersPage = () => {
                     companyName
                 )}&location_id=${locationId}&location_name=${encodeURIComponent(
                     locationName
-                )}&policy_id=${policyId}&policy_name=${encodeURIComponent(policyName)}`
+                )}`
             );
         },
-        [router, companyId, companyName, locationId, locationName, policyId, policyName]
+        [router, companyId, companyName, locationId, locationName]
     );
 
-    // 10. Signatories List Preview Modal State
+    // 11. Signatories List Preview Modal State
     const [signatoryModalData, setSignatoryModalData] = useState(null);
     const [showSignatoryModal, setShowSignatoryModal] = useState(false);
 
@@ -459,15 +470,13 @@ const SignatoryLayersPage = () => {
         setSignatoryModalData(null);
     }, []);
 
-    const signatoryTable = useSignatoryLayerTableConfig({
-        can,
-        onView: handleViewLayer,
-        onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
-        onOpenSignatoriesModal: handleOpenSignatoriesModal,
-    });
+    // 12. Create layer shortcut from a specific leave policy card
+    const handleCreateLayerForPolicy = (policyId) => {
+        setPreselectedPolicyForModal(String(policyId));
+        createModal.show();
+    };
 
-    // Active Table Configuration
+    // Active Table Configuration for Step 1 and Step 2
     const activeTableConfig = useMemo(() => {
         if (currentStep === 1) {
             return {
@@ -480,50 +489,22 @@ const SignatoryLayersPage = () => {
                 emptyText: 'No companies found.',
             };
         }
-        if (currentStep === 2) {
-            return {
-                title: companyName ? `Locations — ${companyName}` : 'Locations',
-                titleIcon: 'solar:point-on-map-broken',
-                columns: locationTable.columns,
-                actions: locationTable.actions,
-                searchPlaceholder: 'Search by location name',
-                onRowClick: (row) => handleSelectLocation(row.id, row.name),
-                emptyText: 'No locations found for this company.',
-            };
-        }
-        if (currentStep === 3) {
-            return {
-                title: locationName ? `Leave Types — ${locationName}` : 'Leave Types',
-                titleIcon: 'solar:document-text-broken',
-                columns: leaveTypeTable.columns,
-                actions: leaveTypeTable.actions,
-                searchPlaceholder: 'Search by leave type',
-                onRowClick: (row) => handleSelectPolicy(row.id, row.leave_type || row.name),
-                emptyText: 'No leave types found for this location.',
-            };
-        }
         return {
-            title: 'Signatory Layers',
-            titleIcon: 'solar:layers-minimalistic-broken',
-            columns: signatoryTable.columns,
-            actions: signatoryTable.actions,
-            searchPlaceholder: 'Search by department name, signatory name, signatory id',
-            onRowClick: handleViewLayer,
-            emptyText: 'No signatory layers found for this policy.',
+            title: companyName ? `Locations — ${companyName}` : 'Locations',
+            titleIcon: 'solar:point-on-map-broken',
+            columns: locationTable.columns,
+            actions: locationTable.actions,
+            searchPlaceholder: 'Search by location name',
+            onRowClick: (row) => handleSelectLocation(row.id, row.name),
+            emptyText: 'No locations found for this company.',
         };
     }, [
         currentStep,
         companyName,
-        locationName,
         companyTable.columns,
         companyTable.actions,
         locationTable.columns,
         locationTable.actions,
-        leaveTypeTable.columns,
-        leaveTypeTable.actions,
-        signatoryTable.columns,
-        signatoryTable.actions,
-        handleViewLayer,
     ]);
 
     return (
@@ -537,22 +518,20 @@ const SignatoryLayersPage = () => {
             >
                 <PageTitle title="Signatory Layers" />
 
-                {/* Progressive Breadcrumb Navigation Bar */}
+                {/* Progressive Breadcrumb Navigation Bar (3 Steps) */}
                 <SignatoryBreadcrumbNav
                     currentStep={currentStep}
                     companyName={companyName}
                     locationName={locationName}
-                    policyName={policyName}
                     onStepSelect={handleStepSelect}
                     onBack={handleBack}
                 />
 
-                {/* Step 4 Filter Toolbar */}
-                {currentStep === 4 && (
+                {/* STEP 3: Signatory Layers Filter Toolbar */}
+                {currentStep === 3 && (
                     <SignatoryLayerFilters
                         companyName={companyName}
                         locationName={locationName}
-                        policyName={policyName}
                         fields={tableFilterFields}
                         onFilterChange={handleDepartmentFilterChange}
                         onResetFilters={handleResetDepartmentFilter}
@@ -560,7 +539,10 @@ const SignatoryLayersPage = () => {
                         appliedFilters={appliedTableFilters}
                         canCreate={can.create}
                         canAuditViewModel={can.auditViewModel}
-                        onCreateClick={createModal.show}
+                        onCreateClick={() => {
+                            setPreselectedPolicyForModal('');
+                            createModal.show();
+                        }}
                         onBulkCreateClick={bulkCreateModal.show}
                         onOpenHistory={recordActions.modelHistoryModal.show}
                         utilsLoading={departmentsLoading}
@@ -568,31 +550,52 @@ const SignatoryLayersPage = () => {
                     />
                 )}
 
-                {/* Main Table Section */}
+                {/* Main Content Area */}
                 <Row>
                     <Col xl={12}>
-                        <SmartTableSection
-                            key={currentStep}
-                            title={activeTableConfig.title}
-                            titleIcon={activeTableConfig.titleIcon}
-                            data={dataList}
-                            columns={activeTableConfig.columns}
-                            actions={activeTableConfig.actions}
-                            searchPlaceholder={activeTableConfig.searchPlaceholder}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={handleSearchChange}
-                            pageSize={pageSize}
-                            onPageChange={handlePageChange}
-                            onPageSizeChange={handlePageSizeChange}
-                            onRowClick={activeTableConfig.onRowClick}
-                            emptyText={activeTableConfig.emptyText}
-                            showSerial={true}
-                            asDropdown={false}
-                            isNavigation={false}
-                            rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
-                        />
+                        {currentStep <= 2 ? (
+                            /* Step 1 & 2: Standard SmartTableSection */
+                            <SmartTableSection
+                                key={currentStep}
+                                title={activeTableConfig.title}
+                                titleIcon={activeTableConfig.titleIcon}
+                                data={dataList}
+                                columns={activeTableConfig.columns}
+                                actions={activeTableConfig.actions}
+                                searchPlaceholder={activeTableConfig.searchPlaceholder}
+                                pagination={pagination}
+                                tableLoading={tableLoading}
+                                searchText={searchText}
+                                onSearchChange={handleSearchChange}
+                                pageSize={pageSize}
+                                onPageChange={handlePageChange}
+                                onPageSizeChange={handlePageSizeChange}
+                                onRowClick={activeTableConfig.onRowClick}
+                                emptyText={activeTableConfig.emptyText}
+                                showSerial={true}
+                                asDropdown={false}
+                                isNavigation={false}
+                                rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
+                            />
+                        ) : (
+                            /* Step 3: Collapsible Leave Types & Signatory Layers Accordion */
+                            <LeaveTypeLayersAccordion
+                                leaveTypes={leaveTypesList}
+                                layersByPolicy={layersByPolicy}
+                                policyLoadingMap={policyLoadingMap}
+                                loading={tableLoading}
+                                can={can}
+                                onViewLayer={handleViewLayer}
+                                onEditLayer={handleOpenEdit}
+                                onDeleteLayer={recordActions.deleteConfirmModal.show}
+                                onHistoryLayer={recordActions.recordHistoryModal.show}
+                                onOpenSignatoriesModal={handleOpenSignatoriesModal}
+                                onCreateLayerForPolicy={handleCreateLayerForPolicy}
+                                onFetchPolicyLayers={fetchPolicyLayers}
+                                navigatingRowId={navigatingRowId}
+                                searchText={searchText}
+                            />
+                        )}
                     </Col>
                 </Row>
 
@@ -600,11 +603,29 @@ const SignatoryLayersPage = () => {
                 {createModal.open && (
                     <CreateSignatoryLayerModal
                         show={createModal.open}
-                        onHide={createModal.hide}
+                        onHide={() => {
+                            createModal.hide();
+                            setPreselectedPolicyForModal('');
+                        }}
                         onSubmit={handleCreate}
                         preselectedCompany={companyId}
                         preselectedLocation={locationId}
-                        preselectedPolicy={policyId}
+                        preselectedPolicy={preselectedPolicyForModal}
+                        submitting={submitting}
+                    />
+                )}
+
+                {/* Edit Signatory Layer Modal */}
+                {editModal.open && (
+                    <EditSignatoryLayerModal
+                        show={editModal.open}
+                        onHide={() => {
+                            editModal.hide();
+                            setEditingRecord(null);
+                        }}
+                        onSubmit={handleUpdate}
+                        record={editingRecord}
+                        companyId={companyId}
                         submitting={submitting}
                     />
                 )}

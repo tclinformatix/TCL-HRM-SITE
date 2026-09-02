@@ -14,7 +14,6 @@ const SignatoryBreadcrumbNav = ({
     currentStep = 1,
     companyName = '',
     locationName = '',
-    policyName = '',
     onStepSelect,
     onBack,
 }) => {
@@ -35,17 +34,10 @@ const SignatoryBreadcrumbNav = ({
         },
         {
             step: 3,
-            label: 'Leave Policy',
-            value: policyName,
-            icon: 'solar:document-text-broken',
-            fallback: 'Select Policy',
-        },
-        {
-            step: 4,
             label: 'Signatory Layers',
-            value: policyName ? `${policyName} Layers` : '',
+            value: locationName ? `${locationName} Layers` : 'Signatory Layers',
             icon: 'solar:layers-minimalistic-broken',
-            fallback: 'Layers Table',
+            fallback: 'Signatory Layers',
         },
     ];
 
@@ -126,7 +118,7 @@ const SignatoryBreadcrumbNav = ({
                             bg="light"
                             className="text-muted border border-light-subtle px-3 py-1.5 rounded-pill fw-normal fs-12 d-inline-flex align-items-center gap-1.5"
                         >
-                            <span>Step {currentStep} of 4:</span>
+                            <span>Step {currentStep} of 3:</span>
                             <span className="fw-semibold text-body">{steps[currentStep - 1]?.label}</span>
                         </Badge>
                     </div>
