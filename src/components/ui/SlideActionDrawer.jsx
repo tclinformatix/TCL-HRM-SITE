@@ -78,7 +78,7 @@ const SlideActionDrawer = ({
     if (!isPinned) {
       closeTimerRef.current = setTimeout(() => {
         setIsOpen(false)
-      }, 380)
+      }, 750)
     }
   }, [isPinned])
 
@@ -151,14 +151,14 @@ const SlideActionDrawer = ({
           box-shadow: none;
         }
 
-        /* Expanding Inner Track */
+        /* Expanding Inner Track - Slower, luxury slide transition */
         .slide-track-viewport {
           overflow: hidden;
           display: flex;
           align-items: center;
           height: 34px;
-          transition: width 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-                      opacity 0.22s ease;
+          transition: width 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+                      opacity 0.5s ease;
           will-change: width, opacity;
         }
 
@@ -171,20 +171,20 @@ const SlideActionDrawer = ({
           height: 34px;
         }
 
-        /* Cascading Button Reveal Animation */
+        /* Cascading Button Reveal Animation - Slower, elegant reveal */
         .slide-track-viewport.is-open .slide-track-content > * {
-          animation: slideButtonCascade 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+          animation: slideButtonCascade 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
-        .slide-track-viewport.is-open .slide-track-content > *:nth-child(1) { animation-delay: 0.02s; }
-        .slide-track-viewport.is-open .slide-track-content > *:nth-child(2) { animation-delay: 0.05s; }
-        .slide-track-viewport.is-open .slide-track-content > *:nth-child(3) { animation-delay: 0.08s; }
-        .slide-track-viewport.is-open .slide-track-content > *:nth-child(4) { animation-delay: 0.11s; }
-        .slide-track-viewport.is-open .slide-track-content > *:nth-child(5) { animation-delay: 0.14s; }
+        .slide-track-viewport.is-open .slide-track-content > *:nth-child(1) { animation-delay: 0.08s; }
+        .slide-track-viewport.is-open .slide-track-content > *:nth-child(2) { animation-delay: 0.16s; }
+        .slide-track-viewport.is-open .slide-track-content > *:nth-child(3) { animation-delay: 0.24s; }
+        .slide-track-viewport.is-open .slide-track-content > *:nth-child(4) { animation-delay: 0.32s; }
+        .slide-track-viewport.is-open .slide-track-content > *:nth-child(5) { animation-delay: 0.40s; }
 
         @keyframes slideButtonCascade {
           from {
             opacity: 0;
-            transform: translateX(12px) scale(0.96);
+            transform: translateX(18px) scale(0.94);
           }
           to {
             opacity: 1;
@@ -202,12 +202,12 @@ const SlideActionDrawer = ({
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
           user-select: none;
         }
 
         .slide-dock-trigger .trigger-icon {
-          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .slide-dock-trigger.is-pinned .trigger-icon {
@@ -222,7 +222,7 @@ const SlideActionDrawer = ({
         }
 
         .trigger-arrow {
-          transition: transform 0.25s ease;
+          transition: transform 0.45s ease;
         }
 
         /* ── Responsive Styling ── */
