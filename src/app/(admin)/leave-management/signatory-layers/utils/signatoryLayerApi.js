@@ -188,6 +188,22 @@ export const signatoryLayerApi = {
     },
 
     /**
+     * Bulk create signatory layers
+     * POST /api/service_leave_management/leave-signatory-layers/bulk-create/
+     */
+    bulkCreate: async (data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/bulk-create/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Update an existing signatory layer
      */
     update: async (id, data) => {

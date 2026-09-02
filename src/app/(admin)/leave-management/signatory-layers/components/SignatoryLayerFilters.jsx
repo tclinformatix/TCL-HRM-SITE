@@ -5,6 +5,7 @@ import { Col, Row, Badge } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const SignatoryLayerFilters = ({
@@ -19,6 +20,7 @@ const SignatoryLayerFilters = ({
     canCreate = false,
     canAuditViewModel = false,
     onCreateClick,
+    onBulkCreateClick,
     onOpenHistory,
     utilsLoading = false,
     onChangeStep,
@@ -105,6 +107,21 @@ const SignatoryLayerFilters = ({
             </Row>
 
             <FilterActionButtons
+                preActions={
+                    canCreate && (
+                        <AppButton
+                            pill
+                            variant="outline-primary"
+                            size="sm"
+                            onClick={onBulkCreateClick}
+                            disabled={utilsLoading}
+                            icon="solar:layers-minimalistic-broken"
+                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                        >
+                            Bulk Create Layers
+                        </AppButton>
+                    )
+                }
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Signatory Layer"

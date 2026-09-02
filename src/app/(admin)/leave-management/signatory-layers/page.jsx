@@ -20,6 +20,7 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
 import SignatoryLayerFilters from './components/SignatoryLayerFilters';
 import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
+import BulkCreateSignatoryLayersModal from './modals/BulkCreateSignatoryLayersModal';
 import SignatoryListModal from './modals/SignatoryListModal';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
 import {
@@ -357,6 +358,7 @@ const SignatoryLayersPage = () => {
 
     // 9. Record Actions Orchestration
     const createModal = useModal();
+    const bulkCreateModal = useModal();
     const [submitting, setSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
@@ -396,6 +398,20 @@ const SignatoryLayersPage = () => {
             }
         } catch (err) {
             showToast(err.message || 'Failed to create signatory layer.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleBulkCreate = async (payload) => {
+        setSubmitting(true);
+        try {
+            await signatoryLayerApi.bulkCreate(payload);
+            showToast('Signatory layers created successfully in bulk.', 'success');
+            bulkCreateModal.hide();
+            fetchActiveStepData();
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk create signatory layers.', 'danger');
         } finally {
             setSubmitting(false);
         }
@@ -545,6 +561,7 @@ const SignatoryLayersPage = () => {
                         canCreate={can.create}
                         canAuditViewModel={can.auditViewModel}
                         onCreateClick={createModal.show}
+                        onBulkCreateClick={bulkCreateModal.show}
                         onOpenHistory={recordActions.modelHistoryModal.show}
                         utilsLoading={departmentsLoading}
                         onChangeStep={handleStepSelect}
@@ -588,6 +605,19 @@ const SignatoryLayersPage = () => {
                         preselectedCompany={companyId}
                         preselectedLocation={locationId}
                         preselectedPolicy={policyId}
+                        submitting={submitting}
+                    />
+                )}
+
+                {/* Bulk Create Signatory Layers Modal */}
+                {bulkCreateModal.open && (
+                    <BulkCreateSignatoryLayersModal
+                        show={bulkCreateModal.open}
+                        onHide={bulkCreateModal.hide}
+                        onSubmit={handleBulkCreate}
+                        preselectedCompany={companyId}
+                        preselectedLocation={locationId}
+                        preselectedDepartment={departmentId}
                         submitting={submitting}
                     />
                 )}
