@@ -1170,7 +1170,8 @@ const AttendanceRecordPage = () => {
         return
       }
 
-      if (format === 'excel') {
+      // ONLY for Monthly - Calendar Excel: show async generation toast and trigger task in background
+      if (format === 'excel' && subtype === 'calendar') {
         showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
         setShowMonthlyExportModal(false)
 
@@ -1183,13 +1184,9 @@ const AttendanceRecordPage = () => {
               const departmentId = selectedDepartment
               const status = selectedStatus
 
-              if (subtype === 'summarized') {
-                await attendanceRecordApi.companyMonthlySummaryExcel({ date, companyId, locationId, departmentId, status })
-              } else {
-                await attendanceRecordApi.companyMonthlyCalendarExcel({ date, companyId, locationId, departmentId, status })
-              }
+              await attendanceRecordApi.companyMonthlyCalendarExcel({ date, companyId, locationId, departmentId, status })
             } catch (error) {
-              console.error(`Error triggering monthly ${subtype} Excel:`, error)
+              console.error(`Error triggering monthly calendar Excel:`, error)
             }
           })()
         return
@@ -1204,12 +1201,17 @@ const AttendanceRecordPage = () => {
         const status = selectedStatus
 
         if (subtype === 'summarized') {
-          await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
+          if (format === 'pdf') {
+            await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
+          } else {
+            await attendanceRecordApi.companyMonthlySummaryExcel({ date, companyId, locationId, departmentId, status })
+          }
         } else {
           await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
         }
 
-                showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
+        showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
+        setShowMonthlyExportModal(false)
       } catch (error) {
         console.error(`Error exporting monthly ${subtype} ${format}:`, error)
         showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
@@ -1242,30 +1244,6 @@ const AttendanceRecordPage = () => {
         return
       }
 
-      if (format === 'excel') {
-        showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
-        setShowCustomRangeModal(false)
-
-          // Run task asynchronously in the background to trigger generation
-          ; (async () => {
-            try {
-              const companyId = selectedCompany
-              const locationId = selectedLocation
-              const departmentId = selectedDepartment
-              const status = selectedStatus
-
-              if (type === 'employee') {
-                await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
-              } else {
-                await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
-              }
-            } catch (error) {
-              console.error(`Error triggering custom range Excel:`, error)
-            }
-          })()
-        return
-      }
-
       try {
         updateLoadingState('export', true)
         const companyId = selectedCompany
@@ -1274,12 +1252,21 @@ const AttendanceRecordPage = () => {
         const status = selectedStatus
 
         if (type === 'employee') {
-          await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          if (format === 'pdf') {
+            await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          }
         } else {
-          await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          if (format === 'pdf') {
+            await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
+          }
         }
 
-                showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
+        showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
+        setShowCustomRangeModal(false)
       } catch (error) {
         console.error(`Error exporting custom range ${format}:`, error)
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
@@ -1312,32 +1299,6 @@ const AttendanceRecordPage = () => {
         return
       }
 
-      if (format === 'excel') {
-        showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
-        setShowCompanyExportModal(false)
-
-          // Run task asynchronously in the background to trigger generation
-          ; (async () => {
-            try {
-              const date = selectedDate
-              const companyId = selectedCompany
-              const locationId = selectedLocation
-              const departmentId = selectedDepartment
-              const status = selectedStatus
-              const search = searchText.trim()
-
-              if (reportType === 'daily') {
-                await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
-              } else {
-                await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
-              }
-            } catch (error) {
-              console.error(`Error triggering ${reportType} company Excel:`, error)
-            }
-          })()
-        return
-      }
-
       try {
         updateLoadingState('export', true)
         const date = selectedDate
@@ -1348,15 +1309,24 @@ const AttendanceRecordPage = () => {
         const search = searchText.trim()
 
         if (reportType === 'daily') {
-          await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
+          if (format === 'pdf') {
+            await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
+          } else {
+            await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
+          }
         } else {
-          await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+          if (format === 'pdf') {
+            await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+          } else {
+            await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
+          }
         }
 
-                showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company PDF report exported successfully`, 'success')
+        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company ${format.toUpperCase()} report exported successfully`, 'success')
+        setShowCompanyExportModal(false)
       } catch (error) {
-        console.error(`Error exporting ${reportType} company PDF:`, error)
-        showAlert(`Failed to export ${reportType} company PDF report`, 'danger')
+        console.error(`Error exporting ${reportType} company ${format}:`, error)
+        showAlert(`Failed to export ${reportType} company ${format.toUpperCase()} report`, 'danger')
       } finally {
         updateLoadingState('export', false)
       }
