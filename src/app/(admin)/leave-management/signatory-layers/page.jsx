@@ -602,6 +602,7 @@ const SignatoryLayersPage = () => {
                                 onFetchPolicyLayers={fetchPolicyLayers}
                                 navigatingRowId={navigatingRowId}
                                 searchText={searchText}
+                                departmentId={departmentId}
                             />
                         )}
                     </Col>

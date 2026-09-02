@@ -31,6 +31,7 @@ const LeaveTypeLayersAccordion = ({
     onFetchPolicyLayers,
     navigatingRowId = null,
     searchText = '',
+    departmentId = '',
 }) => {
     // Track expanded policy IDs in a Set
     const [expandedIds, setExpandedIds] = useState(new Set());
@@ -93,15 +94,24 @@ const LeaveTypeLayersAccordion = ({
         });
     }, [leaveTypes, layersByPolicy, searchText]);
 
-    // Automatically expand all matched policies when searching
+    // Automatically expand and re-fetch layers when searching or filtering by department
     useEffect(() => {
-        if (searchText && filteredLeaveTypes.length > 0) {
+        if (searchText || departmentId) {
             setExpandedIds(new Set(filteredLeaveTypes.map((lt) => String(lt.id))));
             filteredLeaveTypes.forEach((lt) => {
                 onFetchPolicyLayers?.(lt.id);
             });
         }
-    }, [searchText, filteredLeaveTypes, onFetchPolicyLayers]);
+    }, [searchText, departmentId, filteredLeaveTypes, onFetchPolicyLayers]);
+
+    // Re-fetch any expanded policy layers if department filter changes
+    useEffect(() => {
+        if (expandedIds.size > 0 && !searchText && !departmentId) {
+            expandedIds.forEach((policyId) => {
+                onFetchPolicyLayers?.(policyId);
+            });
+        }
+    }, [departmentId, onFetchPolicyLayers]);
 
     const handleToggleExpand = (policyId) => {
         const idStr = String(policyId);
