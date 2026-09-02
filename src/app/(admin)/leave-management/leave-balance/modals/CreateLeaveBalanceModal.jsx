@@ -185,6 +185,8 @@ const CreateLeaveBalanceModal = ({
                             options={companies}
                             value={selectedCompany}
                             onChange={handleCompanyChange}
+                            valueKey="id"
+                            labelKey="name"
                             required
                             disabled={Boolean(preselectedCompany) || submitting}
                         />
