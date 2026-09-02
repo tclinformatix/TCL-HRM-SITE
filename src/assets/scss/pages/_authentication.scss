@@ -6,52 +6,52 @@
 @keyframes authShapeFloat1 {
   0% {
     transform: translate(0, 0) scale(1) rotate(0deg);
-    opacity: 0.65;
+    opacity: 0.45;
   }
   50% {
-    transform: translate(45px, -35px) scale(1.15) rotate(45deg);
-    opacity: 0.85;
+    transform: translate(35px, -25px) scale(1.1) rotate(30deg);
+    opacity: 0.65;
   }
   100% {
-    transform: translate(-35px, 45px) scale(0.95) rotate(90deg);
-    opacity: 0.65;
+    transform: translate(-25px, 35px) scale(0.95) rotate(60deg);
+    opacity: 0.45;
   }
 }
 
 @keyframes authShapeFloat2 {
   0% {
     transform: translate(0, 0) scale(1) rotate(0deg);
-    opacity: 0.6;
+    opacity: 0.4;
   }
   50% {
-    transform: translate(-55px, 40px) scale(1.2) rotate(-60deg);
-    opacity: 0.8;
+    transform: translate(-40px, 30px) scale(1.12) rotate(-40deg);
+    opacity: 0.6;
   }
   100% {
-    transform: translate(35px, -50px) scale(0.9) rotate(-120deg);
-    opacity: 0.6;
+    transform: translate(25px, -35px) scale(0.92) rotate(-80deg);
+    opacity: 0.4;
   }
 }
 
 @keyframes authShapeFloat3 {
   0% {
     transform: translate(0, 0) scale(1);
-    opacity: 0.5;
+    opacity: 0.35;
   }
   50% {
-    transform: translate(40px, 35px) scale(1.1);
-    opacity: 0.75;
+    transform: translate(30px, 25px) scale(1.08);
+    opacity: 0.55;
   }
   100% {
-    transform: translate(-30px, -40px) scale(0.95);
-    opacity: 0.5;
+    transform: translate(-20px, -30px) scale(0.95);
+    opacity: 0.35;
   }
 }
 
 @keyframes authCardEntrance {
   0% {
     opacity: 0;
-    transform: translateY(28px) scale(0.97);
+    transform: translateY(24px) scale(0.98);
   }
   100% {
     opacity: 1;
@@ -62,7 +62,7 @@
 @keyframes authFadeInUp {
   0% {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(14px);
   }
   100% {
     opacity: 1;
@@ -73,11 +73,11 @@
 @keyframes authLogoPulse {
   0%, 100% {
     transform: translateY(0) scale(1);
-    filter: drop-shadow(0 4px 12px rgba(91, 79, 225, 0.2));
+    filter: drop-shadow(0 4px 10px rgba(79, 70, 229, 0.15));
   }
   50% {
-    transform: translateY(-4px) scale(1.02);
-    filter: drop-shadow(0 8px 20px rgba(91, 79, 225, 0.4));
+    transform: translateY(-3px) scale(1.015);
+    filter: drop-shadow(0 6px 16px rgba(79, 70, 229, 0.25));
   }
 }
 
@@ -85,7 +85,7 @@
   0% {
     transform: translateX(-150%) skewX(-20deg);
   }
-  30%, 100% {
+  25%, 100% {
     transform: translateX(250%) skewX(-20deg);
   }
 }
@@ -96,12 +96,12 @@
 body {
   &.authentication-bg {
     position: relative;
-    background-color: #f3f6fc;
+    background-color: #f8fafc;
     background-image: 
-      radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.16) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(192, 38, 211, 0.14) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(91, 79, 225, 0.14) 0px, transparent 50%),
-      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.22) 1px, transparent 0);
+      radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.08) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.07) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(79, 70, 229, 0.06) 0px, transparent 50%),
+      radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.18) 1px, transparent 0);
     background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
     background-attachment: fixed;
     overflow-x: hidden;
@@ -124,31 +124,31 @@ body {
       &::before {
         content: '';
         position: absolute;
-        width: 480px;
-        height: 480px;
-        top: -120px;
-        left: -120px;
-        background: radial-gradient(circle, rgba(2, 132, 199, 0.35) 0%, rgba(91, 79, 225, 0.18) 60%, transparent 80%);
+        width: 440px;
+        height: 440px;
+        top: -100px;
+        left: -100px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, rgba(99, 102, 241, 0.08) 60%, transparent 80%);
         border-radius: 50%;
-        filter: blur(65px);
+        filter: blur(70px);
         pointer-events: none;
         z-index: 0;
-        animation: authShapeFloat1 15s ease-in-out infinite alternate;
+        animation: authShapeFloat1 18s ease-in-out infinite alternate;
       }
 
       &::after {
         content: '';
         position: absolute;
-        width: 520px;
-        height: 520px;
-        bottom: -140px;
-        right: -120px;
-        background: radial-gradient(circle, rgba(192, 38, 211, 0.32) 0%, rgba(91, 79, 225, 0.18) 50%, transparent 80%);
+        width: 480px;
+        height: 480px;
+        bottom: -120px;
+        right: -100px;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(79, 70, 229, 0.08) 50%, transparent 80%);
         border-radius: 50%;
-        filter: blur(75px);
+        filter: blur(80px);
         pointer-events: none;
         z-index: 0;
-        animation: authShapeFloat2 18s ease-in-out infinite alternate;
+        animation: authShapeFloat2 20s ease-in-out infinite alternate;
       }
     }
   }
@@ -165,34 +165,34 @@ body {
   .auth-shape {
     position: absolute;
     border-radius: 50%;
-    filter: blur(70px);
+    filter: blur(75px);
     pointer-events: none;
 
     &-1 {
-      width: 400px;
-      height: 400px;
-      top: 8%;
-      left: 12%;
-      background: radial-gradient(circle, rgba(2, 132, 199, 0.32) 0%, rgba(91, 79, 225, 0.16) 70%, transparent 90%);
-      animation: authShapeFloat1 20s ease-in-out infinite alternate;
+      width: 380px;
+      height: 380px;
+      top: 10%;
+      left: 10%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.16) 0%, rgba(99, 102, 241, 0.06) 70%, transparent 90%);
+      animation: authShapeFloat1 22s ease-in-out infinite alternate;
     }
 
     &-2 {
-      width: 440px;
-      height: 440px;
-      bottom: 8%;
-      right: 12%;
-      background: radial-gradient(circle, rgba(192, 38, 211, 0.3) 0%, rgba(91, 79, 225, 0.16) 70%, transparent 90%);
-      animation: authShapeFloat2 22s ease-in-out infinite alternate;
+      width: 400px;
+      height: 400px;
+      bottom: 10%;
+      right: 10%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(79, 70, 229, 0.06) 70%, transparent 90%);
+      animation: authShapeFloat2 24s ease-in-out infinite alternate;
     }
 
     &-3 {
-      width: 350px;
-      height: 350px;
-      top: 40%;
-      right: 22%;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.26) 0%, rgba(2, 132, 199, 0.12) 70%, transparent 90%);
-      animation: authShapeFloat3 16s ease-in-out infinite alternate;
+      width: 320px;
+      height: 320px;
+      top: 42%;
+      right: 20%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(59, 130, 246, 0.05) 70%, transparent 90%);
+      animation: authShapeFloat3 18s ease-in-out infinite alternate;
     }
   }
 }
@@ -201,11 +201,11 @@ body {
 .auth-card {
   position: relative;
   background: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  border: 1px solid rgba(226, 232, 240, 0.85) !important;
   box-shadow: 
-    0 20px 40px -15px rgba(15, 23, 42, 0.08),
-    0 0 1px 1px rgba(15, 23, 42, 0.04),
-    0 10px 30px rgba(91, 79, 225, 0.08) !important;
+    0 16px 36px -12px rgba(15, 23, 42, 0.08),
+    0 0 1px 1px rgba(15, 23, 42, 0.03),
+    0 8px 24px rgba(79, 70, 229, 0.04) !important;
   animation: authCardEntrance 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   transition: box-shadow 0.35s ease, border-color 0.35s ease;
 
@@ -215,11 +215,11 @@ body {
     top: 0;
     left: 0;
     right: 0;
-    height: 3.5px;
-    background: linear-gradient(90deg, #0284c7 0%, #5b4fe1 50%, #c026d3 100%);
+    height: 3px;
+    background: linear-gradient(90deg, #3b82f6 0%, #4f46e5 60%, #6366f1 100%);
     border-top-left-radius: var(--bs-border-radius-2xl, 1rem);
     border-top-right-radius: var(--bs-border-radius-2xl, 1rem);
-    opacity: 0.95;
+    opacity: 0.9;
   }
 }
 
@@ -255,7 +255,7 @@ body {
     &:focus {
       border-color: #6366f1 !important;
       background-color: #ffffff !important;
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14), 0 2px 6px rgba(99, 102, 241, 0.08) !important;
+      box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.12), 0 2px 5px rgba(99, 102, 241, 0.06) !important;
       transform: translateY(-1px);
     }
   }
@@ -266,12 +266,12 @@ body {
       border-color: #cbd5e1;
 
       &:checked {
-        background-color: #5b4fe1;
-        border-color: #5b4fe1;
+        background-color: #4f46e5;
+        border-color: #4f46e5;
       }
 
       &:focus {
-        box-shadow: 0 0 0 3px rgba(91, 79, 225, 0.15);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
       }
     }
   }
@@ -305,48 +305,48 @@ html[data-bs-theme="dark"] {
   }
 
   body.authentication-bg {
-    background-color: #12141a;
+    background-color: #0f131a;
     background-image: 
-      radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.2) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(192, 38, 211, 0.18) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(91, 79, 225, 0.2) 0px, transparent 50%),
-      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0);
+      radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.1) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(79, 70, 229, 0.08) 0px, transparent 50%),
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.035) 1px, transparent 0);
     background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
 
     .account-pages {
       &::before {
-        background: radial-gradient(circle, rgba(2, 132, 199, 0.35) 0%, rgba(91, 79, 225, 0.18) 60%, transparent 80%);
-        filter: blur(75px);
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, rgba(79, 70, 229, 0.08) 60%, transparent 80%);
+        filter: blur(80px);
       }
 
       &::after {
-        background: radial-gradient(circle, rgba(192, 38, 211, 0.32) 0%, rgba(91, 79, 225, 0.2) 50%, transparent 80%);
-        filter: blur(85px);
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(79, 70, 229, 0.08) 50%, transparent 80%);
+        filter: blur(90px);
       }
     }
   }
 
   .auth-bg-shapes {
     .auth-shape-1 {
-      background: radial-gradient(circle, rgba(2, 132, 199, 0.22) 0%, rgba(91, 79, 225, 0.1) 70%, transparent 90%);
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(79, 70, 229, 0.05) 70%, transparent 90%);
     }
     .auth-shape-2 {
-      background: radial-gradient(circle, rgba(192, 38, 211, 0.22) 0%, rgba(91, 79, 225, 0.12) 70%, transparent 90%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(79, 70, 229, 0.05) 70%, transparent 90%);
     }
     .auth-shape-3 {
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(2, 132, 199, 0.08) 70%, transparent 90%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.09) 0%, rgba(59, 130, 246, 0.04) 70%, transparent 90%);
     }
   }
 
   .auth-card {
-    background: rgba(26, 29, 38, 0.88) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    background: rgba(22, 26, 36, 0.92) !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     box-shadow: 
-      0 25px 50px -12px rgba(0, 0, 0, 0.65),
-      0 0 35px rgba(91, 79, 225, 0.14),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+      0 20px 45px -10px rgba(0, 0, 0, 0.6),
+      0 0 20px rgba(79, 70, 229, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 
     h3.auth-fade-in,
     h3 {
@@ -373,7 +373,7 @@ html[data-bs-theme="dark"] {
 
     .form-control {
       background-color: var(--bs-body-bg) !important;
-      border: 1.5px solid rgba(255, 255, 255, 0.1) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.09) !important;
       color: var(--bs-body-color) !important;
 
       &::placeholder {
@@ -381,12 +381,12 @@ html[data-bs-theme="dark"] {
       }
 
       &:hover:not(:disabled) {
-        border-color: rgba(255, 255, 255, 0.2) !important;
+        border-color: rgba(255, 255, 255, 0.18) !important;
       }
 
       &:focus {
-        border-color: rgba(91, 79, 225, 0.8) !important;
-        box-shadow: 0 0 0 4px rgba(91, 79, 225, 0.22), 0 2px 8px rgba(91, 79, 225, 0.1) !important;
+        border-color: rgba(99, 102, 241, 0.8) !important;
+        box-shadow: 0 0 0 3.5px rgba(99, 102, 241, 0.18), 0 2px 6px rgba(99, 102, 241, 0.08) !important;
       }
     }
   }
@@ -424,7 +424,7 @@ html[data-bs-theme="dark"] {
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
 
     &:hover {
-      transform: scale(1.06) rotate(1deg);
+      transform: scale(1.04) rotate(0.5deg);
     }
   }
 }
@@ -483,10 +483,10 @@ html[data-bs-theme="dark"] {
 }
 
 html[data-bs-theme="dark"] .auth-link {
-  color: #60a5fa !important;
+  color: #818cf8 !important;
 
   &:hover {
-    color: #93c5fd !important;
+    color: #a5b4fc !important;
   }
 }
 
@@ -495,7 +495,7 @@ html[data-bs-theme="dark"] .auth-link {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   &:hover {
-    transform: translateY(-50%) scale(1.15) !important;
+    transform: translateY(-50%) scale(1.12) !important;
   }
 
   &:active {
@@ -507,7 +507,7 @@ html[data-bs-theme="dark"] .auth-link {
   }
 
   &:hover .auth-eye-icon {
-    color: #5b4fe1 !important;
+    color: #4f46e5 !important;
   }
 }
 
@@ -545,18 +545,18 @@ p.no-span {
   }
 }
 
-// Nexora Gradient Button with Sheen/Shimmer & Hover Glow
+// Nexora Gradient Button with Subtle Sheen & Refined Elevation
 .btn-nexora {
   position: relative;
-  background: linear-gradient(135deg, #0284c7 0%, #5b4fe1 50%, #c026d3 100%) !important;
+  background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 65%, #6366f1 100%) !important;
   color: #ffffff !important;
   border: none !important;
-  box-shadow: 0 4px 16px rgba(91, 79, 225, 0.3) !important;
-  transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
   font-weight: 600;
   overflow: hidden;
 
-  // Shimmer sheen reflection animation
+  // Subtle shimmer sheen reflection animation
   &::after {
     content: '';
     position: absolute;
@@ -566,25 +566,25 @@ p.no-span {
     height: 200%;
     background: linear-gradient(
       60deg,
-      rgba(255, 255, 255, 0) 20%,
-      rgba(255, 255, 255, 0.22) 50%,
-      rgba(255, 255, 255, 0) 80%
+      rgba(255, 255, 255, 0) 25%,
+      rgba(255, 255, 255, 0.14) 50%,
+      rgba(255, 255, 255, 0) 75%
     );
     transform: translateX(-150%) skewX(-20deg);
-    animation: btnShimmer 5s ease-in-out infinite;
+    animation: btnShimmer 6s ease-in-out infinite;
     pointer-events: none;
   }
 
   &:hover {
-    background: linear-gradient(135deg, #0369a1 0%, #4f46e5 50%, #a21caf 100%) !important;
-    box-shadow: 0 8px 25px rgba(91, 79, 225, 0.5), 0 0 15px rgba(192, 38, 211, 0.25) !important;
-    transform: translateY(-2px);
+    background: linear-gradient(135deg, #2563eb 0%, #4338ca 65%, #4f46e5 100%) !important;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35) !important;
+    transform: translateY(-1.5px);
     color: #ffffff !important;
   }
 
   &:active {
-    transform: translateY(0) scale(0.98);
-    box-shadow: 0 2px 8px rgba(91, 79, 225, 0.3) !important;
+    transform: translateY(0) scale(0.99);
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25) !important;
   }
 
   &:disabled,
