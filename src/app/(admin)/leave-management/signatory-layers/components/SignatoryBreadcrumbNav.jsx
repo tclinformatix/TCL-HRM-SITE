@@ -54,13 +54,13 @@ const SignatoryBreadcrumbNav = ({
             <CardBody className="py-2.5 px-3 px-sm-3.5">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     {/* Left: Back button + Breadcrumb steps */}
-                    <div className="d-flex flex-wrap align-items-center gap-2.5">
+                    <div className="d-flex flex-wrap align-items-center gap-3">
                         {currentStep > 1 && (
                             <AppButton
                                 variant="outline-secondary"
                                 size="sm"
                                 onClick={onBack}
-                                className="d-inline-flex align-items-center gap-1.5 py-1.5 px-3 rounded-pill fw-medium border-light-subtle"
+                                className="d-inline-flex align-items-center gap-1.5 py-1.5 px-3 rounded-pill fw-medium border-light-subtle me-2"
                                 title="Go back to previous step"
                             >
                                 <IconifyIcon icon="solar:arrow-left-broken" className="fs-15" />
@@ -110,7 +110,7 @@ const SignatoryBreadcrumbNav = ({
                                             {isCompleted && (
                                                 <IconifyIcon
                                                     icon="solar:check-circle-bold"
-                                                    className="fs-13 text-success ms-0.5"
+                                                    className="fs-13 text-primary ms-0.5 opacity-75"
                                                 />
                                             )}
                                         </div>
