@@ -89,7 +89,7 @@ export const myLeaveRequestApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/cancel/`,
             {
-                method: 'POST',
+                method: 'PATCH',
                 headers: getHeaders(),
             }
         );

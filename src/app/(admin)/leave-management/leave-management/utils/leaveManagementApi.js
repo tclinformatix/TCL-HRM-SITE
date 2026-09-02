@@ -165,7 +165,7 @@ export const leaveManagementApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/leave-management/${id}/cancel/`,
             {
-                method: 'POST',
+                method: 'PATCH',
                 headers: getHeaders(),
             }
         );
