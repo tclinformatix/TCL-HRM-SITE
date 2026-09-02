@@ -165,14 +165,14 @@ const LeaveTypeLayersAccordion = ({
                         {/* 1. Accordion Header Bar */}
                         <div
                             onClick={() => handleToggleExpand(policyId)}
-                            className="py-3 px-3.5 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3 cursor-pointer select-none"
+                            className="py-3 px-3.5 px-md-4 d-flex align-items-center justify-content-between cursor-pointer select-none"
                             style={{ cursor: 'pointer' }}
                         >
-                            {/* Left: Caret Pill + Icon + Title */}
-                            <div className="d-flex align-items-center gap-3">
+                            {/* Left: Caret Pill + Title */}
+                            <div className="d-flex align-items-center" style={{ gap: '14px' }}>
                                 {/* Toggle Caret Icon Container */}
                                 <div
-                                    className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center transition-all ${
+                                    className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center flex-shrink-0 transition-all ${
                                         isExpanded
                                             ? 'bg-light text-primary border-primary border-opacity-50'
                                             : 'bg-light text-muted'
@@ -189,57 +189,17 @@ const LeaveTypeLayersAccordion = ({
                                     />
                                 </div>
 
-                                {/* Leave Type Document Icon */}
-                                <div
-                                    className="avatar-xs rounded-2 bg-light border d-none d-sm-flex align-items-center justify-content-center text-muted"
-                                    style={{ width: '32px', height: '32px', minWidth: '32px' }}
-                                >
-                                    <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
-                                </div>
-
-                                {/* Title & Meta */}
-                                <div className="d-flex flex-column gap-0.5">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <span className="fw-semibold text-dark fs-14">
-                                            {policyName}
-                                        </span>
-                                        {policy.short_code && (
-                                            <Badge bg="light" className="text-muted border fs-11 fw-normal px-2 py-0.5">
-                                                {policy.short_code}
-                                            </Badge>
-                                        )}
-                                    </div>
-                                    <span className="text-muted fs-12">
-                                        {layersCount === 0
-                                            ? 'No approval layers configured'
-                                            : `${layersCount} sequential ${layersCount === 1 ? 'layer' : 'layers'} configured`}
+                                {/* Title & Code */}
+                                <div className="d-flex align-items-center gap-2">
+                                    <span className="fw-semibold text-dark fs-14">
+                                        {policyName}
                                     </span>
+                                    {policy.short_code && (
+                                        <Badge bg="light" className="text-muted border fs-11 fw-normal px-2 py-0.5">
+                                            {policy.short_code}
+                                        </Badge>
+                                    )}
                                 </div>
-                            </div>
-
-                            {/* Right: Badge + Action Buttons */}
-                            <div className="d-flex align-items-center gap-2.5" onClick={(e) => e.stopPropagation()}>
-                                <Badge
-                                    bg="light"
-                                    className="text-muted border px-3 py-1.5 fw-semibold fs-12 rounded-pill d-inline-flex align-items-center gap-1.5"
-                                >
-                                    <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-14" />
-                                    <span>{layersCount} {layersCount === 1 ? 'Layer' : 'Layers'}</span>
-                                </Badge>
-
-                                {can?.create && (
-                                    <AppButton
-                                        pill
-                                        variant="outline-primary"
-                                        size="sm"
-                                        onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
-                                        className="d-inline-flex align-items-center gap-1.5 py-1.5 px-3 fs-12 fw-semibold"
-                                        title={`Add new signatory layer to ${policyName}`}
-                                    >
-                                        <IconifyIcon icon="solar:add-circle-broken" className="fs-15" />
-                                        <span>Add Layer</span>
-                                    </AppButton>
-                                )}
                             </div>
                         </div>
 
@@ -277,7 +237,27 @@ const LeaveTypeLayersAccordion = ({
                                             )}
                                         </div>
                                     ) : (
-                                        <div className="table-responsive rounded-2 border">
+                                        <div>
+                                            <div className="d-flex align-items-center justify-content-between mb-2.5">
+                                                <span className="fs-12 text-muted">
+                                                    {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
+                                                </span>
+                                                {can?.create && (
+                                                    <AppButton
+                                                        pill
+                                                        variant="outline-primary"
+                                                        size="sm"
+                                                        onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
+                                                        className="d-inline-flex align-items-center gap-1.5 py-1 px-3 fs-12 fw-medium"
+                                                        title={`Add new signatory layer to ${policyName}`}
+                                                    >
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                                                        <span>Add Layer</span>
+                                                    </AppButton>
+                                                )}
+                                            </div>
+
+                                            <div className="table-responsive rounded-2 border">
                                             <Table hover className="align-middle mb-0 fs-13">
                                                 <thead className="table-light text-muted fw-semibold">
                                                     <tr>
@@ -451,7 +431,8 @@ const LeaveTypeLayersAccordion = ({
                                                 </tbody>
                                             </Table>
                                         </div>
-                                    )}
+                                    </div>
+                                )}
                                 </div>
                             </div>
                         </Collapse>
