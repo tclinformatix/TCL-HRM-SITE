@@ -188,13 +188,17 @@ const SignatoryLayersPage = () => {
                     setPagination(extractPagination(res, pageNo));
                 }
             } else if (currentStep === 3) {
-                // Step 3: First fetch the list of leave types
+                // Step 3: Fetch the paginated list of leave types
                 const typesRes = await signatoryLayerApi.fetchLeaveTypes({
                     company_id: companyId,
                     location_id: locationId,
+                    page: pageNo,
+                    page_size: pageSize,
+                    search: searchText,
                 });
                 const rawTypes = extractList(typesRes);
                 setLeaveTypesList(rawTypes);
+                setPagination(extractPagination(typesRes, pageNo));
             }
         } catch (err) {
             console.error('Failed to load active step data:', err);
@@ -585,6 +589,10 @@ const SignatoryLayersPage = () => {
                                 policyLoadingMap={policyLoadingMap}
                                 loading={tableLoading}
                                 can={can}
+                                pagination={pagination}
+                                pageSize={pageSize}
+                                onPageChange={handlePageChange}
+                                onPageSizeChange={handlePageSizeChange}
                                 onViewLayer={handleViewLayer}
                                 onEditLayer={handleOpenEdit}
                                 onDeleteLayer={recordActions.deleteConfirmModal.show}

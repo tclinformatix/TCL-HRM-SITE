@@ -6,6 +6,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import formatDateText from '@/utils/formatDateText';
 import { RowActionsDropdown } from '@/components/table/TableView';
+import PaginationBar from '@/components/table/PaginationBar';
 
 /**
  * LeaveTypeLayersAccordion
@@ -17,6 +18,10 @@ const LeaveTypeLayersAccordion = ({
     policyLoadingMap = {},
     loading = false,
     can = {},
+    pagination = null,
+    pageSize = 20,
+    onPageChange,
+    onPageSizeChange,
     onViewLayer,
     onEditLayer,
     onDeleteLayer,
@@ -29,6 +34,44 @@ const LeaveTypeLayersAccordion = ({
 }) => {
     // Track expanded policy IDs in a Set
     const [expandedIds, setExpandedIds] = useState(new Set());
+
+    // Track per-policy table pagination
+    const [policyPaginationMap, setPolicyPaginationMap] = useState({});
+
+    const getPolicyPagination = (policyId, totalCount) => {
+        const config = policyPaginationMap[policyId] || { page: 1, pageSize: 5 };
+        const currentPage = config.page || 1;
+        const pageSize = config.pageSize || 5;
+        const totalPage = Math.max(1, Math.ceil(totalCount / pageSize));
+        return {
+            currentPage,
+            totalPage,
+            pageSize,
+            previousPage: currentPage > 1,
+            nextPage: currentPage < totalPage,
+            totalRecords: totalCount,
+        };
+    };
+
+    const handlePolicyPageChange = (policyId, newPage) => {
+        setPolicyPaginationMap((prev) => ({
+            ...prev,
+            [policyId]: {
+                ...(prev[policyId] || { pageSize: 5 }),
+                page: newPage,
+            },
+        }));
+    };
+
+    const handlePolicyPageSizeChange = (policyId, newSize) => {
+        setPolicyPaginationMap((prev) => ({
+            ...prev,
+            [policyId]: {
+                page: 1,
+                pageSize: newSize,
+            },
+        }));
+    };
 
     // Filter leave types by search query
     const filteredLeaveTypes = useMemo(() => {
@@ -119,12 +162,12 @@ const LeaveTypeLayersAccordion = ({
     return (
         <div className="d-flex flex-column gap-3">
             {/* Header controls: Total counts + Expand/Collapse All */}
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 px-1">
-                <div className="d-flex align-items-center gap-2.5">
-                    <div className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 px-1 mb-1">
+                <div className="d-flex align-items-center" style={{ gap: '12px' }}>
+                    <div className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary flex-shrink-0">
                         <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-16" />
                     </div>
-                    <span className="fw-semibold text-dark fs-14">
+                    <span className="fw-semibold text-dark fs-14 text-nowrap">
                         Leave Types & Approval Workflows
                     </span>
                     <Badge bg="light" className="text-muted border fs-12 px-2.5 py-1 rounded-pill fw-medium">
@@ -156,6 +199,9 @@ const LeaveTypeLayersAccordion = ({
                 const layers = layersByPolicy[policyId] || [];
                 const layersCount = layers.length;
                 const isPolicyLoading = Boolean(policyLoadingMap[policyId]);
+                const policyPagination = getPolicyPagination(policyId, layersCount);
+                const startIndex = (policyPagination.currentPage - 1) * policyPagination.pageSize;
+                const paginatedLayers = layers.slice(startIndex, startIndex + policyPagination.pageSize);
 
                 return (
                     <Card
@@ -270,7 +316,7 @@ const LeaveTypeLayersAccordion = ({
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {layers.map((layer, idx) => {
+                                                    {paginatedLayers.map((layer, idx) => {
                                                         const isRowLoading = String(layer.id) === String(navigatingRowId);
                                                         const signatoriesList = layer.signatories || [];
                                                         const totalSignatories = layer.signatory_count ?? signatoriesList.length;
@@ -329,7 +375,7 @@ const LeaveTypeLayersAccordion = ({
                                                                     {isRowLoading ? (
                                                                         <Spinner animation="border" size="sm" variant="primary" />
                                                                     ) : (
-                                                                        idx + 1
+                                                                        startIndex + idx + 1
                                                                     )}
                                                                 </td>
 
@@ -420,7 +466,7 @@ const LeaveTypeLayersAccordion = ({
                                                                             actions={rowActions}
                                                                             record={layer}
                                                                             can={can}
-                                                                            rowIndex={idx}
+                                                                            rowIndex={startIndex + idx}
                                                                             totalRows={layers.length}
                                                                         />
                                                                     </div>
@@ -431,6 +477,25 @@ const LeaveTypeLayersAccordion = ({
                                                 </tbody>
                                             </Table>
                                         </div>
+
+                                        {/* Table Pagination Footer (SmartTableSection pattern) */}
+                                        {layers.length > 0 && (
+                                            <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
+                                                <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                                                    <span>Page</span>
+                                                    <span className="fw-semibold text-primary font-monospace">{policyPagination.currentPage}</span>
+                                                    <span className="text-muted">of</span>
+                                                    <span className="fw-semibold text-dark font-monospace">{policyPagination.totalPage}</span>
+                                                </div>
+                                                <PaginationBar
+                                                    info={policyPagination}
+                                                    onPage={(newPage) => handlePolicyPageChange(policyId, newPage)}
+                                                    pageSize={policyPagination.pageSize}
+                                                    pageSizeOptions={[5, 10, 20, 50]}
+                                                    onPageSizeChange={(newSize) => handlePolicyPageSizeChange(policyId, newSize)}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                                 </div>
@@ -439,6 +504,24 @@ const LeaveTypeLayersAccordion = ({
                     </Card>
                 );
             })}
+
+            {/* Pagination Section (Matches SmartTableSection) */}
+            {pagination && !loading && filteredLeaveTypes.length > 0 && (
+                <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
+                    <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                        <span>Page</span>
+                        <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage || 1}</span>
+                        <span className="text-muted">of</span>
+                        <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage || 1}</span>
+                    </div>
+                    <PaginationBar
+                        info={pagination}
+                        onPage={onPageChange}
+                        pageSize={pageSize}
+                        onPageSizeChange={onPageSizeChange}
+                    />
+                </div>
+            )}
         </div>
     );
 };
