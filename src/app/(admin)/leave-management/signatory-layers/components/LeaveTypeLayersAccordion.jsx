@@ -206,14 +206,14 @@ const LeaveTypeLayersAccordion = ({
                         {/* 2. Accordion Collapsible Body */}
                         <Collapse in={isExpanded}>
                             <div>
-                                <div className="border-top p-3.5 p-md-4">
+                                <div className="border-top px-3 px-md-4 pb-3" style={{ paddingTop: '12px' }}>
                                     {isPolicyLoading ? (
                                         <div className="py-4 text-center">
                                             <Spinner animation="border" size="sm" variant="primary" />
                                             <span className="ms-2 fs-13 text-muted">Loading layers for {policyName}...</span>
                                         </div>
                                     ) : layersCount === 0 ? (
-                                        <div className="py-4 text-center rounded-3 border p-4">
+                                        <div className="py-4 text-center rounded-3 border p-4 mt-1">
                                             <div className="avatar-md mx-auto mb-2 bg-light text-muted rounded-circle d-flex align-items-center justify-content-center">
                                                 <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-22" />
                                             </div>
@@ -238,8 +238,8 @@ const LeaveTypeLayersAccordion = ({
                                         </div>
                                     ) : (
                                         <div>
-                                            <div className="d-flex align-items-center justify-content-between mb-2.5">
-                                                <span className="fs-12 text-muted">
+                                            <div className="d-flex align-items-center justify-content-between mb-2" style={{ marginBottom: '10px' }}>
+                                                <span className="fs-12 text-muted fw-medium">
                                                     {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
                                                 </span>
                                                 {can?.create && (
