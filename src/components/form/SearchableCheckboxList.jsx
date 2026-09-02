@@ -39,6 +39,8 @@ const SearchableCheckboxList = ({
   onLoadMore = null,
   loadMoreLoading: propLoadMoreLoading = false,
   loadingMore = false,
+  loading: propLoading = false,
+  isLoading = false,
   dropdown = true,
   className = '',
 }) => {
@@ -47,6 +49,7 @@ const SearchableCheckboxList = ({
   const onSearchChange = propOnSearchChange || onSearch || null
   const placeholder = searchPlaceholder || propPlaceholder || 'Search...'
   const loadMoreLoading = propLoadMoreLoading || loadingMore || false
+  const loading = propLoading || isLoading || false
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -298,7 +301,17 @@ const SearchableCheckboxList = ({
       <>
         {/* Search Input Box */}
         <div className="search-box-wrapper mb-2">
-          <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
+          {loading ? (
+            <Spinner
+              animation="border"
+              size="sm"
+              variant="primary"
+              className="search-box-icon"
+              style={{ width: '15px', height: '15px', borderWidth: '2px' }}
+            />
+          ) : (
+            <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
+          )}
           <Form.Control
             className="search-box-input"
             placeholder={placeholder}
@@ -314,7 +327,7 @@ const SearchableCheckboxList = ({
               }
             }}
             onKeyDown={(e) => e.stopPropagation()}
-            autoFocus
+            autoFocus={dropdown && isOpen}
             disabled={disabled}
           />
           {search && (
@@ -410,10 +423,19 @@ const SearchableCheckboxList = ({
             )
           ) : (
             <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
-              <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
-              <span className="fs-12 fw-medium">
-                {hasMore ? "All loaded options are selected" : emptyText}
-              </span>
+              {loading ? (
+                <>
+                  <Spinner animation="border" size="sm" variant="primary" className="mb-2" />
+                  <span className="fs-12 fw-medium">Loading options...</span>
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
+                  <span className="fs-12 fw-medium">
+                    {hasMore ? "All loaded options are selected" : emptyText}
+                  </span>
+                </>
+              )}
             </div>
           )}
 

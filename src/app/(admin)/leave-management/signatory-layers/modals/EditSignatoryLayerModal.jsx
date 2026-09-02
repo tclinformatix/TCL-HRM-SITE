@@ -419,30 +419,24 @@ const EditSignatoryLayerModal = ({
 
                     {/* Signatories Multi-Select (Editable) */}
                     <Col md={12}>
-                        {loadingEmployees ? (
-                            <div className="text-center py-4 border rounded bg-light bg-opacity-50">
-                                <Spinner animation="border" variant="primary" size="sm" />
-                                <div className="text-muted fs-12 mt-1">Loading employees...</div>
-                            </div>
-                        ) : (
-                            <SearchableCheckboxList
-                                label="Signatories"
-                                labelText="Assigned Signatory Employees"
-                                required
-                                items={displayEmployeesList}
-                                selectedIds={selectedSignatories.map(String)}
-                                onToggle={toggleEmployee}
-                                onSelectAll={handleSelectAll}
-                                onSearchChange={(search) => loadEmployees(resolvedCompanyId, search)}
-                                placeholder="Search employees by name or ID..."
-                                disabled={submitting}
-                                maxHeight="250px"
-                                hasMore={Boolean(employeeNextUrl)}
-                                onLoadMore={handleLoadMoreEmployees}
-                                loadMoreLoading={loadingMoreEmployees}
-                                dropdown={false}
-                            />
-                        )}
+                        <SearchableCheckboxList
+                            label="Signatories"
+                            labelText="Assigned Signatory Employees"
+                            required
+                            items={displayEmployeesList}
+                            selectedIds={selectedSignatories.map(String)}
+                            onToggle={toggleEmployee}
+                            onSelectAll={handleSelectAll}
+                            onSearchChange={(search) => loadEmployees(resolvedCompanyId, search)}
+                            placeholder="Search employees by name or ID..."
+                            disabled={submitting}
+                            maxHeight="250px"
+                            hasMore={Boolean(employeeNextUrl)}
+                            onLoadMore={handleLoadMoreEmployees}
+                            loadMoreLoading={loadingMoreEmployees}
+                            loading={loadingEmployees}
+                            dropdown={false}
+                        />
                         {errors.signatories && (
                             <div className="text-danger fs-12 mt-1">{errors.signatories}</div>
                         )}

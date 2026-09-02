@@ -501,12 +501,7 @@ const CreateSignatoryLayerModal = ({
                             </span>
                         </Form.Label>
 
-                        {loadingEmployees ? (
-                            <div className="text-center py-4 border rounded bg-light">
-                                <Spinner animation="border" size="sm" variant="primary" />
-                                <span className="ms-2 fs-13 text-muted">Loading employees...</span>
-                            </div>
-                        ) : !selectedCompany ? (
+                        {!selectedCompany ? (
                             <div className="text-center py-4 border rounded text-muted fs-13">
                                 Please select a company to view eligible signatory employees.
                             </div>
@@ -519,6 +514,7 @@ const CreateSignatoryLayerModal = ({
                                     onSelectAll={handleSelectAll}
                                     placeholder="Search employees by name or ID..."
                                     showSelectAll={true}
+                                    loading={loadingEmployees}
                                     onSearchChange={(query) => {
                                         if (selectedCompany) {
                                             loadEmployees(selectedCompany, query);
