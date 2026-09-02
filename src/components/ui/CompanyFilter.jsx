@@ -19,10 +19,9 @@ const CompanyFilter = ({
   truncateLength = 30,
   valueKey = 'id',
   labelKey = 'name',
-  disableWhenSingle = true,
   ...rest
 }) => {
-  const isFieldDisabled = disabled || (disableWhenSingle && options.length <= 1)
+  const isFieldDisabled = disabled || options.length <= 1
 
   return (
     <UniversalSearchableDropdown

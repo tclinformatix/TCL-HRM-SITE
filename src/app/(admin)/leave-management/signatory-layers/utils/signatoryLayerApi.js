@@ -17,18 +17,19 @@ const getHeaders = (isFormData = false) => {
 
 export const signatoryLayerApi = {
     /**
-     * Fetch utility dropdown options (companies, leave policies, locations, departments, employees)
+     * Step 1: Fetch companies
+     * /api/service_leave_management/leave-signatory-layers/fetch-companies/?page=...&page_size=...&search=...
      */
-    getUtils: async (params = {}) => {
+    fetchCompanies: async (params = {}) => {
+        let paramsObj = typeof params === 'object' && params !== null ? params : {};
         const queryParams = new URLSearchParams();
-        Object.entries(params).forEach(([key, val]) => {
+        Object.entries(paramsObj).forEach(([key, val]) => {
             if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key;
-                queryParams.append(apiKey, val);
+                const k = key === 'pageSize' ? 'page_size' : key;
+                queryParams.append(k, val);
             }
         });
-
-        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/utils/${
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/fetch-companies/${
             queryParams.toString() ? '?' + queryParams.toString() : ''
         }`;
         const response = await fetch(url, { headers: getHeaders() });
@@ -36,36 +37,120 @@ export const signatoryLayerApi = {
     },
 
     /**
-     * Fetch paginated list of signatory layers
+     * Step 2: Fetch locations for a company
+     * /api/service_leave_management/leave-signatory-layers/fetch-locations/?company_id=...&page=...&page_size=...&search=...
      */
-    get: async (companyId, page = 1, pageSize = 20, search = '', filters = {}) => {
-        let paramsObj = {};
-        if (typeof companyId === 'object' && companyId !== null) {
-            paramsObj = companyId;
-        } else {
-            paramsObj = {
-                company_id: companyId,
-                page,
-                page_size: pageSize,
-                search,
-                ...filters,
-            };
-        }
-
+    fetchLocations: async (params = {}) => {
+        let paramsObj = typeof params === 'object' && params !== null ? params : {};
         const queryParams = new URLSearchParams();
-        Object.entries(paramsObj).forEach(([key, value]) => {
-            if (value !== undefined && value !== null && value !== '') {
+        Object.entries(paramsObj).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const k = key === 'companyId' ? 'company_id' : key === 'pageSize' ? 'page_size' : key;
+                queryParams.append(k, val);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/fetch-locations/${
+            queryParams.toString() ? '?' + queryParams.toString() : ''
+        }`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Step 3: Fetch leave types for a company & location
+     * /api/service_leave_management/leave-signatory-layers/fetch-leave-types/?company_id=...&location_id=...&page=...&page_size=...&search=...
+     */
+    fetchLeaveTypes: async (params = {}) => {
+        let paramsObj = typeof params === 'object' && params !== null ? params : {};
+        const queryParams = new URLSearchParams();
+        Object.entries(paramsObj).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
                 const k =
                     key === 'companyId'
                         ? 'company_id'
+                        : key === 'locationId'
+                        ? 'location_id'
                         : key === 'pageSize'
                         ? 'page_size'
                         : key;
-                queryParams.append(k, value);
+                queryParams.append(k, val);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/fetch-leave-types/${
+            queryParams.toString() ? '?' + queryParams.toString() : ''
+        }`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Step 4: Fetch signatories for company, location, and policy
+     * /api/service_leave_management/leave-signatory-layers/fetch/?company_id&location_id&policy_id&department_id&search
+     */
+    fetchSignatories: async (params = {}) => {
+        let paramsObj = typeof params === 'object' && params !== null ? params : {};
+        const queryParams = new URLSearchParams();
+        Object.entries(paramsObj).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const k =
+                    key === 'companyId'
+                        ? 'company_id'
+                        : key === 'locationId'
+                        ? 'location_id'
+                        : key === 'policyId'
+                        ? 'policy_id'
+                        : key === 'departmentId'
+                        ? 'department_id'
+                        : key === 'pageSize'
+                        ? 'page_size'
+                        : key;
+                queryParams.append(k, val);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/fetch/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    /**
+     * Alias get to fetchSignatories
+     */
+    get: async (...args) => {
+        if (args.length === 1 && typeof args[0] === 'object') {
+            return signatoryLayerApi.fetchSignatories(args[0]);
+        }
+        const [companyId, page = 1, pageSize = 20, search = '', filters = {}] = args;
+        return signatoryLayerApi.fetchSignatories({
+            company_id: companyId,
+            page,
+            page_size: pageSize,
+            search,
+            ...filters,
+        });
+    },
+
+    /**
+     * Fetch utility dropdown options (companies, leave policies, locations, departments, employees)
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const apiKey =
+                    key === 'companyId'
+                        ? 'company_id'
+                        : key === 'locationId'
+                        ? 'location_id'
+                        : key === 'departmentSearch'
+                        ? 'department_search'
+                        : key;
+                queryParams.append(apiKey, val);
             }
         });
 
-        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/fetch/?${queryParams.toString()}`;
+        const url = `${API_BASE_URL}/api/service_leave_management/leave-signatory-layers/utils/${
+            queryParams.toString() ? '?' + queryParams.toString() : ''
+        }`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

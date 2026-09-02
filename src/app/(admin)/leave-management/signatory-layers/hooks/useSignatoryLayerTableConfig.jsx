@@ -3,6 +3,138 @@ import { Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 
+/**
+ * Table config for Step 1: Companies
+ */
+export const useCompanyTableConfig = ({ onSelect } = {}) => {
+    const columns = useMemo(
+        () => [
+            {
+                key: 'name',
+                label: 'Company Name',
+                underlineOnHover: true,
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => (
+                    <span className="fw-semibold text-primary cursor-pointer">
+                        {row.name || value || '—'}
+                    </span>
+                ),
+            },
+            {
+                key: 'short_name',
+                label: 'Short Name',
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => {
+                    const shortName = row.short_name || value;
+                    if (!shortName) return <span className="text-muted">—</span>;
+                    return (
+                        <Badge bg="light" text="dark" className="border font-monospace px-2 py-1 fs-12">
+                            {shortName}
+                        </Badge>
+                    );
+                },
+            },
+        ],
+        []
+    );
+
+    const actions = useMemo(
+        () => [
+            {
+                key: 'select',
+                label: 'View Locations',
+                icon: 'solar:arrow-right-broken',
+                variant: 'soft-primary',
+                onClick: (row) => onSelect?.(row),
+            },
+        ],
+        [onSelect]
+    );
+
+    return { columns, actions };
+};
+
+/**
+ * Table config for Step 2: Locations
+ */
+export const useLocationTableConfig = ({ onSelect } = {}) => {
+    const columns = useMemo(
+        () => [
+            {
+                key: 'name',
+                label: 'Location Name',
+                underlineOnHover: true,
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => (
+                    <span className="fw-semibold text-primary cursor-pointer">
+                        {row.name || value || '—'}
+                    </span>
+                ),
+            },
+        ],
+        []
+    );
+
+    const actions = useMemo(
+        () => [
+            {
+                key: 'select',
+                label: 'View Leave Types',
+                icon: 'solar:arrow-right-broken',
+                variant: 'soft-primary',
+                onClick: (row) => onSelect?.(row),
+            },
+        ],
+        [onSelect]
+    );
+
+    return { columns, actions };
+};
+
+/**
+ * Table config for Step 3: Leave Types
+ */
+export const useLeaveTypeTableConfig = ({ onSelect } = {}) => {
+    const columns = useMemo(
+        () => [
+            {
+                key: 'leave_type',
+                label: 'Leave Type',
+                underlineOnHover: true,
+                headerClassName: 'text-start',
+                className: 'text-start',
+                render: (value, row) => (
+                    <span className="fw-semibold text-primary cursor-pointer">
+                        {row.leave_type || row.name || value || '—'}
+                    </span>
+                ),
+            },
+        ],
+        []
+    );
+
+    const actions = useMemo(
+        () => [
+            {
+                key: 'select',
+                label: 'Configure Signatories',
+                icon: 'solar:arrow-right-broken',
+                variant: 'soft-primary',
+                onClick: (row) => onSelect?.(row),
+            },
+        ],
+        [onSelect]
+    );
+
+    return { columns, actions };
+};
+
+/**
+ * Table config for Step 4: Signatory Layers
+ */
 export const useSignatoryLayerTableConfig = ({
     can = {},
     onView,
@@ -47,7 +179,6 @@ export const useSignatoryLayerTableConfig = ({
                     );
                 },
             },
-
             {
                 key: 'signatory_location',
                 label: 'Signatory Location',
@@ -97,8 +228,8 @@ export const useSignatoryLayerTableConfig = ({
                     const count = value ?? row?.signatory_count ?? 0;
                     return (
                         <Badge
-                            bg="info"
-                            className="bg-opacity-10 text-info border border-info border-opacity-25 px-2 py-1 fw-medium fs-12 d-inline-flex align-items-center gap-1"
+                            bg="primary"
+                            className="bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 fw-medium fs-12 d-inline-flex align-items-center gap-1"
                         >
                             <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-14" />
                             <span>

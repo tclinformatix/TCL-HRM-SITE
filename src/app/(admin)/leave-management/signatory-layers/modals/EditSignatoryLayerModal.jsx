@@ -71,34 +71,61 @@ const EditSignatoryLayerModal = ({
             const params = {
                 company_id: companyId,
                 employee: 'true',
-                employees_page: 1,
             };
             if (search) {
                 params.employee_search = search;
             }
             const empRes = await signatoryLayerApi.getUtils(params);
-            const empData = empRes?.employees || {};
-            const rawResults = empData.results || empData || [];
+            const rawResults =
+                empRes?.employees?.results ||
+                (Array.isArray(empRes?.employees) ? empRes?.employees : null) ||
+                (Array.isArray(empRes?.employee) ? empRes?.employee : null) ||
+                empRes?.results ||
+                (Array.isArray(empRes) ? empRes : []);
 
             const formatted = rawResults.map((item) => {
-                const fullName = [
-                    item.employee_first_name,
-                    item.employee_middle_name,
-                    item.employee_last_name,
-                ]
-                    .filter(Boolean)
-                    .join(' ') || item.name || item.employee_id;
+                const empId = String(item.id || item.employee_id || item.pk);
+                const officialCode = item.employee_id || item.employee_code || item.code || empId;
 
-                const subtitle = [
-                    item.employee_designation__title || item.designation,
-                    item.employee_department__name || item.department,
-                ]
-                    .filter(Boolean)
-                    .join(' • ');
+                let fullName = '';
+                if (item.name) {
+                    fullName = item.name;
+                } else {
+                    fullName = [
+                        item.employee_first_name,
+                        item.employee_middle_name,
+                        item.employee_last_name,
+                    ]
+                        .filter(Boolean)
+                        .join(' ');
+                }
+                if (!fullName) fullName = `Employee ${officialCode}`;
+
+                const designation =
+                    item.employee_designation__title ||
+                    (typeof item.designation === 'object'
+                        ? item.designation?.name || item.designation?.title
+                        : item.designation) ||
+                    (typeof item.employee_designation === 'object'
+                        ? item.employee_designation?.title || item.employee_designation?.name
+                        : item.employee_designation) ||
+                    '';
+
+                const department =
+                    item.employee_department__name ||
+                    (typeof item.department === 'object'
+                        ? item.department?.name
+                        : item.department) ||
+                    (typeof item.employee_department === 'object'
+                        ? item.employee_department?.name
+                        : item.employee_department) ||
+                    '';
+
+                const subtitle = [designation, department].filter(Boolean).join(' • ');
 
                 const empObj = {
-                    id: String(item.employee_id),
-                    name: `${fullName} (${item.employee_id})`,
+                    id: empId,
+                    name: `${fullName} (${officialCode})`,
                     subtitle: subtitle || 'Employee',
                 };
                 cachedEmployeesRef.current.set(empObj.id, empObj);
@@ -106,7 +133,7 @@ const EditSignatoryLayerModal = ({
             });
 
             setEmployeesList(formatted);
-            setEmployeeNextUrl(empData.next || null);
+            setEmployeeNextUrl(empRes?.employees?.next || empRes?.next || null);
         } catch (err) {
             console.error('Failed to load employees:', err);
         } finally {
@@ -114,7 +141,7 @@ const EditSignatoryLayerModal = ({
         }
     }, []);
 
-    // 3. Load More Employees
+    // 3. Load More Employees for Pagination
     const handleLoadMoreEmployees = async () => {
         if (!employeeNextUrl || loadingMoreEmployees) return;
         setLoadingMoreEmployees(true);
@@ -131,30 +158,61 @@ const EditSignatoryLayerModal = ({
             if (resolvedCompanyId && !params.company_id) {
                 params.company_id = resolvedCompanyId;
             }
+            if (!params.employee) {
+                params.employee = 'true';
+            }
 
             const empRes = await signatoryLayerApi.getUtils(params);
-            const empData = empRes?.employees || {};
-            const rawResults = empData.results || [];
+            const rawResults =
+                empRes?.employees?.results ||
+                (Array.isArray(empRes?.employees) ? empRes?.employees : null) ||
+                (Array.isArray(empRes?.employee) ? empRes?.employee : null) ||
+                empRes?.results ||
+                [];
 
             const newItems = rawResults.map((item) => {
-                const fullName = [
-                    item.employee_first_name,
-                    item.employee_middle_name,
-                    item.employee_last_name,
-                ]
-                    .filter(Boolean)
-                    .join(' ') || item.name || item.employee_id;
+                const empId = String(item.id || item.employee_id || item.pk);
+                const officialCode = item.employee_id || item.employee_code || item.code || empId;
 
-                const subtitle = [
-                    item.employee_designation__title || item.designation,
-                    item.employee_department__name || item.department,
-                ]
-                    .filter(Boolean)
-                    .join(' • ');
+                let fullName = '';
+                if (item.name) {
+                    fullName = item.name;
+                } else {
+                    fullName = [
+                        item.employee_first_name,
+                        item.employee_middle_name,
+                        item.employee_last_name,
+                    ]
+                        .filter(Boolean)
+                        .join(' ');
+                }
+                if (!fullName) fullName = `Employee ${officialCode}`;
+
+                const designation =
+                    item.employee_designation__title ||
+                    (typeof item.designation === 'object'
+                        ? item.designation?.name || item.designation?.title
+                        : item.designation) ||
+                    (typeof item.employee_designation === 'object'
+                        ? item.employee_designation?.title || item.employee_designation?.name
+                        : item.employee_designation) ||
+                    '';
+
+                const department =
+                    item.employee_department__name ||
+                    (typeof item.department === 'object'
+                        ? item.department?.name
+                        : item.department) ||
+                    (typeof item.employee_department === 'object'
+                        ? item.employee_department?.name
+                        : item.employee_department) ||
+                    '';
+
+                const subtitle = [designation, department].filter(Boolean).join(' • ');
 
                 const empObj = {
-                    id: String(item.employee_id),
-                    name: `${fullName} (${item.employee_id})`,
+                    id: empId,
+                    name: `${fullName} (${officialCode})`,
                     subtitle: subtitle || 'Employee',
                 };
                 cachedEmployeesRef.current.set(empObj.id, empObj);
@@ -166,7 +224,7 @@ const EditSignatoryLayerModal = ({
                 const uniqueNew = newItems.filter((e) => !existingIds.has(e.id));
                 return [...prev, ...uniqueNew];
             });
-            setEmployeeNextUrl(empData.next || null);
+            setEmployeeNextUrl(empRes?.employees?.next || empRes?.next || null);
         } catch (err) {
             console.error('Failed to load more employees:', err);
         } finally {
