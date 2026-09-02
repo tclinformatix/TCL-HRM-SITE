@@ -86,6 +86,7 @@ const SignatoryLayersPage = () => {
     const [dataList, setDataList] = useState([]);
     const [pagination, setPagination] = useState(EMPTY_PAGINATION);
     const [tableLoading, setTableLoading] = useState(false);
+    const [navigatingRowId, setNavigatingRowId] = useState(null);
     const [apiError, setApiError] = useState(null);
 
     // 4. Department Dropdown options for Step 4
@@ -178,6 +179,7 @@ const SignatoryLayersPage = () => {
             showToast(err.message || 'Failed to fetch records.', 'danger');
         } finally {
             setTableLoading(false);
+            setNavigatingRowId(null);
         }
     }, [currentStep, companyId, locationId, policyId, departmentId, searchText, pageNo, pageSize]);
 
@@ -187,6 +189,7 @@ const SignatoryLayersPage = () => {
 
     // 6. Step Selection Navigation Handlers
     const handleSelectCompany = (selectedId, selectedName = '') => {
+        setNavigatingRowId(String(selectedId));
         patchUrl(
             {
                 company_id: String(selectedId),
@@ -199,6 +202,7 @@ const SignatoryLayersPage = () => {
     };
 
     const handleSelectLocation = (selectedId, selectedName = '') => {
+        setNavigatingRowId(String(selectedId));
         patchUrl(
             {
                 location_id: String(selectedId),
@@ -211,6 +215,7 @@ const SignatoryLayersPage = () => {
     };
 
     const handleSelectPolicy = (selectedId, selectedName = '') => {
+        setNavigatingRowId(String(selectedId));
         patchUrl(
             {
                 policy_id: String(selectedId),
@@ -223,6 +228,7 @@ const SignatoryLayersPage = () => {
     };
 
     const handleStepSelect = (targetStep) => {
+        setNavigatingRowId(null);
         if (targetStep === 1) {
             patchUrl(
                 {},
@@ -264,6 +270,7 @@ const SignatoryLayersPage = () => {
     };
 
     const handleBack = () => {
+        setNavigatingRowId(null);
         if (currentStep === 4) {
             handleStepSelect(3);
         } else if (currentStep === 3) {
@@ -409,6 +416,7 @@ const SignatoryLayersPage = () => {
     const handleViewLayer = useCallback(
         (row) => {
             if (!row?.id) return;
+            setNavigatingRowId(String(row.id));
             router.push(
                 `/leave-management/signatory-layers/${row.id}?company_id=${companyId}&company_name=${encodeURIComponent(
                     companyName
@@ -531,6 +539,7 @@ const SignatoryLayersPage = () => {
                 <Row>
                     <Col xl={12}>
                         <SmartTableSection
+                            key={currentStep}
                             title={activeTableConfig.title}
                             titleIcon={activeTableConfig.titleIcon}
                             data={dataList}
@@ -548,6 +557,8 @@ const SignatoryLayersPage = () => {
                             emptyText={activeTableConfig.emptyText}
                             showSerial={true}
                             asDropdown={false}
+                            isNavigation={false}
+                            rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
                         />
                     </Col>
                 </Row>
