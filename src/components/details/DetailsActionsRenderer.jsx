@@ -1127,6 +1127,7 @@ export default function DetailsActionsRenderer({
               status={resolvedSignatoryStatus}
               uiPermissions={can}
               onActionSuccess={async () => {
+                handleCloseSignatoryModal()
                 if (resolvedOnSignatorySuccess) {
                   await resolvedOnSignatorySuccess()
                 }
