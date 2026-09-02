@@ -20,6 +20,7 @@ import useUrlFilter from '@/hooks/useUrlFilter';
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
 import SignatoryLayerFilters from './components/SignatoryLayerFilters';
 import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
+import SignatoryListModal from './modals/SignatoryListModal';
 import { signatoryLayerApi } from './utils/signatoryLayerApi';
 import {
     useCompanyTableConfig,
@@ -428,11 +429,26 @@ const SignatoryLayersPage = () => {
         [router, companyId, companyName, locationId, locationName, policyId, policyName]
     );
 
+    // 10. Signatories List Preview Modal State
+    const [signatoryModalData, setSignatoryModalData] = useState(null);
+    const [showSignatoryModal, setShowSignatoryModal] = useState(false);
+
+    const handleOpenSignatoriesModal = useCallback((row) => {
+        setSignatoryModalData(row);
+        setShowSignatoryModal(true);
+    }, []);
+
+    const handleCloseSignatoriesModal = useCallback(() => {
+        setShowSignatoryModal(false);
+        setSignatoryModalData(null);
+    }, []);
+
     const signatoryTable = useSignatoryLayerTableConfig({
         can,
         onView: handleViewLayer,
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
+        onOpenSignatoriesModal: handleOpenSignatoriesModal,
     });
 
     // Active Table Configuration
@@ -575,6 +591,13 @@ const SignatoryLayersPage = () => {
                         submitting={submitting}
                     />
                 )}
+
+                {/* Signatory List Details Modal */}
+                <SignatoryListModal
+                    show={showSignatoryModal}
+                    onHide={handleCloseSignatoriesModal}
+                    layerData={signatoryModalData}
+                />
 
                 {/* Standard Record Actions Modals */}
                 <ModuleActionModals

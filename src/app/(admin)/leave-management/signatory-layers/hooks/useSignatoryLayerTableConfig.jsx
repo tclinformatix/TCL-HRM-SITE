@@ -140,6 +140,7 @@ export const useSignatoryLayerTableConfig = ({
     onView,
     onDelete,
     onHistory,
+    onOpenSignatoriesModal,
 } = {}) => {
     const columns = useMemo(
         () => [
@@ -219,23 +220,71 @@ export const useSignatoryLayerTableConfig = ({
                 },
             },
             {
-                key: 'signatory_count',
+                key: 'signatories',
                 label: 'Signatories',
-                align: 'center',
-                headerClassName: 'text-center',
-                className: 'text-center',
+                headerClassName: 'text-start',
+                className: 'text-start',
                 render: (value, row) => {
-                    const count = value ?? row?.signatory_count ?? 0;
+                    const signatoriesList = row?.signatories || value || [];
+                    const totalCount = row?.signatory_count ?? signatoriesList.length;
+
+                    if (!signatoriesList || signatoriesList.length === 0) {
+                        return (
+                            <Badge
+                                bg="light"
+                                className="text-muted border px-2 py-1 fs-12 fw-normal"
+                            >
+                                None
+                            </Badge>
+                        );
+                    }
+
+                    const firstPerson = signatoriesList[0];
+                    const remainingCount =
+                        totalCount > 1
+                            ? totalCount - 1
+                            : signatoriesList.length > 1
+                            ? signatoriesList.length - 1
+                            : 0;
+
                     return (
-                        <Badge
-                            bg="primary"
-                            className="bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1 fw-medium fs-12 d-inline-flex align-items-center gap-1"
-                        >
-                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-14" />
-                            <span>
-                                {count} {count === 1 ? 'Signatory' : 'Signatories'}
-                            </span>
-                        </Badge>
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                            {/* First Signatory Info */}
+                            <div
+                                className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-light border fs-12 cursor-pointer"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenSignatoriesModal?.(row);
+                                }}
+                                title="Click to view all signatories"
+                            >
+                                <IconifyIcon icon="solar:user-broken" className="fs-13 text-primary" />
+                                <span className="fw-medium text-dark text-truncate" style={{ maxWidth: '180px' }}>
+                                    {firstPerson.name || firstPerson.employee_id}
+                                </span>
+                                {firstPerson.designation && (
+                                    <span className="text-muted fs-11 ms-1 d-none d-md-inline">
+                                        ({firstPerson.designation})
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* +N More Trigger Pill */}
+                            {remainingCount > 0 && (
+                                <Badge
+                                    bg="primary"
+                                    className="bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1.5 fw-semibold fs-11 cursor-pointer"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onOpenSignatoriesModal?.(row);
+                                    }}
+                                    title="Click to view all signatories"
+                                    style={{ cursor: 'pointer' }}
+                                >
+                                    +{remainingCount} more
+                                </Badge>
+                            )}
+                        </div>
                     );
                 },
             },
@@ -254,7 +303,7 @@ export const useSignatoryLayerTableConfig = ({
                 },
             },
         ],
-        []
+        [onOpenSignatoriesModal]
     );
 
     const actions = useMemo(() => [
