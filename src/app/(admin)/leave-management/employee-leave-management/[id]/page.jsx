@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Row, Col, Badge, Modal, Button, Card } from 'react-bootstrap';
+import { Row, Col, Badge, Modal, Card } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -11,7 +11,6 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import KpiTile from '@/components/ui/KpiTile';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -97,8 +96,6 @@ const LeaveManagementDetailsPage = () => {
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [cancelling, setCancelling] = useState(false);
-    const [showCancelModal, setShowCancelModal] = useState(false);
     const [formErrors, setFormErrors] = useState({});
     const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
@@ -171,20 +168,6 @@ const LeaveManagementDetailsPage = () => {
         }
     };
 
-    const handleCancelRequest = async () => {
-        setCancelling(true);
-        try {
-            await leaveManagementApi.cancel(leaveId);
-            showToast('Leave request cancelled successfully.', 'success');
-            setShowCancelModal(false);
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to cancel leave request.', 'danger');
-        } finally {
-            setCancelling(false);
-        }
-    };
-
     const recordActions = useRecordActions({
         modelName: 'Leave Request',
         basePath: LIST_URL,
@@ -230,19 +213,6 @@ const LeaveManagementDetailsPage = () => {
         return 'secondary';
     };
 
-    // Extra action buttons (Cancel Request when can_cancel is true)
-    const extraActionButtons = details?.can_cancel ? (
-        <Button
-            variant="soft-danger"
-            size="sm"
-            className="d-inline-flex align-items-center gap-1"
-            onClick={() => setShowCancelModal(true)}
-        >
-            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-            Cancel Request
-        </Button>
-    ) : null;
-
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <PageTitle title={`Leave Request #${leaveId}`} />
@@ -255,7 +225,6 @@ const LeaveManagementDetailsPage = () => {
                     can_update: details?.can_update,
                     can_edit: details?.can_update,
                     signatory_details: transformedSignatoryDetails,
-                    name: `${employee.employee_full_name || 'Leave Request'} (${policy.leave_type || 'Leave'})`,
                 }}
                 signatory_details={transformedSignatoryDetails}
                 showSignatory={Boolean(transformedSignatoryDetails)}
@@ -269,11 +238,9 @@ const LeaveManagementDetailsPage = () => {
                 api={leaveManagementApi}
                 modelName="Leave Request"
                 fallbackUrl={LIST_URL}
-                onBack={handleBack}
                 setIsEditing={editModal.show}
-                canUpdate={Boolean(details?.can_update)}
+                canUpdate={Boolean(can.update && details?.can_update)}
                 canExport={Boolean(can.export)}
-                canDelete={Boolean(can.delete && String(details?.status || '').toLowerCase() === 'pending')}
                 onWorkflowSuccess={loadDetails}
                 onDeleteSuccess={() => {
                     const company = searchParams.get('company_id') || searchParams.get('company') || '';
@@ -281,7 +248,6 @@ const LeaveManagementDetailsPage = () => {
                 }}
                 deleteMessage="Are you sure you want to delete this leave application? This action cannot be undone."
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
-                extraActions={extraActionButtons}
             />
 
             {/* KPI Metric Tiles */}
@@ -524,21 +490,6 @@ const LeaveManagementDetailsPage = () => {
                 submitting={submitting}
                 formErrors={formErrors}
             />
-
-            {/* Cancel Request Confirmation Modal */}
-            {details?.can_cancel && (
-                <ActionConfirmModal
-                    show={showCancelModal}
-                    onHide={() => setShowCancelModal(false)}
-                    actionName="Cancel Leave Request"
-                    variant="danger"
-                    message="Are you sure you want to cancel this leave application? This action cannot be reversed."
-                    onConfirm={handleCancelRequest}
-                    submitting={cancelling}
-                    icon="solar:close-circle-broken"
-                    itemName={`Application #${leaveId}`}
-                />
-            )}
 
             {/* Supporting Document Lightbox Modal */}
             <Modal
