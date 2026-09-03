@@ -48,6 +48,33 @@ export const fmtPercent = (value) =>
   value === null || value === undefined ? '—' : `${Number(value).toFixed(1)}%`
 
 /**
+ * Decimal hours as hours and minutes — `7.5` reads as `7h 30m`.
+ *
+ * Working time is stored as a decimal because that is what arithmetic wants, but
+ * nobody schedules a shift in hundredths of an hour: "0.7h" makes a reader do the
+ * conversion in their head, and "0.69h" looks like a rounding artefact rather than
+ * the 41 minutes it is. Under an hour drops the leading `0h` entirely.
+ *
+ * `null`/`undefined` reads as unknown; a real zero reads as `0m`.
+ */
+export const fmtDuration = (value) => {
+  if (value === null || value === undefined || value === '') return '—'
+  const totalMinutes = Math.round(Number(value) * 60)
+  if (!Number.isFinite(totalMinutes)) return '—'
+  const sign = totalMinutes < 0 ? '-' : ''
+  const abs = Math.abs(totalMinutes)
+  const hours = Math.floor(abs / 60)
+  const minutes = abs % 60
+  if (!hours) return `${sign}${minutes}m`
+  if (!minutes) return `${sign}${hours}h`
+  return `${sign}${hours}h ${minutes}m`
+}
+
+/** Whole minutes as hours and minutes — the same rendering, from a minute count. */
+export const fmtMinutes = (value) =>
+  value === null || value === undefined ? '—' : fmtDuration(Number(value) / 60)
+
+/**
  * Tracks the active Bootstrap theme (light/dark) by observing `data-bs-theme`
  * on <html>. Every chart re-themes when the user toggles the mode.
  */

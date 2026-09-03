@@ -21,6 +21,8 @@ const StatusDonut = ({
   height = 270,
   valueFormatter = fmtAmount,
   emptyText = 'Nothing to show.',
+  showDataLabels = true,
+  legendShowsValues = false,
 }) => {
   const { isDark, cardBg, labelColor, textColor } = useChartTheme()
 
@@ -45,9 +47,25 @@ const StatusDonut = ({
           fontFamily: CHART_FONT_FAMILY,
           fontSize: '13px',
           markers: { radius: 12 },
+          itemMargin: { horizontal: 8, vertical: 2 },
+          // Putting the value in the legend is what lets a caller turn the in-arc
+          // labels off without losing the numbers.
+          ...(legendShowsValues
+            ? {
+                formatter: (label, opts) => {
+                  const value = opts.w.globals.series[opts.seriesIndex]
+                  const sum = opts.w.globals.series.reduce((a, b) => a + b, 0)
+                  const share = sum ? Math.round((value / sum) * 100) : 0
+                  return `${label} ${valueFormatter(value)} (${share}%)`
+                },
+              }
+            : {}),
         },
+        // A one-percent slice has no room for a label inside it: ApexCharts pushes
+        // it past the arc and the card clips it. Callers with thin slices turn
+        // these off and read the numbers from the legend instead.
         dataLabels: {
-          enabled: true,
+          enabled: showDataLabels,
           formatter: (val) => `${Number(val).toFixed(1)}%`,
           style: { fontFamily: CHART_FONT_FAMILY, fontWeight: 'bold' },
           dropShadow: { enabled: false },
@@ -82,7 +100,8 @@ const StatusDonut = ({
         },
       },
     }
-  }, [rows, isDark, cardBg, labelColor, textColor, totalLabel, valueFormatter])
+  }, [rows, isDark, cardBg, labelColor, textColor, totalLabel, valueFormatter,
+      showDataLabels, legendShowsValues])
 
   return (
     <ChartCard

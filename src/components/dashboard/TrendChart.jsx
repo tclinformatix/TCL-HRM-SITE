@@ -11,6 +11,10 @@ import { useChartTheme, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashb
  * `series` is `[{ name, data, color }]`; `categories` labels the x-axis. The
  * card renders its empty state when every series is flat zero, so an all-zero
  * month does not draw a chart that looks like missing data.
+ *
+ * `maxXLabels` caps how many category labels are drawn. ApexCharts will happily
+ * render one label per point, which turns a 30-day daily series in a
+ * third-of-a-row card into an unreadable smear of overlapping dates.
  */
 const TrendChart = ({
   title,
@@ -22,6 +26,7 @@ const TrendChart = ({
   valueFormatter = fmtAmount,
   axisFormatter = fmtCompact,
   emptyText = 'No activity in this period.',
+  maxXLabels = 8,
 }) => {
   const { isDark, labelColor, gridColor } = useChartTheme()
 
@@ -53,7 +58,13 @@ const TrendChart = ({
         },
         xaxis: {
           categories,
-          labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY } },
+          tickAmount: Math.min(categories.length, maxXLabels),
+          labels: {
+            style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY },
+            rotate: 0,
+            hideOverlappingLabels: true,
+            trim: false,
+          },
         },
         yaxis: {
           labels: {
@@ -71,7 +82,7 @@ const TrendChart = ({
         tooltip: { shared: true, intersect: false, y: { formatter: (val) => valueFormatter(val) } },
       },
     }
-  }, [categories, series, type, isDark, labelColor, gridColor, valueFormatter, axisFormatter])
+  }, [categories, series, type, isDark, labelColor, gridColor, valueFormatter, axisFormatter, maxXLabels])
 
   return (
     <ChartCard

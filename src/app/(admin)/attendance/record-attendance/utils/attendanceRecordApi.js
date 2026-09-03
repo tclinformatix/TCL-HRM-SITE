@@ -91,6 +91,40 @@ export const attendanceRecordApi = {
     },
 
     /**
+     * Day-level analytics for the records page, plus a short trend.
+     *
+     * A separate call from `list` on purpose: it takes every filter the list takes
+     * EXCEPT `status`, so the KPI cards keep describing the whole day while one of
+     * them is filtering the table. Folding this into `list` is what made clicking
+     * "Late" zero every other card.
+     */
+    getAnalytics: async ({ companyId, date, locationId, departmentId, employeeStatus, search, trendDays } = {}) => {
+        if (!companyId || !date) return null;
+
+        const queryParams = new URLSearchParams({
+            company_id: String(companyId),
+            date: String(date),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (employeeStatus) queryParams.append('employee_status', String(employeeStatus));
+        if (search) queryParams.append('search', String(search));
+        if (trendDays) queryParams.append('trend_days', String(trendDays));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/analytics/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
      * Lock attendance records for a company and date range
      */
     lock: async ({ companyId, startDate, endDate }) => {

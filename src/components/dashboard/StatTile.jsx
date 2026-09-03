@@ -19,22 +19,28 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * @param {string} [variant]  bootstrap color (primary/success/danger/warning/info/secondary/purple)
  * @param {string} [href]     deep-link target
  * @param {function} [onClick]
+ * @param {boolean} [active]  the filter this tile represents is currently applied
  */
-const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '', compact = false }) => {
+const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '', compact = false, active = false }) => {
   const [hover, setHover] = useState(false)
   const clickable = !!(href || onClick)
 
   const cardStyle = {
     transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
     borderRadius: '10px',
-    backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.025)`,
-    border: `1px solid rgba(var(--bs-${variant}-rgb), 0.15)`,
-    borderLeft: `3px solid var(--bs-${variant})`,
+    // A tile that is also a filter control has to say when it is on. Without a
+    // selected state the only feedback for "I clicked Late" is the table below
+    // changing, which is off-screen on a laptop.
+    backgroundColor: `rgba(var(--bs-${variant}-rgb), ${active ? 0.1 : 0.025})`,
+    border: `1px solid rgba(var(--bs-${variant}-rgb), ${active ? 0.55 : 0.15})`,
+    borderLeft: `${active ? 4 : 3}px solid var(--bs-${variant})`,
     cursor: clickable ? 'pointer' : 'default',
     transform: hover && clickable ? 'translateY(-3px)' : 'none',
-    boxShadow: hover && clickable
-      ? '0 12px 20px -8px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.04)'
-      : '0 2px 4px rgba(0, 0, 0, 0.02)',
+    boxShadow: active
+      ? `0 0 0 2px rgba(var(--bs-${variant}-rgb), 0.18)`
+      : hover && clickable
+        ? '0 12px 20px -8px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.04)'
+        : '0 2px 4px rgba(0, 0, 0, 0.02)',
   }
 
   const iconSize = compact ? '28px' : '32px'
@@ -87,7 +93,22 @@ const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick,
     return <Link href={href} className="text-decoration-none d-block h-100">{inner}</Link>
   }
   if (onClick) {
-    return <div role="button" onClick={onClick} className="h-100">{inner}</div>
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={active}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onClick(e)
+          }
+        }}
+        className="h-100">
+        {inner}
+      </div>
+    )
   }
   return inner
 }
