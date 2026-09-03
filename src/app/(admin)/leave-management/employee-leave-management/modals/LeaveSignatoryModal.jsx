@@ -310,6 +310,7 @@ const LeaveSignatoryModal = ({
             if (onActionSuccess) {
                 await onActionSuccess();
             }
+            onHide?.();
         } catch (err) {
             showToast(err.message || 'Failed to process approval action.', 'danger');
             setCommentError(err.message || 'Action failed.');
