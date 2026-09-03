@@ -91,25 +91,6 @@ export const attendanceRecordApi = {
     },
 
     /**
-     * Get attendance record detail (notes, punches, remarks)
-     * @param {number|string} recordId - Attendance Record ID
-     */
-    getDetail: async (recordId) => {
-        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/${recordId}/detail/`;
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: getAuthHeaders(),
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.error || errorData.detail || `HTTP error! status: ${response.status}`);
-        }
-
-        return response.json();
-    },
-
-    /**
      * Lock attendance records for a company and date range
      */
     lock: async ({ companyId, startDate, endDate }) => {
