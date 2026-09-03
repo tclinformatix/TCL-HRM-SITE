@@ -51,6 +51,11 @@ const PayrollRunRecordsPage = () => {
     const addEmployeesModal = useModal();
     const discardModal = useModal();
     const deleteConfirmModal = useModal();
+    const recalculateConfirmModal = useModal();
+
+    // Recalculation Modal States
+    const [recordToRecalculate, setRecordToRecalculate] = useState(null);
+    const [recalculatingRecord, setRecalculatingRecord] = useState(false);
 
     // Deletion Modal States
     const [recordToDelete, setRecordToDelete] = useState(null);
@@ -146,6 +151,27 @@ const PayrollRunRecordsPage = () => {
             return `${hours} hour${hours > 1 ? 's' : ''}`;
         } else {
             return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const handleRecalculateRecordClick = (record) => {
+        setRecordToRecalculate(record);
+        recalculateConfirmModal.show();
+    };
+
+    const handleConfirmRecalculate = async () => {
+        if (!recordToRecalculate) return;
+        setRecalculatingRecord(true);
+        try {
+            await payrollRunApi.recalculateRecord(recordToRecalculate.id);
+            showToast('Payroll record recalculated successfully.', 'success');
+            recalculateConfirmModal.hide();
+            setRecordToRecalculate(null);
+            await loadData();
+        } catch (err) {
+            showToast(err.message || 'Failed to recalculate payroll record.', 'danger');
+        } finally {
+            setRecalculatingRecord(false);
         }
     };
 
@@ -898,7 +924,10 @@ const PayrollRunRecordsPage = () => {
         handleDisbursementCheckbox,
         isDisbursing,
         isReadOnly,
-        handleDeleteRecord: handleDeleteRecordClick
+        handleDeleteRecord: handleDeleteRecordClick,
+        handleRecalculateRecord: handleRecalculateRecordClick,
+        isRecalculating: recalculatingRecord,
+        isCalculating
     });
 
     // Build two-row category header groups
@@ -2922,6 +2951,32 @@ const PayrollRunRecordsPage = () => {
                         <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
                         <p className="text-muted fs-13 mb-0 px-2">
                             You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
+
+                {/* Recalculate Confirmation Modal */}
+                <AppModal
+                    show={recalculateConfirmModal.open}
+                    onHide={recalculateConfirmModal.hide}
+                    title="Recalculate Payroll Record"
+                    showFooter={true}
+                    submitLabel={recalculatingRecord ? "Recalculating..." : "Recalculate"}
+                    submitVariant="primary"
+                    onSubmit={handleConfirmRecalculate}
+                    cancelLabel="Cancel"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                    disabled={recalculatingRecord}
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
+                            <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
                         </p>
                     </div>
                 </AppModal>

@@ -351,6 +351,16 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    recalculateRecord: async (payrollRecordId) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/recalculate/`;
+        const response = await fetch(url, {
+            method: 'PATCH',
+            headers: getHeaders(),
+            body: JSON.stringify({ payroll_record_id: payrollRecordId }),
+        });
+        return handleApiError(response);
+    },
+
     exportPayPeriodSummary: async (params = {}) => {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {

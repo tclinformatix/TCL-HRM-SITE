@@ -14,7 +14,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -696,7 +696,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 2
         });
 
-        // Action Column (Delete Row) (rowSpan: 2, conditional)
+        // Action Column (Recalculate & Delete Row) (rowSpan: 2, conditional)
         if (!isReadOnly) {
             columns.push({
                 key: 'action',
@@ -707,22 +707,38 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 alignClass: 'excel-center-cell static-cell',
                 rowSpan: 2,
                 renderCell: (r) => (
-                    <button
-                        type="button"
-                        className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center mx-auto"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (handleDeleteRecord) handleDeleteRecord(r);
-                        }}
-                        title="Delete Record"
-                        style={{ transition: 'all 0.2s' }}
-                    >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
-                    </button>
+                    <div className="d-flex align-items-center justify-content-center gap-1">
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-link text-primary p-1 d-flex align-items-center justify-content-center"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (handleRecalculateRecord) handleRecalculateRecord(r);
+                            }}
+                            title="Recalculate Record"
+                            disabled={isRecalculating || isCalculating}
+                            style={{ transition: 'all 0.2s' }}
+                        >
+                            <IconifyIcon icon="solar:restart-broken" width="16" height="16" />
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (handleDeleteRecord) handleDeleteRecord(r);
+                            }}
+                            title="Delete Record"
+                            disabled={isRecalculating || isCalculating}
+                            style={{ transition: 'all 0.2s' }}
+                        >
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
+                        </button>
+                    </div>
                 )
             });
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating]);
 };
