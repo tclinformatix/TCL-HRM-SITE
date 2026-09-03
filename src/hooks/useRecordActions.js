@@ -61,9 +61,10 @@ export function useRecordActions(options = {}) {
     try {
       await deleteApiFnRef.current(selectedRecord.id)
       showToast(successMessage, 'success')
+      const deletedRecord = selectedRecord
       deleteConfirmModal.hide()
       setSelectedRecord(null)
-      onDeleteSuccessRef.current?.()
+      onDeleteSuccessRef.current?.(deletedRecord)
     } catch (err) {
       showToast(err.message || errorMessage, 'danger')
     } finally {
@@ -122,6 +123,8 @@ export function useRecordActions(options = {}) {
     modelHistoryApiFn,
     recordLabel,
     handleView,
+    openDelete,
+    openHistory,
     modelHistoryModal: {
       open: modelHistoryModal.open,
       show: modelHistoryModal.show,

@@ -51,6 +51,11 @@ const PayrollRunRecordsPage = () => {
     const addEmployeesModal = useModal();
     const discardModal = useModal();
     const deleteConfirmModal = useModal();
+    const recalculateConfirmModal = useModal();
+
+    // Recalculation Modal States
+    const [recordToRecalculate, setRecordToRecalculate] = useState(null);
+    const [recalculatingRecord, setRecalculatingRecord] = useState(false);
 
     // Deletion Modal States
     const [recordToDelete, setRecordToDelete] = useState(null);
@@ -87,7 +92,7 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [locationFilter, setLocationFilter] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -146,6 +151,27 @@ const PayrollRunRecordsPage = () => {
             return `${hours} hour${hours > 1 ? 's' : ''}`;
         } else {
             return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const handleRecalculateRecordClick = (record) => {
+        setRecordToRecalculate(record);
+        recalculateConfirmModal.show();
+    };
+
+    const handleConfirmRecalculate = async () => {
+        if (!recordToRecalculate) return;
+        setRecalculatingRecord(true);
+        try {
+            await payrollRunApi.recalculateRecord(recordToRecalculate.id);
+            showToast('Payroll record recalculated successfully.', 'success');
+            recalculateConfirmModal.hide();
+            setRecordToRecalculate(null);
+            await loadData(false);
+        } catch (err) {
+            showToast(err.message || 'Failed to recalculate payroll record.', 'danger');
+        } finally {
+            setRecalculatingRecord(false);
         }
     };
 
@@ -234,7 +260,7 @@ const PayrollRunRecordsPage = () => {
             })
             .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
-        const scope = locationFilter ? ` in ${locationFilter}` : '';
+        const scope = selectedLocation ? ` in ${selectedLocation}` : '';
         showToast(
             `Selected ${unpaidEmployees.length} unpaid employee(s)${scope} for disbursement`,
             'success'
@@ -487,9 +513,9 @@ const PayrollRunRecordsPage = () => {
         });
     };
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (showLoader = true) => {
         if (!requestId) return;
-        setPageLoading(true);
+        if (showLoader) setPageLoading(true);
         try {
             const [recordsData, detailsData] = await Promise.all([
                 payrollRunApi.fetchRecords(requestId),
@@ -526,7 +552,7 @@ const PayrollRunRecordsPage = () => {
         } catch (err) {
             showToast(err.message || 'Failed to load payroll records.', 'danger');
         } finally {
-            setPageLoading(false);
+            if (showLoader) setPageLoading(false);
         }
     }, [requestId, companyId]);
 
@@ -697,19 +723,19 @@ const PayrollRunRecordsPage = () => {
         return can.update && !isCalculating && (status === 'DRAFT' || status === 'CALCULATED');
     }, [runDetails, can.update, isCalculating]);
 
+    // Mirrors the server's rule for editing *records*: PayrollRecordViewSet.update_payroll_record
+    // rejects only APPROVED and PAID runs, and update_payroll_record_calculation accepts
+    // DRAFT / CALCULATED / FINALIZED. This used to branch on `runDetails.can_update`, which the API
+    // has never returned - PayrollRunSerializer exposes `can_edit` - so the branch was dead and the
+    // fallback always ran. `can_edit` is not the right flag to switch to either: it is the
+    // run-level edit permission (DRAFT/CALCULATED only) and would lock FINALIZED runs the server
+    // still accepts record edits for.
     const isReadOnly = useMemo(() => {
         if (isCalculating) return true;
-        // Respect explicit can_update flag from details API if present
-        if (runDetails && typeof runDetails.can_update === 'boolean') {
-            return !runDetails.can_update || !can.update;
-        }
 
-        // Fallback status checks
-        return runDetails?.status === 'POSTED' ||
-            runDetails?.status === 'APPROVED' ||
-            runDetails?.status === 'Approved' ||
-            runDetails?.status === 'FINALIZED' ||
-            runDetails?.status === 'Finalized' ||
+        const status = (runDetails?.status || '').toUpperCase();
+        return status === 'POSTED' ||
+            status === 'APPROVED' ||
             runDetails?.is_paid ||
             !can.update;
     }, [runDetails, can.update, isCalculating]);
@@ -787,33 +813,31 @@ const PayrollRunRecordsPage = () => {
         return isNaN(num) ? '0.00' : num.toFixed(2);
     };
 
-    // The locations actually present in this run, for the toolbar filter. Built from the
-    // loaded records rather than fetched, so it can never offer a location that has nobody
-    // on this sheet.
-    const locationOptions = useMemo(() => {
-        const seen = new Set();
+    const uniqueLocations = useMemo(() => {
+        if (!excelData) return [];
+        const locationsSet = new Set();
         excelData.forEach(r => {
-            if (r.employee_location_short) seen.add(r.employee_location_short);
+            if (r.employee_working_location) {
+                locationsSet.add(r.employee_working_location);
+            }
         });
-        return Array.from(seen)
+        return Array.from(locationsSet)
             .sort((a, b) => a.localeCompare(b))
             .map(location => ({ value: location, label: location }));
     }, [excelData]);
 
+    // Must read `excelData`, not `records`. `records` is the pristine server copy; `excelData` is
+    // the edit buffer, and `handleCellChange` writes only to the latter. The table body, the
+    // summary tiles, the Excel export and fill-down all render from this memo, so pointing it at
+    // `records` bound every cell's controlled <input> to the *unedited* value - typing changed
+    // nothing on screen and the whole sheet read as non-editable.
     const filteredRecords = useMemo(() => {
-        // `selectedLocation` was read here and declared nowhere — a ReferenceError thrown on
-        // every render of the sheet. The block was dead as well as broken: it filtered into
-        // a local `records` that nothing below ever read, because the location filter moved
-        // to `locationFilter` (applied a few lines down) when the toolbar select replaced
-        // the old dropdown.
-        const query = searchQuery.trim().toLowerCase();
         let rows = excelData;
-
-        if (locationFilter) {
-            rows = rows.filter(r => r.employee_location_short === locationFilter);
+        if (selectedLocation) {
+            rows = rows.filter(r => r.employee_working_location === selectedLocation);
         }
+        const query = searchQuery.trim().toLowerCase();
         if (!query) return rows;
-
         return rows.filter(r =>
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
@@ -822,7 +846,7 @@ const PayrollRunRecordsPage = () => {
             (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery, locationFilter]);
+    }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -898,7 +922,10 @@ const PayrollRunRecordsPage = () => {
         handleDisbursementCheckbox,
         isDisbursing,
         isReadOnly,
-        handleDeleteRecord: handleDeleteRecordClick
+        handleDeleteRecord: handleDeleteRecordClick,
+        handleRecalculateRecord: handleRecalculateRecordClick,
+        isRecalculating: recalculatingRecord,
+        isCalculating
     });
 
     // Build two-row category header groups
@@ -2210,20 +2237,28 @@ const PayrollRunRecordsPage = () => {
                             width: 460px !important;
                         }
                     }
+                    .excel-container::-webkit-scrollbar,
                     .custom-scrollable-container::-webkit-scrollbar {
                         width: 6px;
                         height: 6px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-track,
                     .custom-scrollable-container::-webkit-scrollbar-track {
                         background: rgba(0, 0, 0, 0.02);
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb,
                     .custom-scrollable-container::-webkit-scrollbar-thumb {
                         background: #cbd5e1;
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb:hover,
                     .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
                         background: #94a3b8;
+                        cursor: var(--nexora-cursor-pointer) !important;
                     }
 
                     /* ── Dark Mode Overrides ───────────────────────── */
@@ -2525,13 +2560,13 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {locationOptions.length > 1 && (
+                        {uniqueLocations.length > 1 && (
                             <UniversalSearchableDropdown
                                 name="location_filter"
                                 size="md"
-                                options={locationOptions}
-                                value={locationFilter}
-                                onChange={(e) => setLocationFilter(e.target.value)}
+                                options={uniqueLocations}
+                                value={selectedLocation}
+                                onChange={(e) => setSelectedLocation(e.target.value)}
                                 disabled={isCalculating}
                                 placeholder="All Locations"
                                 showIcon={false}
@@ -2579,7 +2614,7 @@ const PayrollRunRecordsPage = () => {
                             )
                         )}
                         {/* One control, not three.
-                            The old row put "Select All Unpaid in {locationFilter}",
+                            The old row put "Select All Unpaid in {selectedLocation}",
                             "Deselect All (n)" and "Disburse Selected" side by side, and
                             AppButton forces `text-nowrap` at a fixed 32px height — so a
                             location named anything longer than a word pushed the toolbar off
@@ -2610,8 +2645,8 @@ const PayrollRunRecordsPage = () => {
                                         disabledReason: 'Nobody is selected yet.',
                                     },
                                     {
-                                        label: locationFilter
-                                            ? `Select All Unpaid in ${locationFilter}`
+                                        label: selectedLocation
+                                            ? `Select All Unpaid in ${selectedLocation}`
                                             : 'Select All Unpaid',
                                         subtitle: 'Everyone in this run still awaiting payment',
                                         icon: 'solar:check-square-broken',
@@ -2876,7 +2911,7 @@ const PayrollRunRecordsPage = () => {
                 <PayrollSummaryBreakdown
                     breakdown={summaryBreakdown}
                     formatCurrency={formatCurrency}
-                    scopeLabel={locationFilter || null}
+                    scopeLabel={selectedLocation || null}
                 />
 
                 {/* Add employees to an already-calculated run — only the new people are
@@ -2922,6 +2957,32 @@ const PayrollRunRecordsPage = () => {
                         <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
                         <p className="text-muted fs-13 mb-0 px-2">
                             You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
+
+                {/* Recalculate Confirmation Modal */}
+                <AppModal
+                    show={recalculateConfirmModal.open}
+                    onHide={recalculateConfirmModal.hide}
+                    title="Recalculate Payroll Record"
+                    showFooter={true}
+                    submitLabel={recalculatingRecord ? "Recalculating..." : "Recalculate"}
+                    submitVariant="primary"
+                    onSubmit={handleConfirmRecalculate}
+                    cancelLabel="Cancel"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                    disabled={recalculatingRecord}
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
+                            <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
                         </p>
                     </div>
                 </AppModal>

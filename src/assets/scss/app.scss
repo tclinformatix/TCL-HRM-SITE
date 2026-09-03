@@ -630,8 +630,21 @@ body,
 .container-fluid,
 .card,
 .card-body,
-.table-responsive {
+.table-responsive,
+::-webkit-scrollbar,
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner,
+::-webkit-scrollbar-button,
+::-webkit-resizer {
   cursor: var(--nexora-cursor-default) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  cursor: var(--nexora-cursor-default) !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  cursor: var(--nexora-cursor-pointer) !important;
 }
 
 /* Interactive elements & Sidebar */

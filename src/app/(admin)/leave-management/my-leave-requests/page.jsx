@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -27,11 +28,12 @@ import { myLeaveRequestApi } from './utils/myLeaveRequestApi';
 import { useMyLeaveRequestTableConfig } from './hooks/useMyLeaveRequestTableConfig';
 
 const MyLeaveRequestsPage = () => {
+    const router = useRouter();
     const FEATURE_NAME = 'my-leave-requests';
 
     // 1. RBAC Permissions
     const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'cancel', 'audit-view', 'audit-view-model'],
+        () => ['view', 'create', 'update', 'delete', 'cancel', 'export', 'audit-view', 'audit-view-model'],
         []
     );
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
@@ -130,6 +132,7 @@ const MyLeaveRequestsPage = () => {
 
     // 6. Tabs Management
     const [activeTab, setActiveTab] = useTabState('tab', 'requests');
+    const [balanceYear, setBalanceYear] = useState(String(new Date().getFullYear()));
 
     const TABS = useMemo(
         () => [
@@ -156,27 +159,71 @@ const MyLeaveRequestsPage = () => {
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const [exportingId, setExportingId] = useState(null);
     const [formErrors, setFormErrors] = useState({});
 
-    // Handlers
-    const handleViewRequest = useCallback((record) => {
-        setSelectedRequest(record);
-        viewModal.show();
-    }, [viewModal]);
+    // 8. Navigation & Action Handlers
+    const handleViewRequest = useCallback(
+        (record) => {
+            if (record?.id) {
+                router.push(`/leave-management/my-leave-requests/${record.id}`);
+            }
+        },
+        [router]
+    );
 
-    const handleCancelClick = useCallback((record) => {
-        setSelectedRequest(record);
-        cancelModal.show();
-    }, [cancelModal]);
+    const handleExport = useCallback(
+        async (record) => {
+            if (!record?.id) return;
+            setExportingId(record.id);
+            try {
+                await myLeaveRequestApi.exportPdf(record.id);
+                showToast('Leave request exported successfully.', 'success');
+            } catch (err) {
+                showToast(err.message || 'Failed to export leave request.', 'danger');
+            } finally {
+                setExportingId(null);
+            }
+        },
+        []
+    );
 
-    const handleCreate = async (formData) => {
+    const handleOpenCancel = useCallback(
+        (record) => {
+            setSelectedRequest(record);
+            cancelModal.show();
+        },
+        [cancelModal]
+    );
+
+    const handleConfirmCancel = async () => {
+        if (!selectedRequest?.id) return;
+        setCancelling(true);
+        try {
+            await myLeaveRequestApi.cancel(selectedRequest.id);
+            showToast('Leave request cancelled successfully.', 'success');
+            cancelModal.hide();
+            fetchRequests();
+        } catch (err) {
+            showToast(err.message || 'Failed to cancel leave request.', 'danger');
+        } finally {
+            setCancelling(false);
+        }
+    };
+
+    const handleCreate = async (data) => {
         setSubmitting(true);
         setFormErrors({});
         try {
-            await myLeaveRequestApi.create(formData);
-            showToast('Leave request submitted successfully.', 'success');
+            const res = await myLeaveRequestApi.create(data);
+            showToast('Leave request applied successfully.', 'success');
             createModal.hide();
-            fetchRequests();
+            const newId = res?.id || res?.data?.id || res?.leave_request_id || res?.pk;
+            if (newId) {
+                router.push(`/leave-management/my-leave-requests/${newId}`);
+            } else {
+                fetchRequests();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to submit leave request.', 'danger');
             try {
@@ -192,26 +239,13 @@ const MyLeaveRequestsPage = () => {
         }
     };
 
-    const handleCancelConfirm = async () => {
-        if (!selectedRequest?.id) return;
-        setCancelling(true);
-        try {
-            await myLeaveRequestApi.cancel(selectedRequest.id);
-            showToast('Leave request cancelled successfully.', 'success');
-            cancelModal.hide();
-            setSelectedRequest(null);
-            fetchRequests();
-        } catch (err) {
-            showToast(err.message || 'Failed to cancel leave request.', 'danger');
-        } finally {
-            setCancelling(false);
-        }
-    };
-
-    // 8. Table Configuration
+    // 9. Table Configuration Hook
     const { columns, actions } = useMyLeaveRequestTableConfig({
         onView: handleViewRequest,
-        onCancel: handleCancelClick,
+        onCancel: handleOpenCancel,
+        onExport: handleExport,
+        canExport: can.export,
+        exportingId: exportingId,
     });
 
     return (
@@ -240,6 +274,9 @@ const MyLeaveRequestsPage = () => {
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
+                            activeTab={activeTab}
+                            year={balanceYear}
+                            onYearChange={setBalanceYear}
                         />
 
                         {/* 2. Tab Navigation */}
@@ -275,7 +312,11 @@ const MyLeaveRequestsPage = () => {
                         )}
 
                         {activeTab === 'balance' && (
-                            <LeaveBalanceTab company={company} />
+                            <LeaveBalanceTab
+                                company={company}
+                                year={balanceYear}
+                                onYearChange={setBalanceYear}
+                            />
                         )}
                     </Col>
                 </Row>
@@ -302,7 +343,7 @@ const MyLeaveRequestsPage = () => {
                 <ActionConfirmModal
                     show={cancelModal.open}
                     onHide={cancelModal.hide}
-                    onConfirm={handleCancelConfirm}
+                    onConfirm={handleConfirmCancel}
                     actionName="Cancel Request"
                     variant="danger"
                     icon="solar:close-circle-broken"

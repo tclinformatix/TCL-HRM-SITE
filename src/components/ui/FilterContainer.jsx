@@ -81,7 +81,7 @@ const FilterContainer = ({
   const [detectedBg, setDetectedBg] = useState(null)
 
   // Separate filter form controls and action buttons so actions remain uncollapsed with transparent background
-  const { filterChildren, actionElements, resetProps } = useMemo(() => {
+  const { filterChildren, actionElements } = useMemo(() => {
     if (actions) {
       return { filterChildren: children, actionElements: actions }
     }
@@ -125,77 +125,20 @@ const FilterContainer = ({
 
     const filters = []
     const acts = []
-    let extractedResetProps = null
-
-    // Check if any element in filters is already an explicit ResetButton
-    let hasInlineReset = false
-    const checkInlineReset = (nodes) => {
-      React.Children.forEach(nodes, (n) => {
-        if (!React.isValidElement(n)) return
-        if (
-          n.type === ResetButton ||
-          n.type?.name === 'ResetButton' ||
-          n.type?.displayName === 'ResetButton'
-        ) {
-          hasInlineReset = true
-        }
-        if (n.props?.children) checkInlineReset(n.props.children)
-      })
-    }
-
-    // Deeply inspect and extract showReset from action node (even if wrapped in Row/Col)
-    const processActionNode = (node) => {
-      if (!React.isValidElement(node)) return node
-      if (
-        node.type === FilterActionButtons ||
-        node.type?.displayName === 'FilterActionButtons' ||
-        node.type?.name === 'FilterActionButtons' ||
-        node.props?.['data-filter-actions']
-      ) {
-        if (node.props?.showReset) {
-          extractedResetProps = {
-            onReset: node.props.onReset || onClearFilters,
-            disabled: node.props.resetDisabled,
-            loading: node.props.resetLoading,
-            label: node.props.resetLabel || 'Reset',
-            variant: node.props.resetVariant || 'outline-secondary',
-            style: node.props.resetProps?.style,
-            ...node.props.resetProps,
-          }
-          return React.cloneElement(node, { showReset: false })
-        }
-        return node
-      }
-      if (node.props?.children) {
-        let modified = false
-        const newChildren = React.Children.map(node.props.children, (child) => {
-          const processed = processActionNode(child)
-          if (processed !== child) modified = true
-          return processed
-        })
-        if (modified) {
-          return React.cloneElement(node, {}, newChildren)
-        }
-      }
-      return node
-    }
 
     flatten(children).forEach((child) => {
       if (isActionNode(child)) {
-        acts.push(processActionNode(child))
+        acts.push(child)
       } else {
         filters.push(child)
       }
     })
 
-    checkInlineReset(filters)
-
     return {
       filterChildren: filters,
       actionElements: acts.length > 0 ? acts : null,
-      resetProps: hasInlineReset ? null : extractedResetProps,
     }
-  }, [children, actions, extractActions, onClearFilters])
+  }, [children, actions, extractActions])
 
   const renderedActions = useMemo(() => {
     if (!actionElements) return null
@@ -375,18 +318,6 @@ const FilterContainer = ({
             <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0, minWidth: 0 }}>
               <CardBody className="py-2">
                 {filterChildren}
-                {resetProps && (
-                  <div className="d-flex justify-content-end align-items-center mt-2 pt-2 border-top border-translucent">
-                    <ResetButton
-                      variant={resetProps.variant || 'outline-secondary'}
-                      onClick={resetProps.onReset}
-                      disabled={resetProps.disabled}
-                      loading={resetProps.loading}
-                      label={resetProps.label || 'Reset'}
-                      style={resetProps.style}
-                    />
-                  </div>
-                )}
               </CardBody>
             </div>
           </div>

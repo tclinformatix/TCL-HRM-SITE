@@ -1784,6 +1784,22 @@ const HRDashboardPage = () => {
             });
 
             if (response.ok) {
+                // company-monthly-calendar-excel is rendered by a Celery worker and
+                // answers 202 with {detail}; the workbook itself arrives later as a
+                // notification link. `response.ok` is true for 202, so downloading here
+                // saved that JSON as an .xlsx and looked like a successful export.
+                if (response.status === 202) {
+                    let detail = "Excel report is being created. As soon as it's ready, you will get a notification.";
+                    try {
+                        const body = await response.json();
+                        detail = body.detail || detail;
+                    } catch {
+                        /* no JSON body — keep the default message */
+                    }
+                    showAlert(detail, 'success');
+                    return;
+                }
+
                 const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');

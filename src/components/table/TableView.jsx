@@ -346,11 +346,42 @@ export const RowActionsDropdown = memo(({
   }
 
   const [isOpen, setIsOpen] = useState(false)
+  const [isMounted, setIsMounted] = useState(false)
+  const [isVisible, setIsVisible] = useState(false)
   const [loadingKey, setLoadingKey] = useState(null)
   const [hoveredKey, setHoveredKey] = useState(null)
-  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0, isAbove: false })
   const buttonRef = useRef(null)
   const menuRef = useRef(null)
+  const closeTimeoutRef = useRef(null)
+
+  const clearCloseTimeout = useCallback(() => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current)
+      closeTimeoutRef.current = null
+    }
+  }, [])
+
+  // Manage smooth mount / unmount animations
+  useEffect(() => {
+    let animFrame
+    let unmountTimer
+    if (isOpen) {
+      setIsMounted(true)
+      animFrame = requestAnimationFrame(() => {
+        setIsVisible(true)
+      })
+    } else {
+      setIsVisible(false)
+      unmountTimer = setTimeout(() => {
+        setIsMounted(false)
+      }, 160)
+    }
+    return () => {
+      if (animFrame) cancelAnimationFrame(animFrame)
+      if (unmountTimer) clearTimeout(unmountTimer)
+    }
+  }, [isOpen])
 
   // Filter visible actions for this specific row
   const visibleActions = useMemo(() => {
@@ -387,19 +418,35 @@ export const RowActionsDropdown = memo(({
     const spaceBelow = window.innerHeight - rect.bottom
     const spaceAbove = rect.top
 
+    let isAbove = false
     let top = rect.bottom + 4
     if (spaceBelow < estimatedHeight && spaceAbove > spaceBelow) {
       top = Math.max(10, rect.top - estimatedHeight - 4)
+      isAbove = true
     }
 
     let left = rect.right - menuWidth
     if (left < 10) left = 10
 
-    setMenuPos({ top, left })
+    setMenuPos({ top, left, isAbove })
   }, [visibleActions.length])
+
+  const handleMouseEnter = useCallback(() => {
+    clearCloseTimeout()
+    updatePosition()
+    setIsOpen(true)
+  }, [clearCloseTimeout, updatePosition])
+
+  const handleMouseLeave = useCallback(() => {
+    clearCloseTimeout()
+    closeTimeoutRef.current = setTimeout(() => {
+      setIsOpen(false)
+    }, 220)
+  }, [clearCloseTimeout])
 
   const handleToggle = (e) => {
     e?.stopPropagation?.()
+    clearCloseTimeout()
     if (!isOpen) {
       updatePosition()
       setIsOpen(true)
@@ -407,6 +454,12 @@ export const RowActionsDropdown = memo(({
       setIsOpen(false)
     }
   }
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimeout()
+    }
+  }, [clearCloseTimeout])
 
   useEffect(() => {
     if (!isOpen) return
@@ -418,11 +471,13 @@ export const RowActionsDropdown = memo(({
         buttonRef.current &&
         !buttonRef.current.contains(e.target)
       ) {
+        clearCloseTimeout()
         setIsOpen(false)
       }
     }
 
     const handleScrollOrResize = () => {
+      clearCloseTimeout()
       setIsOpen(false)
     }
 
@@ -435,7 +490,7 @@ export const RowActionsDropdown = memo(({
       document.removeEventListener('scroll', handleScrollOrResize, true)
       window.removeEventListener('resize', handleScrollOrResize)
     }
-  }, [isOpen])
+  }, [isOpen, clearCloseTimeout])
 
   useEffect(() => {
     if (isOpen && menuRef.current && buttonRef.current) {
@@ -448,6 +503,7 @@ export const RowActionsDropdown = memo(({
         setMenuPos((prev) => ({
           ...prev,
           top: Math.max(10, rect.top - menuRect.height - 4),
+          isAbove: true,
         }))
       }
     }
@@ -527,6 +583,8 @@ export const RowActionsDropdown = memo(({
 
   const handleActionClick = async (action, e) => {
     e?.stopPropagation?.()
+    clearCloseTimeout()
+    setIsOpen(false)
     const key = action.key || action.label
     const isDisabled = typeof action.disabled === 'function' ? action.disabled(record) : !!action.disabled
     if (isDisabled) return
@@ -586,7 +644,6 @@ export const RowActionsDropdown = memo(({
         onClick={(e) => {
           if (!isDisabled) {
             handleActionClick(action, e)
-            setIsOpen(false)
           }
         }}
         onMouseEnter={() => setHoveredKey(key)}
@@ -597,10 +654,11 @@ export const RowActionsDropdown = memo(({
           gap: '12px',
           padding: '8px 12px',
           minHeight: '38px',
-          marginBottom: '3px',
+          marginBottom: '2px',
           backgroundColor: itemBg,
           color: itemColor,
-          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.15s ease',
+          transform: isHovered && !isDisabled && !isLoading ? 'translateX(2px)' : 'translateX(0)',
           cursor: isDisabled ? 'not-allowed' : 'pointer',
           opacity: isDisabled ? 0.45 : 1,
           fontWeight: 500,
@@ -617,6 +675,8 @@ export const RowActionsDropdown = memo(({
               borderRadius: '7px',
               backgroundColor: themeColors.badgeBg,
               color: themeColors.icon,
+              transition: 'transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+              transform: isHovered && !isDisabled && !isLoading ? 'scale(1.08)' : 'scale(1)',
             }}
           >
             <IconifyIcon icon={itemIcon} className="fs-16" />
@@ -635,12 +695,14 @@ export const RowActionsDropdown = memo(({
     )
   }
 
-  const menuContent = isOpen && typeof document !== 'undefined' ? (
+  const menuContent = isMounted && typeof document !== 'undefined' ? (
     createPortal(
       <div
         ref={menuRef}
         className="border shadow-lg"
         onClick={(e) => e.stopPropagation()}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         style={{
           position: 'fixed',
           top: `${menuPos.top}px`,
@@ -649,13 +711,34 @@ export const RowActionsDropdown = memo(({
           zIndex: 99999,
           borderRadius: '12px',
           padding: '6px 6px',
-          borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
-          background: isDark ? '#1e293b' : '#ffffff',
+          borderColor: isDark ? 'rgba(51, 65, 85, 0.85)' : 'rgba(226, 232, 240, 0.9)',
+          background: isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           boxShadow: isDark
-            ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-            : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+            ? '0 20px 45px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+            : '0 20px 45px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+          opacity: isVisible ? 1 : 0,
+          transform: isVisible
+            ? 'scale(1) translateY(0)'
+            : (menuPos.isAbove ? 'scale(0.95) translateY(4px)' : 'scale(0.95) translateY(-4px)'),
+          transformOrigin: menuPos.isAbove ? 'bottom right' : 'top right',
+          transition: 'opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1), transform 0.16s cubic-bezier(0.16, 1, 0.3, 1)',
+          pointerEvents: isVisible ? 'auto' : 'none',
         }}
       >
+        {/* Safe hover bridge between trigger button and menu */}
+        <div
+          style={{
+            position: 'absolute',
+            top: menuPos.isAbove ? '100%' : '-10px',
+            left: 0,
+            right: 0,
+            height: '10px',
+            pointerEvents: 'auto',
+          }}
+        />
+
         {standardActions.map(renderDropdownItem)}
         {standardActions.length > 0 && dangerActions.length > 0 && (
           <div
@@ -673,7 +756,11 @@ export const RowActionsDropdown = memo(({
   ) : null
 
   return (
-    <div className="d-inline-block position-relative">
+    <div
+      className="d-inline-block position-relative"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -684,11 +771,12 @@ export const RowActionsDropdown = memo(({
           height: '28px',
           borderRadius: '6px',
           background: isOpen
-            ? (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(96, 74, 227, 0.12)')
+            ? (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(96, 74, 227, 0.12)')
             : (isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.04)'),
           border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)',
           color: isOpen ? (isDark ? '#ffffff' : '#604ae3') : (isDark ? '#94a3b8' : '#64748b'),
-          transition: 'all 0.15s ease',
+          transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
+          transform: isOpen ? 'scale(1.04)' : 'scale(1)',
           cursor: 'pointer',
         }}
         title="Actions"
@@ -1015,12 +1103,13 @@ const TableView = ({
       return (
         <tr
           key={record.id ?? idx}
-          className={customClass}
+          className={`table-row-fade-in ${customClass}`.trim()}
           style={{
             verticalAlign: 'middle',
             cursor: loadingRow ? 'wait' : (onRowClick ? 'pointer' : 'default'),
             opacity: loadingRow ? 0.7 : 1,
             pointerEvents: loadingRow ? 'none' : 'auto',
+            animationDelay: `${Math.min(idx * 0.07, 1.2)}s`,
           }}
           onClick={onRowClick && !loadingRow ? (e) => handleRowClick(record, idx, e) : undefined}>
           {checkboxCol && (

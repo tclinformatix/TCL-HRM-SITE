@@ -140,7 +140,7 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
                   variant="link"
                   size="sm"
                   className="p-0 text-decoration-none fw-medium text-primary d-inline-flex align-items-center gap-0.5 flex-shrink-0"
-                  onClick={() => onNotesView?.(record.notes)}
+                  onClick={() => onNotesView?.(record.notes || record.display_notes || record.diplay_notes, record.manually_attendance_notes, record.id)}
                 >
                   <IconifyIcon icon="solar:document-text-broken" className="fs-12" />
                   <small>View More</small>

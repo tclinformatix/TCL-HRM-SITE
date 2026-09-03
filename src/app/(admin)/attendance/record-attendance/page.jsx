@@ -3,35 +3,12 @@
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 // employee `fetch-all` removed: attendance list provides employee_name/designation
-import Link from 'next/link'
-import {
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  Col,
-  Row,
-  Form,
-  Modal,
-  InputGroup,
-  Alert,
-  Badge,
-  Table,
-  Spinner,
-  OverlayTrigger,
-  Tooltip,
-  Collapse,
-} from 'react-bootstrap'
+import { Col, Row, Spinner } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import AnalyticsButton from '@/components/ui/AnalyticsButton'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useSearchParams, usePathname, useRouter } from 'next/navigation'
-import useModulePermissions from '@/hooks/useModulePermissions'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams, usePathname } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import dynamic from 'next/dynamic'
-import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
 import { showToast } from '@/utils/toast'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -40,7 +17,6 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { attendanceRecordApi } from './utils/attendanceRecordApi'
 import SyncModal from './modals/SyncModal'
 import LockModal from './modals/LockModal'
-import CompanyReportModal from './modals/CompanyReportModal'
 import EmployeeReportModal from './modals/EmployeeReportModal'
 import CompanyExportModal from './modals/CompanyExportModal'
 import CompanyReportSelectionModal from './modals/CompanyReportSelectionModal'
@@ -51,65 +27,15 @@ import ReportSelectionModal from './modals/ReportSelectionModal'
 import useOpt from '@/hooks/useOpt'
 import { getStatusVariant } from '@/components/ui/StatusBadge'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
+import IngestHealthBanner from './components/IngestHealthBanner'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AttendanceStatistics from './components/AttendanceStatistics'
-
-// Chart.js imports
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip as ChartTooltip,
-  Legend,
-  ArcElement,
-  RadialLinearScale,
-  PointElement,
-} from 'chart.js'
+import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection'
 import { usePagePermissions } from '@/hooks/usePermissions'
 
-// Register Chart.js components
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, ChartTooltip, Legend, ArcElement, RadialLinearScale, PointElement)
-
-// Dynamic import for Chart.js
-const Bar = dynamic(() => import('react-chartjs-2').then((mod) => mod.Bar), { ssr: false })
-const Doughnut = dynamic(() => import('react-chartjs-2').then((mod) => mod.Doughnut), { ssr: false })
-const PolarArea = dynamic(() => import('react-chartjs-2').then((mod) => mod.PolarArea), { ssr: false })
-
-// CHART.JS DATA VALIDATION HELPERS
-const sanitizeChartValue = (value, defaultValue = 0) => {
-  if (value === null || value === undefined || value === '' || isNaN(value)) {
-    return parseFloat(defaultValue.toFixed(2))
-  }
-  const num = Number(value)
-  const sanitized = isNaN(num) ? defaultValue : Math.max(0, num)
-  return parseFloat(sanitized.toFixed(2))
-}
-
-const sanitizePercentage = (value, defaultValue = 0) => {
-  const num = sanitizeChartValue(value, defaultValue)
-  const percentage = Math.min(100, Math.max(0, num))
-  return parseFloat(percentage.toFixed(2))
-}
-
-const capitalizeStatus = (status) => {
-  if (!status) return ''
-  return status
-    .split(/[_\s]+/)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ')
-}
-
 const AttendanceRecordPage = () => {
-  const API_BASE_URL = BaseURL
-  const API_TOKEN = secureTokenManager.getToken('access_token')
-
   const {
-    permissions,
     loading: permissionsLoading,
     hasPermission,
     hasAnyPermission,
@@ -133,7 +59,6 @@ const AttendanceRecordPage = () => {
     [hasPermission, hasAnyPermission, isSuperUser],
   )
 
-  const [reportType, setReportType] = useState('daily') // 'daily' or 'monthly'
   const [showReportSelectionModal, setShowReportSelectionModal] = useState(false)
   const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null)
 
@@ -143,17 +68,11 @@ const AttendanceRecordPage = () => {
   const [customRangeType, setCustomRangeType] = useState('employee') // 'employee' or 'company'
   const [selectedExportFormat, setSelectedExportFormat] = useState('pdf') // 'pdf' or 'excel'
 
-  // Cache refs for API data
-  const companiesCache = useRef(null)
-  const initialDataFetched = useRef(false)
-  const abortControllerRef = useRef(null)
-
   // Lock/Unlock states
   const [isAttendanceLocked, setIsAttendanceLocked] = useState(false)
   const [showLockModal, setShowLockModal] = useState(false)
   const [lockAction, setLockAction] = useState('lock') // 'lock' or 'unlock'
 
-  const router = useRouter()
   const searchParams = useSearchParams()
   const pathname = usePathname()
 
@@ -181,7 +100,6 @@ const AttendanceRecordPage = () => {
   const {
     companies,
     companyId: company,
-    loading: companyLoading,
     handleCompanyChange: onCompanyChange,
   } = useCompanyFilter(() =>
     attendanceRecordApi.getUtils({ static: 'true' })
@@ -215,6 +133,23 @@ const AttendanceRecordPage = () => {
       valueKey: 'id',
       labelKey: (dept) => `${dept.name} (${dept.department_code || ''})`,
     },
+    // Status and date are registered as fields purely so `appliedFilters` picks them
+    // up: the badge builder only emits a chip for a config entry that has both a
+    // `label` and a `queryParamKey`. Without these two the filter panel showed
+    // "Filters 2" with no indication of *what* was filtered, unlike every other
+    // module in the app.
+    status: {
+      apiKey: 'static',
+      queryParamKey: 'status',
+      responseKey: 'status',
+      label: 'Status',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+    date: {
+      queryParamKey: 'date',
+      label: 'Date',
+    },
   }), [])
 
   const {
@@ -227,7 +162,6 @@ const AttendanceRecordPage = () => {
     setSearchText,
     pageNo,
     pageSize,
-    activeFilters,
     activeFilterCount,
     patchUrl,
   } = useDependencyDropdowns(
@@ -241,6 +175,14 @@ const AttendanceRecordPage = () => {
       department: {
         ...dropdownFields.department,
         value: searchParams.get('department_id') || '',
+      },
+      status: {
+        ...dropdownFields.status,
+        value: searchParams.get('status') || '',
+      },
+      date: {
+        ...dropdownFields.date,
+        value: searchParams.get('date') || '',
       },
     },
     { defaultPageSize: 20 }
@@ -302,63 +244,10 @@ const AttendanceRecordPage = () => {
     passAsObject: true,
     mapData: (res) => {
       setIsAttendanceLocked(res?.is_locked || false)
-      if (res?.summary) {
-        const results = (res.paginated_data?.results || res.results || [])
-
-        let departmentBreakdown = res.summary.department_breakdown || res.department_breakdown || {}
-        if (Object.keys(departmentBreakdown).length === 0 && results.length > 0) {
-          departmentBreakdown = {}
-          results.forEach((item) => {
-            const dept = item.employee_department || 'Not Assigned'
-            const status = (item.status || '').toLowerCase()
-            if (!departmentBreakdown[dept]) {
-              departmentBreakdown[dept] = { present: 0, absent: 0 }
-            }
-            if (status === 'present' || status === 'late' || status === 'half day') {
-              departmentBreakdown[dept].present += 1
-            } else if (status === 'absent') {
-              departmentBreakdown[dept].absent += 1
-            }
-          })
-        }
-
-        let locationBreakdown = res.summary.location_breakdown || res.location_breakdown || {}
-        if (Object.keys(locationBreakdown).length === 0 && results.length > 0) {
-          locationBreakdown = {}
-          results.forEach((item) => {
-            const loc = item.employee_location || 'Not Assigned'
-            const status = (item.status || '').toLowerCase()
-            if (!locationBreakdown[loc]) {
-              locationBreakdown[loc] = { present: 0, absent: 0 }
-            }
-            if (status === 'present' || status === 'late' || status === 'half day') {
-              locationBreakdown[loc].present += 1
-            } else if (status === 'absent') {
-              locationBreakdown[loc].absent += 1
-            }
-          })
-        }
-
-        setSummaryData({
-          total_records: res.summary.total_records || 0,
-          present_count: res.summary.present_count || 0,
-          late_count: res.summary.late_count || 0,
-          half_day_count: res.summary.half_day_count || 0,
-          on_leave_count: res.summary.on_leave_count || 0,
-          holiday_count: res.summary.holiday_count || 0,
-          exchanged_leave_count: res.summary.exchanged_leave_count || 0,
-          absent_count: res.summary.absent_count || 0,
-          status_breakdown: res.summary.status_breakdown || {},
-          department_breakdown: departmentBreakdown,
-          location_breakdown: locationBreakdown,
-          is_holiday: res.is_holiday || false,
-          holiday_name: res.holiday_name || null,
-          holiday_info: res.holiday_info || null,
-          weekday: res.weekday || '',
-          date: res.date || '',
-          company: res.company || null,
-        })
-      }
+      // The department and location breakdowns used to be assembled right here, out
+      // of `res.paginated_data.results` - one page of rows - and then handed to the
+      // charts as if they described the whole company. They now come from
+      // `/attendance-records/analytics/`, computed in SQL over every matching row.
       const paginatedData = res?.paginated_data || {}
       const results = paginatedData.results || []
       return results.map(record => ({
@@ -388,22 +277,16 @@ const AttendanceRecordPage = () => {
     updateLoadingState('attendance', recordLoading)
   }, [recordLoading, updateLoadingState])
 
-  const totalPages = recordPagination?.totalPage || 1
-  const totalRecords = recordPagination?.totalRecords || 0
-  const filteredAndSearchedRecords = recordsList
   const employeeData = recordsList || []
 
   // Options conversion with useOpt hook (mocked or set for dropdown options compatibility if needed elsewhere)
   const companyOptions = useOpt(companies, 'id', 'name')
-  const locationOptions = []
-  const departmentOptions = []
 
   // Modal States
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false)
   const [showCompanyExportModal, setShowCompanyExportModal] = useState(false)
   const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false)
-  const [showCompanyReportModal, setShowCompanyReportModal] = useState(false)
   const [showNotesModal, setShowNotesModal] = useState(false)
   const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false)
   const [showMonthlyExportModal, setShowMonthlyExportModal] = useState(false)
@@ -413,124 +296,64 @@ const AttendanceRecordPage = () => {
 
   // Form States
   const [reportData, setReportData] = useState(null)
-  const [companyReportData, setCompanyReportData] = useState(null)
   const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' })
 
   // Stats visibility state (hidden by default)
   const [showStats, setShowStats] = useState(false)
 
-  // Summary States
-  const [summaryData, setSummaryData] = useState({
-    total_records: 0,
-    present_count: 0,
-    late_count: 0,
-    half_day_count: 0,
-    on_leave_count: 0,
-    holiday_count: 0,
-    exchanged_leave_count: 0,
-    absent_count: 0,
-    status_breakdown: {},
-    department_breakdown: {},
-    location_breakdown: {},
-    is_holiday: false,
-    holiday_name: null,
-    holiday_info: null,
-    weekday: '',
-    date: '',
-  })
+  // Day analytics, fetched separately from the list.
+  const [analytics, setAnalytics] = useState(null)
+  const [analyticsLoading, setAnalyticsLoading] = useState(false)
+  // Bumped after a sync or a lock so the dashboard re-reads the day the same way
+  // the table does, rather than showing pre-sync numbers above post-sync rows.
+  const [analyticsNonce, setAnalyticsNonce] = useState(0)
+  const refreshAnalytics = useCallback(() => setAnalyticsNonce((n) => n + 1), [])
 
   // Optimized alert function to trigger toast notification
   const showAlert = useCallback((message, type) => {
     showToast(message, type)
   }, [])
 
-  // Only abort for attendance records (when filters change rapidly)
-  const abortAttendanceRequest = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
-    }
-    abortControllerRef.current = new AbortController()
-    return abortControllerRef.current
-  }, [])
-
-  // CHART.JS SAFE CHART WRAPPER
-  const SafeChart = ({ chartConfig, type, height = 350 }) => {
-    const chartRef = useRef(null)
-    const [chartReady, setChartReady] = useState(false)
-    const [hasError, setHasError] = useState(false)
-
-    useEffect(() => {
-      const timer = setTimeout(() => {
-        try {
-          if (!chartConfig || !chartConfig.data || !chartConfig.options) {
-            throw new Error('Invalid chart configuration')
-          }
-          setChartReady(true)
-          setHasError(false)
-        } catch (error) {
-          // console.error('Chart validation error:', error);
-          setHasError(true)
-          setChartReady(false)
-        }
-      }, 200)
-
-      return () => clearTimeout(timer)
-    }, [chartConfig])
-
-    if (hasError) {
-      return (
-        <div className="d-flex align-items-center justify-content-center flex-column" style={{ height: `${height}px` }}>
-          <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-2" />
-          <p className="text-muted mb-1">Chart Data Error</p>
-          <small className="text-muted">Unable to display chart with current data</small>
-        </div>
-      )
+  /**
+   * Fetch the day's analytics.
+   *
+   * `selectedStatus` is deliberately absent from the dependency list and from the
+   * request. The KPI tiles *are* the status filter, so re-fetching on status would
+   * make every tile describe only the status already selected - which is exactly
+   * how clicking "Late" used to zero the rest of the dashboard.
+   */
+  useEffect(() => {
+    if (!company || !selectedDate) {
+      setAnalytics(null)
+      return
     }
 
-    if (!chartReady) {
-      return (
-        <div className="d-flex align-items-center justify-content-center" style={{ height: `${height}px` }}>
-          <div className="text-center">
-            <Spinner animation="border" variant="primary" size="sm" />
-            <p className="mt-2 mb-0 text-muted">Preparing chart...</p>
-          </div>
-        </div>
-      )
+    let cancelled = false
+    setAnalyticsLoading(true)
+    attendanceRecordApi
+      .getAnalytics({
+        companyId: company,
+        date: selectedDate,
+        locationId: selectedLocation,
+        departmentId: selectedDepartment,
+        search: searchText,
+      })
+      .then((data) => {
+        if (!cancelled) setAnalytics(data)
+      })
+      .catch(() => {
+        // The banner and the table already report a failing backend; a second toast
+        // for the analytics strip on the same failure is just noise.
+        if (!cancelled) setAnalytics(null)
+      })
+      .finally(() => {
+        if (!cancelled) setAnalyticsLoading(false)
+      })
+
+    return () => {
+      cancelled = true
     }
-
-    try {
-      const ChartComponent = type === 'doughnut' ? Doughnut : type === 'bar' ? Bar : PolarArea
-
-      return (
-        <div style={{ width: '100%', height: `${height}px` }}>
-          <ChartComponent
-            ref={chartRef}
-            data={chartConfig.data}
-            options={{
-              ...chartConfig.options,
-              maintainAspectRatio: false,
-              responsive: true,
-            }}
-            height={height}
-          />
-        </div>
-      )
-    } catch (error) {
-      // console.error('Chart rendering error:', error);
-      return (
-        <div className="d-flex align-items-center justify-content-center flex-column" style={{ height: `${height}px` }}>
-          <IconifyIcon icon="solar:chart-broken" className="fs-48 text-muted mb-2" />
-          <p className="text-muted mb-1">Rendering Error</p>
-          <small className="text-muted">{error.message}</small>
-        </div>
-      )
-    }
-  }
-
-  // employee fetch removed: rely on attendance list API for employee display
-
-
-
+  }, [company, selectedDate, selectedLocation, selectedDepartment, searchText, analyticsNonce])
 
 
 
@@ -567,6 +390,7 @@ const AttendanceRecordPage = () => {
       setShowLockModal(false)
       // Refresh attendance data
       fetchRecords()
+      refreshAnalytics()
     } catch (error) {
       console.error(`Error ${action}ing attendance:`, error)
       showAlert(error.message || `Failed to ${action} attendance`, 'danger')
@@ -609,11 +433,6 @@ const AttendanceRecordPage = () => {
 
 
 
-  const safeCompare = (value, compareWith) => {
-    if (value === null || value === undefined) return false
-    return value.toString() === compareWith.toString()
-  }
-
   // Utility functions
   const formatTime = useCallback((datetimeString) => {
     if (!datetimeString || datetimeString === '--:--:--') return '--:--'
@@ -648,19 +467,6 @@ const AttendanceRecordPage = () => {
 
 
 
-  // Optimized attendance statistics derived from summaryData
-  const attendanceStats = useMemo(() => {
-    const totalRecords = summaryData.total_records || 0
-    const presentCount = summaryData.present_count || 0
-    const absentCount = summaryData.absent_count || 0
-    const lateCount = summaryData.late_count || 0
-    const halfDayCount = summaryData.half_day_count || 0
-    const totalAttendance = presentCount + lateCount + halfDayCount
-    const attendancePercentage = totalRecords > 0 ? ((totalAttendance / totalRecords) * 100).toFixed(1) : '0'
-
-    return { totalAttendance, presentCount, absentCount, lateCount, halfDayCount, attendancePercentage }
-  }, [summaryData])
-
   // ✅ PERMISSIONS: Protected sync function
   const syncFromBiotime = useCallback(async ({ startDate, endDate, locationId }) => {
     if (!uiPermissions.canSync) {
@@ -687,6 +493,7 @@ const AttendanceRecordPage = () => {
         showAlert(`${data.success}`, 'success')
         // Refresh attendance data
         fetchRecords()
+        refreshAnalytics()
       } else {
         showAlert(`Sync failed: ${data.error}`, 'danger')
       }
@@ -828,216 +635,6 @@ const AttendanceRecordPage = () => {
     }
   }, [selectedEmployeeForReport, reportData, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport])
 
-  // ✅ PERMISSIONS: Protected company report function
-  const fetchCompanyMonthlyReport = useCallback(async () => {
-    if (!uiPermissions.canReport) {
-      showAlert('You do not have permission to generate reports', 'warning')
-      return
-    }
-
-    try {
-      // console.log('=== Company Report Generation (With Filters) ===');
-      updateLoadingState('report', true)
-
-      // Use FILTERED records instead of all records
-      const recordsForReport = filteredAndSearchedRecords
-
-      if (!recordsForReport || !Array.isArray(recordsForReport) || recordsForReport.length === 0) {
-        // console.log('No filtered records available for report');
-
-        // Get filter names for display
-        let companyName = 'Unknown Company'
-        let locationName = 'All Locations'
-        let departmentName = 'All Departments'
-
-        // Safe lookups
-        try {
-          if (companies && selectedCompany) {
-            const company = companies.find((c) => c?.id?.toString() === selectedCompany)
-            if (company?.name) companyName = company.name
-          }
-          if (locations && selectedLocation) {
-            const location = locations.find((l) => l?.id?.toString() === selectedLocation)
-            if (location?.name) locationName = location.name
-          }
-          if (departments && selectedDepartment) {
-            const department = departments.find((d) => d?.id?.toString() === selectedDepartment)
-            if (department?.name) departmentName = department.name
-          }
-        } catch (e) {
-          // console.warn('Error getting filter names:', e);
-        }
-
-        // Create a report showing current filters even with no data
-        const fallbackReport = {
-          company_info: {
-            name: companyName,
-            location: locationName,
-            department: departmentName,
-            month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-            report_date: selectedDate || new Date().toISOString().split('T')[0],
-            filters_applied: {
-              company: selectedCompany ? companyName : 'All Companies',
-              location: selectedLocation ? locationName : 'All Locations',
-              department: selectedDepartment ? departmentName : 'All Departments',
-              status: selectedStatus || 'All Status',
-              search: searchText || 'No Search',
-            },
-          },
-          summary: {
-            total_employees: 0,
-            present_count: 0,
-            absent_count: 0,
-            late_count: 0,
-            on_leave_count: 0,
-            half_day_count: 0,
-            attendance_percentage: '0.0',
-          },
-          hourly_summary: {
-            total_hours: '0.0',
-            average_hours: '0.0',
-            total_overtime: '0.0',
-          },
-        }
-
-        setCompanyReportData(fallbackReport)
-        return
-      }
-
-      // Get CURRENT filter names (not just selected company)
-      let companyName = 'Unknown Company'
-      let locationName = selectedLocation ? 'Unknown Location' : 'All Locations'
-      let departmentName = selectedDepartment ? 'Unknown Department' : 'All Departments'
-
-      try {
-        if (companies && selectedCompany) {
-          const company = companies.find((c) => c?.id?.toString() === selectedCompany)
-          if (company?.name) companyName = company.name
-        }
-        if (locations && selectedLocation) {
-          const location = locations.find((l) => l?.id?.toString() === selectedLocation)
-          if (location?.name) locationName = location.name
-        }
-        if (departments && selectedDepartment) {
-          const department = departments.find((d) => d?.id?.toString() === selectedDepartment)
-          if (department?.name) departmentName = department.name
-        }
-      } catch (e) {
-        // console.warn('Error getting filter names:', e);
-      }
-
-      // Calculate statistics from FILTERED records
-      let presentCount = 0,
-        absentCount = 0,
-        lateCount = 0,
-        onLeaveCount = 0,
-        halfDayCount = 0
-      let totalHours = 0,
-        totalOvertime = 0
-
-      // console.log('Processing', recordsForReport.length, 'FILTERED records...');
-      recordsForReport.forEach((record, index) => {
-        try {
-          if (!record) return
-
-          const status = record.status || ''
-          switch (status.toLowerCase()) {
-            case 'present':
-              presentCount++
-              break
-            case 'absent':
-              absentCount++
-              break
-            case 'late':
-              lateCount++
-              break
-            case 'on leave':
-              onLeaveCount++
-              break
-            case 'exchanged leave':
-              presentCount++
-              break
-            case 'half day':
-              halfDayCount++
-              break
-          }
-
-          if (record.workhours != null) {
-            const hours = parseFloat(record.workhours)
-            if (!isNaN(hours)) totalHours += hours
-          }
-
-          if (record.overtime_hours != null) {
-            const overtime = parseFloat(record.overtime_hours)
-            if (!isNaN(overtime)) totalOvertime += overtime
-          }
-        } catch (e) {
-          // console.warn(`Error processing record ${index}:`, e);
-        }
-      })
-
-      const totalEmployees = recordsForReport.length
-      const totalAttendance = presentCount + lateCount
-      const attendancePercentage = totalEmployees > 0 ? ((totalAttendance / totalEmployees) * 100).toFixed(1) : '0.0'
-      const averageHours = totalEmployees > 0 ? (totalHours / totalEmployees).toFixed(1) : '0.0'
-
-      // Create the report with CURRENT FILTER context
-      const companyStats = {
-        company_info: {
-          name: companyName,
-          location: locationName,
-          department: departmentName,
-          month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-          report_date: selectedDate || new Date().toISOString().split('T')[0],
-          // Add filter context
-          filters_applied: {
-            company: selectedCompany ? companyName : 'All Companies',
-            location: selectedLocation ? locationName : 'All Locations',
-            department: selectedDepartment ? departmentName : 'All Departments',
-            status: selectedStatus || 'All Status',
-            search: searchText || 'No Search',
-          },
-        },
-        summary: {
-          total_employees: totalEmployees,
-          present_count: presentCount,
-          absent_count: absentCount,
-          late_count: lateCount,
-          on_leave_count: onLeaveCount,
-          half_day_count: halfDayCount,
-          attendance_percentage: attendancePercentage,
-        },
-        hourly_summary: {
-          total_hours: totalHours.toFixed(1),
-          average_hours: averageHours,
-          total_overtime: totalOvertime.toFixed(1),
-        },
-      }
-
-      // console.log('Filtered Company Report Generated:', companyStats);
-      setCompanyReportData(companyStats)
-    } catch (error) {
-      // console.error('ERROR in filtered company report generation:', error);
-      showAlert('Failed to fetch company report: ' + error.message, 'danger')
-    } finally {
-      updateLoadingState('report', false)
-    }
-  }, [
-    uiPermissions.canReport,
-    filteredAndSearchedRecords,
-    selectedCompany,
-    selectedLocation,
-    selectedDepartment,
-    selectedDate,
-    selectedStatus,
-    searchText,
-    updateLoadingState,
-    showAlert,
-    companies,
-    departments,
-    locations,
-  ])
-
   // Add these export functions after the existing ones
 
   // Export employee reports (daily, weekly, monthly)
@@ -1083,78 +680,6 @@ const AttendanceRecordPage = () => {
       }
     },
     [uiPermissions.canExport, uiPermissions.canExportExcel, selectedCompany, updateLoadingState, showAlert],
-  )
-
-  // Employee PDF exports
-  const exportEmployeePDF = useCallback(
-    async (reportType, employeeId, date) => {
-      if (!uiPermissions.canExport) {
-        showAlert('You do not have permission to export reports', 'warning')
-        return
-      }
-
-      try {
-        updateLoadingState('export', true)
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          date: date,
-          company_id: selectedCompany,
-        })
-
-        const endpoint = `employee-${reportType}-pdf`
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-          },
-        })
-
-        if (response.ok) {
-          const blob = await response.blob()
-                    showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} PDF report exported successfully`, 'success')
-        } else {
-          throw new Error('Export failed')
-        }
-      } catch (error) {
-        console.error(`Error exporting ${reportType} PDF:`, error)
-        showAlert(`Failed to export ${reportType} PDF report`, 'danger')
-      } finally {
-        updateLoadingState('export', false)
-      }
-    },
-    [uiPermissions.canExport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
-  )
-
-  // Employee Excel exports
-  const exportEmployeeExcel = useCallback(
-    async (reportType, employeeId, date) => {
-      if (!uiPermissions.canExportExcel) {
-        showAlert('You do not have permission to export Excel reports', 'warning')
-        return
-      }
-
-      showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
-
-        // Run task asynchronously in the background to trigger generation
-        ; (async () => {
-          try {
-            const params = new URLSearchParams({
-              employee_id: employeeId,
-              date: date,
-              company_id: selectedCompany,
-            })
-
-            const endpoint = `employee-${reportType}-excel`
-            await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-              headers: {
-                Authorization: `Bearer ${API_TOKEN}`,
-              },
-            })
-          } catch (error) {
-            console.error(`Error triggering ${reportType} Excel:`, error)
-          }
-        })()
-    },
-    [uiPermissions.canExportExcel, selectedCompany, API_BASE_URL, API_TOKEN, showAlert],
   )
 
   // Company PDF export removed (replaced by modular unified exportCompanyReport)
@@ -1395,50 +920,14 @@ const AttendanceRecordPage = () => {
     [uiPermissions.canReport, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport, showAlert],
   )
 
-  const handleCompanyReport = useCallback(() => {
-    if (!uiPermissions.canReport) {
-      showAlert('You do not have permission to generate reports', 'warning')
-      return
-    }
-
-    try {
-      // console.log('=== Company Report Debug ===');
-      // console.log('Selected Company:', selectedCompany);
-      // console.log('Selected Date:', selectedDate);
-      // console.log('Employee Data Length:', employeeData?.length || 0);
-      // console.log('Raw Attendance Records:', rawAttendanceRecords?.length || 0);
-      // console.log('Filtered Records Length:', filteredAndSearchedRecords?.length || 0);
-      // console.log('Companies Array:', companies?.length || 0);
-      // console.log('Locations Array:', locations?.length || 0);
-      // console.log('Departments Array:', departments?.length || 0);
-      // console.log('============================');
-
-      // More permissive validation - allow report even with no records
-      if (!selectedCompany || selectedCompany === '' || !selectedDate || selectedDate === '') {
-        showAlert('Please select a company and date', 'warning')
-        return
-      }
-
-      // Employee list fetch removed; rely on attendance API for list rendering and reports
-
-      // Generate report even if no attendance records (will show zeros)
-      // console.log('Generating company report...');
-      fetchCompanyMonthlyReport()
-      setShowCompanyReportModal(true)
-    } catch (error) {
-      // console.error('Error in handleCompanyReport:', error);
-      showAlert('Error opening company report: ' + (error.message || 'Unknown error'), 'danger')
-    }
-  }, [uiPermissions.canReport, selectedCompany, selectedDate, fetchCompanyMonthlyReport, showAlert])
-
-  const handleNotesViewFromTable = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+  const handleNotesViewFromTable = useCallback((notes, remarks, recordId) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '', recordId: recordId || null })
     setShouldUnhideReportModal(false)
     setShowNotesModal(true)
   }, [])
 
-  const handleNotesViewFromModal = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+  const handleNotesViewFromModal = useCallback((notes, remarks, recordId) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '', recordId: recordId || null })
     setShowEmployeeReportModal(false)
     setShouldUnhideReportModal(true)
     setShowNotesModal(true)
@@ -1480,174 +969,6 @@ const AttendanceRecordPage = () => {
   }, [])
 
 
-
-  // ENHANCED CHART.JS CONFIGURATIONS
-
-  // Better Attendance Distribution Chart
-  const getAttendanceDistributionChart = useCallback((data) => {
-    try {
-      const summaryData = data && typeof data === 'object' && data.summary ? data.summary : {}
-
-      const presentCount = sanitizeChartValue(summaryData.present_count)
-      const lateCount = sanitizeChartValue(summaryData.late_count)
-      const absentCount = sanitizeChartValue(summaryData.absent_count)
-      const halfDayCount = sanitizeChartValue(summaryData.half_day_count)
-      const onLeaveCount = sanitizeChartValue(summaryData.on_leave_count)
-
-      const totalCount = presentCount + lateCount + absentCount + halfDayCount + onLeaveCount
-      if (totalCount === 0) {
-        return {
-          data: {
-            labels: ['No Data Available'],
-            datasets: [
-              {
-                data: [1],
-                backgroundColor: ['#e9ecef'],
-                borderColor: ['#dee2e6'],
-                borderWidth: 2,
-              },
-            ],
-          },
-          options: {
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: () => 'No attendance data available',
-                },
-              },
-            },
-          },
-        }
-      }
-
-      const chartData = []
-      const labels = []
-      const colors = []
-      const borderColors = []
-
-      if (presentCount > 0) {
-        chartData.push(presentCount)
-        labels.push('Present')
-        colors.push('#28a745')
-        borderColors.push('#1e7e34')
-      }
-      if (lateCount > 0) {
-        chartData.push(lateCount)
-        labels.push('Late')
-        colors.push('#ffc107')
-        borderColors.push('#e0a800')
-      }
-      if (absentCount > 0) {
-        chartData.push(absentCount)
-        labels.push('Absent')
-        colors.push('#dc3545')
-        borderColors.push('#c82333')
-      }
-      if (halfDayCount > 0) {
-        chartData.push(halfDayCount)
-        labels.push('Half Day')
-        colors.push('#17a2b8')
-        borderColors.push('#138496')
-      }
-      if (onLeaveCount > 0) {
-        chartData.push(onLeaveCount)
-        labels.push('On Leave')
-        colors.push('#6c757d')
-        borderColors.push('#5a6268')
-      }
-
-      return {
-        data: {
-          labels: labels,
-          datasets: [
-            {
-              data: chartData,
-              backgroundColor: colors,
-              borderColor: borderColors,
-              borderWidth: 3,
-              hoverOffset: 8,
-              hoverBorderWidth: 4,
-            },
-          ],
-        },
-        options: {
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                padding: 25,
-                usePointStyle: true,
-                font: {
-                  size: 13,
-                  weight: 'bold',
-                },
-                generateLabels: function (chart) {
-                  const data = chart.data
-                  return data.labels.map((label, i) => {
-                    const value = data.datasets[0].data[i]
-                    const total = data.datasets[0].data.reduce((a, b) => a + b, 0)
-                    const percentage = (value / total) * 100
-                    return {
-                      text: `${label}: ${value} (${percentage.toFixed(1)}%)`,
-                      fillStyle: data.datasets[0].backgroundColor[i],
-                      strokeStyle: data.datasets[0].borderColor[i],
-                      lineWidth: 2,
-                      hidden: false,
-                      index: i,
-                    }
-                  })
-                },
-              },
-            },
-            tooltip: {
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              titleColor: '#fff',
-              bodyColor: '#fff',
-              borderColor: '#fff',
-              borderWidth: 1,
-              callbacks: {
-                label: function (context) {
-                  const label = context.label || ''
-                  const value = context.parsed
-                  const total = context.dataset.data.reduce((a, b) => a + b, 0)
-                  const percentage = (value / total) * 100
-                  return `${label}: ${value.toFixed(0)} employee${value !== 1 ? 's' : ''} (${percentage.toFixed(1)}%)`
-                },
-              },
-            },
-          },
-          cutout: '65%',
-          animation: {
-            animateScale: true,
-            animateRotate: true,
-            duration: 1200,
-          },
-          elements: {
-            arc: {
-              borderJoinStyle: 'round',
-            },
-          },
-        },
-      }
-    } catch (error) {
-      // console.error('Attendance distribution chart error:', error);
-      return {
-        data: {
-          labels: ['Error'],
-          datasets: [
-            {
-              data: [1],
-              backgroundColor: ['#dc3545'],
-            },
-          ],
-        },
-        options: {
-          plugins: { legend: { display: false } },
-        },
-      }
-    }
-  }, [])
 
   const handleEmployeeAction = useCallback(
     (employeeId) => {
@@ -1698,246 +1019,6 @@ const AttendanceRecordPage = () => {
     },
     [selectedEmployeeForReport, selectedDate, fetchEmployeeDailyReport, fetchEmployeeWeeklyReport, fetchEmployeeMonthlyReport, showAlert],
   )
-
-  const getEmployeeAttendanceChart = useCallback((data) => {
-    try {
-      // console.log('Generating employee attendance chart with data:', data);
-
-      if (!data || !data.summary) {
-        return {
-          data: {
-            labels: ['Present', 'Late', 'Absent'],
-            datasets: [
-              {
-                label: 'Days',
-                data: [0, 0, 0],
-                backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
-              },
-            ],
-          },
-          options: {
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } },
-          },
-        }
-      }
-
-      const summary = data.summary
-      const presentDays = sanitizeChartValue(summary.present_days)
-      const lateDays = sanitizeChartValue(summary.late_days)
-      const absentDays = sanitizeChartValue(summary.absent_days)
-
-      // console.log('Chart values:', { presentDays, lateDays, absentDays });
-
-      return {
-        data: {
-          labels: ['Present Days', 'Late Days', 'Absent Days'],
-          datasets: [
-            {
-              label: 'Days',
-              data: [presentDays, lateDays, absentDays],
-              backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(255, 193, 7, 0.8)', 'rgba(220, 53, 69, 0.8)'],
-              borderColor: ['#28a745', '#ffc107', '#dc3545'],
-              borderWidth: 2,
-              borderRadius: 8,
-              borderSkipped: false,
-            },
-          ],
-        },
-        options: {
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: function (context) {
-                  const value = context.parsed.y
-                  return `${context.label}: ${value.toFixed(0)} day${value !== 1 ? 's' : ''}`
-                },
-              },
-            },
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                stepSize: 1,
-                callback: function (value) {
-                  return Number.isInteger(value) ? value.toFixed(0) : ''
-                },
-              },
-              title: {
-                display: true,
-                text: 'Number of Days',
-                font: { size: 14, weight: 'bold' },
-              },
-            },
-            x: {
-              ticks: { font: { size: 12 } },
-            },
-          },
-          animation: {
-            duration: 1000,
-            easing: 'easeInOutQuart',
-          },
-        },
-      }
-    } catch (error) {
-      // console.error('Employee bar chart error:', error);
-      return {
-        data: {
-          labels: ['Present', 'Late', 'Absent'],
-          datasets: [
-            {
-              label: 'Days',
-              data: [0, 0, 0],
-              backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
-            },
-          ],
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        },
-      }
-    }
-  }, [])
-
-  // Enhanced Productivity Chart
-  const getProductivityChart = useCallback((data) => {
-    try {
-      // console.log('Generating productivity chart with data:', data);
-
-      const hourlyData = data && typeof data === 'object' && data.hourly_summary ? data.hourly_summary : {}
-      const summaryData = data && typeof data === 'object' && data.summary ? data.summary : {}
-
-      // Basic values - sanitized with 2 decimal places
-      const totalHours = sanitizeChartValue(hourlyData.total_hours)
-      const averageHours = sanitizeChartValue(hourlyData.average_hours)
-      const totalEmployees = sanitizeChartValue(summaryData.total_employees)
-      const presentCount = sanitizeChartValue(summaryData.present_count)
-      const lateCount = sanitizeChartValue(summaryData.late_count)
-
-      // 1. ATTENDANCE RATE - formatted to 2 decimal places
-      const attendancePercentage = totalEmployees > 0 ? sanitizePercentage(((presentCount + lateCount) / totalEmployees) * 100) : 0
-
-      // 2. PRODUCTIVITY (How close to full working hours) - formatted to 2 decimal places
-      const productivityPercentage = averageHours > 0 ? sanitizePercentage((averageHours / 8) * 100) : 0
-
-      // 3. EFFICIENCY (How well present employees utilized their time) - formatted to 2 decimal places
-      const presentEmployees = presentCount + lateCount
-      const efficiencyPercentage = presentEmployees > 0 ? sanitizePercentage((totalHours / (presentEmployees * 8)) * 100) : 0
-
-      // console.log('Productivity metrics calculated:', {
-      //     attendancePercentage: `${attendancePercentage}% (${presentCount + lateCount}/${totalEmployees} employees present)`,
-      //         productivityPercentage: `${productivityPercentage}% (${averageHours}h average vs 8h standard)`,
-      //             efficiencyPercentage: `${efficiencyPercentage}% (${totalHours}h total / ${presentEmployees * 8}h expected)`
-      // });
-
-      return {
-        data: {
-          labels: [
-            `Attendance Rate (${(presentCount + lateCount).toFixed(0)}/${totalEmployees.toFixed(0)})`,
-            `Productivity (${averageHours.toFixed(2)}h avg)`,
-            `Efficiency (${totalHours.toFixed(2)}h total)`,
-          ],
-          datasets: [
-            {
-              data: [attendancePercentage, productivityPercentage, efficiencyPercentage],
-              backgroundColor: [
-                'rgba(26, 183, 234, 0.7)', // Attendance - Blue
-                'rgba(0, 132, 255, 0.7)', // Productivity - Dark Blue
-                'rgba(57, 83, 158, 0.7)', // Efficiency - Navy
-              ],
-              borderColor: ['#1ab7ea', '#0084ff', '#39539E'],
-              borderWidth: 2,
-            },
-          ],
-        },
-        options: {
-          plugins: {
-            legend: {
-              position: 'right',
-              labels: {
-                padding: 20,
-                usePointStyle: true,
-                font: { size: 12 },
-                generateLabels: function (chart) {
-                  const data = chart.data
-                  if (data.labels.length && data.datasets.length) {
-                    return data.labels.map((label, i) => {
-                      const value = data.datasets[0].data[i]
-                      return {
-                        text: `${label}: ${value.toFixed(2)}%`,
-                        fillStyle: data.datasets[0].backgroundColor[i],
-                        strokeStyle: data.datasets[0].borderColor[i],
-                        lineWidth: data.datasets[0].borderWidth,
-                        hidden: false,
-                        index: i,
-                      }
-                    })
-                  }
-                  return []
-                },
-              },
-            },
-            tooltip: {
-              callbacks: {
-                label: function (context) {
-                  const label = context.label || ''
-                  const value = context.parsed.r || 0
-
-                  // Custom tooltips with explanations - formatted to 2 decimal places
-                  let explanation = ''
-                  if (label.includes('Attendance')) {
-                    explanation = `\nEmployees present: ${(presentCount + lateCount).toFixed(0)} out of ${totalEmployees.toFixed(0)}`
-                  } else if (label.includes('Productivity')) {
-                    explanation = `\nAverage: ${averageHours.toFixed(2)}h vs 8.00h standard`
-                  } else if (label.includes('Efficiency')) {
-                    explanation = `\nTotal: ${totalHours.toFixed(2)}h worked by ${presentEmployees.toFixed(0)} employees`
-                  }
-
-                  return `${label}: ${value.toFixed(2)}%${explanation}`
-                },
-              },
-            },
-          },
-          scales: {
-            r: {
-              beginAtZero: true,
-              max: 100,
-              ticks: {
-                stepSize: 20,
-                callback: function (value) {
-                  return value.toFixed(2) + '%'
-                },
-              },
-            },
-          },
-          animation: {
-            animateScale: true,
-            animateRotate: true,
-          },
-        },
-      }
-    } catch (error) {
-      // console.error('Productivity polar chart error:', error);
-      return {
-        data: {
-          labels: ['Attendance', 'Productivity', 'Efficiency'],
-          datasets: [
-            {
-              data: [0, 0, 0],
-              backgroundColor: ['#1ab7ea', '#0084ff', '#39539E'],
-            },
-          ],
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: { r: { beginAtZero: true, max: 100 } },
-        },
-      }
-    }
-  }, [])
 
   const { columns, actions } = useAttendanceRecordTableConfig({
     formatTime,
@@ -2033,13 +1114,26 @@ const AttendanceRecordPage = () => {
     selectedCompany,
     selectedDate,
     loadingStates.sync,
-    loadingStates.report,
     loadingStates.export,
     handleSyncClick,
-    handleCompanyReport,
     handleExportClick,
     recordActions,
   ])
+
+  /**
+   * Clearing one filter badge.
+   *
+   * Date is mandatory for this page - the list endpoint requires it - so removing
+   * its badge resets it to today rather than blanking it, which would leave the
+   * table unable to load. Same rule as the Manual Attendance page.
+   */
+  const handleRemoveFilter = useCallback((key) => {
+    if (key === 'date') {
+      patchUrl({ date: new Date().toISOString().split('T')[0], page: '1' })
+    } else {
+      patchUrl({ [key]: '', page: '1' })
+    }
+  }, [patchUrl])
 
   const analyticsAction = useMemo(() => {
     return (
@@ -2089,74 +1183,15 @@ const AttendanceRecordPage = () => {
                         color: #ffffff !important;
                     }
                     
-                    /* Custom Unified Stat Cards Theme */
-                    .card-stat-records {
-                        background-color: rgba(93, 109, 126, 0.08) !important;
-                        border: 1px solid rgba(93, 109, 126, 0.15) !important;
-                    }
-                    .card-stat-records .avatar-sm {
-                        background-color: #5d6d7e !important;
-                    }
-
-                    .card-stat-present {
-                        background-color: rgba(121, 185, 125, 0.08) !important;
-                        border: 1px solid rgba(121, 185, 125, 0.15) !important;
-                    }
-                    .card-stat-present .avatar-sm {
-                        background-color: #79b97d !important;
-                    }
-
-                    .card-stat-late {
-                        background-color: rgba(222, 151, 63, 0.08) !important;
-                        border: 1px solid rgba(222, 151, 63, 0.15) !important;
-                    }
-                    .card-stat-late .avatar-sm {
-                        background-color: #de973f !important;
-                    }
-
-                    .card-stat-halfday {
-                        background-color: rgba(97, 181, 201, 0.08) !important;
-                        border: 1px solid rgba(97, 181, 201, 0.15) !important;
-                    }
-                    .card-stat-halfday .avatar-sm {
-                        background-color: #61b5c9 !important;
-                    }
-
-                    .card-stat-onleave {
-                        background-color: rgba(166, 166, 166, 0.08) !important;
-                        border: 1px solid rgba(166, 166, 166, 0.15) !important;
-                    }
-                    .card-stat-onleave .avatar-sm {
-                        background-color: #a6a6a6 !important;
-                    }
-
-                    .card-stat-holiday {
-                        background-color: rgba(243, 156, 18, 0.08) !important;
-                        border: 1px solid rgba(243, 156, 18, 0.15) !important;
-                    }
-                    .card-stat-holiday .avatar-sm {
-                        background-color: #f39c12 !important;
-                    }
-
-                    .card-stat-exchanged {
-                        background-color: rgba(74, 83, 88, 0.08) !important;
-                        border: 1px solid rgba(74, 83, 88, 0.15) !important;
-                    }
-                    .card-stat-exchanged .avatar-sm {
-                        background-color: #4a5358 !important;
-                    }
-
-                    .card-stat-absent {
-                        background-color: rgba(214, 111, 106, 0.08) !important;
-                        border: 1px solid rgba(214, 111, 106, 0.15) !important;
-                    }
-                    .card-stat-absent .avatar-sm {
-                        background-color: #d66f6a !important;
-                    }
                 `}</style>
         <PageTitle title="Attendance Records" />
 
-
+        {/*
+          Surfaces a stalled BioTime sync where it cannot be missed. Checked on page
+          load rather than by a scheduled job, because the failure that started this -
+          celery beat dying overnight - takes any beat-scheduled monitor down with it.
+        */}
+        <IngestHealthBanner />
 
         <AttendanceRecordFilters
           companyOptions={companyOptions}
@@ -2186,23 +1221,33 @@ const AttendanceRecordPage = () => {
               ['location_id', 'department_id', 'status', 'search']
             )
           }}
-          activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          activeFilterCount={activeFilterCount}
           preActions={analyticsAction}
           actions={headerActions}
         />
 
-        {/* Summary Analytics Card */}
-        <AttendanceStatistics
-          summaryData={summaryData}
-          loading={loadingStates.attendance}
-          showStats={showStats}
-          onClose={() => setShowStats(false)}
-          statusChoices={statusOptions}
-          selectedStatus={selectedStatus}
-          onStatusChange={(status) => {
-            patchUrl({ status: status, page: '1' })
-          }}
-        />
+        {/*
+          Mounted only while analytics are showing. Left permanently mounted, the
+          collapsed section still drew its own header bar, so hiding the analytics
+          left an empty "Attendance Analytics" strip above the table with nothing
+          under it. "Show Analytics" is the single control for this whole block.
+        */}
+        {showStats && (
+          <AttendanceAnalyticsSection
+            analytics={analytics}
+            loading={analyticsLoading}
+            open
+            onToggle={() => setShowStats(false)}
+            selectedStatus={selectedStatus}
+            onStatusChange={(status) => patchUrl({ status: status || '', page: '1' })}
+            companyId={company}
+            date={selectedDate}
+            locationId={selectedLocation}
+            departmentId={selectedDepartment}
+          />
+        )}
 
         <Row>
           <Col xl={12} className="main-attendance-table-col">
@@ -2211,9 +1256,10 @@ const AttendanceRecordPage = () => {
               data={recordsList}
               columns={columns}
               actions={actions}
-              onRowClick={async (record) => {
-                handleEmployeeAction(record.employee)
+              onRowClick={(record) => {
+                handleNotesViewFromTable(record.display_notes || record.diplay_notes || record.notes, record.manually_attendance_notes, record.id)
               }}
+              isNavigation={false}
               tableLoading={recordLoading}
               emptyText="No attendance records found."
               showSerial={true}
@@ -2235,16 +1281,6 @@ const AttendanceRecordPage = () => {
             />
           </Col>
         </Row>
-
-        <CompanyReportModal
-          show={showCompanyReportModal}
-          onHide={() => {
-            setShowCompanyReportModal(false)
-            setCompanyReportData(null)
-          }}
-          companyReportData={companyReportData}
-          loading={loadingStates.report}
-        />
 
         <ReportSelectionModal
           show={showReportSelectionModal}

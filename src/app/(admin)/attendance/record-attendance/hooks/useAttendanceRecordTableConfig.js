@@ -151,6 +151,21 @@ export const useAttendanceRecordTableConfig = ({
                     )}
                     <div className="position-relative d-flex align-items-center justify-content-start w-100" style={{ minHeight: '24px' }}>
                         <StatusBadge value={value} status_display={capitalizeStatus(value)} />
+                        {/*
+                          A status computed from punch data the system knows is incomplete.
+                          It is still shown - a missing row is worse than a hedged one - but
+                          it must not read as settled fact. This is the 31 Aug case: a whole
+                          company recorded as arriving after lunch because the morning had
+                          never been fetched, stated with the same confidence as a real day.
+                        */}
+                        {record.data_confidence === 'provisional' && (
+                            <IconifyIcon
+                                icon="solar:question-circle-broken"
+                                className="text-warning fs-14 position-absolute"
+                                style={{ top: '50%', right: record.is_locked ? '20px' : '0', transform: 'translateY(-50%)' }}
+                                title={record.provisional_reason || 'Source punch data may be incomplete'}
+                            />
+                        )}
                         {record.is_locked && (
                             <IconifyIcon
                                 icon="solar:lock-broken"
@@ -165,25 +180,29 @@ export const useAttendanceRecordTableConfig = ({
         },
         {
             key: 'display_notes',
-            label: 'Notes/Remarks',
-            width: '110px',
+            label: 'Punches/Remarks',
+            width: '140px',
             align: 'center',
             render: (value, record) => {
-                const hasNotes = !!record.display_notes;
-                const hasRemarks = !!record.manually_attendance_notes;
+                const notesVal = record.display_notes || record.diplay_notes || record.notes;
+                const remarksVal = record.manually_attendance_notes;
+                const hasNotes = !!notesVal;
+                const hasRemarks = !!remarksVal;
 
                 if (!hasNotes && !hasRemarks) {
-                    return <small className="text-muted">None</small>;
+                    return <span className="text-muted fs-12">—</span>;
                 }
 
                 return (
                     <Button
                         variant="link"
                         size="sm"
-                        className="p-0 text-decoration-none d-inline-flex align-items-center gap-1 text-primary fw-medium"
-                        onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
+                        className="btn-soft-primary px-2 py-1 border-0 rounded-pill d-inline-flex align-items-center gap-1 text-decoration-none shadow-none"
+                        style={{ fontSize: '11px', fontWeight: 600, transition: 'all 0.2s ease-in-out' }}
+                        onClick={() => handleNotesView(notesVal, remarksVal, record.id)}
+                        title="View details"
                     >
-                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
+                        <IconifyIcon icon="solar:document-text-linear" className="fs-13" />
                         <span>View</span>
                     </Button>
                 );

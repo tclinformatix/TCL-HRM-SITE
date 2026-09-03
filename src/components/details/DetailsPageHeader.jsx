@@ -243,7 +243,7 @@ const DetailsPageHeader = ({
                   onClick={typeof onBack === 'function' ? onBack : undefined}
                 />
               )}
-              <div className="d-flex flex-column justify-content-center" style={{ minWidth: 0 }}>
+              <div className="d-flex flex-column justify-content-center details-header-animated" style={{ minWidth: 0 }}>
                 <div className="d-flex flex-wrap align-items-center gap-2">
                   {displayTitle && (
                     <h5 className="mb-0 text-wrap">{displayTitle}</h5>

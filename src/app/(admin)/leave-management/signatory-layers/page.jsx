@@ -1,1481 +1,750 @@
 'use client';
 
-import PageTitle from '@/components/ui/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardHeader, Col, Row, Alert, Badge, Table, Spinner, Modal, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { showToast } from '@/utils/toast';
+import { EMPTY_PAGINATION } from '@/utils/pagination';
 
-// ✅ Multi-Select Employee Dropdown Component
-const MultiSelectEmployeeDropdown = ({
-    employees,
-    selectedEmployees = [],
-    onChange,
-    placeholder = "Select Employees",
-    isInvalid = false,
-    name = "signatories"
-}) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
-    const dropdownRef = useRef(null);  // ADD THIS LINE
+// Global Hooks
+import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import useUrlFilter from '@/hooks/useUrlFilter';
 
-    // ADD THIS USEEFFECT - Click outside to close
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsOpen(false);
-                setSearchTerm(''); // Clear search when closing
-            }
+// Feature Components & Modals
+import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
+import LeaveTypeLayersAccordion from './components/LeaveTypeLayersAccordion';
+import CreateSignatoryLayerModal from './modals/CreateSignatoryLayerModal';
+import EditSignatoryLayerModal from './modals/EditSignatoryLayerModal';
+import BulkCreateSignatoryLayersModal from './modals/BulkCreateSignatoryLayersModal';
+import SignatoryListModal from './modals/SignatoryListModal';
+import { signatoryLayerApi } from './utils/signatoryLayerApi';
+import {
+    useCompanyTableConfig,
+    useLocationTableConfig,
+} from './hooks/useSignatoryLayerTableConfig';
+
+const extractList = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (data.results && Array.isArray(data.results)) return data.results;
+    if (data.data && Array.isArray(data.data)) return data.data;
+    return [];
+};
+
+const extractPagination = (data, pageNum = 1) => {
+    if (data && ('count' in data || 'total_pages' in data || 'current_page' in data)) {
+        return {
+            currentPage: data.current_page ?? pageNum,
+            totalPage: data.total_pages ?? 1,
+            previousPage: data.previous,
+            nextPage: data.next,
+            totalRecords: data.count ?? 0,
         };
-
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [isOpen]);
-
-    const filteredEmployees = useMemo(() => {
-        if (!searchTerm) return employees;
-        return employees.filter(employee =>
-            `${employee.employee_full_name}`?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            employee.employee_id?.toString().includes(searchTerm)
-        );
-    }, [employees, searchTerm]);
-
-    const handleToggleEmployee = (employeeId) => {
-        const currentIds = selectedEmployees.map(emp => emp.employee_id || emp);
-        const isSelected = currentIds.includes(employeeId);
-
-        let newSelection;
-        if (isSelected) {
-            newSelection = selectedEmployees.filter(emp =>
-                (emp.employee_id || emp) !== employeeId
-            );
-        } else {
-            const employee = employees.find(emp => emp.employee_id === employeeId);
-            newSelection = [...selectedEmployees, employee];
-        }
-
-        onChange({
-            target: {
-                name: name,
-                value: newSelection
-            }
-        });
-    };
-
-    const handleRemoveEmployee = (employeeId, e) => {
-        e.stopPropagation();
-        const newSelection = selectedEmployees.filter(emp =>
-            (emp.employee_id || emp) !== employeeId
-        );
-        onChange({
-            target: {
-                name: name,
-                value: newSelection
-            }
-        });
-    };
-
-    const selectedIds = selectedEmployees.map(emp => emp.employee_id || emp);
-
-    return (
-        <div className="position-relative" ref={dropdownRef}>
-            <div
-                className={`form-control ${isInvalid ? 'is-invalid' : ''}`}
-                style={{ cursor: 'pointer', minHeight: '38px', maxHeight: '120px', overflowY: 'auto' }}
-                onClick={() => setIsOpen(!isOpen)}
-            >
-                {selectedEmployees.length === 0 ? (
-                    <span className="text-muted">{placeholder}</span>
-                ) : (
-                    <div className="d-flex flex-wrap gap-1">
-                        {selectedEmployees.map(emp => {
-                            const empId = emp.employee_id || emp;
-                            const empData = employees.find(e => e.employee_id === empId);
-                            return (
-                                <Badge
-                                    key={empId}
-                                    bg="primary"
-                                    className="d-flex align-items-center gap-1"
-                                    style={{ fontSize: '0.85rem' }}
-                                >
-                                    {empData ? `${empData.employee_full_name} (${empData.employee_id})` : `ID: ${empId}`}
-                                    <button
-                                        type="button"
-                                        className="btn-close btn-close-white"
-                                        style={{ fontSize: '0.6rem' }}
-                                        onClick={(e) => handleRemoveEmployee(empId, e)}
-                                        aria-label="Remove"
-                                    />
-                                </Badge>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
-
-            {isOpen && (
-                <div
-                    className="dropdown-menu show w-100 shadow-lg"
-                    style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        right: 0,
-                        zIndex: 1050,
-                        maxHeight: '350px',
-                        overflow: 'auto'
-                    }}
-                >
-                    <div className="p-2">
-                        <input
-                            type="text"
-                            className="form-control form-control-sm"
-                            placeholder="Search employees by name or ID..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                            autoFocus
-                        />
-                    </div>
-
-                    {filteredEmployees.length === 0 ? (
-                        <div className="dropdown-item-text text-muted text-center py-3">
-                            No employees found
-                        </div>
-                    ) : (
-                        filteredEmployees.map(employee => {
-                            const isSelected = selectedIds.includes(employee.employee_id);
-                            return (
-                                <button
-                                    key={employee.employee_id}
-                                    type="button"
-                                    className={`dropdown-item d-flex align-items-center ${isSelected ? 'active' : ''}`}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleToggleEmployee(employee.employee_id);
-                                    }}
-                                >
-                                    <div className="me-2">
-                                        <div className={`avatar-xs ${isSelected ? 'bg-secondary bg-opacity-25' : 'bg-primary bg-opacity-10'} rounded-circle d-flex align-items-center justify-content-center`}>
-                                            <IconifyIcon
-                                                icon={isSelected ? "solar:check-circle-bold" : "solar:user-broken"}
-                                                className={isSelected ? "text-secondary fs-12" : "text-primary fs-12"}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="flex-grow-1">
-                                        <div className="fw-medium">{employee.employee_full_name}</div>
-                                        <small className={isSelected ? "text-secondary-50" : "text-muted"}>
-                                            ID: {employee.employee_id}
-                                        </small>
-                                    </div>
-                                </button>
-                            );
-                        })
-                    )}
-                </div>
-            )}
-        </div>
-    );
+    }
+    return EMPTY_PAGINATION;
 };
 
 const SignatoryLayersPage = () => {
-    const API_BASE_URL = BaseURL;
-    const API_TOKEN = secureTokenManager.getToken('access_token');
+    const FEATURE_NAME = 'leave-signatory-layers';
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
 
-    // ✅ PERMISSIONS
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('signatory-layers', ['view', 'create', 'update', 'delete']);
+    // 1. RBAC Permissions
+    const customActions = useMemo(
+        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+        []
+    );
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
-        isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    // 2. Active Drill-Down State from URL
+    const tabParam = searchParams.get('tab') || '';
+    const companyId = searchParams.get('company_id') || searchParams.get('company') || '';
+    const locationId = searchParams.get('location_id') || '';
+    const departmentId = searchParams.get('department_id') || '';
+    const searchText = searchParams.get('search') || '';
+    const pageNo = parseInt(searchParams.get('page') || '1', 10);
+    const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
 
-    // Navigation State - controls which screen to show
-    const [currentStep, setCurrentStep] = useState('companies'); // 'companies' | 'locations' | 'policies' | 'signatories'
+    // Resolved names for Breadcrumb and Headers
+    const [resolvedCompanyName, setResolvedCompanyName] = useState('');
+    const [resolvedLocationName, setResolvedLocationName] = useState('');
 
-    // Selected items for navigation
-    const [selectedCompany, setSelectedCompany] = useState(null);
-    const [selectedLocation, setSelectedLocation] = useState(null);
-    const [selectedPolicy, setSelectedPolicy] = useState(null);
+    // Auto-resolve names from API when IDs are present
+    useEffect(() => {
+        if (!companyId) {
+            setResolvedCompanyName('');
+            setResolvedLocationName('');
+            return;
+        }
+        let isMounted = true;
+        const resolveNames = async () => {
+            try {
+                const res = await signatoryLayerApi.getUtils({
+                    company_id: companyId,
+                    company: 'true',
+                    location: 'true',
+                });
+                if (!isMounted) return;
+                const companies = extractList(res?.companies || res?.company);
+                const matchedComp = companies.find((c) => String(c.id) === String(companyId));
+                if (matchedComp?.name) {
+                    setResolvedCompanyName(matchedComp.name);
+                }
+                if (locationId) {
+                    const locations = extractList(res?.locations || res?.location);
+                    const matchedLoc = locations.find((l) => String(l.id) === String(locationId));
+                    if (matchedLoc?.name) {
+                        setResolvedLocationName(matchedLoc.name);
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to resolve company or location names:', err);
+            }
+        };
+        resolveNames();
+        return () => {
+            isMounted = false;
+        };
+    }, [companyId, locationId]);
 
-    // Data State
-    const [companies, setCompanies] = useState([]);
-    const [locations, setLocations] = useState([]);
-    const [leavePolicies, setLeavePolicies] = useState([]);
-    const [allSignatoryLayers, setAllSignatoryLayers] = useState([]);
-    const [employees, setEmployees] = useState([]);
-    const [departments, setDepartments] = useState([]);
+    // Determine current level in hierarchy (1: Company, 2: Location, 3: Signatory Layers by Leave Types)
+    const currentStep = useMemo(() => {
+        if (tabParam === 'signatory_layers' || tabParam === 'layers' || tabParam === '3') {
+            if (companyId && locationId) return 3;
+            if (companyId) return 2;
+            return 1;
+        }
+        if (tabParam === 'location' || tabParam === 'locations' || tabParam === '2') {
+            if (companyId) return 2;
+            return 1;
+        }
+        if (tabParam === 'company' || tabParam === 'companies' || tabParam === '1') {
+            return 1;
+        }
+        if (companyId && locationId) return 3;
+        if (companyId) return 2;
+        return 1;
+    }, [tabParam, companyId, locationId]);
 
-    // Loading states
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
+    // 3. Table Data & Loading States
+    const [dataList, setDataList] = useState([]);
+    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
+    const [tableLoading, setTableLoading] = useState(false);
+    const [navigatingRowId, setNavigatingRowId] = useState(null);
+    const [apiError, setApiError] = useState(null);
 
-    // Modal States
-    const [showModal, setShowModal] = useState(false);
-    const [showViewModal, setShowViewModal] = useState(false);
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [modalMode, setModalMode] = useState('create'); // 'create', 'edit'
-    const [selectedLayer, setSelectedLayer] = useState(null);
+    // Step 3 Specific states: Leave Types & Grouped Layers
+    const [leaveTypesList, setLeaveTypesList] = useState([]);
+    const [layersByPolicy, setLayersByPolicy] = useState({});
+    const [policyLoadingMap, setPolicyLoadingMap] = useState({});
+    const [preselectedPolicyForModal, setPreselectedPolicyForModal] = useState('');
 
-    // Form States
-    const [formData, setFormData] = useState({
-        company_leave_policy: '',
-        signatory_layer: '',
-        signatory_department: '',
-        signatories: [],
-        signatory_location: ''
-    });
+    // Fetch layers for a specific policy on demand when expanded
+    const fetchPolicyLayers = useCallback(
+        async (policyId) => {
+            if (!companyId || !locationId || !policyId) return;
+            const pIdStr = String(policyId);
+            setPolicyLoadingMap((prev) => ({ ...prev, [pIdStr]: true }));
+            try {
+                const res = await signatoryLayerApi.fetchSignatories({
+                    company_id: companyId,
+                    location_id: locationId,
+                    policy_id: policyId,
+                    department_id: departmentId,
+                    search: searchText,
+                });
+                const layers = extractList(res);
+                setLayersByPolicy((prev) => ({
+                    ...prev,
+                    [pIdStr]: layers,
+                }));
+            } catch (err) {
+                console.error(`Failed to load layers for policy ${policyId}:`, err);
+            } finally {
+                setPolicyLoadingMap((prev) => ({ ...prev, [pIdStr]: false }));
+            }
+        },
+        [companyId, locationId, departmentId, searchText]
+    );
 
-    const [searchCompany, setSearchCompany] = useState('');
-    const [searchLocation, setSearchLocation] = useState('');
-    const [searchPolicy, setSearchPolicy] = useState('');
-    const [searchLayer, setSearchLayer] = useState('');
+    // 4. Department Dropdown options for Step 3
+    const [departmentOptions, setDepartmentOptions] = useState([]);
+    const [departmentsLoading, setDepartmentsLoading] = useState(false);
 
-    // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+    // Fetch Departments only when reaching Step 3
+    const fetchDepartments = useCallback(async (cId, lId) => {
+        if (!cId) {
+            setDepartmentOptions([]);
+            return;
+        }
+        setDepartmentsLoading(true);
+        try {
+            const params = { company_id: cId, department: 'true' };
+            if (lId) params.location_id = lId;
+            const res = await signatoryLayerApi.getUtils(params);
+            const list = extractList(res?.departments || res?.department);
+            setDepartmentOptions(
+                list.map((d) => ({
+                    value: String(d.id),
+                    label: d.name,
+                }))
+            );
+        } catch (err) {
+            console.error('Failed to load departments:', err);
+        } finally {
+            setDepartmentsLoading(false);
+        }
     }, []);
 
-    // ===== API Functions =====
-    const fetchCompanies = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setCompanies(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load companies', 'danger');
-            setCompanies([]);
+    useEffect(() => {
+        if (currentStep === 3 && companyId) {
+            fetchDepartments(companyId, locationId);
+        } else {
+            setDepartmentOptions([]);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [currentStep, companyId, locationId, fetchDepartments]);
 
-    const fetchLocationsByCompany = useCallback(async (companyId) => {
+    // 5. Fetch Active Step Data
+    const fetchActiveStepData = useCallback(async () => {
+        setTableLoading(true);
+        setApiError(null);
         try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-location/fetch-all/?company=${companyId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLocations(Array.isArray(data) ? data : []);
+            if (currentStep === 1) {
+                // Step 1: Companies
+                const res = await signatoryLayerApi.fetchCompanies({
+                    page: pageNo,
+                    page_size: pageSize,
+                    search: searchText,
+                });
+                if (res) {
+                    setDataList(extractList(res));
+                    setPagination(extractPagination(res, pageNo));
+                }
+            } else if (currentStep === 2) {
+                // Step 2: Locations
+                const res = await signatoryLayerApi.fetchLocations({
+                    company_id: companyId,
+                    page: pageNo,
+                    page_size: pageSize,
+                    search: searchText,
+                });
+                if (res) {
+                    setDataList(extractList(res));
+                    setPagination(extractPagination(res, pageNo));
+                }
+            } else if (currentStep === 3) {
+                // Step 3: Fetch the paginated list of leave types
+                const typesRes = await signatoryLayerApi.fetchLeaveTypes({
+                    company_id: companyId,
+                    location_id: locationId,
+                    page: pageNo,
+                    page_size: pageSize,
+                    search: searchText,
+                });
+                const rawTypes = extractList(typesRes);
+                setLeaveTypesList(rawTypes);
+                setPagination(extractPagination(typesRes, pageNo));
             }
-        } catch (error) {
-            showAlert('Failed to load locations', 'danger');
-            setLocations([]);
+        } catch (err) {
+            console.error('Failed to load active step data:', err);
+            setApiError(err);
+            showToast(err.message || 'Failed to fetch records.', 'danger');
         } finally {
-            setLoading(false);
+            setTableLoading(false);
+            setNavigatingRowId(null);
         }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    }, [currentStep, companyId, locationId, searchText, pageNo, pageSize]);
 
-    const fetchPoliciesByLocation = useCallback(async (companyId, locationId) => {
-        try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?company=${companyId}&location=${locationId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setLeavePolicies(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load leave policies', 'danger');
-            setLeavePolicies([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
+    useEffect(() => {
+        fetchActiveStepData();
+    }, [fetchActiveStepData]);
 
-    const fetchLayersByPolicy = useCallback(async (policyId, locationId) => {
-        try {
-            setLoading(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/fetch-all/?policy_id=${policyId}&location_id=${locationId}`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setAllSignatoryLayers(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load signatory layers', 'danger');
-            setAllSignatoryLayers([]);
-        } finally {
-            setLoading(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchEmployees = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/employee/employees/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load employees', 'danger');
-            setEmployees([]);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    const fetchDepartments = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/business_company/company-department/fetch-all/`, {
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            if (response.ok) {
-                const data = await response.json();
-                setDepartments(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            showAlert('Failed to load departments', 'danger');
-            setDepartments([]);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
-
-    // ===== Navigation Functions =====
-    const handleCompanySelect = (company) => {
-        setSelectedCompany(company);
-        setSelectedLocation(null);
-        setSelectedPolicy(null);
-        setLocations([]);
-        setLeavePolicies([]);
-        fetchLocationsByCompany(company.id);
-        setCurrentStep('locations');
+    // 6. Step Selection Navigation Handlers
+    const handleSelectCompany = (selectedId, selectedName = '') => {
+        setNavigatingRowId(String(selectedId));
+        if (selectedName) setResolvedCompanyName(selectedName);
+        patchUrl(
+            {
+                tab: 'location',
+                company_id: String(selectedId),
+                search: '',
+                page: '1',
+            },
+            ['company_name', 'location_id', 'location_name', 'department_id'],
+            { push: true }
+        );
     };
 
-    const handleLocationSelect = (location) => {
-        setSelectedLocation(location);
-        setSelectedPolicy(null);
-        setLeavePolicies([]);
-        fetchPoliciesByLocation(selectedCompany.id, location.id);
-        setCurrentStep('policies');
+    const handleSelectLocation = (selectedId, selectedName = '') => {
+        setNavigatingRowId(String(selectedId));
+        if (selectedName) setResolvedLocationName(selectedName);
+        patchUrl(
+            {
+                tab: 'signatory_layers',
+                location_id: String(selectedId),
+                search: '',
+                page: '1',
+            },
+            ['company_name', 'location_name', 'department_id'],
+            { push: true }
+        );
     };
 
-    const handlePolicySelect = (policy) => {
-        setSelectedPolicy(policy);
-        setAllSignatoryLayers([]); // Clear previous layers
-        fetchLayersByPolicy(policy.id, selectedLocation.id); // Fetch layers for this policy
-        setCurrentStep('signatories');
+    const handleStepSelect = (targetStep) => {
+        setNavigatingRowId(null);
+        if (targetStep === 1) {
+            setResolvedCompanyName('');
+            setResolvedLocationName('');
+            patchUrl(
+                {
+                    tab: 'company',
+                },
+                [
+                    'company_id',
+                    'company_name',
+                    'location_id',
+                    'location_name',
+                    'department_id',
+                    'search',
+                    'page',
+                ],
+                { push: true }
+            );
+        } else if (targetStep === 2) {
+            setResolvedLocationName('');
+            patchUrl(
+                {
+                    tab: 'location',
+                    company_id: companyId,
+                    search: '',
+                    page: '1',
+                },
+                ['location_id', 'location_name', 'department_id', 'company_name'],
+                { push: true }
+            );
+        } else if (targetStep === 3) {
+            patchUrl(
+                {
+                    tab: 'signatory_layers',
+                    company_id: companyId,
+                    location_id: locationId,
+                    search: '',
+                    page: '1',
+                },
+                ['company_name', 'location_name'],
+                { push: true }
+            );
+        }
     };
 
     const handleBack = () => {
-        if (currentStep === 'signatories') {
-            setSelectedPolicy(null);
-            setCurrentStep('policies');
-        } else if (currentStep === 'policies') {
-            setSelectedLocation(null);
-            setCurrentStep('locations');
-        } else if (currentStep === 'locations') {
-            setSelectedCompany(null);
-            setCurrentStep('companies');
+        setNavigatingRowId(null);
+        if (currentStep === 3) {
+            handleStepSelect(2);
+        } else if (currentStep === 2) {
+            handleStepSelect(1);
         }
     };
 
-    // ===== Modal Handlers =====
-    const handleShowModal = (mode, layer = null) => {
-        if (mode === 'create' && !uiPermissions.canCreate) {
-            showAlert('You do not have permission to create signatory layers', 'warning');
-            return;
-        }
-        if (mode === 'edit' && !uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update signatory layers', 'warning');
-            return;
-        }
-
-        setModalMode(mode);
-
-        if (mode === 'create') {
-            setFormData({
-                company_leave_policy: selectedPolicy?.id || '',
-                signatory_layer: '',
-                signatory_department: '',
-                signatories: [],
-                signatory_location: selectedLocation?.id || ''
-            });
-        } else if (mode === 'edit' && layer) {
-            setSelectedLayer(layer);
-
-            // Convert employee IDs to full employee objects
-            let signatoryEmployees = [];
-            if (layer.signatories && Array.isArray(layer.signatories)) {
-                signatoryEmployees = layer.signatories.map(empId => {
-                    const employee = employees.find(e =>
-                        e.employee_id?.toString() === empId?.toString()
-                    );
-                    return employee || { employee_id: empId };
-                }).filter(emp => emp);
-            }
-
-            setFormData({
-                company_leave_policy: layer.company_leave_policy || '',
-                signatory_layer: layer.signatory_layer || '',
-                signatory_department: layer.signatory_department || '',
-                signatories: signatoryEmployees, // ← Full objects now!
-                signatory_location: layer.signatory_location || ''
-            });
-        }
-
-        setShowModal(true);
-    };
-
-    const handleCloseModal = () => {
-        setShowModal(false);
-        setSelectedLayer(null);
-        setFormData({
-            company_leave_policy: '',
-            signatory_layer: '',
-            signatory_department: '',
-            signatories: [],
-            signatory_location: ''
+    // 7. Search & Pagination Handlers
+    const handleSearchChange = (query) => {
+        patchUrl({
+            search: query,
+            page: '1',
         });
     };
 
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+    const handlePageChange = (newPage) => {
+        patchUrl({ page: String(newPage) });
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (modalMode === 'create') {
-            await createLayer();
-        } else if (modalMode === 'edit') {
-            await updateLayer();
-        }
+    const handlePageSizeChange = (newSize) => {
+        patchUrl({
+            page_size: String(newSize),
+            page: '1',
+        });
     };
 
-    // ===== CRUD Operations =====
-    const createLayer = async () => {
-        if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to create signatory layers', 'warning');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            const payload = {
-                ...formData,
-                signatories: formData.signatories.map(emp => emp.employee_id || emp)
-            };
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/create/`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
+    // 8. Step 3 Filters & Action Modals
+    const tableFilterFields = useMemo(
+        () => [
+            {
+                key: 'department_id',
+                queryParamKey: 'department_id',
+                label: 'Signatory Department',
+                value: departmentId,
+                options: departmentOptions,
+                disabled: departmentsLoading,
+                placeholder: 'All Departments',
+                fetchOptions: async (query, page) => {
+                    if (!companyId) return { options: [], hasMore: false };
+                    const res = await signatoryLayerApi.getUtils({
+                        company_id: companyId,
+                        location_id: locationId,
+                        department: 'true',
+                        department_search: query || '',
+                        page: page || 1,
+                    });
+                    const list = extractList(res?.departments || res?.department);
+                    return {
+                        options: list.map((d) => ({ value: String(d.id), label: d.name })),
+                        hasMore: Boolean(res?.next),
+                    };
                 },
-                body: JSON.stringify(payload)
-            });
+            },
+        ],
+        [departmentId, departmentOptions, departmentsLoading, companyId, locationId]
+    );
 
-            if (response.ok) {
-                showAlert('Signatory layer created successfully', 'success');
-                fetchLayersByPolicy(selectedPolicy.id, selectedLocation.id);  // Refresh layers for current policy
-                handleCloseModal();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to create layer: ${error.detail || 'Unknown error'}`, 'danger');
+    const appliedTableFilters = useMemo(() => {
+        const list = [];
+        if (departmentId) {
+            const matchedDept = departmentOptions.find((d) => d.value === String(departmentId));
+            list.push({
+                key: 'department_id',
+                label: 'Department',
+                value: matchedDept?.label || `Dept #${departmentId}`,
+            });
+        }
+        return list;
+    }, [departmentId, departmentOptions]);
+
+    const handleDepartmentFilterChange = (key, val) => {
+        patchUrl({
+            [key]: val,
+            page: '1',
+        });
+    };
+
+    const handleResetDepartmentFilter = () => {
+        patchUrl({}, ['department_id']);
+    };
+
+    // 9. CRUD Operations & State
+    const [editingRecord, setEditingRecord] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const createModal = useModal();
+    const editModal = useModal();
+    const bulkCreateModal = useModal();
+
+    const recordActions = useRecordActions({
+        modelName: 'Signatory Layer',
+        basePath: '/leave-management/signatory-layers',
+        selectedCompany: companyId,
+        urlCompanyKey: 'company_id',
+        deleteApiFn: signatoryLayerApi.delete,
+        historyApiFn: signatoryLayerApi.getHistory,
+        modelHistoryApiFn: () => signatoryLayerApi.getHistory(null),
+        recordLabel: (row) =>
+            row?.company_leave_policy?.leave_type
+                ? `Layer ${row.signatory_layer} (${row.company_leave_policy.leave_type})`
+                : `Layer ${row?.signatory_layer || row?.id}`,
+        onDeleteSuccess: (deletedRow) => {
+            fetchActiveStepData();
+            if (currentStep === 3) {
+                const pId =
+                    deletedRow?.company_leave_policy?.id ||
+                    deletedRow?.company_leave_policy ||
+                    deletedRow?.policy_id;
+                if (pId) {
+                    fetchPolicyLayers(pId);
+                }
+                if (deletedRow?.id) {
+                    setLayersByPolicy((prev) => {
+                        const next = {};
+                        Object.entries(prev).forEach(([key, list]) => {
+                            next[key] = (list || []).filter(
+                                (l) => String(l.id) !== String(deletedRow.id)
+                            );
+                        });
+                        return next;
+                    });
+                }
             }
-        } catch (error) {
-            showAlert('Failed to create signatory layer', 'danger');
+        },
+    });
+
+    const handleCreate = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await signatoryLayerApi.create(payload);
+            showToast('Signatory layer created successfully.', 'success');
+            createModal.hide();
+            setPreselectedPolicyForModal('');
+            const newId = res?.id || res?.data?.id || res?.pk;
+            if (newId) {
+                router.push(
+                    `/leave-management/signatory-layers/${newId}?tab=signatory_layers&company_id=${companyId}&location_id=${locationId}`
+                );
+            } else {
+                fetchActiveStepData();
+                if (payload?.company_leave_policy) {
+                    fetchPolicyLayers(payload.company_leave_policy);
+                }
+            }
+        } catch (err) {
+            showToast(err.message || 'Failed to create signatory layer.', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const updateLayer = async () => {
-        if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update signatory layers', 'warning');
-            return;
-        }
+    const handleOpenEdit = (layer) => {
+        setEditingRecord(layer);
+        editModal.show();
+    };
 
+    const handleUpdate = async (id, payload) => {
+        setSubmitting(true);
         try {
-            setSubmitting(true);
-            const payload = {
-                ...formData,
-                signatories: formData.signatories.map(emp => emp.employee_id || emp)
-            };
-
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/update/`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(payload)
-            });
-
-            if (response.ok) {
-                showAlert('Signatory layer updated successfully', 'success');
-                fetchLayersByPolicy(selectedPolicy.id, selectedLocation.id);  // Refresh layers for current policy
-                handleCloseModal();
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to update layer: ${error.detail || 'Unknown error'}`, 'danger');
+            await signatoryLayerApi.update(id, payload);
+            showToast('Signatory layer updated successfully.', 'success');
+            const pId =
+                editingRecord?.company_leave_policy?.id ||
+                editingRecord?.company_leave_policy ||
+                editingRecord?.policy_id;
+            editModal.hide();
+            setEditingRecord(null);
+            fetchActiveStepData();
+            if (pId) {
+                fetchPolicyLayers(pId);
             }
-        } catch (error) {
-            showAlert('Failed to update signatory layer', 'danger');
+        } catch (err) {
+            showToast(err.message || 'Failed to update signatory layer.', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    const deleteLayer = async () => {
-        if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete signatory layers', 'warning');
-            return;
-        }
-
+    const handleBulkCreate = async (payload) => {
+        setSubmitting(true);
         try {
-            setSubmitting(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_leave_management/signatory-layers/${selectedLayer.id}/delete/`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                    'Content-Type': 'application/json',
-                },
+            await signatoryLayerApi.bulkCreate(payload);
+            showToast('Signatory layers created successfully in bulk.', 'success');
+            bulkCreateModal.hide();
+            fetchActiveStepData();
+            (payload?.leave_policies || []).forEach((pId) => {
+                fetchPolicyLayers(pId);
             });
-
-            if (response.ok) {
-                showAlert('Signatory layer deleted successfully', 'success');
-                fetchLayersByPolicy(selectedPolicy.id, selectedLocation.id);  // Refresh layers for current policy
-                setShowDeleteModal(false);
-                setSelectedLayer(null);
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to delete layer: ${error.detail || 'Unknown error'}`, 'danger');
-            }
-        } catch (error) {
-            showAlert('Failed to delete signatory layer', 'danger');
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk create signatory layers.', 'danger');
         } finally {
             setSubmitting(false);
         }
     };
 
-    // ===== Helper Functions =====
-    const getPolicyName = (policyId) => {
-        const policy = leavePolicies.find(p => p.id === policyId);
-        return policy ? policy.leave_type : 'Unknown';
+    // 10. Table Configurations for Step 1 & Step 2
+    const companyTable = useCompanyTableConfig({
+        onSelect: (row) => handleSelectCompany(row.id, row.name),
+    });
+
+    const locationTable = useLocationTableConfig({
+        onSelect: (row) => handleSelectLocation(row.id, row.name),
+    });
+
+    const handleViewLayer = useCallback(
+        (row) => {
+            if (!row?.id) return;
+            setNavigatingRowId(String(row.id));
+            router.push(
+                `/leave-management/signatory-layers/${row.id}?tab=signatory_layers&company_id=${companyId}&location_id=${locationId}`
+            );
+        },
+        [router, companyId, locationId]
+    );
+
+    // 11. Signatories List Preview Modal State
+    const [signatoryModalData, setSignatoryModalData] = useState(null);
+    const [showSignatoryModal, setShowSignatoryModal] = useState(false);
+
+    const handleOpenSignatoriesModal = useCallback((row) => {
+        setSignatoryModalData(row);
+        setShowSignatoryModal(true);
+    }, []);
+
+    const handleCloseSignatoriesModal = useCallback(() => {
+        setShowSignatoryModal(false);
+        setSignatoryModalData(null);
+    }, []);
+
+    // 12. Create layer shortcut from a specific leave policy card
+    const handleCreateLayerForPolicy = (policyId) => {
+        setPreselectedPolicyForModal(String(policyId));
+        createModal.show();
     };
 
-    const getDepartmentName = (deptId) => {
-        const dept = departments.find(d => d.id === deptId);
-        return dept ? dept.name : 'Not Assigned';
-    };
-
-    const getEmployeeName = (empId) => {
-        const emp = employees.find(e => e.employee_id === empId);
-        return emp ? emp.employee_full_name : `ID: ${empId}`;
-    };
-
-    // ===== Filtered Data =====
-    const policySignatories = useMemo(() => {
-        if (!selectedPolicy) return [];
-        return allSignatoryLayers
-            .filter(layer => layer.company_leave_policy?.toString() === selectedPolicy.id.toString())
-            .sort((a, b) => a.signatory_layer - b.signatory_layer);
-    }, [allSignatoryLayers, selectedPolicy]);
-
-
-    const filteredCompanies = useMemo(() => {
-        if (!searchCompany) return companies;
-        return companies.filter(company =>
-            company.name?.toLowerCase().includes(searchCompany.toLowerCase()) ||
-            company.address_line1?.toLowerCase().includes(searchCompany.toLowerCase())
-        );
-    }, [companies, searchCompany]);
-
-    const filteredLocations = useMemo(() => {
-        if (!searchLocation) return locations;
-        return locations.filter(location =>
-            location.name?.toLowerCase().includes(searchLocation.toLowerCase()) ||
-            location.address_line1?.toLowerCase().includes(searchLocation.toLowerCase())
-        );
-    }, [locations, searchLocation]);
-
-    const filteredPolicies = useMemo(() => {
-        if (!searchPolicy) return leavePolicies;
-        return leavePolicies.filter(policy =>
-            policy.leave_type?.toLowerCase().includes(searchPolicy.toLowerCase())
-        );
-    }, [leavePolicies, searchPolicy]);
-
-    const filteredLayers = useMemo(() => {
-        if (!searchLayer) return policySignatories;
-        return policySignatories.filter(layer =>
-            layer.signatory_layer?.toString().includes(searchLayer) ||
-            layer.signatories_names?.some(name => name?.toLowerCase().includes(searchLayer.toLowerCase())) ||
-            layer.signatory_department_name?.toLowerCase().includes(searchLayer.toLowerCase()) ||
-            layer.signatory_location_name?.toLowerCase().includes(searchLayer.toLowerCase())
-        );
-    }, [policySignatories, searchLayer]);
-
-    // ===== Initial Data Loading =====
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            const loadData = async () => {
-                setLoading(true);
-                await Promise.all([
-                    fetchCompanies(),
-                    fetchDepartments(),
-                    fetchEmployees()
-                ]);
-                setLoading(false);
+    // Active Table Configuration for Step 1 and Step 2
+    const activeTableConfig = useMemo(() => {
+        if (currentStep === 1) {
+            return {
+                title: 'Companies',
+                titleIcon: 'solar:buildings-3-broken',
+                columns: companyTable.columns,
+                actions: companyTable.actions,
+                searchPlaceholder: 'Search by company name',
+                onRowClick: (row) => handleSelectCompany(row.id, row.name),
+                emptyText: 'No companies found.',
             };
-            loadData();
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchDepartments, fetchEmployees]);
-
-    // ===== Render Functions =====
-
-    // Step 1: Company Selection Screen
-    const renderCompanySelection = () => (
-        <div>
-            <div className="mb-4">
-                <h4 className="mb-2">Select a Company</h4>
-                <p className="text-muted">Choose a company to view its locations and leave policies</p>
-            </div>
-
-            <div className="mb-3">
-                <Form.Control
-                    type="text"
-                    placeholder="Search companies by name or address..."
-                    value={searchCompany}
-                    onChange={(e) => setSearchCompany(e.target.value)}
-                    className="mb-3"
-                />
-            </div>
-
-            {filteredCompanies.length === 0 ? (
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:buildings-3-broken" className="fs-48 text-muted mb-3" />
-                        <h5 className="text-muted">No Companies Found</h5>
-                        <p className="text-muted">No companies are available</p>
-                    </CardBody>
-                </Card>
-            ) : (
-                <Row>
-                    {filteredCompanies.map(company => (
-                        <Col key={company.id} lg={4} md={6} className="mb-4">
-                            <Card
-                                className="h-100 cursor-pointer hover-shadow transition"
-                                onClick={() => handleCompanySelect(company)}
-                                style={{ cursor: 'pointer', transition: 'all 0.3s' }}
-                            >
-                                <CardBody>
-                                    <div className="d-flex align-items-start">
-                                        <div className="avatar-lg bg-primary bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center me-3">
-                                            <IconifyIcon icon="solar:buildings-3-broken" className="text-primary fs-32" />
-                                        </div>
-                                        <div className="flex-grow-1">
-                                            <h5 className="mb-2">{company.name}</h5>
-                                            <p className="text-muted mb-2 small">
-                                                <IconifyIcon icon="solar:map-point-broken" className="me-1" />
-                                                {company.address_line1 || 'No address'}
-                                            </p>
-                                            <Badge bg="info">
-                                                View Locations
-                                            </Badge>
-                                        </div>
-                                        <IconifyIcon icon="solar:alt-arrow-right-broken" className="text-primary fs-24" />
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    ))}
-                </Row>
-            )}
-        </div>
-    );
-
-    // Step 2: Location Selection Screen
-    const renderLocationSelection = () => (
-        <div>
-            <div className="mb-4 d-flex align-items-center">
-                <AppButton
-                    variant="outline-primary"
-                    size="sm"
-                    onClick={handleBack}
-                    className="me-3"
-                >
-                    <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
-                    Back
-                </AppButton>
-                <div>
-                    <h4 className="mb-1">Locations for {selectedCompany?.name}</h4>
-                    <p className="text-muted mb-0">Select a location to view its leave policies</p>
-                </div>
-            </div>
-
-            <div className="mb-3">
-                <Form.Control
-                    type="text"
-                    placeholder="Search locations by name or address..."
-                    value={searchLocation}
-                    onChange={(e) => setSearchLocation(e.target.value)}
-                    className="mb-3"
-                />
-            </div>
-
-            {loading ? (
-                <div className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <p className="text-muted mt-3">Loading locations...</p>
-                </div>
-            ) : filteredLocations.length === 0 ? (
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:map-point-broken" className="fs-48 text-muted mb-3" />
-                        <h5 className="text-muted">No Locations Found</h5>
-                        <p className="text-muted">This company has no locations configured</p>
-                    </CardBody>
-                </Card>
-            ) : (
-                <Row>
-                    {filteredLocations.map(location => (
-                        <Col key={location.id} lg={4} md={6} className="mb-4">
-                            <Card
-                                className="h-100 cursor-pointer hover-shadow transition"
-                                onClick={() => handleLocationSelect(location)}
-                                style={{ cursor: 'pointer', transition: 'all 0.3s' }}
-                            >
-                                <CardBody>
-                                    <div className="d-flex align-items-start">
-                                        <div className="avatar-lg bg-success bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center me-3">
-                                            <IconifyIcon icon="solar:map-point-broken" className="text-success fs-32" />
-                                        </div>
-                                        <div className="flex-grow-1">
-                                            <h5 className="mb-2">{location.name}</h5>
-                                            <p className="text-muted mb-2 small">
-                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-1" />
-                                                {location.address_line1 || 'No address'}
-                                            </p>
-                                            <Badge bg="success">
-                                                View Policies
-                                            </Badge>
-                                        </div>
-                                        <IconifyIcon icon="solar:alt-arrow-right-broken" className="text-success fs-24" />
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    ))}
-                </Row>
-            )}
-        </div>
-    );
-
-    // Step 3: Leave Policy Selection Screen
-    const renderPolicySelection = () => (
-        <div>
-            <div className="mb-4 d-flex align-items-center">
-                <AppButton
-                    variant="outline-primary"
-                    size="sm"
-                    onClick={handleBack}
-                    className="me-3"
-                >
-                    <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
-                    Back
-                </AppButton>
-                <div>
-                    <h4 className="mb-1">Leave Policies</h4>
-                    <p className="text-muted mb-0">
-                        {selectedCompany?.name} › {selectedLocation?.name}
-                    </p>
-                </div>
-            </div>
-
-            <div className="mb-3">
-                <Form.Control
-                    type="text"
-                    placeholder="Search policies by leave type..."
-                    value={searchPolicy}
-                    onChange={(e) => setSearchPolicy(e.target.value)}
-                    className="mb-3"
-                />
-            </div>
-
-            {loading ? (
-                <div className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <p className="text-muted mt-3">Loading policies...</p>
-                </div>
-            ) : filteredPolicies.length === 0 ? (
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-muted mb-3" />
-                        <h5 className="text-muted">No Leave Policies Found</h5>
-                        <p className="text-muted">This location has no leave policies configured</p>
-                    </CardBody>
-                </Card>
-            ) : (
-                <Row>
-                    {filteredPolicies.map(policy => {
-                        const signatoryCount = allSignatoryLayers.filter(layer =>
-                            layer.company_leave_policy?.toString() === policy.id.toString()
-                        ).length;
-
-                        return (
-                            <Col key={policy.id} lg={4} md={6}>
-                                <Card
-                                    className="cursor-pointer hover-shadow transition"
-                                    onClick={() => handlePolicySelect(policy)}
-                                    style={{ cursor: 'pointer', transition: 'all 0.3s' }}
-                                >
-                                    <CardBody>
-                                        <div className="d-flex align-items-start">
-                                            <div className="avatar-lg bg-warning bg-opacity-10 rounded-3 d-flex align-items-center justify-content-center me-3">
-                                                <IconifyIcon icon="solar:document-text-broken" className="text-warning fs-32" />
-                                            </div>
-                                            <div className="flex-grow-1">
-                                                <h5 className="mb-2">{policy.leave_type}</h5>
-                                                <div className="mb-2">
-                                                    {policy.include_holidays !== undefined && (
-                                                        <small className="text-muted d-block">
-                                                            <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                                            {policy.include_holidays ? 'Includes Holidays' : 'Excludes Holidays'}
-                                                        </small>
-                                                    )}
-                                                    {policy.is_paid !== undefined && (
-                                                        <small className="text-muted d-block">
-                                                            <IconifyIcon icon="solar:wallet-broken" className="me-1" />
-                                                            {policy.is_paid ? 'Paid' : 'Unpaid'}
-                                                        </small>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <IconifyIcon icon="solar:alt-arrow-right-broken" className="text-warning fs-24" />
-                                        </div>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                        );
-                    })}
-                </Row>
-            )}
-        </div>
-    );
-
-    // Step 4: Signatory Layers Table Screen
-    const renderSignatoryTable = () => (
-        <div>
-            <Card>
-                <CardHeader className="border-bottom">
-                    <div className="d-flex align-items-center">
-                        <AppButton
-                            variant="outline-primary"
-                            size="sm"
-                            onClick={handleBack}
-                            className="me-3"
-                        >
-                            <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
-                            Back
-                        </AppButton>
-                        <div className="flex-grow-1">
-                            <h4 className="mb-1">Signatory Layers for {selectedPolicy?.leave_type}</h4>
-                            <p className="text-muted mb-0 small">
-                                {selectedCompany?.name} › {selectedLocation?.name} › {selectedPolicy?.leave_type}
-                            </p>
-                        </div>
-                        <Badge bg="primary" className="fs-14 me-2">
-                            {policySignatories.length} {policySignatories.length === 1 ? 'Layer' : 'Layers'}
-                        </Badge>
-                        {uiPermissions.canCreate && (
-                            <AppButton
-                                variant="primary"
-                                size="sm"
-                                onClick={() => handleShowModal('create')}
-                            >
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                Add Layer
-                            </AppButton>
-                        )}
-                    </div>
-                </CardHeader>
-
-                <div className="p-3 border-bottom">
-                    <Form.Control
-                        type="text"
-                        placeholder="Search by layer number, employee name, department, or location..."
-                        value={searchLayer}
-                        onChange={(e) => setSearchLayer(e.target.value)}
-                    />
-                </div>
-
-                <CardBody className="p-0">
-                    {filteredLayers.length === 0 ? (
-                        <div className="text-center py-5">
-                            <IconifyIcon icon="solar:users-group-broken" className="fs-48 text-muted mb-3" />
-                            <h5 className="text-muted">No Signatory Layers</h5>
-                            <p className="text-muted mb-3">This leave policy has no signatory layers configured</p>
-                            {uiPermissions.canCreate && (
-                                <AppButton variant="primary" onClick={() => handleShowModal('create')}>
-                                    <IconifyIcon icon="solar:plus-broken" className="me-1" />
-                                    Add First Layer
-                                </AppButton>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="table-responsive">
-                            <Table className="align-middle table-hover mb-0">
-                                <thead className="bg-light">
-                                    <tr>
-                                        <th className="ps-4">#</th>
-                                        <th>Layer Number</th>
-                                        <th>Signatory Employees</th>
-                                        <th>Department</th>
-                                        <th>Location</th>
-                                        <th>Type</th>
-                                        <th style={{ width: '150px' }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredLayers.map((layer, index) => (
-                                        <tr key={layer.id}>
-                                            <td className="ps-4">{index + 1}</td>
-                                            <td>
-                                                <Badge bg="primary" className="fs-14">
-                                                    Layer {layer.signatory_layer}
-                                                </Badge>
-                                            </td>
-                                            <td>
-                                                {layer.signatories && layer.signatories.length > 0 ? (
-                                                    <div>
-                                                        {layer.signatories.map((empId, idx) => (
-                                                            <div key={idx} className="mb-1">
-                                                                <IconifyIcon icon="solar:user-broken" className="me-1 text-primary" />
-                                                                {layer.signatories_names?.[idx] || getEmployeeName(empId)}
-                                                                <small className="text-muted ms-2">
-                                                                    (ID: {empId})
-                                                                </small>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-muted">Not Assigned</span>
-                                                )}
-                                            </td>
-                                            <td>
-                                                {layer.signatory_department_name ? (
-                                                    <>
-                                                        <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1 text-info" />
-                                                        {layer.signatory_department_name}
-                                                    </>
-                                                ) : (
-                                                    <span className="text-muted">Not Assigned</span>
-                                                )}
-                                            </td>
-                                            <td>
-                                                {layer.signatory_location_name ? (
-                                                    <>
-                                                        <IconifyIcon icon="solar:map-point-broken" className="me-1 text-success" />
-                                                        {layer.signatory_location_name}
-                                                    </>
-                                                ) : (
-                                                    <span className="text-muted">Not Assigned</span>
-                                                )}
-                                            </td>
-                                            <td>
-                                                <Badge
-                                                    bg={layer.signatories && layer.signatories.length > 0 ? 'info' : 'secondary'}
-                                                >
-                                                    {layer.signatories && layer.signatories.length > 0
-                                                        ? 'Individual'
-                                                        : 'Department'}
-                                                </Badge>
-                                            </td>
-                                            <td>
-                                                <div className="d-flex gap-2">
-                                                    <AppButton
-                                                        variant="soft-primary"
-                                                        onClick={() => {
-                                                            setSelectedLayer(layer);
-                                                            setShowViewModal(true);
-                                                        }}
-                                                        title="View Details"
-                                                    >
-                                                        <IconifyIcon icon="solar:eye-broken" />
-                                                    </AppButton>
-                                                    {uiPermissions.canUpdate && (
-                                                        <AppButton
-                                                            variant="soft-info"
-                                                            onClick={() => handleShowModal('edit', layer)}
-                                                            title="Edit Layer"
-                                                        >
-                                                            <IconifyIcon icon="solar:pen-2-broken" />
-                                                        </AppButton>
-                                                    )}
-                                                    {uiPermissions.canDelete && (
-                                                        <AppButton
-                                                            variant="soft-danger"
-                                                            onClick={() => {
-                                                                setSelectedLayer(layer);
-                                                                setShowDeleteModal(true);
-                                                            }}
-                                                            title="Delete Layer"
-                                                        >
-                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                        </AppButton>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </div>
-                    )}
-                </CardBody>
-            </Card>
-        </div>
-    );
-
-    // Main render
-    if (loading && currentStep === 'companies') {
-        return (
-            <PageAccessGuard featureName="signatory-layers" requiredAction="view">
-                <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                    <Spinner animation="border" variant="primary" />
-                </div>
-            </PageAccessGuard>
-        );
-    }
+        return {
+            title: resolvedCompanyName ? `Locations — ${resolvedCompanyName}` : 'Locations',
+            titleIcon: 'solar:point-on-map-broken',
+            columns: locationTable.columns,
+            actions: locationTable.actions,
+            searchPlaceholder: 'Search by location name',
+            onRowClick: (row) => handleSelectLocation(row.id, row.name),
+            emptyText: 'No locations found for this company.',
+        };
+    }, [
+        currentStep,
+        resolvedCompanyName,
+        companyTable.columns,
+        companyTable.actions,
+        locationTable.columns,
+        locationTable.actions,
+    ]);
 
     return (
-        <PageAccessGuard featureName="signatory-layers" requiredAction="view">
-            <>
-                <PageTitle
-                    title="Signatory Layers"
-                    subName="Leave Management"
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading}
+                subName="Leave Management"
+                title="Signatory Layers"
+            >
+                <PageTitle title="Signatory Layers" />
+
+                {/* Progressive Breadcrumb Navigation Bar (3 Steps) */}
+                <SignatoryBreadcrumbNav
+                    currentStep={currentStep}
+                    companyName={resolvedCompanyName || (companyId ? `Company #${companyId}` : '')}
+                    locationName={resolvedLocationName || (locationId ? `Location #${locationId}` : '')}
+                    onStepSelect={handleStepSelect}
+                    onBack={handleBack}
                 />
 
-                {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                        {alert.message}
-                    </Alert>
-                )}
-
-                {/* Breadcrumb Navigation */}
-                {currentStep !== 'companies' && (
-                    <div className="mb-3">
-                        <nav aria-label="breadcrumb">
-                            <ol className="breadcrumb">
-                                <li className={`breadcrumb-item ${currentStep === 'companies' ? 'active' : ''}`}>
-                                    <a
-                                        href="#"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            setCurrentStep('companies');
-                                            setSelectedCompany(null);
-                                            setSelectedLocation(null);
-                                            setSelectedPolicy(null);
-                                        }}
-                                        className="text-decoration-none"
-                                    >
-                                        Companies
-                                    </a>
-                                </li>
-                                {selectedCompany && (
-                                    <li className={`breadcrumb-item ${currentStep === 'locations' ? 'active' : ''}`}>
-                                        {currentStep === 'locations' ? (
-                                            selectedCompany.name
-                                        ) : (
-                                            <a
-                                                href="#"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setCurrentStep('locations');
-                                                    setSelectedLocation(null);
-                                                    setSelectedPolicy(null);
-                                                }}
-                                                className="text-decoration-none"
-                                            >
-                                                {selectedCompany.name}
-                                            </a>
-                                        )}
-                                    </li>
-                                )}
-                                {selectedLocation && (
-                                    <li className={`breadcrumb-item ${currentStep === 'policies' ? 'active' : ''}`}>
-                                        {currentStep === 'policies' ? (
-                                            selectedLocation.name
-                                        ) : (
-                                            <a
-                                                href="#"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setCurrentStep('policies');
-                                                    setSelectedPolicy(null);
-                                                }}
-                                                className="text-decoration-none"
-                                            >
-                                                {selectedLocation.name}
-                                            </a>
-                                        )}
-                                    </li>
-                                )}
-                                {selectedPolicy && (
-                                    <li className="breadcrumb-item active">
-                                        {selectedPolicy.leave_type}
-                                    </li>
-                                )}
-                            </ol>
-                        </nav>
-                    </div>
-                )}
-
-                {/* Render current step */}
-                {currentStep === 'companies' && renderCompanySelection()}
-                {currentStep === 'locations' && renderLocationSelection()}
-                {currentStep === 'policies' && renderPolicySelection()}
-                {currentStep === 'signatories' && renderSignatoryTable()}
-
-                {/* Create/Edit Modal */}
-                <Modal show={showModal} onHide={handleCloseModal} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon
-                                icon={modalMode === 'create' ? "solar:add-circle-broken" : "solar:pen-2-broken"}
-                                className="me-2"
+                {/* Main Content Area */}
+                <Row>
+                    <Col xl={12}>
+                        {currentStep <= 2 ? (
+                            /* Step 1 & 2: Standard SmartTableSection */
+                            <SmartTableSection
+                                key={currentStep}
+                                title={activeTableConfig.title}
+                                titleIcon={activeTableConfig.titleIcon}
+                                data={dataList}
+                                columns={activeTableConfig.columns}
+                                actions={activeTableConfig.actions}
+                                searchPlaceholder={activeTableConfig.searchPlaceholder}
+                                pagination={pagination}
+                                tableLoading={tableLoading}
+                                searchText={searchText}
+                                onSearchChange={handleSearchChange}
+                                pageSize={pageSize}
+                                onPageChange={handlePageChange}
+                                onPageSizeChange={handlePageSizeChange}
+                                onRowClick={activeTableConfig.onRowClick}
+                                emptyText={activeTableConfig.emptyText}
+                                showSerial={true}
+                                asDropdown={false}
+                                isNavigation={false}
+                                rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
                             />
-                            {modalMode === 'create' ? 'Create' : 'Edit'} Signatory Layer
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Form onSubmit={handleSubmit}>
-                        <Modal.Body>
-                            <Row>
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Company</Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            value={selectedCompany?.name || ''}
-                                            disabled
-                                            readOnly
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Auto-filled from selection
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Location</Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            value={selectedLocation?.name || ''}
-                                            disabled
-                                            readOnly
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Auto-filled from selection
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Leave Policy</Form.Label>
-                                        <Form.Control
-                                            type="text"
-                                            value={selectedPolicy?.leave_type || ''}
-                                            disabled
-                                            readOnly
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Auto-filled from selection
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Layer Number <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control
-                                            type="number"
-                                            name="signatory_layer"
-                                            value={formData.signatory_layer}
-                                            onChange={handleInputChange}
-                                            required
-                                            min="1"
-                                            placeholder="Enter layer number (e.g., 1, 2, 3)"
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col md={6}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Department</Form.Label>
-                                        <Form.Select
-                                            name="signatory_department"
-                                            value={formData.signatory_department}
-                                            onChange={handleInputChange}
-                                        >
-                                            <option value="">Select Department (Optional)</option>
-                                            {departments
-                                                .filter(dept => dept.location?.toString() === selectedLocation?.id.toString())
-                                                .map(dept => (
-                                                    <option key={dept.id} value={dept.id}>
-                                                        {dept.name}
-                                                    </option>
-                                                ))}
-                                        </Form.Select>
-                                    </Form.Group>
-                                </Col>
-                                <Col md={12}>
-                                    <Form.Group className="mb-3">
-                                        <Form.Label>Signatory Employees</Form.Label>
-                                        <MultiSelectEmployeeDropdown
-                                            employees={employees}
-                                            selectedEmployees={formData.signatories}
-                                            onChange={(e) => {
-                                                setFormData(prev => ({
-                                                    ...prev,
-                                                    signatories: e.target.value
-                                                }));
-                                            }}
-                                            placeholder="Select Signatory Employees"
-                                            name="signatories"
-                                        />
-                                        <Form.Text className="text-muted">
-                                            Click to select multiple employees
-                                        </Form.Text>
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-                        </Modal.Body>
-                        <Modal.Footer>
-                            <AppButton variant="secondary" onClick={handleCloseModal}>
-                                Cancel
-                            </AppButton>
-                            <AppButton
-                                variant="primary"
-                                type="submit"
-                                disabled={submitting || !formData.signatory_layer}
-                            >
-                                {submitting ? (
-                                    <>
-                                        <Spinner animation="border" size="sm" className="me-2" />
-                                        {modalMode === 'create' ? 'Creating...' : 'Updating...'}
-                                    </>
-                                ) : (
-                                    <>
-                                        <IconifyIcon
-                                            icon={modalMode === 'create' ? "solar:add-circle-broken" : "solar:pen-2-broken"}
-                                            className="me-1"
-                                        />
-                                        {modalMode === 'create' ? 'Create' : 'Update'} Layer
-                                    </>
-                                )}
-                            </AppButton>
-                        </Modal.Footer>
-                    </Form>
-                </Modal>
+                        ) : (
+                            /* Step 3: Collapsible Leave Types & Signatory Layers Accordion */
+                            <LeaveTypeLayersAccordion
+                                leaveTypes={leaveTypesList}
+                                layersByPolicy={layersByPolicy}
+                                policyLoadingMap={policyLoadingMap}
+                                loading={tableLoading}
+                                can={can}
+                                pagination={pagination}
+                                pageSize={pageSize}
+                                onPageChange={handlePageChange}
+                                onPageSizeChange={handlePageSizeChange}
+                                onViewLayer={handleViewLayer}
+                                onEditLayer={handleOpenEdit}
+                                onDeleteLayer={recordActions.openDelete}
+                                onHistoryLayer={recordActions.openHistory}
+                                onOpenSignatoriesModal={handleOpenSignatoriesModal}
+                                onCreateLayerForPolicy={handleCreateLayerForPolicy}
+                                onFetchPolicyLayers={fetchPolicyLayers}
+                                onBulkCreateClick={bulkCreateModal.show}
+                                onOpenHistory={recordActions.modelHistoryModal.show}
+                                navigatingRowId={navigatingRowId}
+                                searchText={searchText}
+                                departmentId={departmentId}
+                            />
+                        )}
+                    </Col>
+                </Row>
 
-                {/* View Modal */}
-                <Modal show={showViewModal} onHide={() => setShowViewModal(false)} size="lg" centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:eye-broken" className="me-2" />
-                            Layer Details
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedLayer && (
-                            <div>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Leave Policy</label>
-                                            <p className="mb-0">
-                                                <Badge bg="info">{getPolicyName(selectedLayer.company_leave_policy)}</Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Layer Number</label>
-                                            <p className="mb-0">
-                                                <Badge bg="primary">{selectedLayer.signatory_layer}</Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Signatory Employees</label>
-                                            {selectedLayer.signatories_names && selectedLayer.signatories_names.length > 0 ? (
-                                                <div>
-                                                    {selectedLayer.signatories_names.map((name, idx) => (
-                                                        <p key={idx} className="text-muted mb-1">
-                                                            • {name}
-                                                            <br />
-                                                            <small>ID: {selectedLayer.signatories[idx]}</small>
-                                                        </p>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <p className="text-muted mb-0">Not Assigned</p>
-                                            )}
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Department</label>
-                                            <p className="text-muted mb-0">
-                                                {selectedLayer.signatory_department_name || 'Not Assigned'}
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-                                <Row>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Signatory Location</label>
-                                            <p className="text-muted mb-0">
-                                                {selectedLayer.signatory_location_name || 'Not Assigned'}
-                                            </p>
-                                        </div>
-                                    </Col>
-                                    <Col md={6}>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-semibold">Type</label>
-                                            <p className="mb-0">
-                                                <Badge bg="info">
-                                                    {selectedLayer.signatories && selectedLayer.signatories.length > 0
-                                                        ? 'Individual Signatory'
-                                                        : 'Department Signatory'}
-                                                </Badge>
-                                            </p>
-                                        </div>
-                                    </Col>
-                                </Row>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={() => setShowViewModal(false)}>
-                            Close
-                        </AppButton>
-                        {uiPermissions.canUpdate && selectedLayer && (
-                            <AppButton
-                                variant="primary"
-                                onClick={() => {
-                                    setShowViewModal(false);
-                                    handleShowModal('edit', selectedLayer);
-                                }}
-                            >
-                                <IconifyIcon icon="solar:pen-2-broken" className="me-1" />
-                                Edit Layer
-                            </AppButton>
-                        )}
-                    </Modal.Footer>
-                </Modal>
+                {/* Create Signatory Layer Modal */}
+                {createModal.open && (
+                    <CreateSignatoryLayerModal
+                        show={createModal.open}
+                        onHide={() => {
+                            createModal.hide();
+                            setPreselectedPolicyForModal('');
+                        }}
+                        onSubmit={handleCreate}
+                        preselectedCompany={companyId}
+                        preselectedLocation={locationId}
+                        preselectedPolicy={preselectedPolicyForModal}
+                        submitting={submitting}
+                    />
+                )}
 
-                {/* Delete Confirmation Modal */}
-                <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
-                    <Modal.Header closeButton>
-                        <Modal.Title className="text-danger">
-                            <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
-                            Confirm Delete
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedLayer && (
-                            <div>
-                                <p className="mb-3">Are you sure you want to delete this signatory layer? This action cannot be undone.</p>
-                                <div className="bg-light p-3 rounded">
-                                    <div className="d-flex align-items-center gap-3">
-                                        <div className="avatar-md bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                            <IconifyIcon icon="solar:users-group-broken" className="text-danger fs-24" />
-                                        </div>
-                                        <div>
-                                            <h6 className="mb-1">
-                                                Layer {selectedLayer.signatory_layer} - {getPolicyName(selectedLayer.company_leave_policy)}
-                                            </h6>
-                                            <p className="text-muted mb-0">
-                                                Signatories: {selectedLayer.signatories_names && selectedLayer.signatories_names.length > 0
-                                                    ? selectedLayer.signatories_names.join(', ')
-                                                    : selectedLayer.signatory_department_name || 'Not Assigned'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={() => setShowDeleteModal(false)}>
-                            Cancel
-                        </AppButton>
-                        <AppButton
-                            variant="danger"
-                            onClick={deleteLayer}
-                            disabled={submitting}
-                        >
-                            {submitting ? (
-                                <>
-                                    <Spinner animation="border" size="sm" className="me-2" />
-                                    Deleting...
-                                </>
-                            ) : (
-                                <>
-                                    <IconifyIcon icon="solar:trash-bin-broken" className="me-1" />
-                                    Delete Layer
-                                </>
-                            )}
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
-            </>
+                {/* Edit Signatory Layer Modal */}
+                {editModal.open && (
+                    <EditSignatoryLayerModal
+                        show={editModal.open}
+                        onHide={() => {
+                            editModal.hide();
+                            setEditingRecord(null);
+                        }}
+                        onSubmit={handleUpdate}
+                        record={editingRecord}
+                        companyId={companyId}
+                        submitting={submitting}
+                    />
+                )}
+
+                {/* Bulk Create Signatory Layers Modal */}
+                {bulkCreateModal.open && (
+                    <BulkCreateSignatoryLayersModal
+                        show={bulkCreateModal.open}
+                        onHide={bulkCreateModal.hide}
+                        onSubmit={handleBulkCreate}
+                        preselectedCompany={companyId}
+                        preselectedLocation={locationId}
+                        preselectedDepartment={departmentId}
+                        submitting={submitting}
+                    />
+                )}
+
+                {/* Signatory List Details Modal */}
+                <SignatoryListModal
+                    show={showSignatoryModal}
+                    onHide={handleCloseSignatoriesModal}
+                    layerData={signatoryModalData}
+                />
+
+                {/* Standard Record Actions Modals */}
+                <ModuleActionModals
+                    recordActions={recordActions}
+                    deleteSubmitting={recordActions.deleteConfirmModal.submitting}
+                />
+            </ModuleStateGuard>
         </PageAccessGuard>
     );
 };

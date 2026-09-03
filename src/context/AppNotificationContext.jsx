@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
 
 const defaultContextValue = {
   unreadNotifications: [],
@@ -16,10 +16,15 @@ const defaultContextValue = {
   authError: false,
   fetchAll: () => {},
   fetchUnread: () => {},
+  refreshNotifications: () => {},
   loadMore: () => {},
   fetchNotificationsWS: () => {},
   markAsRead: async () => {},
 }
+
+// Matches the 30s cadence the notification bell polled at before the WebSocket
+// rewrite removed it.
+const NOTIFICATION_REFRESH_INTERVAL_MS = 30000
 
 const AppNotificationContext = createContext(defaultContextValue)
 
@@ -35,6 +40,8 @@ export const AppNotificationProvider = ({ children }) => {
 
   const wsRef = useRef(null)
   const reconnectTimeoutRef = useRef(null)
+  const isMountedRef = useRef(true)
+  const connectingRef = useRef(false)
 
   const getToken = useCallback(() => {
     if (typeof window !== 'undefined') {
@@ -43,53 +50,153 @@ export const AppNotificationProvider = ({ children }) => {
     return null
   }, [])
 
-  const getWsUrl = useCallback(() => {
-    const token = getToken()
+  // secureTokenManager.getToken() drops an expired access token and returns null,
+  // so reading it directly leaves the socket permanently unauthenticated once the
+  // token ages out — the reason notifications only came back on a page reload.
+  // Go through the refresh-aware path the rest of the app uses instead.
+  const getValidToken = useCallback(async () => {
+    if (typeof window === 'undefined') return null
+    try {
+      return await authManager.getValidAccessToken()
+    } catch (error) {
+      console.error('Notification token refresh failed', error)
+      return null
+    }
+  }, [])
+
+  const getWsUrl = useCallback(async () => {
+    const token = await getValidToken()
     if (!token) return null
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     // BaseURL might not have the host, let's parse it
     const host = BaseURL.replace(/^https?:\/\//, '')
     return `${protocol}//${host}/ws/notifications/?token=${token}`
-  }, [getToken])
+  }, [getValidToken])
 
   const [loadingMore, setLoadingMore] = useState(false)
 
   const lastRequestRef = useRef(null)
+  // Requests raised before the socket is open (page mount, mid-reconnect) used to
+  // be dropped on the floor, which is what made a filter or page change look like
+  // it needed a manual refresh. Hold them and flush once the socket opens.
+  const pendingRequestsRef = useRef([])
+  // The newest non-append request per stream — what the auto-refresh replays so a
+  // poll reproduces the view the user is actually looking at (filters, page)
+  // instead of resetting it to page 1.
+  const lastViewRequestRef = useRef({ all: null, unread: null })
+  // Sent-but-unanswered requests, oldest first. The refresh fires the "all" and
+  // "unread" queries back to back, so a server response that does not echo
+  // unread_only has to be matched to its own request — falling back to "the last
+  // thing we sent" would file the all-results under unread.
+  const inFlightRef = useRef([])
 
   const fetchNotificationsWS = useCallback((params = {}) => {
+    const payload = {
+      action: 'fetch-notifications',
+      page: params.page ?? 1,
+      page_size: params.page_size ?? 20,
+      search: params.search ?? '',
+      start_date: params.start_date ?? null,
+      end_date: params.end_date ?? null,
+      unread_only: params.unread_only ?? false,
+      ...params,
+    }
+
+    if (!payload.append && !payload.is_load_more) {
+      lastViewRequestRef.current[payload.unread_only ? 'unread' : 'all'] = payload
+    }
+
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      const payload = {
-        action: 'fetch-notifications',
-        page: params.page ?? 1,
-        page_size: params.page_size ?? 20,
-        search: params.search ?? '',
-        start_date: params.start_date ?? null,
-        end_date: params.end_date ?? null,
-        unread_only: params.unread_only ?? false,
-        ...params,
-      }
       lastRequestRef.current = payload
+      inFlightRef.current.push(payload)
       if (process.env.NODE_ENV === 'development') {
         console.log('📡 [WS Send fetch-notifications]:', payload)
       }
       wsRef.current.send(JSON.stringify(payload))
-    }
-  }, [])
-
-  const connect = useCallback(() => {
-    const wsUrl = getWsUrl()
-    if (!wsUrl) {
-      setAuthError(true)
-      setLoading(false)
       return
     }
+
+    // Keep only the latest request per unread_only stream so a burst of filter
+    // changes while offline does not replay as a burst of stale fetches.
+    pendingRequestsRef.current = [
+      ...pendingRequestsRef.current.filter((p) => Boolean(p.unread_only) !== Boolean(payload.unread_only)),
+      payload,
+    ]
+  }, [])
+
+  const flushPendingRequests = useCallback(() => {
+    const queued = pendingRequestsRef.current
+    pendingRequestsRef.current = []
+    queued.forEach((payload) => fetchNotificationsWS(payload))
+  }, [fetchNotificationsWS])
+
+  const connectRef = useRef(null)
+  const reconnectAttemptsRef = useRef(0)
+
+  const scheduleReconnect = useCallback(() => {
+    if (!isMountedRef.current) return
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current)
+    }
+    // Back off up to 30s so a logged-out tab does not retry every 5s forever.
+    const delay = Math.min(5000 * 2 ** Math.min(reconnectAttemptsRef.current, 3), 30000)
+    reconnectAttemptsRef.current += 1
+    reconnectTimeoutRef.current = setTimeout(() => {
+      reconnectTimeoutRef.current = null
+      connectRef.current?.()
+    }, delay)
+  }, [])
+
+  const connect = useCallback(async () => {
+    if (!isMountedRef.current || connectingRef.current) return
 
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
       return
     }
 
-    const ws = new WebSocket(wsUrl)
+    connectingRef.current = true
+
+    let wsUrl = null
+    try {
+      wsUrl = await getWsUrl()
+    } catch (error) {
+      console.error('Notification socket URL resolution failed', error)
+    }
+
+    if (!isMountedRef.current) {
+      connectingRef.current = false
+      return
+    }
+
+    if (!wsUrl) {
+      // No usable token yet. Keep retrying instead of stranding the socket:
+      // a mount that races session restore, or an expired token that could not
+      // be refreshed this instant, used to leave notifications dead until reload.
+      connectingRef.current = false
+      setAuthError(true)
+      setLoading(false)
+      scheduleReconnect()
+      return
+    }
+
+    // Another connect may have won the race while we were awaiting the token.
+    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+      connectingRef.current = false
+      return
+    }
+
+    let ws
+    try {
+      ws = new WebSocket(wsUrl)
+    } catch (error) {
+      console.error('WebSocket construction failed', error)
+      connectingRef.current = false
+      setLoading(false)
+      scheduleReconnect()
+      return
+    }
     wsRef.current = ws
+    connectingRef.current = false
 
     // Safety timeout to avoid hanging loading state
     const safetyTimer = setTimeout(() => {
@@ -100,13 +207,20 @@ export const AppNotificationProvider = ({ children }) => {
       clearTimeout(safetyTimer)
       setIsConnected(true)
       setAuthError(false)
+      reconnectAttemptsRef.current = 0
+      // Anything sent on the previous socket will never be answered.
+      inFlightRef.current = []
 
       // Fetch initial notifications via WebSocket with unread_first
       fetchNotificationsWS({ page: 1, page_size: 20, unread_only: false, unread_first: true })
       fetchNotificationsWS({ page: 1, page_size: 20, unread_only: true })
 
+      // Replay anything requested while the socket was down (filters, paging).
+      flushPendingRequests()
+
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
       }
     }
 
@@ -149,21 +263,30 @@ export const AppNotificationProvider = ({ children }) => {
           const notificationsData = data.notifications || data.data || data
           const results = Array.isArray(notificationsData) ? notificationsData : (notificationsData.results || [])
           const page = Number(notificationsData.current_page || data.current_page || 1)
+          // Responses come back in send order, so the oldest unanswered request
+          // is this one's origin.
+          const originRequest = inFlightRef.current.shift() || lastRequestRef.current
           const isUnreadQuery = Boolean(
             data.unread_only !== undefined
               ? data.unread_only
               : notificationsData.unread_only !== undefined
                 ? notificationsData.unread_only
-                : lastRequestRef.current?.unread_only,
+                : originRequest?.unread_only,
           )
-          const shouldAppend = Boolean(
-            data.append ||
-            data.is_load_more ||
-            notificationsData.append ||
-            notificationsData.is_load_more ||
-            (lastRequestRef.current?.append && (lastRequestRef.current?.page > 1)) ||
-            page > 1
-          )
+          // An auto-refresh replays the current view, including page 2+. Without
+          // this it would fall into the `page > 1` append branch and merge into
+          // the list it was meant to replace, so the poll would never actually
+          // refresh a paginated view.
+          const shouldAppend = originRequest?.is_refresh
+            ? false
+            : Boolean(
+                data.append ||
+                data.is_load_more ||
+                notificationsData.append ||
+                notificationsData.is_load_more ||
+                (originRequest?.append && (originRequest?.page > 1)) ||
+                page > 1
+              )
 
           // Direct unread_count mapping from notifications object
           if (notificationsData.unread_count !== undefined && notificationsData.unread_count !== null) {
@@ -250,13 +373,14 @@ export const AppNotificationProvider = ({ children }) => {
 
     ws.onclose = () => {
       clearTimeout(safetyTimer)
+      if (wsRef.current === ws) wsRef.current = null
+      inFlightRef.current = []
       setIsConnected(false)
       setLoading(false)
       setLoadingMore(false)
-      // Auto reconnect after 5s
-      reconnectTimeoutRef.current = setTimeout(() => {
-        if (getToken()) connect()
-      }, 5000)
+      // Reconnect through the refresh-aware token path — reading the raw token
+      // here meant an expired one killed the retry loop for good.
+      scheduleReconnect()
     }
 
     ws.onerror = (err) => {
@@ -265,7 +389,9 @@ export const AppNotificationProvider = ({ children }) => {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [getWsUrl, getToken, fetchNotificationsWS])
+  }, [getWsUrl, fetchNotificationsWS, flushPendingRequests, scheduleReconnect])
+
+  connectRef.current = connect
 
   const loadMore = useCallback(
     async (unreadOnly = false) => {
@@ -283,17 +409,16 @@ export const AppNotificationProvider = ({ children }) => {
 
       setLoadingMore(true)
 
-      // Send pagination request over WebSocket
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-        fetchNotificationsWS({
-          page: nextPage,
-          page_size: 20,
-          unread_only: unreadOnly,
-          unread_first: true,
-          append: true,
-          is_load_more: true,
-        })
-      } else {
+      // Send pagination request over WebSocket (queued if it is not open yet)
+      fetchNotificationsWS({
+        page: nextPage,
+        page_size: 20,
+        unread_only: unreadOnly,
+        unread_first: true,
+        append: true,
+        is_load_more: true,
+      })
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
         connect()
       }
     },
@@ -302,32 +427,89 @@ export const AppNotificationProvider = ({ children }) => {
 
   useEffect(() => {
     // Pure WebSocket real-time connection
+    isMountedRef.current = true
     connect()
     return () => {
+      isMountedRef.current = false
       if (wsRef.current) {
         wsRef.current.close()
+        wsRef.current = null
       }
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
       }
     }
   }, [connect])
 
   const fetchAll = useCallback((params = {}) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: false, unread_first: true, ...params })
-    } else {
+    // Queues when the socket is down and replays on open, so callers never need
+    // the user to reload the page to get their data.
+    fetchNotificationsWS({ page: 1, page_size: 20, unread_only: false, unread_first: true, ...params })
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       connect()
     }
   }, [connect, fetchNotificationsWS])
 
   const fetchUnread = useCallback((params = {}) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      fetchNotificationsWS({ page: 1, page_size: 20, unread_only: true, ...params })
-    } else {
+    fetchNotificationsWS({ page: 1, page_size: 20, unread_only: true, ...params })
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       connect()
     }
   }, [connect, fetchNotificationsWS])
+
+  // Re-issue whatever the current view is asking for, rather than forcing page 1:
+  // the bell and the /notifications table share this state, so a blind page-1
+  // fetch would throw away the table's filters and paging.
+  const loadedCountRef = useRef(0)
+  useEffect(() => {
+    loadedCountRef.current = allNotifications.length
+  }, [allNotifications.length])
+
+  const refreshNotifications = useCallback(() => {
+    const { all, unread } = lastViewRequestRef.current
+
+    const allRequest = all || { page: 1, page_size: 20, unread_only: false, unread_first: true }
+    // A load-more grew the list past the recorded page_size; widen the refresh to
+    // cover the whole loaded window so replaying page 1 does not truncate it.
+    const allPageSize =
+      allRequest.page === 1 ? Math.max(allRequest.page_size ?? 20, loadedCountRef.current) : allRequest.page_size
+    fetchNotificationsWS({ ...allRequest, page_size: allPageSize, is_refresh: true })
+
+    // Both streams, so the unread tab and the badge stay in step with the list.
+    fetchNotificationsWS({ ...(unread || { page: 1, page_size: 20, unread_only: true }), is_refresh: true })
+
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      connect()
+    }
+  }, [connect, fetchNotificationsWS])
+
+  // Auto-refresh every 30s. This poll predated the WebSocket and was dropped in
+  // 0313a17b on the assumption that `new_notification` pushes would replace it;
+  // they do not arrive reliably, which is why notifications sat stale until a
+  // page reload. The socket still handles pushes when they do come — this is the
+  // floor underneath it.
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+
+    const tick = () => {
+      // Nothing to show a hidden tab; the visibility handler catches it up.
+      if (document.visibilityState === 'hidden') return
+      refreshNotifications()
+    }
+
+    const interval = setInterval(tick, NOTIFICATION_REFRESH_INTERVAL_MS)
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') tick()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [refreshNotifications])
 
   const markAsRead = useCallback(
     async (notificationIds, markAll = false) => {
@@ -340,9 +522,11 @@ export const AppNotificationProvider = ({ children }) => {
           notificationIds.forEach((id) => formData.append('notification_ids', id))
         }
 
+        const token = (await getValidToken()) || getToken()
+
         const response = await fetch(`${BaseURL}/api/service_notification/notification/mark-as-read/`, {
           method: 'PUT',
-          headers: { Authorization: `Bearer ${getToken()}` },
+          headers: { Authorization: `Bearer ${token}` },
           body: formData,
         })
 
@@ -398,7 +582,7 @@ export const AppNotificationProvider = ({ children }) => {
         throw error
       }
     },
-    [getToken, fetchAll, fetchUnread],
+    [getToken, getValidToken, fetchAll, fetchUnread],
   )
 
   return (
@@ -415,6 +599,7 @@ export const AppNotificationProvider = ({ children }) => {
         authError,
         fetchAll,
         fetchUnread,
+        refreshNotifications,
         loadMore,
         fetchNotificationsWS,
         markAsRead,

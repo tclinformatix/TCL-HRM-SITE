@@ -40,6 +40,7 @@ const SignatoryCard = ({
   modelName, 
   status, 
   uiPermissions = {}, 
+  api = null,
   onActionSuccess,
   isHrm = false,
   taskType: propTaskType,
@@ -110,16 +111,20 @@ const SignatoryCard = ({
       return
     }
 
+    const targetRecordId = selectedPk || objectId;
+
     const apiMap = {
-      approve: () => signatoryApprovalApi.approve(selectedPk, c, isHrm),
-      reject: () => signatoryApprovalApi.reject(selectedPk, c, isHrm),
+      approve: () => (api?.approve ? api.approve(targetRecordId, c) : signatoryApprovalApi.approve(targetRecordId, c, isHrm)),
+      reject: () => (api?.reject ? api.reject(targetRecordId, c) : signatoryApprovalApi.reject(targetRecordId, c, isHrm)),
       overrideApprove: () => {
-        if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c, isHrm, taskType)
+        if (api?.overrideApprove) return api.overrideApprove(targetRecordId, c);
+        if (!activeTaskId) throw new Error('Task ID is not defined');
+        return signatoryApprovalApi.overrideApprove(activeTaskId, targetRecordId, c, isHrm, taskType);
       },
       overrideReject: () => {
-        if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c, isHrm, taskType)
+        if (api?.overrideReject) return api.overrideReject(targetRecordId, c);
+        if (!activeTaskId) throw new Error('Task ID is not defined');
+        return signatoryApprovalApi.overrideReject(activeTaskId, targetRecordId, c, isHrm, taskType);
       },
     }
 
@@ -136,7 +141,7 @@ const SignatoryCard = ({
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm, taskType])
+  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm, taskType, api])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(actualDetails || {}).sort(([a], [b]) => Number(a) - Number(b))

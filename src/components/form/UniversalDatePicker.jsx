@@ -24,6 +24,8 @@ const UniversalDatePicker = ({
   max = '',
   type = 'date',
   placement = 'auto', // 'auto' | 'top' | 'bottom'
+  minYear = 1900,
+  maxYear = null,
   ...rest
 }) => {
   const containerRef = useRef(null)
@@ -160,7 +162,7 @@ const UniversalDatePicker = ({
     if (showYearDropdown && yearMenuRef.current) {
       const activeBtn = yearMenuRef.current.querySelector(`[data-year="${currentYear}"]`)
       if (activeBtn) {
-        activeBtn.scrollIntoView({ block: 'nearest' })
+        activeBtn.scrollIntoView({ block: 'center' })
       }
     }
   }, [showYearDropdown, currentYear])
@@ -387,9 +389,11 @@ const UniversalDatePicker = ({
     }
   }
 
-  // Generate list of years (current year - 50 to current year + 20)
+  // Generate list of years (1900 to current year + 20 by default)
   const currentYearNum = new Date().getFullYear()
-  const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
+  const startYear = minYear !== undefined && minYear !== null && !isNaN(Number(minYear)) ? Number(minYear) : 1900
+  const endYear = maxYear !== undefined && maxYear !== null && !isNaN(Number(maxYear)) ? Number(maxYear) : currentYearNum + 20
+  const YEARS = Array.from({ length: Math.max(1, endYear - startYear + 1) }, (_, i) => startYear + i)
 
   return (
     <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 9999 : 'auto' }}>

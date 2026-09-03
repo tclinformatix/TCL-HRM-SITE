@@ -313,45 +313,29 @@ export const MENU_ITEMS = [
     icon: 'ri:calendar-check-line',
     children: [
       {
+        key: 'employee-leave-management',
+        label: 'Employee Leave Management',
+        url: '/leave-management/employee-leave-management',
+        parentKey: 'leave-management',
+      },
+      {
         key: 'leave-policy',
         label: 'Leave Policy',
         url: '/leave-management/leave-policy',
         parentKey: 'leave-management',
       },
-      {
-        key: 'leave-approval',
-        label: 'Leave Approval',
-        url: '/leave-management/leave-approval',
-        parentKey: 'leave-management',
-      },
+
       {
         key: 'leave-balance',
         label: 'Leave Balance',
         url: '/leave-management/leave-balance',
         parentKey: 'leave-management',
       },
+
       {
-        key: 'leave-reports',
-        label: 'Leave Reports',
-        url: '/leave-management/leave-reports',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'signatory-layers',
+        key: 'leave-signatory-layers',
         label: 'Signatory Layers',
         url: '/leave-management/signatory-layers',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'hr-leave-requests',
-        label: 'HR Leave Requests',
-        url: '/leave-management/hr-leave-requests',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'employee-leave',
-        label: 'Employee Leave Request',
-        url: '/leave-management/employee-leave',
         parentKey: 'leave-management',
       },
       {

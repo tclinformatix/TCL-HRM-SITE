@@ -5,7 +5,6 @@ import { Row, Col, Form } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
-import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import SlideActionDrawer from '@/components/ui/SlideActionDrawer';
 
@@ -21,6 +20,8 @@ const AttendanceRecordFilters = ({
     date = '',
     onDateChange,
     onClearFilters,
+    appliedFilters = [],
+    onRemoveFilter,
     activeFilterCount = 0,
     actions = null,
     preActions = null,
@@ -32,8 +33,13 @@ const AttendanceRecordFilters = ({
     const departmentField = fields.find((f) => f.queryParamKey === 'department_id');
 
     return (
+        // `appliedFilters` is what draws the removable chips in the collapsed header.
+        // Every other module passes it; this one did not, so the panel said
+        // "Filters 2" and left the user to expand it to find out what those two were.
         <FilterContainer
             activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={onRemoveFilter}
             onClearFilters={onClearFilters}
         >
             <Row className="align-items-end g-2">
@@ -114,7 +120,11 @@ const AttendanceRecordFilters = ({
                 </Col>
             </Row>
 
-            {/* Reset Button on bottom right of filter panel with default height */}
+            {/*
+              Reset lives here rather than being extracted by FilterContainer:
+              that extraction only fires for a FilterActionButtons child, and this
+              panel builds its own actions row below.
+            */}
             <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
                 <ResetButton
                     variant="outline-secondary"
