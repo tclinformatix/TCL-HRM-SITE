@@ -354,7 +354,7 @@ export const payrollRunApi = {
     recalculateRecord: async (payrollRecordId) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-records/recalculate/`;
         const response = await fetch(url, {
-            method: 'PATCH',
+            method: 'POST',
             headers: getHeaders(),
             body: JSON.stringify({ payroll_record_id: payrollRecordId }),
         });
