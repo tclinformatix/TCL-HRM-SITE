@@ -108,6 +108,209 @@ tr:hover .tree-table-hover-underline {
 
 // Global Dark Mode Theme Alternates and Overrides
 html[data-bs-theme='dark'] {
+  .topbar {
+    background-color: #11141d !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
+
+    .topbar-item {
+      .topbar-button {
+        color: #94a3b8;
+
+        &:hover {
+          color: #818cf8;
+          background-color: rgba(255, 255, 255, 0.04);
+          border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        &.show,
+        &.active,
+        &:active {
+          color: #818cf8;
+          background-color: rgba(99, 102, 241, 0.14) !important;
+          border-color: rgba(129, 140, 248, 0.25) !important;
+        }
+
+        img.rounded-circle,
+        .rounded-circle {
+          border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        &:hover img.rounded-circle,
+        &:hover .rounded-circle {
+          border-color: #818cf8;
+          box-shadow: 0 0 10px rgba(129, 140, 248, 0.3);
+        }
+      }
+    }
+
+    .app-search .form-control {
+      background: var(--bs-body-bg) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: var(--bs-body-color) !important;
+
+      &:focus {
+        border-color: #818cf8 !important;
+        box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2) !important;
+      }
+    }
+  }
+
+  // Dark Mode Profile Dropdown
+  .profile-dropdown-menu {
+    background: #161922 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5) !important;
+
+    .profile-header-card {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.08) 100%), #1a1e2b !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+
+      .profile-online-dot {
+        border-color: #161922 !important;
+      }
+
+      .profile-user-name {
+        color: #f8fafc !important;
+      }
+
+      .profile-user-role {
+        color: #94a3b8 !important;
+      }
+
+      .profile-user-id {
+        background: rgba(99, 102, 241, 0.2) !important;
+        color: #818cf8 !important;
+      }
+    }
+
+    .profile-menu-item {
+      color: #cbd5e1 !important;
+
+      .profile-item-icon {
+        background: rgba(99, 102, 241, 0.14) !important;
+        color: #818cf8 !important;
+      }
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        color: #ffffff !important;
+
+        .profile-item-icon {
+          background: #6366f1 !important;
+          color: #ffffff !important;
+        }
+
+        .profile-item-arrow {
+          color: #cbd5e1 !important;
+        }
+      }
+    }
+
+    .profile-menu-divider {
+      background: rgba(255, 255, 255, 0.07) !important;
+    }
+
+    .profile-logout-item {
+      color: #f87171 !important;
+
+      .profile-logout-icon {
+        background: rgba(239, 68, 68, 0.15) !important;
+        color: #f87171 !important;
+      }
+
+      &:hover:not(:disabled) {
+        background-color: rgba(239, 68, 68, 0.12) !important;
+        color: #fca5a5 !important;
+
+        .profile-logout-icon {
+          background: #ef4444 !important;
+          color: #ffffff !important;
+        }
+      }
+    }
+  }
+
+  .main-nav {
+    background: #11141d !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+
+    .logo-box {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    }
+
+    .menu-title {
+      color: #64748b !important;
+    }
+
+    .navbar-nav .nav-item .nav-link {
+      color: #94a3b8;
+
+      .nav-icon {
+        color: #64748b;
+      }
+
+      .menu-arrow {
+        color: #64748b;
+      }
+
+      &:hover {
+        color: #ffffff;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.10) 100%);
+
+        .nav-icon {
+          color: #a5b4fc;
+        }
+
+        .menu-arrow {
+          color: #c7d2fe;
+        }
+      }
+
+      &.active {
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.18) 100%) !important;
+        color: #a5b4fc !important;
+        border: 1px solid rgba(129, 140, 248, 0.25) !important;
+        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.18) !important;
+
+        .nav-icon,
+        .menu-arrow {
+          color: #a5b4fc !important;
+        }
+      }
+
+      &[aria-expanded='true']:not(.active) {
+        color: #818cf8;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+
+        .nav-icon,
+        .menu-arrow {
+          color: #818cf8;
+        }
+      }
+    }
+
+    .sub-navbar-nav {
+      border-left-color: rgba(255, 255, 255, 0.08) !important;
+
+      .sub-nav-item .sub-nav-link {
+        color: #94a3b8;
+
+        &:hover {
+          color: #ffffff;
+          background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.08) 100%);
+        }
+
+        &.active {
+          color: #a5b4fc !important;
+          background: linear-gradient(135deg, rgba(59, 130, 246, 0.18) 0%, rgba(99, 102, 241, 0.16) 100%) !important;
+          border: 1px solid rgba(129, 140, 248, 0.22) !important;
+          box-shadow: 0 2px 8px rgba(79, 70, 229, 0.15);
+        }
+      }
+    }
+  }
+
   // Core theme color variable maps for Bootstrap dark mode
   --bs-primary: #60a5fa !important;
   --bs-primary-rgb: 96, 165, 250 !important;
@@ -400,4 +603,99 @@ html:not([data-bs-theme='dark']) {
     }
   }
 }
+
+// ----------------------------------------------------
+// Nexora Brand Gradient Cursors
+// ----------------------------------------------------
+:root {
+  /* Default Arrow Pointer - Hotspot at tip (0 0) */
+  --nexora-cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='nexGradDef' x1='0' y1='0' x2='20' y2='20' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='60%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3 2L18 11.5L11.5 13.5L8.5 21L3 2Z' fill='url(%23nexGradDef)' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") 0 0, auto;
+
+  /* Interactive Hand Pointer - Hotspot at index finger tip (8 1) */
+  --nexora-cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='nexGradPtr' x1='0' y1='0' x2='20' y2='20' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='60%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M7 2C7 1.45 7.45 1 8 1C8.55 1 9 1.45 9 2V9H10C10.55 9 11 9.45 11 10V10.5C11 10.5 11.6 9.8 12.6 9.8C13.6 9.8 14.2 10.6 14.2 11.4C14.2 12 14.8 11.4 15.8 11.4C16.8 11.4 17.5 12.3 17.5 13.2V16C17.5 20 14 22 10.5 22C6.5 22 4.5 19 4.5 15V12C4.5 11.45 4.95 11 5.5 11C6.05 11 6.5 11.45 6.5 12V2Z' fill='url(%23nexGradPtr)' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") 8 1, pointer;
+}
+
+*,
+*::before,
+*::after {
+  cursor: var(--nexora-cursor-default);
+}
+
+html,
+body,
+#root,
+#__next,
+.wrapper,
+.page-content,
+.container-fluid,
+.card,
+.card-body,
+.table-responsive {
+  cursor: var(--nexora-cursor-default) !important;
+}
+
+/* Interactive elements & Sidebar */
+.main-nav,
+.main-nav *,
+.navbar-nav,
+.navbar-nav *,
+.sub-navbar-nav,
+.sub-navbar-nav *,
+.nav-item,
+.nav-item *,
+.side-nav,
+.side-nav *,
+a,
+a *,
+button,
+button *,
+[role="button"],
+[role="button"] *,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.btn,
+.btn *,
+.cursor-pointer,
+.cursor-pointer *,
+.dropdown-item,
+.dropdown-item *,
+.dropdown-toggle,
+.nav-link,
+.nav-link *,
+.page-link,
+.clickable-row,
+.clickable-row *,
+.form-check-input,
+.form-check-label,
+.tab-item,
+.badge-clickable,
+select,
+[style*="cursor: pointer"],
+[style*="cursor: pointer"] *,
+[style*="cursor:pointer"],
+[style*="cursor:pointer"] * {
+  cursor: var(--nexora-cursor-pointer) !important;
+}
+
+/* Inputs / Text editing */
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+textarea,
+[contenteditable="true"] {
+  cursor: text !important;
+}
+
+/* Disabled */
+:disabled,
+.disabled,
+[disabled] {
+  cursor: not-allowed !important;
+}
+
 

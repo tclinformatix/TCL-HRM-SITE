@@ -131,28 +131,35 @@ const SignUp = () => {
   };
 
   return (
-    <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5">
-      <Container>
+    <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5 position-relative overflow-hidden">
+      {/* Ambient Animated Background Glow Orbs */}
+      <div className="auth-bg-shapes">
+        <div className="auth-shape auth-shape-1" />
+        <div className="auth-shape auth-shape-2" />
+        <div className="auth-shape auth-shape-3" />
+      </div>
+
+      <Container className="position-relative" style={{ zIndex: 2 }}>
         <Row className="justify-content-center">
           <Col xl={5} lg={6} md={8} sm={10}>
             <Card className="auth-card border-0 shadow-lg rounded-4 overflow-hidden">
               <CardBody className="p-4 p-sm-5">
                 <div className="mx-auto mb-4 text-center auth-logo">
                   <Link href="/dashboards/analytics" className="logo-dark">
-                    <Image src={logoDark} height={80} alt="logo dark" />
+                    <Image src={logoDark} height={80} alt="logo dark" priority />
                   </Link>
                   <Link href="/dashboards/analytics" className="logo-light">
-                    <Image src={LogoLight} height={80} alt="logo light" />
+                    <Image src={LogoLight} height={80} alt="logo light" priority />
                   </Link>
                 </div>
 
-                <h3 className="fw-bold text-center text-dark mb-1">Create Account</h3>
-                <p className="text-muted text-center fs-14 mb-4">
+                <h3 className="fw-bold text-center text-dark mb-1 auth-fade-in auth-delay-1">Create Account</h3>
+                <p className="text-muted text-center fs-14 mb-4 auth-fade-in auth-delay-1">
                   Enter your Employee ID or Email to create your account
                 </p>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
-                  <div className="mb-3">
+                  <div className="mb-3 auth-fade-in auth-delay-2">
                     <TextFormInput
                       control={control}
                       name="employee_id_or_email"
@@ -164,7 +171,7 @@ const SignUp = () => {
                     />
                   </div>
 
-                  <div className="mb-3">
+                  <div className="mb-3 auth-fade-in auth-delay-2">
                     <div className="position-relative">
                       <TextFormInput
                         control={control}
@@ -178,7 +185,7 @@ const SignUp = () => {
                       />
                       <button
                         type="button"
-                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle"
                         onClick={togglePasswordVisibility}
                         disabled={loading}
                         style={{ marginTop: '12px', zIndex: 10, outline: 'none', boxShadow: 'none' }}
@@ -186,14 +193,14 @@ const SignUp = () => {
                       >
                         <IconifyIcon
                           icon={showPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
-                          className="text-muted"
+                          className="text-muted auth-eye-icon"
                           style={{ fontSize: '18px' }}
                         />
                       </button>
                     </div>
                   </div>
 
-                  <div className="mb-3">
+                  <div className="mb-3 auth-fade-in auth-delay-3">
                     <div className="position-relative">
                       <TextFormInput
                         control={control}
@@ -207,7 +214,7 @@ const SignUp = () => {
                       />
                       <button
                         type="button"
-                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
+                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle"
                         onClick={toggleConfirmPasswordVisibility}
                         disabled={loading}
                         style={{ marginTop: '12px', zIndex: 10, outline: 'none', boxShadow: 'none' }}
@@ -215,14 +222,14 @@ const SignUp = () => {
                       >
                         <IconifyIcon
                           icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
-                          className="text-muted"
+                          className="text-muted auth-eye-icon"
                           style={{ fontSize: '18px' }}
                         />
                       </button>
                     </div>
                   </div>
 
-                  <div className="mb-3">
+                  <div className="mb-3 auth-fade-in auth-delay-3">
                     <div className="form-check">
                       <input
                         type="checkbox"
@@ -237,13 +244,11 @@ const SignUp = () => {
                     </div>
                   </div>
 
-                  <div className="mb-3 text-center d-grid">
+                  <div className="mb-3 text-center d-grid auth-fade-in auth-delay-4">
                     <Button
-                      variant="primary"
                       type="submit"
-                      className="py-2.5 fw-semibold rounded-3 shadow-sm border-0"
+                      className="btn-nexora py-2.5 fw-semibold rounded-3 border-0"
                       disabled={loading}
-                      style={{ transition: 'all 0.2s' }}
                     >
                       {loading ? (
                         <>
@@ -259,11 +264,11 @@ const SignUp = () => {
               </CardBody>
             </Card>
 
-            <p className="mb-0 text-center text-muted mt-3">
+            <p className="mb-0 text-center text-muted mt-3 auth-fade-in auth-delay-5">
               Already have an account?{' '}
               <Link
                 href="/auth/sign-in"
-                className="text-primary text-decoration-none fw-bold ms-1"
+                className="auth-link text-primary text-decoration-none fw-bold ms-1"
               >
                 Sign In
               </Link>

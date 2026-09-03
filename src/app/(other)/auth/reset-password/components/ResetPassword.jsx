@@ -50,7 +50,7 @@ const ResetPassword = () => {
                     <TextFormInput control={control} name="email" placeholder="Enter your email" className="bg-light bg-opacity-50 border-light py-2" label="Email" />
                   </div>
                   <div className="mb-1 text-center d-grid">
-                    <button className="btn btn-danger py-2 fw-medium" type="submit">
+                    <button className="btn btn-nexora py-2.5 fw-semibold rounded-3 border-0" type="submit">
                       Reset Password
                     </button>
                   </div>

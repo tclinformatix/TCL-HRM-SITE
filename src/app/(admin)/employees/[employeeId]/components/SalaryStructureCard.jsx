@@ -56,7 +56,8 @@ const SalaryStructureCard = ({
                 company_id: companyId || '',
                 salary_structure: true
             });
-            const results = res?.salary_structures?.results || (Array.isArray(res?.salary_structures) ? res.salary_structures : []);
+            const structData = res?.salary_structure || res?.salary_structures;
+            const results = structData?.results || (Array.isArray(structData) ? structData : []);
             setStructures(results);
 
             if (salaryStructureData) {

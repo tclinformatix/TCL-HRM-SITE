@@ -146,10 +146,18 @@ export const useManualAttendanceTableConfig = ({
         render: (_, record) => {
           if (editingId === record.id) {
             if (editingData.status !== 'on_leave') return <span className="text-muted">—</span>
+
+            const employeeLeaveOptions = Array.isArray(record.employee_eligible_leave_policies)
+              ? record.employee_eligible_leave_policies.map((policy) => ({
+                  value: policy.id,
+                  label: policy.leave_type || '',
+                }))
+              : leaveTypes
+
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '150px' }}>
                 <UniversalSearchableDropdown
-                  options={leaveTypes}
+                  options={employeeLeaveOptions}
                   value={editingData.leave_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, leave_id: e.target.value }))}
                   placeholder="Select Leave"

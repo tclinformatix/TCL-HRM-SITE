@@ -16,7 +16,7 @@
     --#{$prefix}main-nav-item-padding-y: 10px;
     --#{$prefix}main-nav-item-margin-y: 2px;
 
-    --#{$prefix}topbar-height: 90px;
+    --#{$prefix}topbar-height: 60px;
     --#{$prefix}footer-height: 60px;
 
     --#{$prefix}input-border-color: #d8dfe7;
@@ -91,4 +91,23 @@ html[data-bs-theme="dark"][data-topbar-color="light"] {
     --#{$prefix}topbar-bg: #141A21;
     --#{$prefix}topbar-item-color: #afb9cf;
     --#{$prefix}topbar-search-bg: #303943;
+}
+
+/* Smooth Global Theme Transitions */
+html,
+body,
+header,
+.topbar,
+.main-nav,
+.page-content,
+.card,
+.dropdown-menu,
+.form-control,
+.form-select,
+.modal-content,
+.table {
+    transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }

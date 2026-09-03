@@ -10,7 +10,6 @@ import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
@@ -201,6 +200,14 @@ const PayrollRunDetailsPage = () => {
             if (intervalId) clearInterval(intervalId);
         };
     }, [details?.status, loadDetails]);
+
+    const handleWorkflowSuccess = useCallback(async () => {
+        await Promise.all([
+            loadDetails(true),
+            loadVouchers(),
+            loadAdvices(),
+        ]);
+    }, [loadDetails, loadVouchers, loadAdvices]);
 
     const fallbackUrl = `/payroll/payroll-run-management?company_id=${companyId}`;
 
@@ -601,8 +608,11 @@ const PayrollRunDetailsPage = () => {
                     }}
                     api={payrollRunApi}
                     modelName="Payroll Run"
+                    isHrm={true}
                     fallbackUrl={fallbackUrl}
                     onDeleteSuccess={handleDeleteSuccess}
+                    onWorkflowSuccess={handleWorkflowSuccess}
+                    onSignatorySuccess={handleWorkflowSuccess}
                     historyFetchData={() => payrollRunApi.getHistory(requestId)}
                     historyModelName={`Payroll Run #${details?.id}`}
                     extraActions={extraActions}
@@ -803,21 +813,7 @@ const PayrollRunDetailsPage = () => {
                                 <StatusBadge value={details?.status} status_display={details?.status_display} />
                             </DetailsField>
 
-                            <Col xs={12}>
-                                <hr className="my-2" />
-                                <div className="d-flex justify-content-end">
-                                    <SignatoryApprovalButton
-                                        signatory_details={details?.signatory_details || {}}
-                                        signatory_history={details?.signatory_history || {}}
-                                        objectId={details?.id}
-                                        modelName="Payroll Run"
-                                        status={details?.status}
-                                        uiPermissions={can}
-                                        onActionSuccess={loadDetails}
-                                        isHrm={true}
-                                    />
-                                </div>
-                            </Col>
+
                         </DetailsCard>
 
                         {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (

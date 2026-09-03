@@ -8,7 +8,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * SlideActionDrawer
  * 
  * An ultra-smooth, responsive action dock that expands horizontally from right to left
- * on hover or click. Labeled "More Actions" by default.
+ * on click. Labeled "More Actions" by default.
  * Designed for secondary actions (Audit History, Sync, Export, etc.), while essential actions
  * like Reset and Create remain directly visible in their proper semantic locations.
  */
@@ -25,21 +25,22 @@ const SlideActionDrawer = ({
   const containerRef = useRef(null)
   const trackRef = useRef(null)
 
-  // Dynamically count valid action children
+  // Dynamically count valid action children (recursively unwrapping fragments)
   const actionCount = useMemo(() => {
-    let count = 0
-    React.Children.forEach(actions, (child) => {
-      if (!child) return
-      if (child.type === React.Fragment) {
-        React.Children.forEach(child.props?.children, (nested) => {
-          if (nested) count++
-        })
-      } else {
-        count++
-      }
-    })
-    return count || totalActionsCount
-  }, [actions, totalActionsCount])
+    const countNodes = (nodes) => {
+      let count = 0
+      React.Children.forEach(nodes, (child) => {
+        if (!child) return
+        if (child.type === React.Fragment) {
+          count += countNodes(child.props?.children)
+        } else {
+          count++
+        }
+      })
+      return count
+    }
+    return countNodes(actions)
+  }, [actions])
 
   // Measure exact content width for physically accurate 60fps spring transition
   const measureTrack = useCallback(() => {
@@ -87,10 +88,19 @@ const SlideActionDrawer = ({
     return null
   }
 
+  // If there is only 1 action, show it directly without the "More Actions" drawer
+  if (actionCount === 1) {
+    return (
+      <div className={`d-inline-flex align-items-center ${className}`}>
+        {actions}
+      </div>
+    )
+  }
+
   return (
     <div
       ref={containerRef}
-      className={`slide-drawer-wrapper ${className}`}
+      className={`slide-drawer-wrapper ${isOpen ? 'is-open' : ''} ${className}`}
     >
       <style>{`
         .slide-drawer-wrapper {
@@ -101,6 +111,12 @@ const SlideActionDrawer = ({
           height: 34px;
           max-width: 100%;
           flex-shrink: 1;
+          z-index: 10;
+        }
+
+        .slide-drawer-wrapper:focus-within,
+        .slide-drawer-wrapper.is-open {
+          z-index: 1020;
         }
 
         /* Seamless Dock Track: removes double-border around pill buttons so all buttons are perfectly parallel */
@@ -199,15 +215,8 @@ const SlideActionDrawer = ({
           flex-shrink: 0;
         }
 
-        .slide-dock-trigger.is-pinned .trigger-icon {
-          transform: rotate(90deg);
-        }
-
         .slide-dock-trigger:hover .trigger-arrow {
           transform: translateX(-2px);
-        }
-        .slide-dock-trigger.is-pinned:hover .trigger-arrow {
-          transform: translateX(2px);
         }
 
         .trigger-arrow {

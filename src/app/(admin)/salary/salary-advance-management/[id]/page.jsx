@@ -11,7 +11,6 @@ import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { showToast } from '@/utils/toast';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
@@ -281,16 +280,6 @@ const SalaryAdvanceDetailsPage = () => {
         basePath="/api/service_payroll/salary-advances"
         recordId={details?.id}
       />
-
-      <SignatoryApprovalButton
-        signatory_details={details?.signatory_details || {}}
-        signatory_history={details?.signatory_history || {}}
-        objectId={details?.id}
-        modelName="salaryadvance"
-        status={details?.status}
-        onActionSuccess={loadRequest}
-        isHrm={true}
-      />
     </>
   );
 
@@ -309,6 +298,7 @@ const SalaryAdvanceDetailsPage = () => {
           can={can}
           api={salaryAdvanceApi}
           modelName="Salary Advance"
+          isHrm={true}
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}

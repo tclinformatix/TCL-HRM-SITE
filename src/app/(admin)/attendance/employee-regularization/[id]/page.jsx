@@ -9,7 +9,6 @@ import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { employeeRegularizationApi } from '../utils/employeeRegularizationApi';
 import { showToast } from '@/utils/toast';
@@ -95,6 +94,7 @@ const EmployeeRegularizationDetailsPage = () => {
                 can={can}
                 api={employeeRegularizationApi}
                 modelName="Employee Regularization"
+                isHrm={true}
                 setIsEditing={editModal.show}
                 fallbackUrl={fallbackUrl}
                 onWorkflowSuccess={loadRequestDetails}
@@ -161,20 +161,7 @@ const EmployeeRegularizationDetailsPage = () => {
                             xl={3} lg={4} sm={6} xs={12}
                         />
 
-                        <Col xs={12}>
-                            <hr className="my-2" />
-                            <div className="d-flex justify-content-end">
-                                <SignatoryApprovalButton
-                                    signatory_details={details?.signatory_details || {}}
-                                    signatory_history={details?.signatory_history || {}}
-                                    objectId={details?.id}
-                                    modelName="myregularizationrequest"
-                                    status={reg.status || details?.status}
-                                    onActionSuccess={loadRequestDetails}
-                                    isHrm={true}
-                                />
-                            </div>
-                        </Col>
+
                     </DetailsCard>
                 </Col>
 
