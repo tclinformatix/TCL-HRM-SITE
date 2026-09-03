@@ -1093,3 +1093,30 @@ html[data-bs-theme='dark'] {
         border-left: 1px solid var(--bs-border-color) !important;
     }
 }
+
+// ─── Global Smart Table & TableView Animations ─────────────────
+@keyframes tableRowSlideInLeft {
+    0% {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.table-row-fade-in {
+    animation: tableRowSlideInLeft 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.table tbody tr {
+    transition: background-color 0.15s ease !important;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(var(--#{$prefix}primary-rgb), 0.04) !important;
+}
+
+
+

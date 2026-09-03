@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -10,6 +10,8 @@ import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+
+import { scrollTableToTop } from '@/utils/scrollUtils'
 
 const findMenuItemByUrl = (items, path) => {
   if (!items || !path) return null
@@ -85,19 +87,36 @@ const SmartTableSection = ({
   asDropdown = true,
   actionsDropdownIcon,
   actionsDropdownVariant,
+  className = '',
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
+  const sectionRef = useRef(null)
 
-  const handlePageChange = onPageChange || ((p) => patchUrl({ page: String(p) }))
-  const handlePageSizeChange =
-    onPageSizeChange ||
-    ((size) =>
+  const handlePageChange = (p) => {
+    // 1. First trigger page change
+    if (onPageChange) {
+      onPageChange(p)
+    } else {
+      patchUrl({ page: String(p) })
+    }
+
+    // 2. Then reliably scroll up to the top across all potential containers
+    scrollTableToTop(sectionRef.current)
+  }
+
+  const handlePageSizeChange = (size) => {
+    if (onPageSizeChange) {
+      onPageSizeChange(size)
+    } else {
       patchUrl({
         page_size: String(size),
         page: '1',
-      }))
+      })
+    }
+    scrollTableToTop(sectionRef.current)
+  }
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname
@@ -262,7 +281,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}

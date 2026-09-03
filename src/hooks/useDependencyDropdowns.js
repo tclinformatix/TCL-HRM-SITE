@@ -67,10 +67,23 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
+    const hasInitialFieldsToLoad = () => {
+        if (!config || typeof config !== 'object') return false;
+        return Object.keys(config).some((key) => {
+            const fieldConf = config[key];
+            if (!fieldConf || !fieldConf.apiKey || fieldConf.apiKey === 'static' || fieldConf.isStatic) return false;
+            if (!fieldConf.dependsOn) return true;
+            const parentConf = config[fieldConf.dependsOn];
+            const parentVal = fieldConf.value !== undefined ? fieldConf.value : (parentConf?.value || (syncUrl && parentConf?.queryParamKey ? searchParams.get(parentConf.queryParamKey) : ''));
+            return Boolean(parentVal);
+        });
+    };
+
     const [dropdownOptions, setDropdownOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
     const [nextUrlMap, setNextUrlMap] = useState({});
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(hasInitialFieldsToLoad);
+    const [initialLoading, setInitialLoading] = useState(hasInitialFieldsToLoad);
 
     // Keep a ref to the configuration object to avoid stale closures in async callbacks
     const configRef = useRef(config);
@@ -396,6 +409,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     console.error('Error loading dependency dropdowns:', err);
                 } finally {
                     setLoading(false);
+                    setInitialLoading(false);
                 }
             };
 
@@ -580,11 +594,14 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         return filters;
     }, [config, searchParams, syncUrl]);
 
-    // Dynamically calculate applied filter badges based on config and options
+    // Dynamically calculate applied filter badges based on config and options (excluding company context)
     const appliedFilters = useMemo(() => {
         const filters = [];
         Object.keys(config).forEach((key) => {
+            if (key === 'company') return;
             const field = config[key];
+            if (field.queryParamKey === 'company' || field.queryParamKey === 'company_id' || field.queryParamKey === 'companyId') return;
+
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
                 const opts = dropdownOptions[key] || field.options || [];
@@ -614,21 +631,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Count active filters (excluding root company parameter)
     const activeFilterCount = useMemo(() => {
-        if (!syncUrl) return 0;
-        let count = 0;
-        Object.keys(config).forEach((key) => {
-            const fieldConf = config[key];
-            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
-                if (searchParams.get(fieldConf.queryParamKey)) {
-                    count++;
-                }
-            }
-        });
-        if (searchParams.get('search')) {
-            count++;
-        }
-        return count;
-    }, [config, searchParams, syncUrl]);
+        const hasSearch = syncUrl && searchParams?.get('search') ? 1 : 0;
+        return appliedFilters.length + hasSearch;
+    }, [appliedFilters, syncUrl, searchParams]);
 
     const fields = useMemo(() => {
         return Object.keys(config)
@@ -791,6 +796,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         optionMaps,
         fetchers,
         loading,
+        initialLoading,
         appliedFilters,
         getDependentKeysToClear,
         fields,

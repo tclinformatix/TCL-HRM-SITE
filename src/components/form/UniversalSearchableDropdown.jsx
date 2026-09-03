@@ -268,14 +268,13 @@ const UniversalSearchableDropdown = ({
     }
 
     const viewportPadding = 8
-    const minMenuHeight = 180
     const preferredMenuHeight = 350
     const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
     const spaceAbove = rect.top - viewportPadding
-    const openUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+    const openUpward = spaceBelow < preferredMenuHeight && spaceAbove > spaceBelow
     setOpenUpward(openUpward)
 
-    const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
+    const maxAvailableHeight = Math.max(120, openUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
 
     // Use clientWidth (excludes scrollbar) so that CSS `right` in fixed positioning
@@ -350,13 +349,7 @@ const UniversalSearchableDropdown = ({
       return
     }
 
-    if (portalTarget) {
-      setResolvedPortalTarget(portalTarget)
-      return
-    }
-
-    const modalRoot = controlRef.current?.closest('.modal-content') || controlRef.current?.closest('.modal')
-    setResolvedPortalTarget(modalRoot || document.body)
+    setResolvedPortalTarget(portalTarget || document.body)
   }, [renderInPortal, portalTarget, isOpen])
 
   // ── Sync external value ────────────────────────────────────────────────

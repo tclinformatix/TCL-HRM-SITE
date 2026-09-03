@@ -27,7 +27,7 @@ export const DetailsField = ({
 
   return (
     <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
-      <span className="text-muted fs-12 mb-1 d-block select-none">{label}</span>
+      <span className="text-dark fs-12 mb-1 d-block select-none fw-semibold">{label}</span>
       {children ? (
         children
       ) : (
@@ -59,7 +59,7 @@ export const DetailsFormField = ({
     <Col xl={xl} lg={lg} md={md} sm={sm} xs={xs} className={className}>
       <Form.Group>
         {label && (
-          <Form.Label className="text-muted fs-12 mb-1 select-none">
+          <Form.Label className="text-dark fs-12 mb-1 select-none fw-semibold">
             {label} {required && <span className="text-danger">*</span>}
           </Form.Label>
         )}
@@ -84,17 +84,25 @@ const DetailsCard = ({
   children,
   editContent,
   className = '',
+  animationDelay,
+  style,
 }) => {
   const hasHeightClass = className.split(' ').some(c => c.startsWith('h-'));
   const cardClass = [
     hasHeightClass ? '' : 'h-auto',
+    'details-card-animated',
     className
   ].filter(Boolean).join(' ');
 
+  const cardStyle = {
+    ...(animationDelay != null ? { animationDelay: typeof animationDelay === 'number' ? `${animationDelay}ms` : animationDelay } : {}),
+    ...style,
+  };
+
   return (
-    <Card className={cardClass}>
+    <Card className={cardClass} style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}>
       <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between gap-2">
-        <h6 className="mb-0">{title}</h6>
+        <h6 className="mb-0 fw-bold text-dark">{title}</h6>
         {titleTrailing && <div>{titleTrailing}</div>}
       </CardHeader>
       <CardBody className="p-3">

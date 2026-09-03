@@ -55,15 +55,10 @@ const SearchableFilterDropdown = ({
     setLocalNextUrl(nextUrl);
   }, [nextUrl]);
 
-  // Clean search input and local state when dropdown closes
+  const searchRef = useRef(search);
   useEffect(() => {
-    if (!isOpen) {
-      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
-      setSearch('');
-      setLocalOptions([]);
-      setLocalPage(1);
-    }
-  }, [isOpen]);
+    searchRef.current = search;
+  }, [search]);
 
   // Load async data
   const loadData = useCallback(async (searchQuery, pageNum, append = false) => {
@@ -99,6 +94,23 @@ const SearchableFilterDropdown = ({
     }
   }, [fetchOptions, localNextUrl, nextUrl, options]);
 
+  // Clean search input and reset available options when dropdown closes
+  useEffect(() => {
+    if (!isOpen) {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      const hadSearch = Boolean(searchRef.current.trim());
+      setSearch('');
+      setLocalOptions([]);
+      setLocalPage(1);
+      setLocalHasMore(hasMore);
+      setLocalNextUrl(nextUrl);
+
+      if (hadSearch && !isStatic && fetchOptions) {
+        loadData('', 1, false);
+      }
+    }
+  }, [isOpen, isStatic, fetchOptions, hasMore, nextUrl, loadData]);
+
   const effectiveHasMore = Boolean(search.trim() ? localHasMore : (localHasMore || hasMore));
 
   // Handle Load More click
@@ -111,6 +123,24 @@ const SearchableFilterDropdown = ({
       onLoadMore();
     }
   }, [fetchOptions, localHasMore, hasMore, localLoadingMore, loadData, search, localPage, onLoadMore]);
+
+  const knownOptionsRef = useRef(new Map());
+
+  // Helper to normalize any option item
+  const normalizeOption = useCallback((opt) => {
+    if (opt === undefined || opt === null || opt === '') return null;
+    if (typeof opt === 'string' || typeof opt === 'number') {
+      return { id: String(opt), name: String(opt), subtitle: '' };
+    }
+    const id = opt.value !== undefined ? opt.value : (opt.id !== undefined ? opt.id : opt.name);
+    const name = opt.label !== undefined ? opt.label : (opt.name !== undefined ? opt.name : opt.title || String(id));
+    return {
+      id: String(id),
+      name: String(name),
+      subtitle: opt.subtitle || opt.code || '',
+      ...opt,
+    };
+  }, []);
 
   // Normalize selected IDs into an array of strings
   const selectedIds = useMemo(() => {
@@ -126,6 +156,21 @@ const SearchableFilterDropdown = ({
     return [];
   }, [value]);
 
+  // Keep known options cache updated whenever options prop changes
+  useEffect(() => {
+    if (Array.isArray(options)) {
+      options.forEach((opt) => {
+        const item = normalizeOption(opt);
+        if (item) {
+          knownOptionsRef.current.set(String(item.id).trim(), item);
+          if (item.value !== undefined) {
+            knownOptionsRef.current.set(String(item.value).trim(), item);
+          }
+        }
+      });
+    }
+  }, [options, normalizeOption]);
+
   const sourceOptions = useMemo(() => {
     if (fetchOptions && (search.trim() || localOptions.length > 0)) {
       return localOptions;
@@ -133,37 +178,40 @@ const SearchableFilterDropdown = ({
     return options;
   }, [fetchOptions, search, localOptions, options]);
 
-  // Normalize options into standard format { id, name, subtitle }
+  // Normalize options into standard format { id, name, subtitle } and cache them
   const normalizedItems = useMemo(() => {
     if (!Array.isArray(sourceOptions)) return [];
     return sourceOptions.map((opt) => {
-      if (typeof opt === 'string' || typeof opt === 'number') {
-        return { id: String(opt), name: String(opt), subtitle: '' };
+      const item = normalizeOption(opt);
+      if (item) {
+        knownOptionsRef.current.set(String(item.id).trim(), item);
+        if (item.value !== undefined) {
+          knownOptionsRef.current.set(String(item.value).trim(), item);
+        }
       }
-      const id = opt.value !== undefined ? opt.value : (opt.id !== undefined ? opt.id : opt.name);
-      const name = opt.label !== undefined ? opt.label : (opt.name !== undefined ? opt.name : opt.title || String(id));
-      return {
-        id: String(id),
-        name: String(name),
-        subtitle: opt.subtitle || opt.code || '',
-        ...opt,
-      };
-    });
-  }, [sourceOptions]);
+      return item;
+    }).filter(Boolean);
+  }, [sourceOptions, normalizeOption]);
 
-  // Map of selected items for quick access (filtering only valid options for current context)
+  // Map of selected items for quick access - preserves display names even during filtering
   const selectedItems = useMemo(() => {
     if (selectedIds.length === 0) return [];
-    if (normalizedItems.length > 0) {
-      // Only keep selected items that exist in the available options for this filter context
-      const matched = normalizedItems.filter((item) => selectedIds.includes(String(item.id).trim()) || selectedIds.includes(String(item.value).trim()));
-      if (matched.length > 0) {
-        return matched;
-      }
-    }
-    // While options are loading initially (normalizedItems is empty), provide temporary placeholders
-    return selectedIds.map((id) => ({ id: String(id), name: String(id), subtitle: '', isFallback: true }));
-  }, [normalizedItems, selectedIds]);
+    return selectedIds.map((id) => {
+      const trimmedId = String(id).trim();
+      // 1. Look in current normalized items
+      const foundInCurrent = normalizedItems.find(
+        (item) => String(item.id).trim() === trimmedId || (item.value !== undefined && String(item.value).trim() === trimmedId)
+      );
+      if (foundInCurrent) return foundInCurrent;
+
+      // 2. Look in persistent known options cache
+      const cached = knownOptionsRef.current.get(trimmedId);
+      if (cached) return cached;
+
+      // 3. Fallback only if never seen anywhere
+      return { id: trimmedId, name: trimmedId, subtitle: '', isFallback: true };
+    });
+  }, [selectedIds, normalizedItems]);
 
   // Filter items in memory for frontend search
   const filteredItems = useMemo(() => {

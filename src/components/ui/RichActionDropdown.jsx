@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { memo, useState, useRef, useCallback, useEffect } from 'react'
 import { Dropdown, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useLayoutContext } from '@/context/useLayoutContext'
@@ -80,6 +80,32 @@ const RichActionDropdown = memo(({
   const isDark = theme === 'dark'
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredIdx, setHoveredIdx] = useState(null)
+  const closeTimeoutRef = useRef(null)
+
+  const clearCloseTimeout = useCallback(() => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current)
+      closeTimeoutRef.current = null
+    }
+  }, [])
+
+  const handleMouseEnter = useCallback(() => {
+    clearCloseTimeout()
+    setIsOpen(true)
+  }, [clearCloseTimeout])
+
+  const handleMouseLeave = useCallback(() => {
+    clearCloseTimeout()
+    closeTimeoutRef.current = setTimeout(() => {
+      setIsOpen(false)
+    }, 220)
+  }, [clearCloseTimeout])
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimeout()
+    }
+  }, [clearCloseTimeout])
 
   const visibleItems = items.filter((item) => item.visible !== false)
 
@@ -94,7 +120,13 @@ const RichActionDropdown = memo(({
     <Dropdown 
       title={title} 
       className="w-100 w-sm-auto"
-      onToggle={(nextShow) => setIsOpen(nextShow)}
+      show={isOpen}
+      onToggle={(nextShow) => {
+        clearCloseTimeout()
+        setIsOpen(nextShow)
+      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <Dropdown.Toggle
         as={toggleAs}
@@ -140,14 +172,28 @@ const RichActionDropdown = memo(({
           zIndex: 1065,
           borderRadius: '12px',
           padding: '6px',
-          borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
-          background: isDark ? '#1e293b' : '#ffffff',
+          borderColor: isDark ? 'rgba(51, 65, 85, 0.85)' : 'rgba(226, 232, 240, 0.9)',
+          background: isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           boxShadow: isDark 
-            ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)' 
-            : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+            ? '0 20px 45px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)' 
+            : '0 20px 45px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05)',
           overflow: 'hidden'
         }}
       >
+        {/* Invisible safe hover bridge between button and menu */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '-10px',
+            left: 0,
+            right: 0,
+            height: '10px',
+            pointerEvents: 'auto',
+          }}
+        />
+
         {menuHeader && (
           <div 
             className="px-3 py-1.5 text-uppercase fw-bold" 
@@ -196,7 +242,15 @@ const RichActionDropdown = memo(({
           return (
             <Dropdown.Item
               key={idx}
-              onClick={isItemDisabled ? (e) => e.stopPropagation() : onClick}
+              onClick={(e) => {
+                clearCloseTimeout()
+                setIsOpen(false)
+                if (isItemDisabled) {
+                  e.stopPropagation()
+                } else {
+                  onClick?.(e)
+                }
+              }}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
               disabled={isItemDisabled}
@@ -207,7 +261,8 @@ const RichActionDropdown = memo(({
                 gap: '12px',
                 padding: '8px 12px',
                 minHeight: '44px',
-                transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                transition: 'background-color 0.15s ease, transform 0.15s ease',
+                transform: isHovered && !isItemDisabled ? 'translateX(2px)' : 'translateX(0)',
                 backgroundColor: itemBg,
                 cursor: isItemDisabled ? 'not-allowed' : 'pointer',
                 opacity: isItemDisabled ? 0.65 : 1,
