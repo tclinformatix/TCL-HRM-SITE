@@ -16,12 +16,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * @param {string} props.activeKey - The currently active tab eventKey
  * @param {function} props.onSelect - Callback on tab selection
  */
-const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
+const CardTabs = ({ tabs = [], activeKey, onSelect, className = '' }) => {
   const visibleTabs = tabs.filter((t) => t.visible !== false)
 
   return (
     <>
-      <Nav variant="tabs" className="custom-card-tabs">
+      <Nav variant="tabs" className={`custom-card-tabs ${className}`}>
         {visibleTabs.map((tab) => {
           const isActive = activeKey === tab.eventKey
           return (
@@ -64,8 +64,8 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
         :global(.custom-card-tabs) {
           border-bottom: 1px solid var(--bs-border-color, #dee2e6) !important;
           background-color: transparent;
-          padding-left: 1.25rem;
-          padding-right: 1.25rem;
+          padding-left: 0;
+          padding-right: 0;
           padding-top: 0.75rem;
           margin-bottom: 0;
           display: flex;

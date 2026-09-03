@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Row, Col, Card, CardBody, CardHeader, Badge, ProgressBar, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 import { showToast } from '@/utils/toast';
@@ -221,16 +220,6 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                         </div>
 
                         <div className="d-flex align-items-center gap-2">
-                            <div style={{ minWidth: '150px' }}>
-                                <UniversalSearchableDropdown
-                                    options={yearOptions}
-                                    value={selectedYear}
-                                    onChange={(e) => handleYearChange(e.target.value)}
-                                    showIcon={false}
-                                    isClearable={false}
-                                />
-                            </div>
-
                             <AppButton
                                 variant="outline-primary"
                                 size="sm"
