@@ -15,6 +15,7 @@ import { useModal } from '@/hooks/useModalView';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import useUrlFilter from '@/hooks/useUrlFilter';
+import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
 
 // Feature Components & Modals
 import SignatoryBreadcrumbNav from './components/SignatoryBreadcrumbNav';
@@ -68,9 +69,19 @@ const SignatoryLayersPage = () => {
     const companyId = searchParams.get('company_id') || searchParams.get('company') || '';
     const locationId = searchParams.get('location_id') || '';
     const departmentId = searchParams.get('department_id') || '';
-    const searchText = searchParams.get('search') || '';
+    const urlSearch = searchParams.get('search') || '';
     const pageNo = parseInt(searchParams.get('page') || '1', 10);
     const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
+
+    const [searchText, setSearchText] = useState(urlSearch);
+
+    // Sync searchText when URL search changes externally (e.g. step change or navigation)
+    useEffect(() => {
+        setSearchText(urlSearch);
+    }, [urlSearch]);
+
+    // Debounce syncing searchText to URL query parameters
+    useDebounceSearchSync(searchText, patchUrl, { delay: 400 });
 
     // Resolved names for Breadcrumb and Headers
     const [resolvedCompanyName, setResolvedCompanyName] = useState('');
@@ -158,7 +169,7 @@ const SignatoryLayersPage = () => {
                     location_id: locationId,
                     policy_id: policyId,
                     department_id: departmentId,
-                    search: searchText,
+                    search: urlSearch,
                 });
                 const layers = extractList(res);
                 setLayersByPolicy((prev) => ({
@@ -171,7 +182,7 @@ const SignatoryLayersPage = () => {
                 setPolicyLoadingMap((prev) => ({ ...prev, [pIdStr]: false }));
             }
         },
-        [companyId, locationId, departmentId, searchText]
+        [companyId, locationId, departmentId, urlSearch]
     );
 
     // 4. Department Dropdown options for Step 3
@@ -217,23 +228,23 @@ const SignatoryLayersPage = () => {
         setApiError(null);
         try {
             if (currentStep === 1) {
-                // Step 1: Companies
+                // Step 1: Companies (passes search query param to API)
                 const res = await signatoryLayerApi.fetchCompanies({
                     page: pageNo,
                     page_size: pageSize,
-                    search: searchText,
+                    search: urlSearch,
                 });
                 if (res) {
                     setDataList(extractList(res));
                     setPagination(extractPagination(res, pageNo));
                 }
             } else if (currentStep === 2) {
-                // Step 2: Locations
+                // Step 2: Locations (passes company_id and search query param to API)
                 const res = await signatoryLayerApi.fetchLocations({
                     company_id: companyId,
                     page: pageNo,
                     page_size: pageSize,
-                    search: searchText,
+                    search: urlSearch,
                 });
                 if (res) {
                     setDataList(extractList(res));
@@ -246,7 +257,7 @@ const SignatoryLayersPage = () => {
                     location_id: locationId,
                     page: pageNo,
                     page_size: pageSize,
-                    search: searchText,
+                    search: urlSearch,
                 });
                 const rawTypes = extractList(typesRes);
                 setLeaveTypesList(rawTypes);
@@ -260,7 +271,7 @@ const SignatoryLayersPage = () => {
             setTableLoading(false);
             setNavigatingRowId(null);
         }
-    }, [currentStep, companyId, locationId, searchText, pageNo, pageSize]);
+    }, [currentStep, companyId, locationId, urlSearch, pageNo, pageSize]);
 
     useEffect(() => {
         fetchActiveStepData();
@@ -269,6 +280,7 @@ const SignatoryLayersPage = () => {
     // 6. Step Selection Navigation Handlers
     const handleSelectCompany = (selectedId, selectedName = '') => {
         setNavigatingRowId(String(selectedId));
+        setSearchText('');
         if (selectedName) setResolvedCompanyName(selectedName);
         patchUrl(
             {
@@ -284,6 +296,7 @@ const SignatoryLayersPage = () => {
 
     const handleSelectLocation = (selectedId, selectedName = '') => {
         setNavigatingRowId(String(selectedId));
+        setSearchText('');
         if (selectedName) setResolvedLocationName(selectedName);
         patchUrl(
             {
@@ -299,6 +312,7 @@ const SignatoryLayersPage = () => {
 
     const handleStepSelect = (targetStep) => {
         setNavigatingRowId(null);
+        setSearchText('');
         if (targetStep === 1) {
             setResolvedCompanyName('');
             setResolvedLocationName('');
@@ -346,6 +360,7 @@ const SignatoryLayersPage = () => {
 
     const handleBack = () => {
         setNavigatingRowId(null);
+        setSearchText('');
         if (currentStep === 3) {
             handleStepSelect(2);
         } else if (currentStep === 2) {
@@ -354,13 +369,6 @@ const SignatoryLayersPage = () => {
     };
 
     // 7. Search & Pagination Handlers
-    const handleSearchChange = (query) => {
-        patchUrl({
-            search: query,
-            page: '1',
-        });
-    };
-
     const handlePageChange = (newPage) => {
         patchUrl({ page: String(newPage) });
     };
@@ -648,7 +656,7 @@ const SignatoryLayersPage = () => {
                                 pagination={pagination}
                                 tableLoading={tableLoading}
                                 searchText={searchText}
-                                onSearchChange={handleSearchChange}
+                                onSearchChange={setSearchText}
                                 pageSize={pageSize}
                                 onPageChange={handlePageChange}
                                 onPageSizeChange={handlePageSizeChange}
@@ -681,7 +689,7 @@ const SignatoryLayersPage = () => {
                                 onBulkCreateClick={bulkCreateModal.show}
                                 onOpenHistory={recordActions.modelHistoryModal.show}
                                 navigatingRowId={navigatingRowId}
-                                searchText={searchText}
+                                searchText={urlSearch}
                                 departmentId={departmentId}
                             />
                         )}
