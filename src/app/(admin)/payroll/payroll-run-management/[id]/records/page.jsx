@@ -2239,20 +2239,28 @@ const PayrollRunRecordsPage = () => {
                             width: 460px !important;
                         }
                     }
+                    .excel-container::-webkit-scrollbar,
                     .custom-scrollable-container::-webkit-scrollbar {
                         width: 6px;
                         height: 6px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-track,
                     .custom-scrollable-container::-webkit-scrollbar-track {
                         background: rgba(0, 0, 0, 0.02);
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb,
                     .custom-scrollable-container::-webkit-scrollbar-thumb {
                         background: #cbd5e1;
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb:hover,
                     .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
                         background: #94a3b8;
+                        cursor: var(--nexora-cursor-pointer) !important;
                     }
 
                     /* ── Dark Mode Overrides ───────────────────────── */
