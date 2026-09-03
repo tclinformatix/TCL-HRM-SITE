@@ -67,8 +67,13 @@ const SignatoryLayerDetailsPage = () => {
         const resolvedPolId = details?.company_leave_policy?.id || details?.company_leave_policy || policyId;
 
         const urlParams = new URLSearchParams();
+        if (resolvedLocId) {
+            urlParams.set('tab', 'signatory_layers');
+            urlParams.set('location_id', resolvedLocId);
+        } else if (resolvedCompId) {
+            urlParams.set('tab', 'location');
+        }
         if (resolvedCompId) urlParams.set('company_id', resolvedCompId);
-        if (resolvedLocId) urlParams.set('location_id', resolvedLocId);
         if (resolvedPolId) urlParams.set('policy_id', resolvedPolId);
 
         const query = urlParams.toString() ? `?${urlParams.toString()}` : '';
