@@ -149,15 +149,6 @@ const MyLeaveRequestFilters = ({
                             />
                         </Col>
                     </Row>
-
-                    {/* Reset Button */}
-                    <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-                        <ResetButton
-                            variant="outline-secondary"
-                            onClick={onResetFilters}
-                            disabled={activeFilterCount === 0}
-                        />
-                    </div>
                 </>
             )}
 
@@ -167,7 +158,9 @@ const MyLeaveRequestFilters = ({
                 onCreate={onCreateClick}
                 createLabel="Apply for Leave"
                 createDisabled={!company}
-                showReset={false}
+                showReset={true}
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
             />

@@ -77,7 +77,7 @@ const LeaveManagementFilters = ({
                 ))}
             </Row>
 
-            {/* Date Range Filters Row & Action Buttons */}
+            {/* Date Range Filters Row */}
             <Row className="align-items-end g-2 mt-2">
                 <Col xs={12} sm={6} md={3} lg={3}>
                     <UniversalDatePicker
@@ -97,14 +97,6 @@ const LeaveManagementFilters = ({
                         disabled={!company}
                     />
                 </Col>
-
-                <Col xs={12} sm={12} md={6} lg={6} className="d-flex justify-content-md-end align-items-center mt-2 mt-md-0">
-                    <ResetButton
-                        variant="outline-secondary"
-                        onClick={onResetFilters}
-                        disabled={activeFilterCount === 0}
-                    />
-                </Col>
             </Row>
 
             {/* Action Buttons */}
@@ -113,7 +105,9 @@ const LeaveManagementFilters = ({
                 onCreate={onCreateClick}
                 createLabel="Create Leave Request"
                 createDisabled={!company || utilsLoading}
-                showReset={false}
+                showReset={true}
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
             >
