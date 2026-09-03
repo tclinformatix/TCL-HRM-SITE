@@ -39,6 +39,25 @@ export const attendanceRecordApi = {
     },
 
     /**
+     * Get attendance record detail by ID
+     * @param {number|string} recordId
+     */
+    getDetail: async (recordId) => {
+        if (!recordId) return null;
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/${recordId}/detail/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
      * List attendance records with filtering, searching, and pagination
      * @param {number|string} companyId - Selected Company ID (Mandatory)
      * @param {string} date - Selected Date (YYYY-MM-DD) (Mandatory)

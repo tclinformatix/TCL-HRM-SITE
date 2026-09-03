@@ -920,14 +920,14 @@ const AttendanceRecordPage = () => {
     [uiPermissions.canReport, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport, showAlert],
   )
 
-  const handleNotesViewFromTable = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+  const handleNotesViewFromTable = useCallback((notes, remarks, recordId) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '', recordId: recordId || null })
     setShouldUnhideReportModal(false)
     setShowNotesModal(true)
   }, [])
 
-  const handleNotesViewFromModal = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+  const handleNotesViewFromModal = useCallback((notes, remarks, recordId) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '', recordId: recordId || null })
     setShowEmployeeReportModal(false)
     setShouldUnhideReportModal(true)
     setShowNotesModal(true)
@@ -1257,7 +1257,7 @@ const AttendanceRecordPage = () => {
               columns={columns}
               actions={actions}
               onRowClick={(record) => {
-                handleNotesViewFromTable(record.display_notes, record.manually_attendance_notes)
+                handleNotesViewFromTable(record.display_notes || record.diplay_notes || record.notes, record.manually_attendance_notes, record.id)
               }}
               isNavigation={false}
               tableLoading={recordLoading}

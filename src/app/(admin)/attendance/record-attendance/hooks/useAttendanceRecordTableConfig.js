@@ -184,8 +184,10 @@ export const useAttendanceRecordTableConfig = ({
             width: '140px',
             align: 'center',
             render: (value, record) => {
-                const hasNotes = !!record.display_notes;
-                const hasRemarks = !!record.manually_attendance_notes;
+                const notesVal = record.display_notes || record.diplay_notes || record.notes;
+                const remarksVal = record.manually_attendance_notes;
+                const hasNotes = !!notesVal;
+                const hasRemarks = !!remarksVal;
 
                 if (!hasNotes && !hasRemarks) {
                     return <span className="text-muted fs-12">—</span>;
@@ -197,7 +199,7 @@ export const useAttendanceRecordTableConfig = ({
                         size="sm"
                         className="btn-soft-primary px-2 py-1 border-0 rounded-pill d-inline-flex align-items-center gap-1 text-decoration-none shadow-none"
                         style={{ fontSize: '11px', fontWeight: 600, transition: 'all 0.2s ease-in-out' }}
-                        onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
+                        onClick={() => handleNotesView(notesVal, remarksVal, record.id)}
                         title="View details"
                     >
                         <IconifyIcon icon="solar:document-text-linear" className="fs-13" />
