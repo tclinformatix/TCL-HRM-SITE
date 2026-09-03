@@ -156,7 +156,6 @@ export const MENU_ITEMS = [
         url: '/employees/employee-deductions',
         parentKey: 'employees',
       },
-
       {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
