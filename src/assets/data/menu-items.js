@@ -308,7 +308,7 @@ export const MENU_ITEMS = [
     ],
   },
   {
-    key: 'leave-management',
+    key: 'leave',
     label: 'Leave Management',
     icon: 'ri:calendar-check-line',
     children: [
@@ -324,24 +324,14 @@ export const MENU_ITEMS = [
         url: '/leave-management/leave-policy',
         parentKey: 'leave-management',
       },
-      {
-        key: 'leave-approval',
-        label: 'Leave Approval',
-        url: '/leave-management/leave-approval',
-        parentKey: 'leave-management',
-      },
+
       {
         key: 'leave-balance',
         label: 'Leave Balance',
         url: '/leave-management/leave-balance',
         parentKey: 'leave-management',
       },
-      {
-        key: 'leave-reports',
-        label: 'Leave Reports',
-        url: '/leave-management/leave-reports',
-        parentKey: 'leave-management',
-      },
+
       {
         key: 'leave-signatory-layers',
         label: 'Signatory Layers',
