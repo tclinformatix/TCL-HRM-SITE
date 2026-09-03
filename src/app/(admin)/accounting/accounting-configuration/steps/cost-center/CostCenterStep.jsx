@@ -62,6 +62,26 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         );
     }, [items, search]);
 
+    // Locations carrying more than one active centre and no payroll default resolve
+    // arbitrarily (first by id) when payroll runs. Not an error - the run still posts -
+    // but worth surfacing here, since this is the only screen that can fix it.
+    const ambiguousLocations = useMemo(() => {
+        const byLocation = new Map();
+        items
+            .filter((c) => c.is_active && c.cost_center_location)
+            .forEach((c) => {
+                const bucket = byLocation.get(c.cost_center_location) || { count: 0, hasDefault: false };
+                bucket.count += 1;
+                bucket.hasDefault = bucket.hasDefault || c.is_payroll_default;
+                byLocation.set(c.cost_center_location, bucket);
+            });
+        const result = new Set();
+        byLocation.forEach((bucket, locationId) => {
+            if (bucket.count > 1 && !bucket.hasDefault) result.add(locationId);
+        });
+        return result;
+    }, [items]);
+
     const openCreate = () => {
         if (!uiPermissions.canCreate) return showAlert('You do not have permission to create cost centers', 'warning');
         setModalMode('create'); setSelected(null); setModalError(''); setShowModal(true);
@@ -122,6 +142,33 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             key: 'cost_center_type_name',
             label: 'Type',
             render: (_, r) => r.cost_center_type_name ? <Badge bg="info">{r.cost_center_type_name}</Badge> : '—',
+        },
+        {
+            key: 'cost_center_location_name',
+            label: 'Location',
+            render: (_, r) => {
+                if (!r.cost_center_location) return '—';
+                const ambiguous = ambiguousLocations.has(r.cost_center_location);
+                return (
+                    <div className="d-flex align-items-center gap-1">
+                        <span>{r.cost_center_location_name || '—'}</span>
+                        {r.is_payroll_default && (
+                            <Badge bg="primary" title="Payroll charges salary to this centre for this location.">
+                                Payroll default
+                            </Badge>
+                        )}
+                        {!r.is_payroll_default && ambiguous && (
+                            <IconifyIcon
+                                icon="solar:danger-triangle-bold-duotone"
+                                className="text-warning"
+                                width="16"
+                                height="16"
+                                title="This location has more than one active cost centre and no payroll default — payroll currently picks one arbitrarily. Set a default here."
+                            />
+                        )}
+                    </div>
+                );
+            },
         },
         {
             key: 'is_active',

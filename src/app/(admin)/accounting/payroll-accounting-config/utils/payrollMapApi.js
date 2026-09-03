@@ -19,7 +19,6 @@ const handleApiError = async (response) => {
 };
 
 const COMPONENT_BASE = `${ERP_BASE_URL}/api/accounting/payroll-component-map`;
-const LOCATION_BASE = `${ERP_BASE_URL}/api/accounting/payroll-location-cost-center-map`;
 
 /**
  * Payroll component → GL account overrides.
@@ -68,57 +67,6 @@ export const payrollComponentMapApi = {
     getModelHistory: async () => {
         const response = await fetch(`${COMPONENT_BASE}/get-mapping-model-history/`, {
             headers: getHeaders(),
-        });
-        return handleApiError(response);
-    },
-};
-
-/**
- * Working location → cost centre pinning.
- *
- * Optional by design: a location with exactly one cost centre resolves on its
- * own, and one with several is auto-resolved to the first by id rather than
- * blocking the run. This exists for the case where a *particular* centre should
- * be charged instead.
- */
-export const payrollLocationMapApi = {
-    getMappings: async (companyId) => {
-        const response = await fetch(
-            `${LOCATION_BASE}/fetch-mappings/?company_id=${companyId}`, { headers: getHeaders() },
-        );
-        return handleApiError(response);
-    },
-
-    /**
-     * Advisory: locations with several cost centres and no pin, naming the one
-     * payroll currently charges and the alternatives. This is the list the
-     * screen exists to act on.
-     */
-    getMultiCostCentreLocations: async (companyId) => {
-        const response = await fetch(
-            `${LOCATION_BASE}/multi-cost-center-locations/?company_id=${companyId}`,
-            { headers: getHeaders() },
-        );
-        return handleApiError(response);
-    },
-
-    create: async (payload) => {
-        const response = await fetch(`${LOCATION_BASE}/create-mapping/`, {
-            method: 'POST', headers: getHeaders(), body: JSON.stringify(payload),
-        });
-        return handleApiError(response);
-    },
-
-    update: async (id, payload) => {
-        const response = await fetch(`${LOCATION_BASE}/${id}/update-mapping/`, {
-            method: 'PUT', headers: getHeaders(), body: JSON.stringify(payload),
-        });
-        return handleApiError(response);
-    },
-
-    deactivate: async (id) => {
-        const response = await fetch(`${LOCATION_BASE}/${id}/deactivate-mapping/`, {
-            method: 'POST', headers: getHeaders(),
         });
         return handleApiError(response);
     },

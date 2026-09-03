@@ -31,6 +31,7 @@ import { CalculateModal } from '../modals/CalculateModal';
 import PayrollDisbursementModal from '../modals/PayrollDisbursementModal';
 import GenerateBankAdviceModal from '../modals/GenerateBankAdviceModal';
 import bankAdviceApi from '@/utils/bankAdviceApi';
+import { payrollPaymentSources } from '@/utils/paymentSourceApi';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
 import { ExportPayrollDataModal } from '../modals/ExportPayrollDataModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
@@ -90,8 +91,12 @@ const PayrollRunDetailsPage = () => {
     const [editLoading, setEditLoading] = useState(false);
     const [vouchers, setVouchers] = useState(null);
     const [vouchersLoading, setVouchersLoading] = useState(false);
+    const [retryingVouchers, setRetryingVouchers] = useState(false);
     const [advices, setAdvices] = useState([]);
     const [advicesLoading, setAdvicesLoading] = useState(false);
+    // ERP's answer to "can this company pay anyone". Null until read, and null again if the
+    // read fails — which is deliberately different from "not ready".
+    const [erpReadiness, setErpReadiness] = useState(null);
     const [adviceEmployees, setAdviceEmployees] = useState(null);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
@@ -166,6 +171,48 @@ const PayrollRunDetailsPage = () => {
         }
     }, [requestId]);
 
+    // Re-attempt a voucher ERP refused. The refusal is nearly always something an admin can
+    // fix — an unmapped GL account, an employee with no cost centre — but the automatic
+    // retries are spent within about eighty minutes of approval, so by the time it is fixed
+    // nothing is left to re-post it. Posting happens in a background task, so a success here
+    // means "queued", not "posted": the card is reloaded to show whatever ERP answered.
+    const handleRetryVouchers = useCallback(async () => {
+        if (!requestId) return;
+        setRetryingVouchers(true);
+        try {
+            const result = await payrollRunApi.retryErpVouchers(requestId);
+            showToast(result?.message || 'Voucher posting queued.',
+                      result?.queued?.length ? 'success' : 'warning');
+            await loadVouchers();
+        } catch (err) {
+            showToast(err.message || 'Could not retry the voucher posting.', 'danger');
+        } finally {
+            setRetryingVouchers(false);
+        }
+    }, [requestId, loadVouchers]);
+
+    /**
+     * Can this company's payroll actually be paid — asked before the button is offered.
+     *
+     * Disbursing writes a second voucher with its own accounts: it credits the bank or cash
+     * the money left, which the accrual never touches. A company can therefore be perfectly
+     * able to accrue and have nothing to pay from, and until this was read the Disburse
+     * button looked identical either way — the failure arrived after the batch had been
+     * assembled and submitted, which is the worst moment to learn the account was never set.
+     *
+     * Read separately from the run's own detail because it is a property of the *company*,
+     * not the run, and because it must never keep the page from rendering.
+     */
+    const loadErpReadiness = useCallback(async () => {
+        if (!companyId) return;
+        try {
+            setErpReadiness(await payrollPaymentSources.configStatus(companyId));
+        } catch {
+            // Unknown, not "not ready" — see the gate below.
+            setErpReadiness(null);
+        }
+    }, [companyId]);
+
     // The salary advice letters raised against this run. Separate from the vouchers
     // because they answer a different question — what the bank was told to do, rather
     // than what the ledger recorded — and one can exist without the other.
@@ -187,7 +234,8 @@ const PayrollRunDetailsPage = () => {
         loadDetails();
         loadVouchers();
         loadAdvices();
-    }, [loadDetails, loadVouchers, loadAdvices]);
+        loadErpReadiness();
+    }, [loadDetails, loadVouchers, loadAdvices, loadErpReadiness]);
 
     useEffect(() => {
         let intervalId;
@@ -425,6 +473,19 @@ const PayrollRunDetailsPage = () => {
     );
 
     /**
+     * Whether ERP has said, in so many words, that this company cannot be paid.
+     *
+     * Strictly `=== false`. An older ERP that predates the accrual/disbursement split omits
+     * the field, and an unreachable one leaves `erpReadiness` null — neither is evidence of
+     * a misconfiguration, and treating either as one would stop payroll over a network
+     * blip. So the gate fails **open**: it closes only on an explicit no. The backend still
+     * refuses a genuinely unpayable run, with the account named; this only moves that answer
+     * to before the batch is assembled instead of after it is submitted.
+     */
+    const disbursementBlockers = erpReadiness?.disbursement_blockers || [];
+    const cannotDisburse = erpReadiness?.disbursement_ready === false;
+
+    /**
      * Disburse is a `postAction`, not an `extraAction`.
      *
      * `DetailsActionsRenderer` renders extras leftmost and enforces an order for the
@@ -439,7 +500,13 @@ const PayrollRunDetailsPage = () => {
             onClick={handleMarkPaid}
             icon="solar:dollar-minimalistic-broken"
             loading={markPaidLoading || loadingEmployees}
-            disabled={isCalculating || actionLoading || loadingEmployees}
+            disabled={isCalculating || actionLoading || loadingEmployees || cannotDisburse}
+            // A disabled button with no explanation is the thing this was meant to fix, so
+            // the reason travels with it. `title` survives the disabled state; a tooltip
+            // wrapper would not, because a disabled control fires no mouse events.
+            title={cannotDisburse
+                ? `Payroll cannot be disbursed for this company. ${disbursementBlockers.join(' ')}`
+                : undefined}
         >
             Disburse
         </AppButton>
@@ -628,6 +695,32 @@ const PayrollRunDetailsPage = () => {
                         exportModal.show();
                     }}
                 />
+
+                {/* Why the Disburse button is greyed out. Shown only when this run is
+                    otherwise ready to pay — on a draft or an already-paid run the company's
+                    bank configuration is not yet anybody's problem, and saying so there would
+                    be noise on every run in the system. Not dismissible: it states a
+                    condition that is still true after it is dismissed. */}
+                {cannotDisburse && details?.can_mark_as_paid && (
+                    <div className="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
+                        <IconifyIcon icon="mdi:alert-outline" className="fs-4 flex-shrink-0" />
+                        <div className="flex-grow-1">
+                            <div className="fw-semibold mb-1">
+                                This company is not ready for payroll disbursement.
+                            </div>
+                            <ul className="mb-0 ps-3 small">
+                                {disbursementBlockers.map((blocker) => (
+                                    <li key={blocker}>{blocker}</li>
+                                ))}
+                            </ul>
+                            <div className="small mt-2">
+                                Fix it under Accounting &gt; Payroll Accounting Configuration.
+                                Approving and accruing this run is unaffected — only paying it
+                                is blocked.
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {calculationWarnings.length > 0 && (
                     <div className="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
@@ -935,6 +1028,8 @@ const PayrollRunDetailsPage = () => {
                             data={vouchers}
                             companyId={companyId}
                             loading={vouchersLoading}
+                            onRetry={handleRetryVouchers}
+                            retrying={retryingVouchers}
                         />
                     </Col>
                 </Row>

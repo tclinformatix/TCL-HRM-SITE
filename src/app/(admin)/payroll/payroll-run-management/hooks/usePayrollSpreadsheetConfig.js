@@ -142,14 +142,26 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 90,
                 alignClass: 'excel-center-cell fw-medium text-muted static-cell',
                 rowSpan: 1,
-                renderCell: (r, { hasRowWarning, rowError }) => (
-                    <div className="d-flex align-items-center justify-content-center" title={rowError || ''}>
+                renderCell: (r, { hasRowWarning, rowError, rowNotice }) => (
+                    <div className="d-flex align-items-center justify-content-center" title={rowError || rowNotice || ''}>
                         {hasRowWarning && (
-                            <IconifyIcon 
-                                icon="solar:danger-triangle-bold-duotone" 
-                                className="text-danger me-1 align-middle" 
-                                width="14" 
-                                height="14" 
+                            <IconifyIcon
+                                icon="solar:danger-triangle-bold-duotone"
+                                className="text-danger me-1 align-middle"
+                                width="14"
+                                height="14"
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        {/* Advisory, not an error: the day counts add up, only the per-type
+                            leave split is incomplete. Distinct icon and colour so it is not
+                            mistaken for a row that refuses to save. */}
+                        {!hasRowWarning && rowNotice && (
+                            <IconifyIcon
+                                icon="solar:info-circle-bold-duotone"
+                                className="text-warning me-1 align-middle"
+                                width="14"
+                                height="14"
                                 style={{ cursor: 'help' }}
                             />
                         )}
@@ -219,6 +231,29 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 80,
                 rowSpan: 1
             },
+            // On Leave and Unpaid complete the day-sum identity the sheet validates against:
+            //   present + half + late + absent + on_leave + holiday + unpaid == total days
+            // Both were previously invisible, which made a flagged row unexplainable — the
+            // operator could see the mismatch but not the two terms causing it.
+            {
+                key: 'days_on_leave',
+                header: 'On Leave',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_on_leave) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span title="Approved leave taken on a working day. The Leave columns split this by type.">
+                            {total}
+                        </span>
+                    );
+                }
+            },
             {
                 key: 'holiday',
                 header: 'Holiday',
@@ -232,6 +267,28 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     return total === 0 ? (
                         <span className="text-muted opacity-40">0</span>
                     ) : total;
+                }
+            },
+            {
+                key: 'unpaid_days',
+                header: 'Unpaid',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.unpaid_days) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className="text-info"
+                            title="Working days the employee was not employed for — before joining or after exit. Prorated off the salary, not deducted as absence."
+                        >
+                            {total}
+                        </span>
+                    );
                 }
             },
             {

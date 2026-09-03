@@ -225,6 +225,23 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    /**
+     * Re-attempt a voucher this run failed to post.
+     *
+     * For the ordinary case where ERP refused the accrual over something configurable — an
+     * unmapped GL account, an employee with no cost centre — and somebody has since fixed
+     * it. The automatic retries are spent within about eighty minutes of the approval, so
+     * without this the run stays unposted no matter what is corrected.
+     *
+     * Safe to press twice: the backend only re-posts a voucher in FAILED state, and ERP
+     * returns the existing voucher for a repeated request rather than raising a second one.
+     */
+    retryErpVouchers: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/retry-vouchers/`;
+        const response = await fetch(url, { method: 'POST', headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     fetchPayrollEmployees: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/payroll-employees/?payroll_run_id=${id}`;
         const response = await fetch(url, { headers: getHeaders() });

@@ -15,8 +15,13 @@ import { payrollComponentMapApi, hrmComponentCatalogueApi } from '../utils/payro
  * Without a mapping every allowance posts to `allowance_expense_default` and
  * every deduction to `other_deductions_payable_default`. That is a working
  * configuration, not a broken one, so an empty table here says so rather than
- * warning about it: this screen buys a granular chart of accounts, it is never a
- * prerequisite for posting payroll.
+ * warning about it: this screen buys a granular chart of accounts.
+ *
+ * It stops being optional when the kind's catch-all default is unset, because then an
+ * unmapped component has nowhere at all to post and the accrual voucher fails on it — after
+ * approval, from a background task, as "No GL account for deduction 'Late Deduction'". So
+ * that case is called out as a blocker rather than an aside, both here and in the readiness
+ * banner above the tabs.
  *
  * Only ALLOWANCE and DEDUCTION are offered even though PayrollComponentKind also
  * has TAX, BONUS and OVERTIME. Those three are sent to ERP as scalar totals with
@@ -223,19 +228,36 @@ const ComponentAccountMapTab = ({ companyId, hrmCompanyId, accountOptions, confi
         </div>
       </div>
 
-      {/* The point that stops this screen reading as a list of misconfigurations. */}
-      <Alert variant="light" className="border fs-12 d-flex align-items-start gap-2">
-        <IconifyIcon icon="solar:info-circle-broken" className="fs-16 flex-shrink-0 mt-1" />
-        <div>
-          Mapping is optional. Anything left unmapped posts to{' '}
-          <span className="fw-semibold">
-            {fallbackAccount ? fallbackAccount.label : activeKind.fallbackLabel}
-          </span>
-          {!fallbackAccountId && ' — which is not set for this company yet, on the Accounts tab'}.
-          Changes apply to payroll posted from now on; vouchers already in the ledger are
-          untouched.
-        </div>
-      </Alert>
+      {/* With a catch-all set, this is the point that stops the screen reading as a list of
+          misconfigurations. Without one, it is the opposite — every unmapped row below is a
+          voucher failure waiting to happen — so the alert changes weight rather than sitting
+          there in grey saying "optional". */}
+      {fallbackAccountId ? (
+        <Alert variant="light" className="border fs-12 d-flex align-items-start gap-2">
+          <IconifyIcon icon="solar:info-circle-broken" className="fs-16 flex-shrink-0 mt-1" />
+          <div>
+            Mapping is optional. Anything left unmapped posts to{' '}
+            <span className="fw-semibold">
+              {fallbackAccount ? fallbackAccount.label : activeKind.fallbackLabel}
+            </span>
+            . Changes apply to payroll posted from now on; vouchers already in the ledger are
+            untouched.
+          </div>
+        </Alert>
+      ) : (
+        <Alert variant="warning" className="fs-12 d-flex align-items-start gap-2">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0 mt-1" />
+          <div>
+            <span className="fw-semibold">
+              {activeKind.fallbackLabel} is not set for this company
+            </span>{' '}
+            (Accounts tab), so mapping is <span className="fw-semibold">not</span> optional
+            here: any {activeKind.label.toLowerCase().replace(/s$/, '')} left unmapped below
+            has nowhere to post, and the accrual voucher will fail on it after the run is
+            approved. Either map every row, or set the catch-all default.
+          </div>
+        </Alert>
+      )}
 
       {!hrmCompanyId && (
         <Alert variant="warning" className="fs-12 d-flex align-items-start gap-2">

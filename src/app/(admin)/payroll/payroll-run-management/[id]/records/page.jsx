@@ -460,7 +460,7 @@ const PayrollRunRecordsPage = () => {
             const numFields = [
                 'base_salary', 'days_present', 'days_absent', 'days_late', 'days_half_day',
                 'days_on_leave', 'weekly_holidays', 'special_holidays', 'overtime_hours',
-                'total_days_in_the_month', 'total_working_days'
+                'total_days_in_the_month', 'total_working_days', 'unpaid_days', 'days_worked'
             ];
             numFields.forEach(field => {
                 if (updated[field] === undefined || updated[field] === null || updated[field] === '') {
@@ -747,24 +747,40 @@ const PayrollRunRecordsPage = () => {
         }
     }, [isReadOnly]);
 
+    // Every day of the pay period lands in exactly one of these buckets. This is the same
+    // identity `_calculate_working_data` guarantees on the backend:
+    //
+    //   present + late + half + absent + on_leave + weekly + special + unpaid == total_days
+    //
+    // Two of those terms used to be missing here. `unpaid_days` — the days a mid-month
+    // joiner or leaver was not employed for, prorated away rather than deducted — was left
+    // out entirely, so every joiner's row read as a deficit exactly its own length. And the
+    // leave term summed `r.leave`, the per-type breakdown, instead of `days_on_leave`; the
+    // two are reconciled by the backend now, but the breakdown is a *label* for those days,
+    // not the count, and only the count belongs in the identity.
+    const getDayBuckets = (r) => {
+        const present = parseFloat(r.days_present) || 0;
+        const halfDay = parseFloat(r.days_half_day) || 0;
+        const late = parseFloat(r.days_late) || 0;
+        const absent = parseFloat(r.days_absent) || 0;
+        const onLeave = parseFloat(r.days_on_leave) || 0;
+        const holidays = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
+        const unpaid = parseFloat(r.unpaid_days) || 0;
+
+        return {
+            totalDays: parseFloat(r.total_days_in_the_month) || 0,
+            onLeave,
+            unpaid,
+            sum: present + halfDay + late + absent + onLeave + holidays + unpaid,
+            accounted: present + halfDay + late + absent + onLeave + holidays,
+        };
+    };
+
     const getRowValidationError = (r) => {
-        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        const { totalDays, sum, accounted } = getDayBuckets(r);
 
-        const workingDays = (parseFloat(r.days_present) || 0) +
-            (parseFloat(r.days_half_day) || 0) +
-            (parseFloat(r.days_late) || 0);
-
-        const absentDays = parseFloat(r.days_absent) || 0;
-
-        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-
-        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) +
-            (parseFloat(r.special_holidays) || 0);
-
-        const sum = workingDays + absentDays + totalLeave + totalHolidays;
-
-        // If all fields are 0, it means it is uncalculated/empty; don't trigger validation error
-        if (workingDays === 0 && absentDays === 0 && totalLeave === 0 && totalHolidays === 0) {
+        // If every bucket is 0, the row is uncalculated/empty; don't trigger a validation error.
+        if (accounted === 0) {
             return null;
         }
 
@@ -774,19 +790,21 @@ const PayrollRunRecordsPage = () => {
         return null;
     };
 
+    // A breakdown that does not account for every leave day is a data-quality note, not a
+    // reason to refuse a save — the day counts themselves still add up. Deliberately kept
+    // out of `isRowInvalid`.
+    const getRowWarning = (r) => {
+        const onLeave = parseFloat(r.days_on_leave) || 0;
+        const breakdown = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const diff = onLeave - breakdown;
+        if (diff === 0) return null;
+        return diff > 0
+            ? `Leave breakdown does not account for ${diff} of ${onLeave} leave day${onLeave === 1 ? '' : 's'}`
+            : `Leave breakdown lists ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} more than the ${onLeave} recorded`;
+    };
+
     const getDaysStatusTooltip = (r) => {
-        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
-
-        const present = parseFloat(r.days_present) || 0;
-        const halfDay = parseFloat(r.days_half_day) || 0;
-        const late = parseFloat(r.days_late) || 0;
-        const absent = parseFloat(r.days_absent) || 0;
-
-        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) +
-            (parseFloat(r.special_holidays) || 0);
-
-        const sum = present + halfDay + late + absent + totalLeave + totalHolidays;
+        const { totalDays, sum } = getDayBuckets(r);
 
         if (sum === 0) {
             return `Expected total days: ${totalDays}`;
@@ -1699,6 +1717,7 @@ const PayrollRunRecordsPage = () => {
             'Days on Leave',
             'Weekly Holidays',
             'Special Holidays',
+            'Unpaid Days',
             ...dynamicKeys.allowances.map(k => `Allowance: ${k}`),
             ...dynamicKeys.overtime.map(k => `Overtime: ${k}`),
             ...dynamicKeys.bonuses.map(k => `Bonus: ${k}`),
@@ -1732,6 +1751,7 @@ const PayrollRunRecordsPage = () => {
             r.days_on_leave ?? 0,
             r.weekly_holidays ?? 0,
             r.special_holidays ?? 0,
+            r.unpaid_days ?? 0,
             ...dynamicKeys.allowances.map(k => parseFloat(r.allowances?.[k]) || 0),
             ...dynamicKeys.overtime.map(k => parseFloat(r.overtime?.[k]) || 0),
             ...dynamicKeys.bonuses.map(k => parseFloat(r.bonuses?.[k]) || 0),
@@ -2722,12 +2742,13 @@ const PayrollRunRecordsPage = () => {
                                         filteredRecords.map((r, index) => {
                                             const rowError = getRowValidationError(r);
                                             const hasRowWarning = rowError !== null;
+                                            const rowNotice = rowError ? null : getRowWarning(r);
                                             const empId = r.employee_id_display || r.employee;
                                             const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
                                             const isRowReadOnly = isReadOnly || isRowPaid;
 
                                             return (
-                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || rowNotice || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
                                                     {columns.map((col, colIdx) => {
                                                         const stickyTdClass = colIdx === 0
                                                             ? 'sticky-td-1'
@@ -2747,6 +2768,7 @@ const PayrollRunRecordsPage = () => {
                                                                         ? col.renderCell(r, {
                                                                             hasRowWarning,
                                                                             rowError,
+                                                                            rowNotice,
                                                                             index,
                                                                             formatOvertimeHours,
                                                                             handleShowOutstandingItems,

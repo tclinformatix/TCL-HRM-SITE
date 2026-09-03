@@ -13,6 +13,7 @@ is_active: true,
     cost_center_location: '',
 cost_center_project: '',
 manager: '',
+is_payroll_default: false,
 };
 
 const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide, onSave, submitting, error = '' }) => {
@@ -34,6 +35,7 @@ const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide
                 cost_center_location: costCenter.cost_center_location ?? '',
                 cost_center_project: costCenter.cost_center_project ?? '',
                 manager: costCenter.manager ?? '',
+                is_payroll_default: costCenter.is_payroll_default ?? false,
             });
         } else {
             setFormData(empty);
@@ -76,7 +78,15 @@ const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide
     );
 
     const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
+        setFormData((p) => {
+            const next = { ...p, [field]: value };
+            // is_payroll_default only means something for a centre tied to a location, and
+            // only for an active one — clearing either would leave a stale default sitting
+            // on a centre that can no longer carry it.
+            if (field === 'cost_center_location' && !value) next.is_payroll_default = false;
+            if (field === 'is_active' && !value) next.is_payroll_default = false;
+            return next;
+        });
         if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
     };
 
@@ -190,6 +200,21 @@ const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide
                                     loading={utilsLoading}
                                     disabled={utilsLoading}
                                 />
+                                {formData.cost_center_location && (
+                                    <Form.Check
+                                        type="switch"
+                                        id="cc-payroll-default-switch"
+                                        label="Payroll default for this location"
+                                        checked={formData.is_payroll_default}
+                                        onChange={(e) => change('is_payroll_default', e.target.checked)}
+                                        disabled={!formData.is_active}
+                                        className="mt-2"
+                                    />
+                                )}
+                                <Form.Text className="text-muted">
+                                    Only needed where this location has more than one active
+                                    cost centre — payroll charges salary to the default.
+                                </Form.Text>
                             </Form.Group>
                         </Col>
                         <Col md={4}>
