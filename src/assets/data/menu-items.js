@@ -314,7 +314,7 @@ export const MENU_ITEMS = [
     children: [
       {
         key: 'employee-leave-management',
-        label: 'Leave Management',
+        label: 'Employee Leave Management',
         url: '/leave-management/employee-leave-management',
         parentKey: 'leave-management',
       },
