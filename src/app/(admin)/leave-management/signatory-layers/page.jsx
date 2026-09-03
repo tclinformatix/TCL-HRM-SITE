@@ -64,21 +64,74 @@ const SignatoryLayersPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Active Drill-Down State from URL
+    const tabParam = searchParams.get('tab') || '';
     const companyId = searchParams.get('company_id') || searchParams.get('company') || '';
-    const companyName = searchParams.get('company_name') || '';
     const locationId = searchParams.get('location_id') || '';
-    const locationName = searchParams.get('location_name') || '';
     const departmentId = searchParams.get('department_id') || '';
     const searchText = searchParams.get('search') || '';
     const pageNo = parseInt(searchParams.get('page') || '1', 10);
     const pageSize = parseInt(searchParams.get('page_size') || '20', 10);
 
+    // Resolved names for Breadcrumb and Headers
+    const [resolvedCompanyName, setResolvedCompanyName] = useState('');
+    const [resolvedLocationName, setResolvedLocationName] = useState('');
+
+    // Auto-resolve names from API when IDs are present
+    useEffect(() => {
+        if (!companyId) {
+            setResolvedCompanyName('');
+            setResolvedLocationName('');
+            return;
+        }
+        let isMounted = true;
+        const resolveNames = async () => {
+            try {
+                const res = await signatoryLayerApi.getUtils({
+                    company_id: companyId,
+                    company: 'true',
+                    location: 'true',
+                });
+                if (!isMounted) return;
+                const companies = extractList(res?.companies || res?.company);
+                const matchedComp = companies.find((c) => String(c.id) === String(companyId));
+                if (matchedComp?.name) {
+                    setResolvedCompanyName(matchedComp.name);
+                }
+                if (locationId) {
+                    const locations = extractList(res?.locations || res?.location);
+                    const matchedLoc = locations.find((l) => String(l.id) === String(locationId));
+                    if (matchedLoc?.name) {
+                        setResolvedLocationName(matchedLoc.name);
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to resolve company or location names:', err);
+            }
+        };
+        resolveNames();
+        return () => {
+            isMounted = false;
+        };
+    }, [companyId, locationId]);
+
     // Determine current level in hierarchy (1: Company, 2: Location, 3: Signatory Layers by Leave Types)
     const currentStep = useMemo(() => {
+        if (tabParam === 'signatory_layers' || tabParam === 'layers' || tabParam === '3') {
+            if (companyId && locationId) return 3;
+            if (companyId) return 2;
+            return 1;
+        }
+        if (tabParam === 'location' || tabParam === 'locations' || tabParam === '2') {
+            if (companyId) return 2;
+            return 1;
+        }
+        if (tabParam === 'company' || tabParam === 'companies' || tabParam === '1') {
+            return 1;
+        }
         if (companyId && locationId) return 3;
         if (companyId) return 2;
         return 1;
-    }, [companyId, locationId]);
+    }, [tabParam, companyId, locationId]);
 
     // 3. Table Data & Loading States
     const [dataList, setDataList] = useState([]);
@@ -216,35 +269,43 @@ const SignatoryLayersPage = () => {
     // 6. Step Selection Navigation Handlers
     const handleSelectCompany = (selectedId, selectedName = '') => {
         setNavigatingRowId(String(selectedId));
+        if (selectedName) setResolvedCompanyName(selectedName);
         patchUrl(
             {
+                tab: 'location',
                 company_id: String(selectedId),
-                company_name: selectedName,
                 search: '',
                 page: '1',
             },
-            ['location_id', 'location_name', 'department_id']
+            ['company_name', 'location_id', 'location_name', 'department_id'],
+            { push: true }
         );
     };
 
     const handleSelectLocation = (selectedId, selectedName = '') => {
         setNavigatingRowId(String(selectedId));
+        if (selectedName) setResolvedLocationName(selectedName);
         patchUrl(
             {
+                tab: 'signatory_layers',
                 location_id: String(selectedId),
-                location_name: selectedName,
                 search: '',
                 page: '1',
             },
-            ['department_id']
+            ['company_name', 'location_name', 'department_id'],
+            { push: true }
         );
     };
 
     const handleStepSelect = (targetStep) => {
         setNavigatingRowId(null);
         if (targetStep === 1) {
+            setResolvedCompanyName('');
+            setResolvedLocationName('');
             patchUrl(
-                {},
+                {
+                    tab: 'company',
+                },
                 [
                     'company_id',
                     'company_name',
@@ -253,24 +314,41 @@ const SignatoryLayersPage = () => {
                     'department_id',
                     'search',
                     'page',
-                ]
+                ],
+                { push: true }
             );
         } else if (targetStep === 2) {
+            setResolvedLocationName('');
             patchUrl(
                 {
+                    tab: 'location',
                     company_id: companyId,
-                    company_name: companyName,
                     search: '',
                     page: '1',
                 },
-                ['location_id', 'location_name', 'department_id']
+                ['location_id', 'location_name', 'department_id', 'company_name'],
+                { push: true }
+            );
+        } else if (targetStep === 3) {
+            patchUrl(
+                {
+                    tab: 'signatory_layers',
+                    company_id: companyId,
+                    location_id: locationId,
+                    search: '',
+                    page: '1',
+                },
+                ['company_name', 'location_name'],
+                { push: true }
             );
         }
     };
 
     const handleBack = () => {
         setNavigatingRowId(null);
-        if (currentStep === 3) {
+        if (window.history.length > 1) {
+            router.back();
+        } else if (currentStep === 3) {
             handleStepSelect(2);
         } else if (currentStep === 2) {
             handleStepSelect(1);
@@ -348,15 +426,16 @@ const SignatoryLayersPage = () => {
     };
 
     const handleResetDepartmentFilter = () => {
-        patchUrl({}, ['department_id', 'search', 'page']);
+        patchUrl({}, ['department_id']);
     };
 
-    // 9. Record Actions Orchestration
+    // 9. CRUD Operations & State
+    const [editingRecord, setEditingRecord] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
     const createModal = useModal();
     const editModal = useModal();
     const bulkCreateModal = useModal();
-    const [submitting, setSubmitting] = useState(false);
-    const [editingRecord, setEditingRecord] = useState(null);
 
     const recordActions = useRecordActions({
         modelName: 'Signatory Layer',
@@ -405,11 +484,7 @@ const SignatoryLayersPage = () => {
             const newId = res?.id || res?.data?.id || res?.pk;
             if (newId) {
                 router.push(
-                    `/leave-management/signatory-layers/${newId}?company_id=${companyId}&company_name=${encodeURIComponent(
-                        companyName
-                    )}&location_id=${locationId}&location_name=${encodeURIComponent(
-                        locationName
-                    )}`
+                    `/leave-management/signatory-layers/${newId}?tab=signatory_layers&company_id=${companyId}&location_id=${locationId}`
                 );
             } else {
                 fetchActiveStepData();
@@ -482,14 +557,10 @@ const SignatoryLayersPage = () => {
             if (!row?.id) return;
             setNavigatingRowId(String(row.id));
             router.push(
-                `/leave-management/signatory-layers/${row.id}?company_id=${companyId}&company_name=${encodeURIComponent(
-                    companyName
-                )}&location_id=${locationId}&location_name=${encodeURIComponent(
-                    locationName
-                )}`
+                `/leave-management/signatory-layers/${row.id}?tab=signatory_layers&company_id=${companyId}&location_id=${locationId}`
             );
         },
-        [router, companyId, companyName, locationId, locationName]
+        [router, companyId, locationId]
     );
 
     // 11. Signatories List Preview Modal State
@@ -526,7 +597,7 @@ const SignatoryLayersPage = () => {
             };
         }
         return {
-            title: companyName ? `Locations — ${companyName}` : 'Locations',
+            title: resolvedCompanyName ? `Locations — ${resolvedCompanyName}` : 'Locations',
             titleIcon: 'solar:point-on-map-broken',
             columns: locationTable.columns,
             actions: locationTable.actions,
@@ -536,7 +607,7 @@ const SignatoryLayersPage = () => {
         };
     }, [
         currentStep,
-        companyName,
+        resolvedCompanyName,
         companyTable.columns,
         companyTable.actions,
         locationTable.columns,
@@ -557,8 +628,8 @@ const SignatoryLayersPage = () => {
                 {/* Progressive Breadcrumb Navigation Bar (3 Steps) */}
                 <SignatoryBreadcrumbNav
                     currentStep={currentStep}
-                    companyName={companyName}
-                    locationName={locationName}
+                    companyName={resolvedCompanyName || (companyId ? `Company #${companyId}` : '')}
+                    locationName={resolvedLocationName || (locationId ? `Location #${locationId}` : '')}
                     onStepSelect={handleStepSelect}
                     onBack={handleBack}
                 />
