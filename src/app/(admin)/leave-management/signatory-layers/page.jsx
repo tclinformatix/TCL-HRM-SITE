@@ -346,9 +346,7 @@ const SignatoryLayersPage = () => {
 
     const handleBack = () => {
         setNavigatingRowId(null);
-        if (window.history.length > 1) {
-            router.back();
-        } else if (currentStep === 3) {
+        if (currentStep === 3) {
             handleStepSelect(2);
         } else if (currentStep === 2) {
             handleStepSelect(1);
