@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
+import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
 const CreateLeaveModal = ({
@@ -32,14 +33,46 @@ const CreateLeaveModal = ({
 
     const [documents, setDocuments] = useState([]);
     const [previewDoc, setPreviewDoc] = useState(null);
-    const [employees, setEmployees] = useState([]);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
-    const [initialLoading, setInitialLoading] = useState(false);
     const [eligiblePolicies, setEligiblePolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
     const [breakdown, setBreakdown] = useState(null);
     const [loadingBreakdown, setLoadingBreakdown] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
+
+    // Cascading Dropdown Schema for modal
+    const dropdownFieldsConfig = useMemo(
+        () => ({
+            company: {
+                value: formData.company || preselectedCompany,
+                queryParamKey: 'company_id',
+            },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                responseKey: 'employees',
+                queryParamKey: 'employee_id',
+                pageParam: 'employees_page',
+                searchParam: 'employee_search',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => {
+                    const nameParts = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                        .filter(Boolean)
+                        .join(' ');
+                    return `${nameParts || emp.employee_id} (${emp.employee_id})${
+                        emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : ''
+                    }`;
+                },
+            },
+        }),
+        [formData.company, preselectedCompany]
+    );
+
+    const { fields = [] } = useDependencyDropdowns(leaveManagementApi.getUtils, dropdownFieldsConfig, {
+        syncUrl: false,
+    });
+
+    const employeeField = fields.find((f) => f.name === 'employee' || f.queryParamKey === 'employee_id');
 
     // Reset when modal opens or hides
     useEffect(() => {
@@ -56,44 +89,8 @@ const CreateLeaveModal = ({
             setEligiblePolicies([]);
             setBreakdown(null);
             setShowTerms(false);
-            setInitialLoading(true);
-        } else {
-            setInitialLoading(false);
         }
     }, [show, preselectedCompany, companies]);
-
-    // Fetch employee options
-    const fetchEmployees = useCallback(async (search = '', page = 1) => {
-        const comp = formData.company || preselectedCompany;
-        if (!comp) {
-            setEmployees([]);
-            setInitialLoading(false);
-            return;
-        }
-        setLoadingEmployees(true);
-        try {
-            const res = await leaveManagementApi.getUtils({
-                company_id: comp,
-                employee: 'true',
-                employee_search: search || undefined,
-                employees_page: page,
-            });
-            const results = res?.employees?.results || res?.employees || [];
-            setEmployees(Array.isArray(results) ? results : []);
-        } catch (err) {
-            console.error('Failed to load employees:', err);
-            setEmployees([]);
-        } finally {
-            setLoadingEmployees(false);
-            setInitialLoading(false);
-        }
-    }, [formData.company, preselectedCompany]);
-
-    useEffect(() => {
-        if (show && (formData.company || preselectedCompany)) {
-            fetchEmployees('', 1);
-        }
-    }, [show, formData.company, preselectedCompany, fetchEmployees]);
 
     // Fetch eligible leave policies when employee changes
     const fetchEligiblePolicies = useCallback(async (employeeId, companyId) => {
@@ -159,22 +156,6 @@ const CreateLeaveModal = ({
             setBreakdown(null);
         }
     }, [show, formData.leave_policy, formData.employee, formData.company, preselectedCompany, fetchBreakdown]);
-
-    // Options for employee dropdown
-    const employeeOptions = useMemo(() => {
-        return employees.map((emp) => {
-            const nameParts = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-                .filter(Boolean)
-                .join(' ');
-            return {
-                value: emp.employee_id,
-                label: `${nameParts || emp.employee_id} (${emp.employee_id})${
-                    emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : ''
-                }`,
-                ...emp,
-            };
-        });
-    }, [employees]);
 
     // Options for leave policy dropdown
     const policyOptions = useMemo(() => {
@@ -286,7 +267,6 @@ const CreateLeaveModal = ({
                 onHide={onHide}
                 title="Create Leave Request"
             size="lg"
-            loading={initialLoading || (show && employees.length === 0 && loadingEmployees)}
             onSubmit={handleFormSubmit}
             submitLabel="Create Leave Request"
             submitIcon="solar:plain-2-broken"
@@ -314,10 +294,23 @@ const CreateLeaveModal = ({
                             Employee <span className="text-danger">*</span>
                         </Form.Label>
                         <UniversalSearchableDropdown
-                            options={employeeOptions}
+                            options={employeeField?.options || []}
+                            fetchOptions={employeeField?.fetchOptions}
+                            hasMore={employeeField?.hasMore}
+                            loading={employeeField?.loading}
                             value={formData.employee}
+                            valueKey="employee_id"
+                            labelKey={(emp) => {
+                                if (!emp) return '';
+                                const nameParts = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+                                    .filter(Boolean)
+                                    .join(' ');
+                                return `${nameParts || emp.employee_id} (${emp.employee_id})${
+                                    emp.employee_designation__title ? ` - ${emp.employee_designation__title}` : ''
+                                }`;
+                            }}
                             onChange={(e) => {
-                                const val = e.target.value;
+                                const val = e?.target ? e.target.value : e;
                                 setFormData((prev) => ({
                                     ...prev,
                                     employee: val,
@@ -328,8 +321,8 @@ const CreateLeaveModal = ({
                                 setDocuments([]);
                                 setBreakdown(null);
                             }}
-                            placeholder={loadingEmployees ? 'Loading employees...' : 'Search & Select Employee'}
-                            disabled={loadingEmployees}
+                            placeholder="Search & Select Employee"
+                            disabled={!formData.company || employeeField?.disabled || submitting}
                             showIcon={false}
                             isInvalid={!!formErrors.employee}
                         />
