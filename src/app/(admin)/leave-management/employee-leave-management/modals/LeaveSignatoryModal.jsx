@@ -348,7 +348,7 @@ const LeaveSignatoryModal = ({
     return (
         <>
             <AppModal
-                show={show}
+                show={show && !activeActionModal}
                 onHide={onHide}
                 title="Signatory Approvals Flow"
                 size="lg"
