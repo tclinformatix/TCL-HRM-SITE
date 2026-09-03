@@ -309,13 +309,13 @@ export const MENU_ITEMS = [
   },
   {
     key: 'leave-management',
-    label: 'Leave',
+    label: 'Leave Management',
     icon: 'ri:calendar-check-line',
     children: [
       {
-        key: 'leave-management',
+        key: 'employee-leave-management',
         label: 'Leave Management',
-        url: '/leave-management/leave-management',
+        url: '/leave-management/employee-leave-management',
         parentKey: 'leave-management',
       },
       {

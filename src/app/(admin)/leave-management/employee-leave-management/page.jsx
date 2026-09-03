@@ -31,7 +31,7 @@ import { leaveManagementApi } from './utils/leaveManagementApi';
 import { useLeaveManagementTableConfig } from './hooks/useLeaveManagementTableConfig';
 
 const LeaveManagementPage = () => {
-    const FEATURE_NAME = 'leave-management';
+    const FEATURE_NAME = 'employee-leave-management';
     const router = useRouter();
 
     // 1. RBAC Permissions

@@ -22,7 +22,7 @@ import formatDate from '@/utils/formatDate';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
 
-const FEATURE_NAME = 'leave-management';
+const FEATURE_NAME = 'employee-leave-management';
 const LIST_URL = '/leave-management/leave-management';
 
 const getDocInfo = (doc, idx) => {
