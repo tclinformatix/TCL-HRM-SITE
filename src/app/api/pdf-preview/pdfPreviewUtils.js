@@ -51,34 +51,56 @@ export const ALLOWED_PATH_PREFIXES = [
 ]
 
 /**
- * HRM application documents carry the record id in the *middle* of the path, so
+ * HRM single-record documents carry the record id in the *middle* of the path, so
  * a prefix cannot express them: `/api/service_payroll/loan/` as a prefix would
- * open the proxy to every loan endpoint. These patterns name the four exact
- * routes instead.
+ * open the proxy to every loan endpoint. These patterns name the exact routes
+ * instead.
+ *
+ * Bank advice needs two of them, and neither is reachable by prefix. The letter
+ * hangs off `payroll/bank-advice/<id>/`, and its templates live under
+ * `payroll/bank-advice-templates/` rather than the `application-templates/` prefix
+ * above — so without these entries every advice PDF and every advice template
+ * preview is refused by the proxy with a 400 before it reaches HRM.
  */
 const HRM_PATH_PATTERNS = [
   /^\/api\/service_payroll\/loan\/\d+\/application\/pdf\/$/,
   /^\/api\/service_payroll\/loan\/employee\/\d+\/application\/pdf\/$/,
   /^\/api\/service_payroll\/salary-advances\/\d+\/application\/pdf\/$/,
   /^\/api\/service_payroll\/salary-advances\/employee\/\d+\/application\/pdf\/$/,
+  /^\/api\/service_payroll\/payroll\/bank-advice\/\d+\/pdf\/$/,
+  /^\/api\/service_payroll\/payroll\/bank-advice-templates\/\d+\/preview\/pdf\/$/,
 ]
+
+/**
+ * The route portion, without any query string or fragment.
+ *
+ * The allowlist decides *which endpoint* the proxy may point at; the query is
+ * data. Some path builders — `bankAdviceApi.pdfPath(id, templateId)` — return the
+ * two already joined, and matching those against an anchored pattern would refuse
+ * a route that is otherwise permitted.
+ */
+const routeOf = (path) => String(path).split(/[?#]/)[0]
 
 const PATH_PREFIX_HOSTS = Object.fromEntries(
   HRM_PATH_PREFIXES.map((prefix) => [prefix, BaseURL]),
 )
 
 const hostForPath = (path) => {
-  if (HRM_PATH_PATTERNS.some((pattern) => pattern.test(path))) return BaseURL
-  const prefix = ALLOWED_PATH_PREFIXES.find((candidate) => path.startsWith(candidate))
+  const route = routeOf(path)
+  if (HRM_PATH_PATTERNS.some((pattern) => pattern.test(route))) return BaseURL
+  const prefix = ALLOWED_PATH_PREFIXES.find((candidate) => route.startsWith(candidate))
   return PATH_PREFIX_HOSTS[prefix] || ERP_BASE_URL
 }
 
 export const isAllowedPath = (path) => {
   if (typeof path !== 'string' || !path.startsWith('/')) return false
-  // Reject traversal, protocol-relative and absolute URLs before matching.
+  // Reject traversal, protocol-relative and absolute URLs before matching. Checked
+  // on the whole string, not just the route — a traversal hidden in the query is
+  // still a traversal.
   if (path.startsWith('//') || path.includes('..') || path.includes('\\')) return false
-  return ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))
-    || HRM_PATH_PATTERNS.some((pattern) => pattern.test(path))
+  const route = routeOf(path)
+  return ALLOWED_PATH_PREFIXES.some((prefix) => route.startsWith(prefix))
+    || HRM_PATH_PATTERNS.some((pattern) => pattern.test(route))
 }
 
 export const getExportUrl = (source, id) => {
@@ -89,8 +111,13 @@ export const getExportUrl = (source, id) => {
 
 export const getPathExportUrl = (path, query) => {
   if (!isAllowedPath(path)) return null
-  const search = String(query || '').replace(/^\?/, '')
-  return `${hostForPath(path)}${path}${search ? `?${search}` : ''}`
+  // A path may already carry its own query (`pdfPath(id, templateId)` joins them),
+  // and the caller may pass one as well. Joining both with `?` would emit a second
+  // question mark and put the first parameter out of reach of the backend.
+  const embedded = String(path).split('#')[0].split('?')[1] || ''
+  const search = [embedded, String(query || '').replace(/^\?/, '')]
+    .filter(Boolean).join('&')
+  return `${hostForPath(path)}${routeOf(path)}${search ? `?${search}` : ''}`
 }
 
 /** Single entry point used by both preview routes. */

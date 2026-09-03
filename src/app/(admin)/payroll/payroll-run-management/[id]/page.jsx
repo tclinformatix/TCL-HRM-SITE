@@ -97,7 +97,6 @@ const PayrollRunDetailsPage = () => {
     // ERP's answer to "can this company pay anyone". Null until read, and null again if the
     // read fails — which is deliberately different from "not ready".
     const [erpReadiness, setErpReadiness] = useState(null);
-    const [adviceEmployees, setAdviceEmployees] = useState(null);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
@@ -391,25 +390,15 @@ const PayrollRunDetailsPage = () => {
     };
 
     /**
-     * Open the advice modal with the roster it needs to group by location.
+     * Open the advice modal, which fetches its own candidates.
      *
-     * Fetched here rather than in the modal so the button reports a failure that
-     * would otherwise open an empty location list, and cached for the session —
-     * the roster does not change between raising one location's advice and the next.
+     * It used to be handed the run's employee roster from here. That payload carries
+     * no net salary and no paid flag, so the modal's filter for both emptied the list
+     * and every advice screen read "0 employees selected". The modal now asks
+     * `bank-advice/eligible-employees/`, which is answered from the same payroll
+     * records the generator reads — so the picker cannot disagree with the letter.
      */
-    const handleGenerateAdvice = async () => {
-        setLoadingEmployees(true);
-        try {
-            const data = adviceEmployees
-                ?? await payrollRunApi.fetchPayrollEmployees(requestId);
-            setAdviceEmployees(data || {});
-            bankAdviceModal.show();
-        } catch (err) {
-            showToast(err.message || 'Failed to fetch payroll employees.', 'danger');
-        } finally {
-            setLoadingEmployees(false);
-        }
-    };
+    const handleGenerateAdvice = () => bankAdviceModal.show();
 
     const extraActions = (
         <div className="d-flex flex-wrap gap-2">
@@ -1155,7 +1144,6 @@ const PayrollRunDetailsPage = () => {
                     show={bankAdviceModal.open}
                     onHide={bankAdviceModal.hide}
                     payrollRun={{ id: requestId, company: companyId }}
-                    employees={adviceEmployees || {}}
                     onGenerated={loadAdvices}
                 />
 

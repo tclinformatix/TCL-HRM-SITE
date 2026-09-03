@@ -31,6 +31,7 @@ import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import bankAdviceApi from '@/utils/bankAdviceApi';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -79,6 +80,10 @@ const PayrollRunRecordsPage = () => {
     // page loads; null is a fine value — the modal falls back to its own opening state,
     // which is what a company with no settings row gets in any case.
     const [disbursementSettings, setDisbursementSettings] = useState(null);
+    // The advice letters raised for this run, so a batch paid from here can be tied to the
+    // one it settles. Without them the modal falls back to a free-text reference box and
+    // an advice that exists looks like an advice that was never raised.
+    const [advices, setAdvices] = useState([]);
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -131,6 +136,17 @@ const PayrollRunRecordsPage = () => {
             .then(setDisbursementSettings)
             .catch(() => setDisbursementSettings(null));
     }, [companyId]);
+
+    // Same reasoning as the settings above: an advice list that failed to load must not
+    // stop anyone being paid, it only costs the tag linking the batch to its letter.
+    const loadAdvices = useCallback(() => {
+        if (!requestId) return;
+        bankAdviceApi.list({ payroll_run_id: requestId })
+            .then((data) => setAdvices(Array.isArray(data) ? data : []))
+            .catch(() => setAdvices([]));
+    }, [requestId]);
+
+    useEffect(() => { loadAdvices(); }, [loadAdvices]);
 
     // The close-on-scroll/close-on-click-outside effect and `handleLocationToggle` that
     // used to live here are gone. They drove a hand-rolled `.custom-excel-filter-dropdown`
@@ -325,6 +341,9 @@ const PayrollRunRecordsPage = () => {
             });
             showToast('Disbursement processed successfully', 'success');
             setShowDisbursementModal(false);
+            // Paying against an advice marks it DISBURSED. Re-read so a second batch is
+            // not offered a letter that has already been settled.
+            loadAdvices();
 
             // Update local records and excelData
             setRecords(prev => prev.map(r => {
@@ -3073,6 +3092,7 @@ const PayrollRunRecordsPage = () => {
                     employees={disbursementCandidates}
                     companyId={companyId}
                     settings={disbursementSettings}
+                    advices={advices}
                     submitting={isDisbursing}
                 />
 

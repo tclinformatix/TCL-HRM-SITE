@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Form, Row, Table } from 'react-bootstrap'
+import { Alert, Badge, Col, Form, Row, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -9,26 +9,36 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { showToast } from '@/utils/toast'
 import bankAdviceApi from '@/utils/bankAdviceApi'
-import { payrollPaymentSources } from '@/utils/paymentSourceApi'
+import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
 
 /**
  * Raise a salary advice for part of a payroll run.
  *
- * The selection is by **location**, because that is how a bank wants these
- * broken up — one letter per site, posted separately — and because the backend
- * refuses a request that names neither locations nor employees rather than
- * quietly covering the whole run.
+ * **The modal fetches its own candidates.** It asks
+ * `bank-advice/eligible-employees/`, which is answered from the same payroll records
+ * `generate` reads — so what is offered here and what ends up on the letter cannot
+ * drift apart. It used to be handed the run's employee roster, which carried neither
+ * an amount nor a paid flag, and the filter looking for both quietly emptied the list:
+ * every advice screen showed "0 employees selected" with nothing to tick.
  *
- * The bank block is typed rather than derived from the ERP bank account on
- * purpose. What goes on the letter is how the *branch* is addressed, which is
- * not what an ERP account record holds; picking an account fills in what it can
- * and leaves the rest to the person who has the mandate in front of them.
+ * **Selection is per employee, grouped by location.** Locations are how a bank wants
+ * these broken up — one letter per site — but the authoritative selection is the set of
+ * employee codes, because a location filter resolves salary-location-first on the server
+ * and can therefore cover somebody this list never showed.
+ *
+ * **The bank block is derived, then editable.** Picking the ERP account fills in the
+ * bank, branch, city and the account to debit. `bank_short` is deliberately left alone:
+ * it feeds the reference-number pattern, and taking it from ERP would silently change
+ * the shape of reference numbers the bank has been filing for years.
  */
+
+/** Flags that describe somebody the generator would drop anyway. */
+const HARD_FLAGS = ['ALREADY_PAID', 'ZERO_NET']
+
 const GenerateBankAdviceModal = ({
   show,
   onHide,
-  payrollRun,           // { id, company, run_name, pay_period_name }
-  employees = [],       // [{ employee_id, location_id, location_name, net_salary }]
+  payrollRun,           // { id, company }
   onGenerated,
 }) => {
   const companyId = payrollRun?.company
@@ -49,41 +59,53 @@ const GenerateBankAdviceModal = ({
     notes: '',
     template_id: '',
   })
-  const [selectedLocations, setSelectedLocations] = useState([])
+  const [eligibility, setEligibility] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [selectedCodes, setSelectedCodes] = useState(() => new Set())
+  const [expanded, setExpanded] = useState(() => new Set())
+  const [search, setSearch] = useState('')
+  const [showFlagged, setShowFlagged] = useState(false)
+  const [defaultAccount, setDefaultAccount] = useState(null)
   const [templates, setTemplates] = useState([])
   const [submitting, setSubmitting] = useState(false)
 
   const set = useCallback((patch) => setForm((current) => ({ ...current, ...patch })), [])
 
-  // ── which locations this run touches, and what each is worth ──────────────
-  const locations = useMemo(() => {
-    const buckets = new Map()
-    Object.values(employees || {}).forEach((employee) => {
-      // Someone already paid is not on a letter asking the bank to pay them.
-      if (employee.is_paid) return
-      const amount = parseFloat(employee.net_salary || 0)
-      if (!(amount > 0)) return
-      const key = employee.location_id ?? 'unassigned'
-      const bucket = buckets.get(key) || {
-        id: employee.location_id,
-        name: employee.location_name || 'Unassigned',
-        count: 0,
-        total: 0,
-      }
-      bucket.count += 1
-      bucket.total += amount
-      buckets.set(key, bucket)
-    })
-    return [...buckets.values()].sort((a, b) => a.name.localeCompare(b.name))
-  }, [employees])
+  const employees = eligibility?.employees || []
+  const locations = eligibility?.locations || []
+  const runInfo = eligibility?.payroll_run
+  const canGenerate = runInfo ? runInfo.can_generate !== false : true
 
+  // ── who this run can be advised for ───────────────────────────────────────
   useEffect(() => {
-    if (!show) return
-    // Preselect everything: a company that pays one site per letter unticks the
-    // rest, which is a smaller job than ticking them all.
-    setSelectedLocations(locations.filter((entry) => entry.id).map((entry) => entry.id))
-  }, [show, locations])
+    if (!show || !payrollRun?.id) return
+    let cancelled = false
+    setLoading(true)
+    ;(async () => {
+      try {
+        const data = await bankAdviceApi.eligibleEmployees(payrollRun.id)
+        if (cancelled) return
+        setEligibility(data)
+        // Seed from the server's own verdict rather than re-deriving it: an
+        // employee with no account number, paid by cash, or already on another
+        // letter is shown but not ticked for you.
+        setSelectedCodes(new Set(
+          (data?.employees || [])
+            .filter((row) => row.selectable)
+            .map((row) => row.employee_id)))
+      } catch (err) {
+        if (!cancelled) {
+          setEligibility(null)
+          showToast(err.message || 'Could not load this run’s employees.', 'danger')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [show, payrollRun?.id])
 
+  // ── the layouts the letter may be rendered from ───────────────────────────
   useEffect(() => {
     if (!show || !companyId) return
     ;(async () => {
@@ -99,38 +121,127 @@ const GenerateBankAdviceModal = ({
     })()
   }, [show, companyId, set])
 
-  const selected = useMemo(
-    () => locations.filter((entry) => selectedLocations.includes(entry.id)),
-    [locations, selectedLocations])
-
-  const totals = useMemo(() => selected.reduce(
-    (accumulator, entry) => ({
-      count: accumulator.count + entry.count,
-      total: accumulator.total + entry.total,
-    }), { count: 0, total: 0 }), [selected])
-
+  // ── the account the salary is drawn on, preselected to the configured one ──
   const fetchBankAccounts = useCallback(
-    (search) => payrollPaymentSources.bankAccounts(companyId, search), [companyId])
+    (searchText) => bankAdvicePaymentSources.bankAccounts(companyId, searchText),
+    [companyId])
 
-  const toggleLocation = (id) => setSelectedLocations((current) =>
-    current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id])
+  const applyAccount = useCallback((row, { overwrite }) => {
+    if (!row) return
+    setForm((current) => {
+      const next = { ...current, erp_bank_account_id: String(row.id ?? '') }
+      const fill = (field, value) => {
+        if (!value) return
+        // On an explicit pick the user has just expressed intent, so their choice
+        // wins over what is already typed. On the initial preselect it must not —
+        // silently rewriting a field somebody typed is how a letter goes out
+        // addressed to the wrong branch.
+        if (overwrite || !current[field]) next[field] = String(value)
+      }
+      fill('bank_name', row.bank_name)
+      fill('branch_name', row.branch_name)
+      fill('branch_city', row.branch_city)
+      fill('company_account_no', row.account_number)
+      return next
+    })
+  }, [])
 
-  const unassigned = locations.find((entry) => !entry.id)
+  useEffect(() => {
+    if (!show || !companyId) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const { results } = await bankAdvicePaymentSources.bankAccounts(companyId)
+        if (cancelled) return
+        const preferred = (results || []).find((row) => row.is_default)
+        if (!preferred) return
+        setDefaultAccount(preferred)
+        applyAccount(preferred, { overwrite: false })
+      } catch {
+        // ERP being unreachable is not a reason to block the letter — every bank
+        // field stays typeable, which is what the server falls back to as well.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [show, companyId, applyAccount])
+
+  // ── selection ─────────────────────────────────────────────────────────────
+  const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+    return employees.filter((row) => {
+      // `selectable` already means "eligible and carrying no flag", so this is the
+      // whole rule: the clean rows always, everybody else behind the toggle.
+      if (!row.selectable && !showFlagged) return false
+      if (!needle) return true
+      return `${row.name} ${row.employee_id}`.toLowerCase().includes(needle)
+    })
+  }, [employees, search, showFlagged])
+
+  const byLocation = useMemo(() => {
+    const buckets = new Map()
+    visible.forEach((row) => {
+      const key = row.location_id ?? 'unassigned'
+      if (!buckets.has(key)) buckets.set(key, [])
+      buckets.get(key).push(row)
+    })
+    return buckets
+  }, [visible])
+
+  const isHard = (row) => row.flags?.some((flag) => HARD_FLAGS.includes(flag))
+
+  const toggleEmployee = (code) => setSelectedCodes((current) => {
+    const next = new Set(current)
+    if (next.has(code)) next.delete(code)
+    else next.add(code)
+    return next
+  })
+
+  const toggleLocation = (rows) => setSelectedCodes((current) => {
+    const tickable = rows.filter((row) => !isHard(row))
+    const allOn = tickable.every((row) => current.has(row.employee_id))
+    const next = new Set(current)
+    tickable.forEach((row) => {
+      if (allOn) next.delete(row.employee_id)
+      else next.add(row.employee_id)
+    })
+    return next
+  })
+
+  const toggleExpanded = (key) => setExpanded((current) => {
+    const next = new Set(current)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
+
+  const totals = useMemo(() => employees.reduce((accumulator, row) => {
+    if (!selectedCodes.has(row.employee_id)) return accumulator
+    return {
+      count: accumulator.count + 1,
+      total: accumulator.total + parseFloat(row.net_salary || 0),
+    }
+  }, { count: 0, total: 0 }), [employees, selectedCodes])
+
+  const flaggedCount = useMemo(
+    () => employees.filter((row) => !row.selectable).length, [employees])
 
   const submit = async () => {
     if (!form.bank_name.trim()) {
-      showToast('Name the bank this letter is addressed to.', 'warning')
+      showToast('Choose the ERP bank account, or name the bank this letter is addressed to.', 'warning')
       return
     }
-    if (selectedLocations.length === 0) {
-      showToast('Choose at least one location.', 'warning')
+    if (selectedCodes.size === 0) {
+      showToast('Choose at least one employee.', 'warning')
       return
     }
     setSubmitting(true)
     try {
       const advice = await bankAdviceApi.generate({
         payroll_run_id: payrollRun.id,
-        location_ids: selectedLocations,
+        // Codes, never location ids: a location filter resolves
+        // salary-location-first on the server and can cover somebody this list
+        // never showed. The advice records its own locations from the schedule.
+        employee_ids: [...selectedCodes],
         ...form,
         template_id: form.template_id || undefined,
       })
@@ -145,6 +256,9 @@ const GenerateBankAdviceModal = ({
     }
   }
 
+  const locationMeta = (key) =>
+    locations.find((entry) => (entry.id ?? 'unassigned') === key) || {}
+
   return (
     <AppModal
       show={show}
@@ -154,53 +268,176 @@ const GenerateBankAdviceModal = ({
       submitLabel="Generate Advice"
       submitIcon="solar:letter-broken"
       submitting={submitting}
-      submitDisabled={selectedLocations.length === 0 || !form.bank_name.trim()}
+      submitDisabled={selectedCodes.size === 0 || !form.bank_name.trim() || !canGenerate}
       onSubmit={submit}>
       <Row className="g-3">
+        {runInfo && !canGenerate && (
+          <Col xs={12}>
+            <Alert variant="warning" className="fs-13 mb-0 py-2">
+              <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
+              {runInfo.reason}
+            </Alert>
+          </Col>
+        )}
+
+        {/* ── the account the salary is drawn on ───────────────────────────── */}
+        <Col md={6}>
+          <UniversalSearchableDropdown
+            label="ERP Bank Account" name="erp_bank_account_id"
+            value={form.erp_bank_account_id}
+            valueKey="id" labelKey="label"
+            fetchOptions={fetchBankAccounts}
+            initialOption={defaultAccount}
+            onChange={(event, row) => {
+              if (row) applyAccount(row, { overwrite: true })
+              else set({ erp_bank_account_id: event.target.value })
+            }}
+            disabled={!companyId}
+            placeholder="The account this salary is paid from"
+            emptyPlaceholder="No bank account is tagged to a ledger account"
+            showIcon={false}
+          />
+          <Form.Text muted>Fills in the bank block below. Every field stays editable.</Form.Text>
+        </Col>
+        <Col md={6}>
+          <UniversalSearchableDropdown
+            label="Layout" name="template_id"
+            value={form.template_id}
+            options={templates.map((entry) => ({
+              value: String(entry.id),
+              label: entry.is_default ? `${entry.name} (default)` : entry.name,
+            }))}
+            onChange={(event) => set({ template_id: event.target.value })}
+            isClearable={false} showIcon={false}
+            placeholder="Company default"
+          />
+        </Col>
+
+        {/* ── who the letter covers ────────────────────────────────────────── */}
         <Col xs={12}>
           <div className="border rounded p-2 bg-light-subtle">
-            <div className="fw-semibold fs-13 mb-2">
-              <IconifyIcon icon="solar:map-point-broken" className="me-1" />
-              Locations this advice covers
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <div className="fw-semibold fs-13">
+                <IconifyIcon icon="solar:users-group-rounded-broken" className="me-1" />
+                Employees this advice covers
+              </div>
+              {flaggedCount > 0 && (
+                <Form.Check
+                  type="switch"
+                  id="advice-show-flagged"
+                  className="fs-12"
+                  label={`Show flagged (${flaggedCount})`}
+                  checked={showFlagged}
+                  onChange={() => setShowFlagged((current) => !current)}
+                />
+              )}
             </div>
-            <Table size="sm" borderless className="fs-13 mb-0">
-              <tbody>
-                {locations.filter((entry) => entry.id).map((entry) => (
-                  <tr key={entry.id}>
-                    <td style={{ width: 32 }}>
-                      <Form.Check
-                        type="checkbox"
-                        id={`advice-location-${entry.id}`}
-                        checked={selectedLocations.includes(entry.id)}
-                        onChange={() => toggleLocation(entry.id)}
+
+            <Form.Control
+              size="sm"
+              className="mb-2 fs-13"
+              value={search}
+              placeholder="Search by name or employee code"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+
+            {loading && (
+              <div className="text-muted fs-12 py-2">
+                <Spinner size="sm" animation="border" className="me-2" />
+                Loading this run’s employees…
+              </div>
+            )}
+
+            {!loading && visible.length === 0 && (
+              <div className="text-muted fs-12 py-2">
+                {employees.length === 0
+                  ? 'This run has no calculated payroll records to advise.'
+                  : 'Nobody matches that search.'}
+              </div>
+            )}
+
+            {!loading && [...byLocation.entries()].map(([key, rows]) => {
+              const meta = locationMeta(key)
+              const tickable = rows.filter((row) => !isHard(row))
+              const ticked = tickable.filter((row) => selectedCodes.has(row.employee_id))
+              const isOpen = expanded.has(key)
+              return (
+                <div key={key} className="border-top pt-2 mt-2">
+                  <div className="d-flex align-items-center gap-2 fs-13">
+                    <Form.Check
+                      type="checkbox"
+                      id={`advice-location-${key}`}
+                      checked={tickable.length > 0 && ticked.length === tickable.length}
+                      ref={(node) => {
+                        if (node) node.indeterminate =
+                          ticked.length > 0 && ticked.length < tickable.length
+                      }}
+                      disabled={tickable.length === 0}
+                      onChange={() => toggleLocation(rows)}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                      onClick={() => toggleExpanded(key)}>
+                      <IconifyIcon
+                        icon={isOpen ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-right-broken'}
+                        className="me-1"
                       />
-                    </td>
-                    <td>{entry.name}</td>
-                    <td className="text-muted">{entry.count} employees</td>
-                    <td className="text-end font-monospace">{formatCurrency(entry.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-            {locations.filter((entry) => entry.id).length === 0 && (
-              <div className="text-muted fs-12">
-                Nobody in this run is still awaiting payment.
-              </div>
-            )}
-            {unassigned && (
-              <div className="text-warning fs-12 mt-2">
-                <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />
-                {unassigned.count} employee(s) have no location on record and cannot be put
-                on a location-based advice. Assign them a salary location first.
-              </div>
-            )}
+                      {rows[0]?.location_name || 'Unassigned'}
+                    </button>
+                    <span className="text-muted">
+                      {ticked.length} of {tickable.length} selected
+                    </span>
+                    <span className="ms-auto font-monospace">
+                      {formatCurrency(meta.selectable_total || 0)}
+                    </span>
+                  </div>
+
+                  {isOpen && (
+                    <div className="ps-4 pt-1">
+                      {rows.map((row) => {
+                        const hard = isHard(row)
+                        return (
+                          <div key={row.employee_id}
+                               className="d-flex align-items-center gap-2 fs-12 py-1">
+                            <Form.Check
+                              type="checkbox"
+                              id={`advice-employee-${row.employee_id}`}
+                              checked={selectedCodes.has(row.employee_id)}
+                              disabled={hard}
+                              onChange={() => toggleEmployee(row.employee_id)}
+                            />
+                            <span className={hard ? 'text-muted' : ''}>
+                              {row.name} <span className="text-muted">({row.employee_id})</span>
+                            </span>
+                            {(row.flag_labels || []).map((label) => (
+                              <Badge key={label} bg={hard ? 'secondary' : 'warning'}
+                                     className="fw-normal fs-11">
+                                {label}
+                              </Badge>
+                            ))}
+                            <span className="ms-auto font-monospace">
+                              {formatCurrency(row.net_salary)}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
             <div className="d-flex justify-content-between border-top pt-2 mt-2 fw-semibold fs-13">
-              <span>{totals.count} employees selected</span>
+              <span>
+                {totals.count} of {eligibility?.totals?.selectable_count ?? 0} employees selected
+              </span>
               <span className="font-monospace">{formatCurrency(totals.total)}</span>
             </div>
           </div>
         </Col>
 
+        {/* ── the bank block, filled in from the account above ─────────────── */}
         <Col md={6}>
           <Form.Label className="fs-13 fw-semibold">Bank Name <span className="text-danger">*</span></Form.Label>
           <Form.Control
@@ -215,10 +452,15 @@ const GenerateBankAdviceModal = ({
           <Form.Control
             style={{ height: 42 }}
             value={form.bank_short}
-            placeholder="Derived from the name if blank — e.g. TBL"
+            placeholder={defaultAccount?.bank_short
+              ? `Derived from the name if blank — ERP has ${defaultAccount.bank_short}`
+              : 'Derived from the name if blank — e.g. TBL'}
             onChange={(event) => set({ bank_short: event.target.value })}
           />
-          <Form.Text muted>Used by the reference number pattern.</Form.Text>
+          <Form.Text muted>
+            Used by the reference number pattern, so it is never overwritten by the
+            account picker.
+          </Form.Text>
         </Col>
 
         <Col md={6}>
@@ -255,33 +497,6 @@ const GenerateBankAdviceModal = ({
             value={form.company_account_no}
             placeholder="The company account the salary leaves"
             onChange={(event) => set({ company_account_no: event.target.value })}
-          />
-        </Col>
-
-        <Col md={6}>
-          <UniversalSearchableDropdown
-            label="ERP Bank Account" name="erp_bank_account_id"
-            value={form.erp_bank_account_id}
-            valueKey="id" labelKey="label"
-            fetchOptions={fetchBankAccounts}
-            onChange={(event) => set({ erp_bank_account_id: event.target.value })}
-            disabled={!companyId}
-            placeholder="Optional — links the letter to the ledger account"
-            emptyPlaceholder="No bank account is tagged to a ledger account"
-            showIcon={false}
-          />
-        </Col>
-        <Col md={6}>
-          <UniversalSearchableDropdown
-            label="Layout" name="template_id"
-            value={form.template_id}
-            options={templates.map((entry) => ({
-              value: String(entry.id),
-              label: entry.is_default ? `${entry.name} (default)` : entry.name,
-            }))}
-            onChange={(event) => set({ template_id: event.target.value })}
-            isClearable={false} showIcon={false}
-            placeholder="Company default"
           />
         </Col>
 

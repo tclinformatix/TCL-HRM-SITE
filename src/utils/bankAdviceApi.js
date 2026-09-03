@@ -157,6 +157,18 @@ export const bankAdviceApi = {
   templateOptions: (companyId) =>
     request(`${ADVICE_BASE_PATH}/templates/${query({ company_id: companyId })}`),
 
+  /**
+   * Who this run can be advised for, and why somebody might not be.
+   *
+   * Answered from the payroll records rather than the run's employee roster, so
+   * the picker and the generator agree on who is payable. Each row carries its
+   * own `selectable` and `flags` — the modal never re-derives that rule, because
+   * a second implementation of it is how a picker starts disagreeing with the
+   * letter it produces.
+   */
+  eligibleEmployees: (payrollRunId) =>
+    request(`${ADVICE_BASE_PATH}/eligible-employees/${query({ payroll_run_id: payrollRunId })}`),
+
   pdfPath: (id, templateId) =>
     `${ADVICE_BASE_PATH}/${id}/pdf/${query({ template_id: templateId })}`,
 }

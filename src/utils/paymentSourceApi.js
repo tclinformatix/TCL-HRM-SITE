@@ -141,6 +141,17 @@ export const advancePaymentSources = createPaymentSourceApi('salary-advances')
 export const payrollPaymentSources = createPaymentSourceApi(
   'payroll-runs', { statusEndpoint: 'erp-accounting-status' })
 
+/**
+ * The bank advice screen's own account picker.
+ *
+ * Only `bankAccounts` is routed under this prefix — an advice chooses the account the
+ * salary is drawn on and nothing else. It exists separately from `payrollPaymentSources`
+ * because of the *gate*, not the list: the payroll-run copy is gated on `mark-as-pay`,
+ * and a finance user who handles bank correspondence without touching payroll has to be
+ * able to fill this dropdown.
+ */
+export const bankAdvicePaymentSources = createPaymentSourceApi('payroll/bank-advice')
+
 /** What each method needs, in the order the UI offers them. */
 export const PAYMENT_METHODS = [
   { value: 'BANK', label: 'Bank Transfer', icon: 'solar:card-transfer-broken' },
