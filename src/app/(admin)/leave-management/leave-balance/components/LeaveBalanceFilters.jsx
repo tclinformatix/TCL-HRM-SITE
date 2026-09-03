@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -38,6 +38,13 @@ const LeaveBalanceFilters = ({
     const yearField = fields.find((f) => f.name === 'year' || f.queryParamKey === 'year');
     const policyField = fields.find((f) => f.name === 'policy' || f.queryParamKey === 'leave_policy_id');
     const employeeField = fields.find((f) => f.name === 'employee' || f.queryParamKey === 'employee_id');
+
+    // Auto-select current year in the filter and URL if absent
+    useEffect(() => {
+        if (!yearField?.value) {
+            onFilterChange('year', String(currentYear));
+        }
+    }, [yearField?.value, onFilterChange, currentYear]);
 
     return (
         <FilterContainer
