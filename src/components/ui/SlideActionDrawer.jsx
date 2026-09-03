@@ -20,10 +20,8 @@ const SlideActionDrawer = ({
   className = '',
 }) => {
   const [isOpen, setIsOpen] = useState(false)
-  const [isPinned, setIsPinned] = useState(false)
   const [trackWidth, setTrackWidth] = useState(0)
 
-  const closeTimerRef = useRef(null)
   const containerRef = useRef(null)
   const trackRef = useRef(null)
 
@@ -65,47 +63,22 @@ const SlideActionDrawer = ({
     return () => window.removeEventListener('resize', measureTrack)
   }, [measureTrack])
 
-  const handleMouseEnter = useCallback(() => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-    measureTrack()
-    setIsOpen(true)
-  }, [measureTrack])
-
-  const handleMouseLeave = useCallback(() => {
-    if (!isPinned) {
-      closeTimerRef.current = setTimeout(() => {
-        setIsOpen(false)
-      }, 500)
-    }
-  }, [isPinned])
-
   const handleTriggerClick = (e) => {
     e.stopPropagation()
     measureTrack()
-    if (isPinned) {
-      setIsPinned(false)
-      setIsOpen(false)
-    } else {
-      setIsPinned(true)
-      setIsOpen(true)
-    }
+    setIsOpen((prev) => !prev)
   }
 
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setIsPinned(false)
         setIsOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
     }
   }, [])
 
@@ -118,8 +91,6 @@ const SlideActionDrawer = ({
     <div
       ref={containerRef}
       className={`slide-drawer-wrapper ${className}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
       <style>{`
         .slide-drawer-wrapper {
@@ -277,20 +248,20 @@ const SlideActionDrawer = ({
           </div>
         </div>
 
-        {/* Dock Trigger & Pin Toggle Button */}
+        {/* Dock Trigger & Toggle Button */}
         <Button
-          variant={isPinned ? 'primary' : isOpen ? 'soft-primary' : 'outline-secondary'}
-          className={`slide-dock-trigger ${isPinned ? 'is-pinned text-white' : isOpen ? 'text-primary' : ''}`}
+          variant={isOpen ? 'primary' : 'outline-secondary'}
+          className={`slide-dock-trigger ${isOpen ? 'is-active text-white' : ''}`}
           onClick={handleTriggerClick}
-          title={isPinned ? 'Click to collapse actions' : 'Click to pin open / Hover to view actions'}
+          title={isOpen ? 'Click to collapse actions' : 'Click to view more actions'}
           aria-expanded={isOpen}
         >
           <IconifyIcon
-            icon={isPinned ? 'solar:close-circle-bold' : 'solar:tuning-square-2-broken'}
-            className={`fs-16 trigger-icon ${!isPinned && !isOpen ? 'text-primary' : ''}`}
+            icon={isOpen ? 'solar:close-circle-bold' : 'solar:tuning-square-2-broken'}
+            className={`fs-16 trigger-icon ${!isOpen ? 'text-primary' : ''}`}
           />
           <span className="trigger-label">
-            {isPinned ? closeLabel : label}
+            {isOpen ? closeLabel : label}
           </span>
           {!isOpen && (
             <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0 fs-10 rounded-pill ms-0.5">
