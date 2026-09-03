@@ -23,7 +23,7 @@ import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
 
 const FEATURE_NAME = 'employee-leave-management';
-const LIST_URL = '/leave-management/leave-management';
+const LIST_URL = '/leave-management/employee-leave-management';
 
 const getDocInfo = (doc, idx) => {
     const docUrl = typeof doc === 'string' ? doc : (doc?.file || doc?.document || doc?.url || '');

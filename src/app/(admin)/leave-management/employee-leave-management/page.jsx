@@ -193,7 +193,7 @@ const LeaveManagementPage = () => {
 
     const recordActions = useRecordActions({
         modelName: 'Leave Request',
-        basePath: '/leave-management/leave-management',
+        basePath: '/leave-management/employee-leave-management',
         selectedCompany: company,
         deleteApiFn: leaveManagementApi.delete,
         historyApiFn: leaveManagementApi.getHistory,
@@ -233,7 +233,7 @@ const LeaveManagementPage = () => {
             createModal.hide();
             const newId = res?.id || res?.data?.id || res?.leave_request_id || res?.pk;
             if (newId) {
-                router.push(`/leave-management/leave-management/${newId}?company_id=${company}`);
+                router.push(`/leave-management/employee-leave-management/${newId}?company_id=${company}`);
             } else {
                 fetchLeaveRequests();
             }
