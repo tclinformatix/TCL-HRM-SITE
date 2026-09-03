@@ -283,6 +283,7 @@ const LeaveSignatoryModal = ({
     const handleConfirmAction = async () => {
         const isReject = activeActionModal === 'reject' || activeActionModal === 'overrideReject';
         if (isReject && !comments.trim()) {
+            showToast('Comment is required for rejection.', 'danger');
             setCommentError('Comment is required for rejection.');
             return;
         }
