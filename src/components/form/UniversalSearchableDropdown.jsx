@@ -153,7 +153,7 @@ const UniversalSearchableDropdown = ({
 
       setLocalOptions(prev => {
         if (append) {
-          const getOptId = (o) => String(o?.value ?? (valueKey ? o?.[valueKey] : '') ?? o?.id ?? '')
+          const getOptId = (o) => String(o?.value ?? (typeof valueKey === 'function' ? valueKey(o) : (valueKey ? o?.[valueKey] : '')) ?? o?.id ?? '')
           const existingIds = new Set(prev.map(getOptId))
           const filteredNew = newResults.filter(o => !existingIds.has(getOptId(o)))
           return [...prev, ...filteredNew]
