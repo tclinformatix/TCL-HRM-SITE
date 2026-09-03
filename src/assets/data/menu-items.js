@@ -308,7 +308,7 @@ export const MENU_ITEMS = [
     ],
   },
   {
-    key: 'leave',
+    key: 'leave-management',
     label: 'Leave',
     icon: 'ri:calendar-check-line',
     children: [
