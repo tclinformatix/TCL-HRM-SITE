@@ -167,7 +167,7 @@ const PayrollRunRecordsPage = () => {
             showToast('Payroll record recalculated successfully.', 'success');
             recalculateConfirmModal.hide();
             setRecordToRecalculate(null);
-            await loadData();
+            await loadData(false);
         } catch (err) {
             showToast(err.message || 'Failed to recalculate payroll record.', 'danger');
         } finally {
@@ -513,9 +513,9 @@ const PayrollRunRecordsPage = () => {
         });
     };
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (showLoader = true) => {
         if (!requestId) return;
-        setPageLoading(true);
+        if (showLoader) setPageLoading(true);
         try {
             const [recordsData, detailsData] = await Promise.all([
                 payrollRunApi.fetchRecords(requestId),
@@ -552,7 +552,7 @@ const PayrollRunRecordsPage = () => {
         } catch (err) {
             showToast(err.message || 'Failed to load payroll records.', 'danger');
         } finally {
-            setPageLoading(false);
+            if (showLoader) setPageLoading(false);
         }
     }, [requestId, companyId]);
 
