@@ -19,6 +19,8 @@ import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
+import LeaveSignatoryModal from '../../employee-leave-management/modals/LeaveSignatoryModal';
+import AppButton from '@/components/ui/AppButton';
 
 const FEATURE_NAME = 'my-leave-requests';
 const LIST_URL = '/leave-management/my-leave-requests';
@@ -98,6 +100,7 @@ const MyLeaveRequestDetailsPage = () => {
     const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
     const editModal = useModal();
+    const signatoryModal = useModal();
 
     const loadDetails = useCallback(async () => {
         if (!leaveId) return;
@@ -144,30 +147,6 @@ const MyLeaveRequestDetailsPage = () => {
         router.push(LIST_URL);
     }, [router]);
 
-    // Adapt approvals array into standard signatory_details schema for DetailsPageHeader
-    const transformedSignatoryDetails = useMemo(() => {
-        if (!Array.isArray(details?.approvals) || details.approvals.length === 0) return null;
-        const result = {};
-        details.approvals.forEach((layer) => {
-            const seq = String(layer.layer_number ?? Object.keys(result).length + 1);
-            result[seq] = (layer.all_signatories || []).map((sig) => ({
-                pk: sig.approval_id,
-                sequence_approver_informtion: {
-                    id: sig.employee_id,
-                    full_name: sig.employee_name,
-                    designation: sig.designation,
-                },
-                status: sig.status,
-                layer_final_status: layer.layer_status || sig.status,
-                comments: sig.comments,
-                action_at: sig.action_date,
-                can_approve: false,
-                can_reject: false,
-            }));
-        });
-        return result;
-    }, [details?.approvals]);
-
     if (permissionsLoading || pageLoading) {
         return (
             <LoadingComponent
@@ -192,6 +171,21 @@ const MyLeaveRequestDetailsPage = () => {
         if (s === 'rejected' || s === 'cancelled') return 'danger';
         return 'secondary';
     };
+
+    const extraActions = (
+        <>
+            {approvals.length > 0 && (
+                <AppButton
+                    variant="soft-primary"
+                    size="sm"
+                    icon="solar:users-group-two-rounded-broken"
+                    onClick={signatoryModal.show}
+                >
+                    Signatory Approvals
+                </AppButton>
+            )}
+        </>
+    );
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -247,10 +241,9 @@ const MyLeaveRequestDetailsPage = () => {
                         can_cancel: details?.can_cancel,
                         can_update: details?.can_update,
                         can_edit: details?.can_update,
-                        signatory_details: transformedSignatoryDetails,
                     }}
-                    signatory_details={transformedSignatoryDetails}
-                    showSignatory={Boolean(transformedSignatoryDetails)}
+                    showSignatory={false}
+                    extraActions={extraActions}
                     title={policy.leave_type || 'Leave Request'}
                     can={can}
                     api={myLeaveRequestApi}
@@ -269,6 +262,15 @@ const MyLeaveRequestDetailsPage = () => {
                             ? `Period: ${formatDate(details.leave_start_date, '—')} to ${formatDate(details.leave_end_date, '—')} (${details.leave_days} ${details.leave_days === 1 ? 'Day' : 'Days'})`
                             : ''
                     }
+                />
+
+                <LeaveSignatoryModal
+                    show={signatoryModal.open}
+                    onHide={signatoryModal.hide}
+                    approvals={approvals}
+                    leaveId={leaveId}
+                    status={details?.status}
+                    onActionSuccess={loadDetails}
                 />
 
                 {/* KPI Metrics Strip */}

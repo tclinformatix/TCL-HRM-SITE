@@ -50,8 +50,9 @@ const SignatoryCard = ({
 }) => {
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
-  const taskType = isWrapped ? signatory_details.task_type : propTaskType;
-  const resolvedTaskId = taskId || (isWrapped ? signatory_details.task_content_type_id : null);
+  const taskType = (isWrapped && signatory_details.task_type) ? signatory_details.task_type : propTaskType
+  const resolvedTaskId = taskId || (isWrapped ? signatory_details.task_content_type_id : null)
+  const resolvedObjectId = (isWrapped && signatory_details.task_object_id) ? signatory_details.task_object_id : (objectId || signatory_details?.task_object_id)
 
   const [activeTaskId, setActiveTaskId] = useState(resolvedTaskId || null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
@@ -65,9 +66,9 @@ const SignatoryCard = ({
     }
 
     if (modelName) {
-      modelName = modelName.toLowerCase()
+      const cleanModelName = modelName.toLowerCase()
       signatoryApprovalApi
-        .getContentType(modelName)
+        .getContentType(cleanModelName)
         .then((data) => {
           if (data && data.length > 0) {
             setActiveTaskId(data[0].id)
@@ -111,20 +112,21 @@ const SignatoryCard = ({
       return
     }
 
-    const targetRecordId = selectedPk || objectId;
+    const taskObjectId = resolvedObjectId || objectId
+    const approvalRecordId = selectedPk
 
     const apiMap = {
-      approve: () => (api?.approve ? api.approve(targetRecordId, c) : signatoryApprovalApi.approve(targetRecordId, c, isHrm)),
-      reject: () => (api?.reject ? api.reject(targetRecordId, c) : signatoryApprovalApi.reject(targetRecordId, c, isHrm)),
+      approve: () => (api?.approve ? api.approve(approvalRecordId, c) : signatoryApprovalApi.approve(approvalRecordId, c, isHrm)),
+      reject: () => (api?.reject ? api.reject(approvalRecordId, c) : signatoryApprovalApi.reject(approvalRecordId, c, isHrm)),
       overrideApprove: () => {
-        if (api?.overrideApprove) return api.overrideApprove(targetRecordId, c);
-        if (!activeTaskId) throw new Error('Task ID is not defined');
-        return signatoryApprovalApi.overrideApprove(activeTaskId, targetRecordId, c, isHrm, taskType);
+        if (api?.overrideApprove) return api.overrideApprove(taskObjectId, c)
+        if (!activeTaskId) throw new Error('Task ID is not defined')
+        return signatoryApprovalApi.overrideApprove(activeTaskId, taskObjectId, c, isHrm, taskType)
       },
       overrideReject: () => {
-        if (api?.overrideReject) return api.overrideReject(targetRecordId, c);
-        if (!activeTaskId) throw new Error('Task ID is not defined');
-        return signatoryApprovalApi.overrideReject(activeTaskId, targetRecordId, c, isHrm, taskType);
+        if (api?.overrideReject) return api.overrideReject(taskObjectId, c)
+        if (!activeTaskId) throw new Error('Task ID is not defined')
+        return signatoryApprovalApi.overrideReject(activeTaskId, taskObjectId, c, isHrm, taskType)
       },
     }
 
@@ -141,7 +143,7 @@ const SignatoryCard = ({
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm, taskType, api])
+  }, [comment, activeModal, selectedPk, resolvedObjectId, objectId, activeTaskId, onActionSuccess, isHrm, taskType, api])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(actualDetails || {}).sort(([a], [b]) => Number(a) - Number(b))
