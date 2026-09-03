@@ -1,21 +1,29 @@
 // components/ProfileDropdown.jsx
 'use client';
 
+import { useEffect, useState } from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
 import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
 import { useBranding } from '@/context/BrandingContext';
 
 const ProfileDropdown = () => {
   const [loggingOut, setLoggingOut] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [menuImgError, setMenuImgError] = useState(false);
 
   const {
     user,
     loading,
   } = useBranding();
+
+  // Reset image error states if user profile photo URL changes
+  useEffect(() => {
+    setImgError(false);
+    setMenuImgError(false);
+  }, [user?.profile_photo_url]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -48,7 +56,7 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          {user?.profile_photo_url ? (
+          {user?.profile_photo_url && !imgError ? (
             <Image
               className="rounded-circle"
               width={32}
@@ -56,13 +64,15 @@ const ProfileDropdown = () => {
               src={user.profile_photo_url}
               alt="avatar"
               style={{ objectFit: 'cover' }}
+              onError={() => setImgError(true)}
+              unoptimized
             />
           ) : (
             <div
-              className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
+              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
               style={{ width: '32px', height: '32px' }}
             >
-              <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '16px' }} />
+              <IconifyIcon icon="solar:user-bold" style={{ fontSize: '16px' }} />
             </div>
           )}
         </span>
@@ -72,7 +82,7 @@ const ProfileDropdown = () => {
         {/* User Header Card */}
         <div className="profile-header-card">
           <div className="profile-avatar-wrap">
-            {user?.profile_photo_url ? (
+            {user?.profile_photo_url && !menuImgError ? (
               <Image
                 className="rounded-circle"
                 width={40}
@@ -80,6 +90,8 @@ const ProfileDropdown = () => {
                 src={user.profile_photo_url}
                 alt="avatar"
                 style={{ objectFit: 'cover' }}
+                onError={() => setMenuImgError(true)}
+                unoptimized
               />
             ) : (
               <div
