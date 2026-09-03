@@ -16,7 +16,7 @@ const NotesModal = ({
       title={
         <span>
           <IconifyIcon icon="solar:notes-broken" className="me-2 text-primary align-middle" />
-          Attendance Notes & Remarks
+          Attendance Punches & Remarks
         </span>
       }
       showSubmit={false}
