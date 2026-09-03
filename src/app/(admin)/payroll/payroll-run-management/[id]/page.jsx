@@ -201,6 +201,14 @@ const PayrollRunDetailsPage = () => {
         };
     }, [details?.status, loadDetails]);
 
+    const handleWorkflowSuccess = useCallback(async () => {
+        await Promise.all([
+            loadDetails(true),
+            loadVouchers(),
+            loadAdvices(),
+        ]);
+    }, [loadDetails, loadVouchers, loadAdvices]);
+
     const fallbackUrl = `/payroll/payroll-run-management?company_id=${companyId}`;
 
     const handleDeleteSuccess = () => {
@@ -603,6 +611,8 @@ const PayrollRunDetailsPage = () => {
                     isHrm={true}
                     fallbackUrl={fallbackUrl}
                     onDeleteSuccess={handleDeleteSuccess}
+                    onWorkflowSuccess={handleWorkflowSuccess}
+                    onSignatorySuccess={handleWorkflowSuccess}
                     historyFetchData={() => payrollRunApi.getHistory(requestId)}
                     historyModelName={`Payroll Run #${details?.id}`}
                     extraActions={extraActions}

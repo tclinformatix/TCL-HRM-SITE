@@ -644,7 +644,7 @@ export const attendanceRecordApi = {
     },
 
     /**
-     * Fetch company monthly calendar Excel blob
+     * Trigger company monthly calendar Excel generation (processed asynchronously on backend)
      */
     companyMonthlyCalendarExcel: async ({ date, companyId, locationId, departmentId, status }) => {
         const queryParams = new URLSearchParams({
@@ -665,7 +665,7 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return downloadBlobResponse(response, `company_monthly_calendar_report_${date}.xlsx`);
+        return response;
     },
 
     getHistory: async (pk) => {
