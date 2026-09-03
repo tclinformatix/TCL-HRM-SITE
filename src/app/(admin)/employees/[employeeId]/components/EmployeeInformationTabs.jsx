@@ -20,6 +20,7 @@ import MedicalHistoryTab from './MedicalHistoryTab';
 import PoliceCaseTab from './PoliceCaseTab';
 import SalaryStructureCard from './SalaryStructureCard';
 import EmployeeWorkSchedule from './EmployeeWorkSchedule';
+import ReportingTab from './ReportingTab';
 
 const EmployeeInformationTabs = ({
     employee,
@@ -150,6 +151,19 @@ const EmployeeInformationTabs = ({
                         onRefresh={onRefresh}
                     />
                 </div>
+            )
+        },
+        {
+            key: 'reporting',
+            label: 'Reporting',
+            icon: 'solar:users-group-rounded-broken',
+            // Gated on `employee-hierarchy`, not `employee`: seeing someone's
+            // record does not imply seeing the org structure around them. The tab
+            // checks the permission itself and renders an access notice, so the
+            // gate lives in one place rather than being duplicated here.
+            visible: canViewTabs,
+            content: () => (
+                <ReportingTab employee={employee} />
             )
         }
     ];

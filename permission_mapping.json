@@ -1516,6 +1516,12 @@
         "analysis": [
             "app/(admin)/employees/employee-hierarchy/page.jsx"
         ],
+        "audit-view": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
         "create": [
             "app/(admin)/employees/employee-hierarchy/page.jsx"
         ],
@@ -1523,9 +1529,11 @@
             "app/(admin)/employees/employee-hierarchy/page.jsx"
         ],
         "update": [
+            "app/(admin)/employees/[employeeId]/components/ReportingTab.jsx",
             "app/(admin)/employees/employee-hierarchy/page.jsx"
         ],
         "view": [
+            "app/(admin)/employees/[employeeId]/components/ReportingTab.jsx",
             "app/(admin)/employees/employee-hierarchy/page.jsx"
         ]
     },
