@@ -47,17 +47,20 @@ const LeaveSignatoryModal = ({
 
         setSubmitting(true);
         try {
+            const targetId = selectedApproval?.approval_id || leaveId;
+            console.log(targetId)
+
             if (activeActionModal === 'approve') {
-                await leaveManagementApi.approve(leaveId, comments.trim() || 'Approved');
+                await leaveManagementApi.approve(targetId, comments.trim() || 'Approved');
                 showToast('Leave request approved successfully.', 'success');
             } else if (activeActionModal === 'reject') {
-                await leaveManagementApi.reject(leaveId, comments.trim());
+                await leaveManagementApi.reject(targetId, comments.trim());
                 showToast('Leave request rejected.', 'success');
             } else if (activeActionModal === 'overrideApprove') {
-                await leaveManagementApi.overrideApprove(leaveId, comments.trim() || 'Approved');
+                await leaveManagementApi.overrideApprove(targetId, comments.trim() || 'Approved');
                 showToast('Leave request override approved.', 'success');
             } else if (activeActionModal === 'overrideReject') {
-                await leaveManagementApi.overrideReject(leaveId, comments.trim());
+                await leaveManagementApi.overrideReject(targetId, comments.trim());
                 showToast('Leave request override rejected.', 'success');
             }
 

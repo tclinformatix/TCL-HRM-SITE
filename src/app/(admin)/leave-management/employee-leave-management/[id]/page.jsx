@@ -121,6 +121,7 @@ const LeaveManagementDetailsPage = () => {
 
     // Adapt approvals array into standard signatory_details schema for DetailsPageHeader
     const transformedSignatoryDetails = useMemo(() => {
+        console.log('approvals', details?.approvals)
         if (!Array.isArray(details?.approvals) || details.approvals.length === 0) return null;
         const result = {};
         details.approvals.forEach((layer) => {
@@ -235,7 +236,13 @@ const LeaveManagementDetailsPage = () => {
                         : ''
                 }
                 can={can}
-                api={leaveManagementApi}
+                api={{
+                    ...leaveManagementApi,
+                    approve: (approvalId, comments) => leaveManagementApi.approve(approvalId, comments),
+                    reject: (approvalId, comments) => leaveManagementApi.reject(approvalId, comments),
+                    overrideApprove: (approvalId, comments) => leaveManagementApi.overrideApprove(approvalId, comments),
+                    overrideReject: (approvalId, comments) => leaveManagementApi.overrideReject(approvalId, comments),
+                }}
                 modelName="Leave Request"
                 fallbackUrl={LIST_URL}
                 setIsEditing={editModal.show}

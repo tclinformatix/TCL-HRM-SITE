@@ -111,7 +111,7 @@ const SignatoryCard = ({
       return
     }
 
-    const targetRecordId = objectId || selectedPk;
+    const targetRecordId = selectedPk || objectId;
 
     const apiMap = {
       approve: () => (api?.approve ? api.approve(targetRecordId, c) : signatoryApprovalApi.approve(selectedPk, c, isHrm)),
