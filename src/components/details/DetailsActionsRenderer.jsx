@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { Dropdown, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -135,6 +135,32 @@ export default function DetailsActionsRenderer({
   const [exportingExcel, setExportingExcel] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const closeTimeoutRef = useRef(null)
+
+  const clearCloseTimeout = useCallback(() => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current)
+      closeTimeoutRef.current = null
+    }
+  }, [])
+
+  const handleMouseEnter = useCallback(() => {
+    clearCloseTimeout()
+    setDropdownOpen(true)
+  }, [clearCloseTimeout])
+
+  const handleMouseLeave = useCallback(() => {
+    clearCloseTimeout()
+    closeTimeoutRef.current = setTimeout(() => {
+      setDropdownOpen(false)
+    }, 220)
+  }, [clearCloseTimeout])
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimeout()
+    }
+  }, [clearCloseTimeout])
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -974,7 +1000,12 @@ export default function DetailsActionsRenderer({
             align="end"
             className={`d-inline-block ${className}`}
             show={dropdownOpen}
-            onToggle={(isOpen) => setDropdownOpen(isOpen)}
+            onToggle={(isOpen) => {
+              clearCloseTimeout()
+              setDropdownOpen(isOpen)
+            }}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
           >
             <Dropdown.Toggle
               as={AppButton}
@@ -1003,13 +1034,27 @@ export default function DetailsActionsRenderer({
                 zIndex: 1065,
                 borderRadius: '12px',
                 padding: '6px 6px',
-                borderColor: isDark ? 'rgba(51, 65, 85, 0.8)' : 'rgba(226, 232, 240, 0.9)',
-                background: isDark ? '#1e293b' : '#ffffff',
+                borderColor: isDark ? 'rgba(51, 65, 85, 0.85)' : 'rgba(226, 232, 240, 0.9)',
+                background: isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
                 boxShadow: isDark
-                  ? '0 18px 40px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
-                  : '0 18px 40px -4px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.04)',
+                  ? '0 20px 45px -4px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08)'
+                  : '0 20px 45px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               }}
             >
+              {/* Invisible safe hover bridge between button and menu */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '-10px',
+                  left: 0,
+                  right: 0,
+                  height: '10px',
+                  pointerEvents: 'auto',
+                }}
+              />
+
               {dropdownSections.map((group, groupIdx) => (
                 <React.Fragment key={groupIdx}>
                   {groupIdx > 0 && (
@@ -1038,7 +1083,11 @@ export default function DetailsActionsRenderer({
                     return (
                       <Dropdown.Item
                         key={itemId}
-                        onClick={item.onClick}
+                        onClick={(e) => {
+                          clearCloseTimeout()
+                          setDropdownOpen(false)
+                          item.onClick?.(e)
+                        }}
                         onMouseEnter={() => setHoveredItemId(itemId)}
                         onMouseLeave={() => setHoveredItemId(null)}
                         disabled={item.disabled || item.loading}
@@ -1049,10 +1098,11 @@ export default function DetailsActionsRenderer({
                           gap: '12px',
                           padding: '8px 12px',
                           minHeight: '38px',
-                          marginBottom: '3px',
+                          marginBottom: '2px',
                           backgroundColor: itemBg,
                           color: itemColor,
-                          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                          transition: 'background-color 0.15s ease, color 0.15s ease, transform 0.15s ease',
+                          transform: isHovered && !item.disabled && !item.loading ? 'translateX(2px)' : 'translateX(0)',
                           cursor: item.disabled ? 'not-allowed' : 'pointer',
                           opacity: item.disabled ? 0.45 : 1,
                           fontWeight: 500,
@@ -1070,7 +1120,7 @@ export default function DetailsActionsRenderer({
                               borderRadius: '7px',
                               backgroundColor: themeColors.badgeBg,
                               color: themeColors.icon,
-                              transition: 'transform 0.15s ease',
+                              transition: 'transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
                               transform: isHovered && !item.disabled ? 'scale(1.08)' : 'scale(1)',
                             }}
                           >

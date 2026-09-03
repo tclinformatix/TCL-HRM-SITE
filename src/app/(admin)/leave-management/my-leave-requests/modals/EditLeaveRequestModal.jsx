@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form, Card, Badge, Alert, Collapse } from 'react-bootstrap';
+import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 
 const EditLeaveRequestModal = ({
@@ -26,9 +27,11 @@ const EditLeaveRequestModal = ({
     const [existingDocs, setExistingDocs] = useState([]);
     const [removedDocs, setRemovedDocs] = useState([]);
     const [newDocs, setNewDocs] = useState([]);
+    const [previewDoc, setPreviewDoc] = useState(null);
 
     const [policies, setPolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
     // Leave policy balance breakdown
@@ -47,6 +50,7 @@ const EditLeaveRequestModal = ({
             setPolicies([]);
         } finally {
             setLoadingPolicies(false);
+            setInitialLoading(false);
         }
     }, []);
 
@@ -63,7 +67,10 @@ const EditLeaveRequestModal = ({
             setRemovedDocs([]);
             setNewDocs([]);
             setShowTerms(false);
+            setInitialLoading(true);
             fetchPolicies();
+        } else {
+            setInitialLoading(false);
         }
     }, [show, record, fetchPolicies]);
 
@@ -242,11 +249,13 @@ const EditLeaveRequestModal = ({
             formData.leave_end_date < formData.leave_start_date);
 
     return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title={`Edit Leave Request #${record?.id || ''}`}
+        <>
+            <AppModal
+                show={show && !previewDoc}
+                onHide={onHide}
+                title={`Edit Leave Request #${record?.id || ''}`}
             size="lg"
+            loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
             onSubmit={handleFormSubmit}
             submitLabel="Save Changes"
             submitIcon="solar:diskette-broken"
@@ -325,35 +334,25 @@ const EditLeaveRequestModal = ({
                                     </Row>
                                 ) : null}
 
-                                {/* Optional Badges & Policy Terms Toggle */}
-                                {(selectedPolicy.allow_document_upload || selectedPolicy.terms_and_conditions) && (
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 pt-1">
-                                        <div>
-                                            {selectedPolicy.allow_document_upload && (
-                                                <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle">
-                                                    Document Required
-                                                </Badge>
-                                            )}
-                                        </div>
-
-                                        {selectedPolicy.terms_and_conditions && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 ms-auto fs-12 fw-medium"
-                                                onClick={() => setShowTerms((prev) => !prev)}
-                                                style={{ transition: 'color 0.15s ease' }}
-                                            >
-                                                <IconifyIcon
-                                                    icon="solar:alt-arrow-down-broken"
-                                                    className="fs-14"
-                                                    style={{
-                                                        transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
-                                                        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                                                    }}
-                                                />
-                                                {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
-                                            </button>
-                                        )}
+                                {/* Optional Policy Terms Toggle */}
+                                {selectedPolicy.terms_and_conditions && (
+                                    <div className="d-flex justify-content-end mt-2 pt-1">
+                                        <button
+                                            type="button"
+                                            className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 fs-12 fw-medium"
+                                            onClick={() => setShowTerms((prev) => !prev)}
+                                            style={{ transition: 'color 0.15s ease' }}
+                                        >
+                                            <IconifyIcon
+                                                icon="solar:alt-arrow-down-broken"
+                                                className="fs-14"
+                                                style={{
+                                                    transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                    transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                }}
+                                            />
+                                            {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
+                                        </button>
                                     </div>
                                 )}
 
@@ -493,30 +492,13 @@ const EditLeaveRequestModal = ({
                 {existingDocs.length > 0 && (
                     <Col md={12}>
                         <Form.Label className="fw-semibold">Existing Attached Documents</Form.Label>
-                        <div className="d-flex flex-column gap-1">
-                            {existingDocs.map((doc, idx) => {
-                                const docName = getDocFileName(doc, idx);
-                                return (
-                                    <div
-                                        key={idx}
-                                        className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                    >
-                                        <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
-                                            {docName}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-link text-danger p-0 border-0"
-                                            onClick={() => handleRemoveExistingDoc(doc, idx)}
-                                            title="Remove document"
-                                        >
-                                            <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        <FileAttachmentList
+                            files={existingDocs}
+                            onRemove={handleRemoveExistingDoc}
+                            onPreview={setPreviewDoc}
+                            badgeText="Existing"
+                            badgeVariant="primary"
+                        />
                     </Col>
                 )}
 
@@ -550,33 +532,27 @@ const EditLeaveRequestModal = ({
                             />
 
                             {newDocs.length > 0 && (
-                                <div className="mt-2 d-flex flex-column gap-1">
-                                    {newDocs.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                        >
-                                            <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-success flex-shrink-0" />
-                                                {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                                            </span>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-link text-danger p-0 border-0"
-                                                onClick={() => handleRemoveNewFile(idx)}
-                                                title="Remove file"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                <FileAttachmentList
+                                    files={newDocs}
+                                    onRemove={handleRemoveNewFile}
+                                    onPreview={setPreviewDoc}
+                                    badgeText="New"
+                                    badgeVariant="success"
+                                    className="mt-2"
+                                />
                             )}
                         </Form.Group>
                     </Col>
                 )}
             </Row>
         </AppModal>
+
+        <FilePreviewModal
+            show={!!previewDoc}
+            file={previewDoc}
+            onHide={() => setPreviewDoc(null)}
+        />
+    </>
     );
 };
 

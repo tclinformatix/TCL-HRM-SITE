@@ -17,6 +17,8 @@ const CompanyFilter = ({
   placeholder = 'Select Company',
   className = 'h-100 w-100 d-flex flex-column',
   truncateLength = 30,
+  valueKey = 'id',
+  labelKey = 'name',
   ...rest
 }) => {
   const isFieldDisabled = disabled || options.length <= 1
@@ -34,6 +36,8 @@ const CompanyFilter = ({
       disabled={isFieldDisabled}
       isClearable={isClearable}
       truncateLength={truncateLength}
+      valueKey={valueKey}
+      labelKey={labelKey}
       {...rest}
     />
   )

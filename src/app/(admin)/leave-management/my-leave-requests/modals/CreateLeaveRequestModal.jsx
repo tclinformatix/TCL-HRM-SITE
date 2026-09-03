@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Form, Card, Badge, Alert, Collapse } from 'react-bootstrap';
+import { Row, Col, Form, Card, Alert, Collapse } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 
 const CreateLeaveRequestModal = ({
@@ -27,8 +28,10 @@ const CreateLeaveRequestModal = ({
     });
 
     const [documents, setDocuments] = useState([]);
+    const [previewDoc, setPreviewDoc] = useState(null);
     const [policies, setPolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
+    const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
     // Leave policy balance breakdown
@@ -48,6 +51,9 @@ const CreateLeaveRequestModal = ({
             setDocuments([]);
             setShowTerms(false);
             setBreakdown(null);
+            setInitialLoading(true);
+        } else {
+            setInitialLoading(false);
         }
     }, [show, preselectedCompany]);
 
@@ -55,6 +61,7 @@ const CreateLeaveRequestModal = ({
     const fetchPolicies = useCallback(async (companyId) => {
         if (!companyId) {
             setPolicies([]);
+            setInitialLoading(false);
             return;
         }
         setLoadingPolicies(true);
@@ -67,6 +74,7 @@ const CreateLeaveRequestModal = ({
             setPolicies([]);
         } finally {
             setLoadingPolicies(false);
+            setInitialLoading(false);
         }
     }, []);
 
@@ -207,11 +215,13 @@ const CreateLeaveRequestModal = ({
             formData.leave_end_date < formData.leave_start_date);
 
     return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Apply for Leave"
+        <>
+            <AppModal
+                show={show && !previewDoc}
+                onHide={onHide}
+                title="Apply for Leave"
             size="lg"
+            loading={initialLoading || (show && policies.length === 0 && loadingPolicies)}
             onSubmit={handleFormSubmit}
             submitLabel="Submit Application"
             submitIcon="solar:plain-2-broken"
@@ -306,35 +316,25 @@ const CreateLeaveRequestModal = ({
                                     </Row>
                                 ) : null}
 
-                                {/* Optional Badges & Policy Terms Toggle */}
-                                {(selectedPolicy.allow_document_upload || selectedPolicy.terms_and_conditions) && (
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2 pt-1">
-                                        <div>
-                                            {selectedPolicy.allow_document_upload && (
-                                                <Badge bg="warning-subtle" text="warning" className="border border-warning-subtle">
-                                                    Document Required
-                                                </Badge>
-                                            )}
-                                        </div>
-
-                                        {selectedPolicy.terms_and_conditions && (
-                                            <button
-                                                type="button"
-                                                className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 ms-auto fs-12 fw-medium"
-                                                onClick={() => setShowTerms((prev) => !prev)}
-                                                style={{ transition: 'color 0.15s ease' }}
-                                            >
-                                                <IconifyIcon
-                                                    icon="solar:alt-arrow-down-broken"
-                                                    className="fs-14"
-                                                    style={{
-                                                        transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
-                                                        transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                                                    }}
-                                                />
-                                                {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
-                                            </button>
-                                        )}
+                                {/* Optional Policy Terms Toggle */}
+                                {selectedPolicy.terms_and_conditions && (
+                                    <div className="d-flex justify-content-end mt-2 pt-1">
+                                        <button
+                                            type="button"
+                                            className="btn btn-link btn-sm p-0 text-primary text-decoration-none d-flex align-items-center gap-1 fs-12 fw-medium"
+                                            onClick={() => setShowTerms((prev) => !prev)}
+                                            style={{ transition: 'color 0.15s ease' }}
+                                        >
+                                            <IconifyIcon
+                                                icon="solar:alt-arrow-down-broken"
+                                                className="fs-14"
+                                                style={{
+                                                    transform: showTerms ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                    transition: 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                }}
+                                            />
+                                            {showTerms ? 'Hide Policy Terms' : 'View Policy Terms'}
+                                        </button>
                                     </div>
                                 )}
 
@@ -487,33 +487,25 @@ const CreateLeaveRequestModal = ({
                             />
 
                             {documents.length > 0 && (
-                                <div className="mt-2 d-flex flex-column gap-1">
-                                    {documents.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="d-flex align-items-center justify-content-between p-2 rounded bg-light border fs-12"
-                                        >
-                                            <span className="text-truncate me-2 d-flex align-items-center gap-2">
-                                                <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary flex-shrink-0" />
-                                                {file.name} ({(file.size / 1024).toFixed(1)} KB)
-                                            </span>
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-link text-danger p-0 border-0"
-                                                onClick={() => handleRemoveFile(idx)}
-                                                title="Remove file"
-                                            >
-                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-16" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
+                                <FileAttachmentList
+                                    files={documents}
+                                    onRemove={handleRemoveFile}
+                                    onPreview={setPreviewDoc}
+                                    className="mt-2"
+                                />
                             )}
                         </Form.Group>
                     </Col>
                 )}
             </Row>
         </AppModal>
+
+        <FilePreviewModal
+            show={!!previewDoc}
+            file={previewDoc}
+            onHide={() => setPreviewDoc(null)}
+        />
+    </>
     );
 };
 
