@@ -92,7 +92,7 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [locationFilter, setLocationFilter] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -260,7 +260,7 @@ const PayrollRunRecordsPage = () => {
             })
             .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
-        const scope = locationFilter ? ` in ${locationFilter}` : '';
+        const scope = selectedLocation ? ` in ${selectedLocation}` : '';
         showToast(
             `Selected ${unpaidEmployees.length} unpaid employee(s)${scope} for disbursement`,
             'success'
@@ -723,19 +723,19 @@ const PayrollRunRecordsPage = () => {
         return can.update && !isCalculating && (status === 'DRAFT' || status === 'CALCULATED');
     }, [runDetails, can.update, isCalculating]);
 
+    // Mirrors the server's rule for editing *records*: PayrollRecordViewSet.update_payroll_record
+    // rejects only APPROVED and PAID runs, and update_payroll_record_calculation accepts
+    // DRAFT / CALCULATED / FINALIZED. This used to branch on `runDetails.can_update`, which the API
+    // has never returned - PayrollRunSerializer exposes `can_edit` - so the branch was dead and the
+    // fallback always ran. `can_edit` is not the right flag to switch to either: it is the
+    // run-level edit permission (DRAFT/CALCULATED only) and would lock FINALIZED runs the server
+    // still accepts record edits for.
     const isReadOnly = useMemo(() => {
         if (isCalculating) return true;
-        // Respect explicit can_update flag from details API if present
-        if (runDetails && typeof runDetails.can_update === 'boolean') {
-            return !runDetails.can_update || !can.update;
-        }
 
-        // Fallback status checks
-        return runDetails?.status === 'POSTED' ||
-            runDetails?.status === 'APPROVED' ||
-            runDetails?.status === 'Approved' ||
-            runDetails?.status === 'FINALIZED' ||
-            runDetails?.status === 'Finalized' ||
+        const status = (runDetails?.status || '').toUpperCase();
+        return status === 'POSTED' ||
+            status === 'APPROVED' ||
             runDetails?.is_paid ||
             !can.update;
     }, [runDetails, can.update, isCalculating]);
@@ -813,33 +813,31 @@ const PayrollRunRecordsPage = () => {
         return isNaN(num) ? '0.00' : num.toFixed(2);
     };
 
-    // The locations actually present in this run, for the toolbar filter. Built from the
-    // loaded records rather than fetched, so it can never offer a location that has nobody
-    // on this sheet.
-    const locationOptions = useMemo(() => {
-        const seen = new Set();
+    const uniqueLocations = useMemo(() => {
+        if (!excelData) return [];
+        const locationsSet = new Set();
         excelData.forEach(r => {
-            if (r.employee_location_short) seen.add(r.employee_location_short);
+            if (r.employee_working_location) {
+                locationsSet.add(r.employee_working_location);
+            }
         });
-        return Array.from(seen)
+        return Array.from(locationsSet)
             .sort((a, b) => a.localeCompare(b))
             .map(location => ({ value: location, label: location }));
     }, [excelData]);
 
+    // Must read `excelData`, not `records`. `records` is the pristine server copy; `excelData` is
+    // the edit buffer, and `handleCellChange` writes only to the latter. The table body, the
+    // summary tiles, the Excel export and fill-down all render from this memo, so pointing it at
+    // `records` bound every cell's controlled <input> to the *unedited* value - typing changed
+    // nothing on screen and the whole sheet read as non-editable.
     const filteredRecords = useMemo(() => {
-        // `selectedLocation` was read here and declared nowhere — a ReferenceError thrown on
-        // every render of the sheet. The block was dead as well as broken: it filtered into
-        // a local `records` that nothing below ever read, because the location filter moved
-        // to `locationFilter` (applied a few lines down) when the toolbar select replaced
-        // the old dropdown.
-        const query = searchQuery.trim().toLowerCase();
         let rows = excelData;
-
-        if (locationFilter) {
-            rows = rows.filter(r => r.employee_location_short === locationFilter);
+        if (selectedLocation) {
+            rows = rows.filter(r => r.employee_working_location === selectedLocation);
         }
+        const query = searchQuery.trim().toLowerCase();
         if (!query) return rows;
-
         return rows.filter(r =>
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
@@ -848,7 +846,7 @@ const PayrollRunRecordsPage = () => {
             (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery, locationFilter]);
+    }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -2562,13 +2560,13 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {locationOptions.length > 1 && (
+                        {uniqueLocations.length > 1 && (
                             <UniversalSearchableDropdown
                                 name="location_filter"
                                 size="md"
-                                options={locationOptions}
-                                value={locationFilter}
-                                onChange={(e) => setLocationFilter(e.target.value)}
+                                options={uniqueLocations}
+                                value={selectedLocation}
+                                onChange={(e) => setSelectedLocation(e.target.value)}
                                 disabled={isCalculating}
                                 placeholder="All Locations"
                                 showIcon={false}
@@ -2616,7 +2614,7 @@ const PayrollRunRecordsPage = () => {
                             )
                         )}
                         {/* One control, not three.
-                            The old row put "Select All Unpaid in {locationFilter}",
+                            The old row put "Select All Unpaid in {selectedLocation}",
                             "Deselect All (n)" and "Disburse Selected" side by side, and
                             AppButton forces `text-nowrap` at a fixed 32px height — so a
                             location named anything longer than a word pushed the toolbar off
@@ -2647,8 +2645,8 @@ const PayrollRunRecordsPage = () => {
                                         disabledReason: 'Nobody is selected yet.',
                                     },
                                     {
-                                        label: locationFilter
-                                            ? `Select All Unpaid in ${locationFilter}`
+                                        label: selectedLocation
+                                            ? `Select All Unpaid in ${selectedLocation}`
                                             : 'Select All Unpaid',
                                         subtitle: 'Everyone in this run still awaiting payment',
                                         icon: 'solar:check-square-broken',
@@ -2913,7 +2911,7 @@ const PayrollRunRecordsPage = () => {
                 <PayrollSummaryBreakdown
                     breakdown={summaryBreakdown}
                     formatCurrency={formatCurrency}
-                    scopeLabel={locationFilter || null}
+                    scopeLabel={selectedLocation || null}
                 />
 
                 {/* Add employees to an already-calculated run — only the new people are

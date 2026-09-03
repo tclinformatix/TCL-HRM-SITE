@@ -1126,6 +1126,7 @@ export default function DetailsActionsRenderer({
               modelName={resolvedSignatoryModelName}
               status={resolvedSignatoryStatus}
               uiPermissions={can}
+              api={api}
               onActionSuccess={async () => {
                 handleCloseSignatoryModal()
                 if (resolvedOnSignatorySuccess) {

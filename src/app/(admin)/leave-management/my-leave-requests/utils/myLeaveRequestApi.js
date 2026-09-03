@@ -1,6 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { handleApiError } from '@/utils/api';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -100,10 +101,94 @@ export const myLeaveRequestApi = {
      */
     getById: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/`,
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/detail/`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
+    },
+
+    /**
+     * Update an existing leave request
+     */
+    update: async (id, data) => {
+        const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/update/`,
+            {
+                method: 'PATCH',
+                headers: getHeaders(isFormData),
+                body: isFormData ? data : JSON.stringify(data),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Delete leave request (if in draft/allowed)
+     */
+    delete: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/`,
+            {
+                method: 'DELETE',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch leave policy breakdown for the employee
+     */
+    getLeavePolicyBreakdown: async ({ leave_policy_id, company_id, leave_policy } = {}) => {
+        const queryParams = new URLSearchParams();
+        const policyId = leave_policy_id || leave_policy;
+        if (policyId) {
+            queryParams.append('leave_policy_id', policyId);
+            queryParams.append('leave_policy', policyId);
+        }
+        if (company_id) queryParams.append('company_id', company_id);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/leave-policy-breakdown/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Fetch leave balance summary for an employee
+     */
+    getLeaveBalance: async ({ year, company_id } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (year) queryParams.append('year', year);
+        if (company_id) queryParams.append('company_id', company_id);
+
+        const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/leave-balance/${queryString}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Export individual leave request document (PDF)
+     */
+    exportPdf: async (id) => {
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_leave_management/employee-leave-request/${id}/export/`,
+            { headers }
+        );
+        return downloadBlobResponse(response, `leave_request_${id}.pdf`);
+    },
+
+    export: async (id) => {
+        return myLeaveRequestApi.exportPdf(id);
     },
 };
 

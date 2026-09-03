@@ -130,9 +130,13 @@ const SearchableCheckboxList = ({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [dropdown, isOpen])
 
+  const selectedIdsSet = useMemo(() => {
+    return new Set((selectedIds || []).map((id) => String(id)))
+  }, [selectedIds])
+
   const allSelectedList = useMemo(() => {
-    return items.filter((item) => selectedIds.includes(String(item.id)))
-  }, [items, selectedIds])
+    return items.filter((item) => selectedIdsSet.has(String(item.id)))
+  }, [items, selectedIdsSet])
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase()
@@ -153,29 +157,29 @@ const SearchableCheckboxList = ({
   )
 
   const selectedList = useMemo(() => {
-    return filteredItems.filter((item) => selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    return filteredItems.filter((item) => selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet])
 
   const unselectedList = useMemo(() => {
-    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    return filteredItems.filter((item) => !selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet])
 
   const dropdownOptions = useMemo(() => {
     if (!dropdown) return filteredItems
-    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds, dropdown])
+    return filteredItems.filter((item) => !selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet, dropdown])
 
   const showGroups = !dropdown && selectedIds.length > 0 && !search
 
   const allFilteredSelected = useMemo(() => {
     const listToCheck = dropdown ? dropdownOptions : filteredItems
-    return listToCheck.length > 0 && listToCheck.every((item) => selectedIds.includes(String(item.id)))
-  }, [dropdown, dropdownOptions, filteredItems, selectedIds])
+    return listToCheck.length > 0 && listToCheck.every((item) => selectedIdsSet.has(String(item.id)))
+  }, [dropdown, dropdownOptions, filteredItems, selectedIdsSet])
 
   const noneFilteredSelected = useMemo(() => {
     const listToCheck = dropdown ? allSelectedList : filteredItems
-    return listToCheck.every((item) => !selectedIds.includes(String(item.id)))
-  }, [dropdown, allSelectedList, filteredItems, selectedIds])
+    return listToCheck.every((item) => !selectedIdsSet.has(String(item.id)))
+  }, [dropdown, allSelectedList, filteredItems, selectedIdsSet])
 
   const showSelectAll = useMemo(() => {
     return dropdown ? dropdownOptions.length > 0 : !allFilteredSelected
@@ -199,23 +203,23 @@ const SearchableCheckboxList = ({
   const handleBulkSelect = (select) => {
     if (disabled) return
     if (select) {
-      const targetIds = dropdown ? dropdownOptions.map((item) => String(item.id)) : filteredItems.map((item) => String(item.id))
+      const targetIds = dropdown ? dropdownOptions.map((item) => item.id) : filteredItems.map((item) => item.id)
       if (onSelectAll) {
         onSelectAll(targetIds, true)
       } else {
         targetIds.forEach((id) => {
-          if (!selectedIds.includes(id)) {
+          if (!selectedIdsSet.has(String(id))) {
             onToggle(id)
           }
         })
       }
     } else {
-      const targetIds = dropdown ? selectedIds : filteredItems.filter((item) => selectedIds.includes(String(item.id))).map((item) => String(item.id))
+      const targetIds = dropdown ? selectedIds : filteredItems.filter((item) => selectedIdsSet.has(String(item.id))).map((item) => item.id)
       if (onSelectAll) {
         onSelectAll(targetIds, false)
       } else {
         targetIds.forEach((id) => {
-          if (selectedIds.includes(id)) {
+          if (selectedIdsSet.has(String(id))) {
             onToggle(id)
           }
         })
@@ -393,7 +397,7 @@ const SearchableCheckboxList = ({
               </>
             ) : (
               <div className="checkbox-list-grid" style={gridStyle}>
-                {dropdownOptions.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
+                {dropdownOptions.map((item) => renderItem(item, selectedIdsSet.has(String(item.id))))}
               </div>
             )
           ) : (

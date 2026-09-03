@@ -7,6 +7,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 export const useMyLeaveRequestTableConfig = ({
     onView,
     onCancel,
+    onExport,
+    canExport = false,
+    exportingId = null,
 }) => {
     const columns = useMemo(
         () => [
@@ -47,9 +50,6 @@ export const useMyLeaveRequestTableConfig = ({
                             <div className="fw-semibold text-dark">
                                 {row.leave_policy?.leave_type || '—'}
                             </div>
-                            {/* <small className="text-muted">
-                                #{row.id}
-                            </small> */}
                         </div>
                     </div>
                 ),
@@ -91,15 +91,17 @@ export const useMyLeaveRequestTableConfig = ({
                 onClick: onView,
             },
             {
-                key: 'cancel',
-                onClick: onCancel,
-                visibleWhen: (row) => {
-                    const status = String(row?.status || '').toLowerCase();
-                    return status === 'pending';
-                },
+                key: 'export',
+                label: 'Export PDF',
+                icon: 'solar:download-broken',
+                variant: 'soft-success',
+                visible: Boolean(canExport),
+                loading: (row) => exportingId === row.id,
+                onClick: onExport,
             },
+
         ],
-        [onView, onCancel]
+        [onView, onCancel, onExport, canExport, exportingId]
     );
 
     return {

@@ -91,6 +91,40 @@ export const attendanceRecordApi = {
     },
 
     /**
+     * Day-level analytics for the records page, plus a short trend.
+     *
+     * A separate call from `list` on purpose: it takes every filter the list takes
+     * EXCEPT `status`, so the KPI cards keep describing the whole day while one of
+     * them is filtering the table. Folding this into `list` is what made clicking
+     * "Late" zero every other card.
+     */
+    getAnalytics: async ({ companyId, date, locationId, departmentId, employeeStatus, search, trendDays } = {}) => {
+        if (!companyId || !date) return null;
+
+        const queryParams = new URLSearchParams({
+            company_id: String(companyId),
+            date: String(date),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (employeeStatus) queryParams.append('employee_status', String(employeeStatus));
+        if (search) queryParams.append('search', String(search));
+        if (trendDays) queryParams.append('trend_days', String(trendDays));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/analytics/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
      * Lock attendance records for a company and date range
      */
     lock: async ({ companyId, startDate, endDate }) => {
@@ -644,7 +678,15 @@ export const attendanceRecordApi = {
     },
 
     /**
-     * Trigger company monthly calendar Excel generation (processed asynchronously on backend)
+     * Queue the company monthly calendar Excel report.
+     *
+     * This one does NOT download. The workbook is rendered by a Celery worker
+     * (`generate_company_monthly_excel_report`) because a full month for a whole
+     * company is too slow to hold a request open for; the endpoint answers 202 and
+     * the finished file arrives as a notification carrying a `download-temp` link.
+     * Saving the 202 body handed the user an .xlsx containing `{"detail": ...}`.
+     *
+     * Returns `{queued, detail}` — there is no file to name here.
      */
     companyMonthlyCalendarExcel: async ({ date, companyId, locationId, departmentId, status }) => {
         const queryParams = new URLSearchParams({
@@ -665,7 +707,36 @@ export const attendanceRecordApi = {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return response;
+        let detail = 'Your report is being generated. You will receive a notification when it is ready.';
+        try {
+            const body = await response.json();
+            detail = body.detail || detail;
+        } catch {
+            /* no JSON body — keep the default message */
+        }
+
+        return { queued: true, detail };
+    },
+
+    /**
+     * Is attendance ingestion actually running?
+     *
+     * Answered by the web process from stored state, with no dependency on Celery.
+     * That is the point: beat died at 04:15 one morning and nothing reported it,
+     * because anything scheduled to notice dies with it.
+     */
+    getIngestHealth: async () => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/ingest-health/`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
     },
 
     getHistory: async (pk) => {

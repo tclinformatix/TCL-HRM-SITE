@@ -199,7 +199,8 @@ const Notifications = () => {
     loadMore,
     markAsRead,
     fetchUnread,
-    fetchAll
+    fetchAll,
+    refreshNotifications
   } = useAppNotifications();
 
   const [markingAsRead, setMarkingAsRead] = useState(false);
@@ -254,12 +255,19 @@ const Notifications = () => {
   const toggleDropdown = useCallback(() => {
     setIsOpen((prev) => {
       const next = !prev;
-      if (next && allNotifications.length === 0) {
-        fetchAll({ page: 1, page_size: 20 });
+      if (next) {
+        // Refresh on every open, not just the first one. refreshNotifications
+        // re-issues the current view so opening the bell while the /notifications
+        // table is filtered does not reset that table to page 1.
+        if (allNotifications.length === 0) {
+          fetchAll({ page: 1, page_size: 20 });
+        } else {
+          refreshNotifications();
+        }
       }
       return next;
     });
-  }, [fetchAll, allNotifications.length]);
+  }, [fetchAll, refreshNotifications, allNotifications.length]);
 
   const notificationsToShow = activeTab === 'unread'
     ? unreadNotifications

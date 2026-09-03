@@ -151,6 +151,21 @@ export const useAttendanceRecordTableConfig = ({
                     )}
                     <div className="position-relative d-flex align-items-center justify-content-start w-100" style={{ minHeight: '24px' }}>
                         <StatusBadge value={value} status_display={capitalizeStatus(value)} />
+                        {/*
+                          A status computed from punch data the system knows is incomplete.
+                          It is still shown - a missing row is worse than a hedged one - but
+                          it must not read as settled fact. This is the 31 Aug case: a whole
+                          company recorded as arriving after lunch because the morning had
+                          never been fetched, stated with the same confidence as a real day.
+                        */}
+                        {record.data_confidence === 'provisional' && (
+                            <IconifyIcon
+                                icon="solar:question-circle-broken"
+                                className="text-warning fs-14 position-absolute"
+                                style={{ top: '50%', right: record.is_locked ? '20px' : '0', transform: 'translateY(-50%)' }}
+                                title={record.provisional_reason || 'Source punch data may be incomplete'}
+                            />
+                        )}
                         {record.is_locked && (
                             <IconifyIcon
                                 icon="solar:lock-broken"

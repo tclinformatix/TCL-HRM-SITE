@@ -49,6 +49,12 @@ export const saveBlob = (blob, filename) => {
  *
  * Reads a JSON error body when the response failed, so a 403 from a permission
  * check surfaces its real message instead of downloading a file full of the error.
+ *
+ * A 202 is not a file. Endpoints whose report is rendered by a Celery worker answer
+ * 202 with `{detail}` and deliver the real workbook later as a notification link, so
+ * saving that body would hand the user a .xlsx containing a line of JSON. `response.ok`
+ * is true for 202, so without this branch the failure is completely silent — the
+ * browser downloads something, and it looks like the export worked.
  */
 export const downloadBlobResponse = async (response, fallbackName = 'download') => {
   if (!response.ok) {
@@ -62,6 +68,17 @@ export const downloadBlobResponse = async (response, fallbackName = 'download') 
     const error = new Error(message)
     error.status = response.status
     throw error
+  }
+
+  if (response.status === 202) {
+    let detail = 'Your report is being generated. You will receive a notification when it is ready.'
+    try {
+      const body = await response.json()
+      detail = body.detail || detail
+    } catch {
+      /* no body — keep the default message */
+    }
+    return { queued: true, detail }
   }
 
   const blob = await response.blob()

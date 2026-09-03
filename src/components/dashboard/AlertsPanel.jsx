@@ -13,9 +13,19 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * so the number and the page it opens cannot disagree.
  */
 
-const AlertChip = ({ icon, label, value, variant, href }) => {
+const AlertChip = ({ icon, label, value, variant, href, onClick, active, title }) => {
+  const interactive = !!(href || onClick)
   const body = (
-    <div className={`d-flex align-items-center justify-content-between p-2 rounded-3 border border-${variant}-subtle bg-${variant}-subtle h-100`}>
+    <div
+      title={title}
+      className={`d-flex align-items-center justify-content-between p-2 rounded-3 border bg-${variant}-subtle h-100 ${
+        active ? `border-${variant}` : `border-${variant}-subtle`
+      }`}
+      style={{
+        cursor: interactive ? 'pointer' : 'default',
+        boxShadow: active ? `0 0 0 2px rgba(var(--bs-${variant}-rgb), 0.2)` : undefined,
+        transition: 'box-shadow 0.15s ease, border-color 0.15s ease',
+      }}>
       <div className="d-flex align-items-center gap-2 min-w-0">
         <IconifyIcon icon={icon} className={`text-${variant} fs-18 flex-shrink-0`} />
         <span className={`fw-semibold text-${variant}-emphasis text-truncate`} style={{ fontSize: '0.76rem' }}>
@@ -27,7 +37,30 @@ const AlertChip = ({ icon, label, value, variant, href }) => {
       </span>
     </div>
   )
-  return href ? <Link href={href} className="text-decoration-none d-block h-100">{body}</Link> : body
+  if (href) {
+    return <Link href={href} className="text-decoration-none d-block h-100">{body}</Link>
+  }
+  // A chip with a list behind it selects that list rather than navigating; a chip
+  // with neither stays inert rather than pretending to be a button.
+  if (onClick) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={!!active}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onClick(e)
+          }
+        }}
+        className="h-100">
+        {body}
+      </div>
+    )
+  }
+  return body
 }
 
 const AlertRow = ({ row }) => {
@@ -65,6 +98,7 @@ const AlertsPanel = ({
   icon = 'solar:bell-bing-broken',
   iconVariant = 'danger',
   chips = [],
+  note = null,
   rows = [],
   rowsLabel = 'Most Urgent',
   emptyIcon = 'solar:check-circle-broken',
@@ -83,11 +117,31 @@ const AlertsPanel = ({
 
       {chips.length > 0 && (
         <div className="row g-2 mb-3">
-          {chips.map((chip) => (
-            <div key={chip.key} className="col-6 col-xl-4">
+          {/* `key` is pulled out of the spread: React warns loudly when a props
+              object containing one is spread into JSX, and it is not a prop
+              AlertChip has any use for. */}
+          {chips.map(({ key, ...chip }) => (
+            <div key={key} className="col-6 col-xl-4">
               <AlertChip {...chip} />
             </div>
           ))}
+        </div>
+      )}
+
+      {/* A chip can raise a question its own count cannot answer ("Unverified 344" —
+          why, and what clears it?). This is where that answer goes: a tooltip is
+          hover-only and unreachable on touch, so anything a user needs in order to
+          act on a chip belongs on the panel itself. */}
+      {note && (
+        <div
+          className="d-flex gap-2 p-2 mb-3 rounded-3 border border-secondary-subtle bg-secondary-subtle"
+          style={{ fontSize: '0.72rem', lineHeight: 1.45 }}>
+          <IconifyIcon
+            icon="solar:info-circle-broken"
+            className="text-secondary-emphasis flex-shrink-0 mt-1"
+            style={{ width: 14, height: 14 }}
+          />
+          <span className="text-secondary-emphasis">{note}</span>
         </div>
       )}
 

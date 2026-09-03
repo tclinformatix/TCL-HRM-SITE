@@ -1015,12 +1015,13 @@ const TableView = ({
       return (
         <tr
           key={record.id ?? idx}
-          className={customClass}
+          className={`table-row-fade-in ${customClass}`.trim()}
           style={{
             verticalAlign: 'middle',
             cursor: loadingRow ? 'wait' : (onRowClick ? 'pointer' : 'default'),
             opacity: loadingRow ? 0.7 : 1,
             pointerEvents: loadingRow ? 'none' : 'auto',
+            animationDelay: `${Math.min(idx * 0.07, 1.2)}s`,
           }}
           onClick={onRowClick && !loadingRow ? (e) => handleRowClick(record, idx, e) : undefined}>
           {checkboxCol && (
