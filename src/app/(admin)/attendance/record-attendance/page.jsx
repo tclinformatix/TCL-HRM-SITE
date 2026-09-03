@@ -405,6 +405,7 @@ const AttendanceRecordPage = () => {
   const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false)
   const [showCompanyReportModal, setShowCompanyReportModal] = useState(false)
   const [showNotesModal, setShowNotesModal] = useState(false)
+  const [notesLoading, setNotesLoading] = useState(false)
   const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false)
   const [showMonthlyExportModal, setShowMonthlyExportModal] = useState(false)
   const [monthlyExportSubtype, setMonthlyExportSubtype] = useState('summarized') // 'summarized' or 'calendar'
@@ -1431,10 +1432,39 @@ const AttendanceRecordPage = () => {
     }
   }, [uiPermissions.canReport, selectedCompany, selectedDate, fetchCompanyMonthlyReport, showAlert])
 
-  const handleNotesViewFromTable = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+  const handleNotesViewFromTable = useCallback(async (recordOrNotes, remarks) => {
+    let initialNotes = ''
+    let initialRemarks = ''
+    let recordId = null
+
+    if (recordOrNotes && typeof recordOrNotes === 'object') {
+      initialNotes = recordOrNotes.diplay_notes ?? recordOrNotes.display_notes ?? recordOrNotes.notes ?? ''
+      initialRemarks = recordOrNotes.manually_attendance_notes ?? recordOrNotes.remarks ?? ''
+      recordId = recordOrNotes.id ?? recordOrNotes.attendance_id
+    } else {
+      initialNotes = recordOrNotes || ''
+      initialRemarks = remarks || ''
+    }
+
+    setSelectedNotesObj({ notes: initialNotes, remarks: initialRemarks })
     setShouldUnhideReportModal(false)
     setShowNotesModal(true)
+
+    if (recordId) {
+      setNotesLoading(true)
+      try {
+        const detail = await attendanceRecordApi.getDetail(recordId)
+        if (detail) {
+          const fetchedNotes = detail.diplay_notes ?? detail.display_notes ?? detail.notes ?? initialNotes
+          const fetchedRemarks = detail.manually_attendance_notes ?? detail.remarks ?? initialRemarks
+          setSelectedNotesObj({ notes: fetchedNotes, remarks: fetchedRemarks })
+        }
+      } catch (err) {
+        console.error('Error fetching attendance record detail:', err)
+      } finally {
+        setNotesLoading(false)
+      }
+    }
   }, [])
 
   const handleNotesViewFromModal = useCallback((notes, remarks) => {
@@ -2211,9 +2241,10 @@ const AttendanceRecordPage = () => {
               data={recordsList}
               columns={columns}
               actions={actions}
-              onRowClick={async (record) => {
-                handleEmployeeAction(record.employee)
+              onRowClick={(record) => {
+                handleNotesViewFromTable(record)
               }}
+              isNavigation={false}
               tableLoading={recordLoading}
               emptyText="No attendance records found."
               showSerial={true}
@@ -2363,8 +2394,10 @@ const AttendanceRecordPage = () => {
 
         <NotesModal
           show={showNotesModal}
+          loading={notesLoading}
           onHide={() => {
             setShowNotesModal(false)
+            setNotesLoading(false)
             if (shouldUnhideReportModal) {
               setShouldUnhideReportModal(false)
               setShowEmployeeReportModal(true)
