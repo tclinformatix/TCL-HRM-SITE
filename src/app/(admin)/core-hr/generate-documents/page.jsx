@@ -248,6 +248,8 @@ const DocumentTemplatesPage = () => {
       fetchEmployees()
       fetchDropdownData()
       fetchSalaryStructures() // Add this line
+    } else if (!permissionsLoading && !uiPermissions.canView) {
+      setLoading(false)
     }
   }, [permissionsLoading, uiPermissions.canView, fetchTemplates, fetchEmployees, fetchDropdownData, fetchSalaryStructures])
 

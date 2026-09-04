@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
 
 const BrandingContext = createContext();
 
@@ -20,7 +21,7 @@ export const BrandingProvider = ({ children }) => {
 
         try {
             setLoading(true);
-            const response = await fetch(`${BaseURL}/api/system_manager/common-properties/common-properties/`, {
+            const response = await fetchWithTimeout(`${BaseURL}/api/system_manager/common-properties/common-properties/`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Accept': 'application/json',
@@ -51,6 +52,10 @@ export const BrandingProvider = ({ children }) => {
         company: data?.company || {},
         loading,
         error,
+        // `user` is an empty object both before the fetch and after it fails, so consumers
+        // cannot tell "still loading" from "we never got a profile" without this.
+        loaded: !loading && !!data,
+        failed: !loading && !data && !!error,
         refresh: fetchBranding,
         isAuthenticated: !!data?.user?.id
     };

@@ -3,8 +3,16 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
+import { isPublicFeature } from '@/assets/data/publicFeatures';
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
 
 const API_BASE_URL = BaseURL;
+
+// Public features have no Feature row in the backend catalog by design, so bulk-check can
+// only ever answer `false` for them. Grant them here — the same shape as the superuser
+// short-circuit — instead of asking a question that has no answer.
+const grantAll = (actionNames) =>
+    actionNames.reduce((acc, action) => ({ ...acc, [action]: true }), {});
 
 // Module-level global cache shared across all hooks and guards in the session
 const globalPermissionsCache = {};
@@ -75,6 +83,11 @@ export const usePermissions = () => {
 
     // ✅ OPTIMIZED: checkMultiplePermissions using bulk-check API in a single request
     const checkMultiplePermissions = useCallback(async (featureName, actionNames, companyId = null) => {
+        // ✅ PUBLIC: no grant needed, and no Feature row exists to check against
+        if (isPublicFeature(featureName)) {
+            return grantAll(actionNames);
+        }
+
         const { userId, companyId: defaultCompanyId, super_user } = getUserData();
         let accessToken = await authManager.getValidAccessToken();
 
@@ -147,7 +160,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -161,7 +174,7 @@ export const usePermissions = () => {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
                         accessToken = authManager.getAccessToken();
-                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                        response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -195,31 +208,20 @@ export const usePermissions = () => {
                         ...cacheUpdates
                     }));
                 } else {
-                    const cacheUpdates = {};
+                    // The server did not answer the question, so we do not know the answer.
+                    // Deny for this render, but leave the cache unset so the next check
+                    // retries — caching this `false` made a few seconds of backend downtime
+                    // look like a permanent denial for the rest of the session.
+                    setError(`Permission check failed: ${response.status}`);
                     missingActions.forEach(actionName => {
-                        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                         results[actionName] = false;
-                        cacheUpdates[permissionKey] = false;
                     });
-                    rememberPermissions(cacheUpdates);
-                    setPermissions(prev => ({
-                        ...prev,
-                        ...cacheUpdates
-                    }));
                 }
             } catch (err) {
                 setError(err.message);
-                const cacheUpdates = {};
                 missingActions.forEach(actionName => {
-                    const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                     results[actionName] = false;
-                    cacheUpdates[permissionKey] = false;
                 });
-                rememberPermissions(cacheUpdates);
-                setPermissions(prev => ({
-                    ...prev,
-                    ...cacheUpdates
-                }));
             } finally {
                 // Remove from ongoing
                 missingKeys.forEach(permissionKey => {
@@ -284,6 +286,13 @@ export const usePermissions = () => {
 
         Object.entries(featuresConfig).forEach(([featureName, actionNames]) => {
             results[featureName] = {};
+
+            // ✅ PUBLIC: granted outright, never sent to bulk-check
+            if (isPublicFeature(featureName)) {
+                results[featureName] = grantAll(actionNames);
+                return;
+            }
+
             actionNames.forEach(actionName => {
                 const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
 
@@ -326,7 +335,7 @@ export const usePermissions = () => {
                     checks
                 };
 
-                let response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -340,7 +349,7 @@ export const usePermissions = () => {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
                         accessToken = authManager.getAccessToken();
-                        response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
+                        response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -374,31 +383,18 @@ export const usePermissions = () => {
                         ...cacheUpdates
                     }));
                 } else {
-                    const cacheUpdates = {};
+                    // Unanswered, not denied — deny for this render but leave the cache
+                    // unset so the next check retries. See checkMultiplePermissions.
+                    setError(`Permission check failed: ${response.status}`);
                     missingChecks.forEach(({ featureName, actionName }) => {
-                        const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                         results[featureName][actionName] = false;
-                        cacheUpdates[permissionKey] = false;
                     });
-                    rememberPermissions(cacheUpdates);
-                    setPermissions(prev => ({
-                        ...prev,
-                        ...cacheUpdates
-                    }));
                 }
             } catch (err) {
                 setError(err.message);
-                const cacheUpdates = {};
                 missingChecks.forEach(({ featureName, actionName }) => {
-                    const permissionKey = `${featureName}_${actionName}_${companyId || defaultCompanyId || 'default'}`;
                     results[featureName][actionName] = false;
-                    cacheUpdates[permissionKey] = false;
                 });
-                rememberPermissions(cacheUpdates);
-                setPermissions(prev => ({
-                    ...prev,
-                    ...cacheUpdates
-                }));
             } finally {
                 missingKeys.forEach(permissionKey => {
                     ongoingRequestsRef.current.delete(permissionKey);
@@ -418,6 +414,11 @@ export const usePermissions = () => {
     }, [getUserData]);
 
     const getCachedPermission = useCallback((featureName, actionName, companyId = null) => {
+        // Public features are always available and are never put in the cache
+        if (isPublicFeature(featureName)) {
+            return true;
+        }
+
         const { companyId: defaultCompanyId, super_user } = getUserData();
 
         // Superuser always has all permissions

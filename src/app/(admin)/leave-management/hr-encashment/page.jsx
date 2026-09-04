@@ -174,11 +174,13 @@ const HREncashmentPage = () => {
 
     // Initial data fetch
     useEffect(() => {
-        if (uiPermissions.canView) {
+        if (!permissionsLoading && uiPermissions.canView) {
             fetchEmployees();
             fetchEncashmentRequests();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
-    }, [uiPermissions.canView, fetchEmployees, fetchEncashmentRequests]);
+    }, [permissionsLoading, uiPermissions.canView, fetchEmployees, fetchEncashmentRequests]);
 
     // Filtering Logic
     useEffect(() => {

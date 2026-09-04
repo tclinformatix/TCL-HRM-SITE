@@ -269,6 +269,8 @@ const EncashmentApprovalPage = () => {
             if (uiPermissions.canOverride) {
                 fetchCanOverride();
             }
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, uiPermissions.canOverride, fetchSignatoryRequests, fetchCanOverride]);
 

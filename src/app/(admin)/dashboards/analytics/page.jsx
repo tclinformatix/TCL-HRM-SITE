@@ -870,16 +870,29 @@ const EmployeeDashboardPage = () => {
 
   useEffect(() => {
     const loadData = async () => {
-      if (isInitialLoading || userLoading || initialLoadDone.current || !uiPermissions.canView) {
+      if (isInitialLoading || userLoading || initialLoadDone.current) {
         return;
       }
 
-      if (profileData && !profileData.employee_id) {
+      // Denied is an answer, not a reason to keep spinning. Clear the flag so render falls
+      // through to PageAccessGuard's Access Denied card instead of stranding on the spinner.
+      if (!permissionsLoading && !uiPermissions.canView) {
         setLoading(false);
         return;
       }
 
-      if (profileData?.employee_id && !isInitialLoading) {
+      if (permissionsLoading) {
+        return;
+      }
+
+      if (!profileData?.employee_id) {
+        // No profile to load a dashboard for (branding fetch failed, or an admin account).
+        // Resolve either way — every exit from here must leave a terminal state.
+        setLoading(false);
+        return;
+      }
+
+      if (!isInitialLoading) {
 
         initialLoadDone.current = true;
         setIsInitialLoading(true);
@@ -902,7 +915,7 @@ const EmployeeDashboardPage = () => {
     };
 
     loadData();
-  }, [uiPermissions.canView, userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData, fetchWorkScheduleData]);
+  }, [uiPermissions.canView, permissionsLoading, userLoading, profileData, isInitialLoading, fetchEmployeeHierarchy, fetchEmployeeCalendarWithFilters, fetchStatsData, fetchWorkScheduleData]);
 
   const handleRetry = () => {
     if (profileData?.employee_id && !isInitialLoading) {

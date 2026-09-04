@@ -268,6 +268,8 @@ const EmployeeEncashmentPage = () => {
             fetchEarnedLeaveBalance();
             fetchMyEncashments();
             fetchEncashmentPolicy();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchEarnedLeaveBalance, fetchMyEncashments, fetchEncashmentPolicy]);
 

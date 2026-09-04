@@ -120,9 +120,12 @@ const AccountingConfigPage = () => {
     };
 
     useEffect(() => {
+        if (permissionsLoading) return;
         if (uiPermissions.canView) fetchUtilities();
+        // Denied: clear the flag so render reaches PageAccessGuard instead of spinning
+        else setLoadingUtils(false);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiPermissions.canView]);
+    }, [permissionsLoading, uiPermissions.canView]);
 
     // A deep-link to an external (standalone-module) step should open that module,
     // not try to render it inside the hub.

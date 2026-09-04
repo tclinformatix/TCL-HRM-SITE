@@ -393,6 +393,8 @@ const EmployeeSalaryStructurePage = () => {
             fetchEmployeesWithoutStructure();
             fetchFilterData();
             fetchAllEmployees();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure, fetchFilterData, fetchAllEmployees]);
 

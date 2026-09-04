@@ -474,6 +474,8 @@ const EmployeeSalaryIncrementPage = () => {
                 setLoading(false);
             };
             loadData();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchMyIncrementRequests, fetchCurrentSalaryInfo]);
 

@@ -530,6 +530,7 @@ export const authManager = {
  * Refresh access token using refresh token (deduplicated singleton promise)
  */
 import { apiEndpoints } from '@/utils/api'
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
 let refreshPromise = null
 
 export const refreshAccessToken = async () => {
@@ -545,7 +546,7 @@ export const refreshAccessToken = async () => {
     }
 
     try {
-      const response = await fetch(apiEndpoints.auth.tokenRefresh, {
+      const response = await fetchWithTimeout(apiEndpoints.auth.tokenRefresh, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
