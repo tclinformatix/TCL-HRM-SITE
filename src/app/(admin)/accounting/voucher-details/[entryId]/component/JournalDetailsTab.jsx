@@ -12,6 +12,8 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
+import HrmDocumentsSection from './HrmDocumentsSection'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -30,6 +32,11 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
   // ── Data ───────────────────────────────────────────────────────────────
   const [entry, setEntry] = useState(null)
   const [resubmitable, setResubmitable] = useState(false)
+  // Whether this user is a signatory on the company's voucher chain. There is no "post"
+  // permission to read — posting power *is* being on that chain, which only the backend
+  // knows. See voucherApi.getWorkflowRole.
+  const [workflowRole, setWorkflowRole] = useState(null)
+  const [posting, setPosting] = useState(false)
 
   // ── Line editing ───────────────────────────────────────────────────────
   const [newLine, setNewLine] = useState(EMPTY_LINE)
@@ -134,6 +141,30 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
       setLoad('entry', false)
     }
   }, [entryId, showAlert])
+
+  useEffect(() => {
+    if (!compId) return
+    let cancelled = false
+    voucherApi
+      .getWorkflowRole(compId)
+      .then((role) => { if (!cancelled) setWorkflowRole(role) })
+      // Losing this costs a button, not the page.
+      .catch(() => { if (!cancelled) setWorkflowRole(null) })
+    return () => { cancelled = true }
+  }, [compId])
+
+  const handlePostVoucher = useCallback(async () => {
+    setPosting(true)
+    try {
+      const result = await voucherApi.postJournal(entryId)
+      showAlert(result?.message || 'Voucher posted.', 'success')
+      loadEntry()
+    } catch (err) {
+      showAlert(err.message || 'Failed to post the voucher', 'danger')
+    } finally {
+      setPosting(false)
+    }
+  }, [entryId, showAlert, loadEntry])
 
   useEffect(() => {
     loadEntry()
@@ -295,6 +326,20 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
   const isDraft = entry?.status === 'DRAFT'
   const isRejected = String(entry?.status || '').toUpperCase() === 'REJECTED'
   const isPosted = ['POSTED', 'APPROVED'].includes(String(entry?.status || '').toUpperCase())
+
+  // ── Posting a voucher that has nobody to approve it ──────────────────────
+  //
+  // A payroll voucher is raised SUBMITTED and routed into the maker-checker queue. Where a
+  // company has no signatory chain for vouchers, that routing correctly declines to invent
+  // one and the voucher rests at SUBMITTED for someone to post — but there was no "someone
+  // to post" anywhere in the UI: the submit action requires DRAFT, and the only route to
+  // POSTED was a signatory approving a chain that does not exist. The voucher was stranded,
+  // and with it the month's salary expense.
+  const isAwaitingPosting = ['SUBMITTED', 'RESUBMITTED'].includes(
+    String(entry?.status || '').toUpperCase(),
+  )
+  const hasSignatoryChain = Object.keys(entry?.signatory_details || {}).length > 0
+  const canPostDirectly = isAwaitingPosting && !hasSignatoryChain && workflowRole?.can_post
   const canCreateLines = can.create && isDraft
   const canRenderEditLines = can.update
   const canRenderDeleteLines = can.delete
@@ -613,6 +658,25 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         exportPdfInNewTab
       />
       <Row className="g-3">
+        {/* ── Nobody to approve this one ───────────────────────── */}
+        {canPostDirectly && (
+          <Col xs={12}>
+            <div className="bg-info bg-opacity-10 text-info p-3 rounded d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <div className="d-flex align-items-center">
+                <IconifyIcon icon="solar:shield-check-broken" className="me-2 fs-18 flex-shrink-0" />
+                <span>
+                  This voucher is submitted and no signatory chain is configured for vouchers
+                  in this company, so there is nobody to approve it. It contributes nothing to
+                  any balance until it is posted.
+                </span>
+              </div>
+              <Button variant="info" size="sm" onClick={handlePostVoucher} disabled={posting}>
+                {posting ? 'Posting…' : 'Post Voucher'}
+              </Button>
+            </div>
+          </Col>
+        )}
+
         {/* ── Voucher Information ──────────────────────────────── */}
         <Col xs={12}>
           <EntryInfoSection
@@ -662,6 +726,11 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               ) : null
             }
           />
+        </Col>
+
+        {/* ── The HRM documents this voucher covers ─────────────── */}
+        <Col xs={12}>
+          <HrmDocumentsSection entry={entry} companyId={compId} />
         </Col>
 
       </Row>

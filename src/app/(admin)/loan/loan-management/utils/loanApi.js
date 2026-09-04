@@ -364,6 +364,25 @@ export const loanApi = {
         return handleApiError(response);
     },
 
+    /**
+     * Pay out several approved loans on ONE voucher.
+     *
+     * `disburse` above is unchanged and remains right for a single payment made
+     * deliberately. This exists because paying out a batch through it raised a voucher per
+     * employee — twenty loans, twenty vouchers awaiting approval, for one act of paying
+     * people. `items` is `[{ id, cheque? }]`; the rest of the body is the batch-wide
+     * method, account, date and cheque book each item falls back to.
+     *
+     * All or nothing: the voucher is one entry, so a refusal pays out nobody.
+     */
+    disburseBatch: async (items, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/disburse-batch/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify({ ...payload, items }) }
+        );
+        return handleApiError(response);
+    },
+
     voidDisbursement: async (disbursementId, payload = {}) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/${disbursementId}/void-disbursement/`,

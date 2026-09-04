@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { fmt } from '../utils/helper'
+import { fmt, statusVariant } from '../utils/helper'
 
 export const useVoucherTableConfig = ({
   canExport,
@@ -57,9 +57,39 @@ export const useVoucherTableConfig = ({
         render: (v) => <span className="font-monospace">{fmt(v)}</span>,
       },
       {
+        // Rendered here rather than left to the shared StatusBadge, which paints SUBMITTED
+        // and POSTED the same green — the one distinction this page exists to show.
         key: 'status',
         label: 'Status',
         align: 'center',
+        render: (v, r) => {
+          const variant = statusVariant(v)
+          return (
+            <span className={`badge badge-soft-${variant} border border-${variant} border-opacity-25`}>
+              <span className={`bg-${variant} rounded-circle d-inline-block me-1`} style={{ width: 5, height: 5, verticalAlign: 'middle' }} />
+              {r?.status_display || v || '—'}
+            </span>
+          )
+        },
+      },
+      {
+        // Where a voucher came from. The backend has flagged machine-raised vouchers since
+        // the GRN posting service landed, and the detail page shows it — the list did not,
+        // so a page of payroll vouchers was indistinguishable from hand-keyed ones.
+        key: 'is_system_generated',
+        label: 'Origin',
+        align: 'center',
+        render: (v, r) =>
+          v ? (
+            <span
+              className="badge badge-soft-primary border border-primary border-opacity-25"
+              title={r?.system_source ? `Auto-created from ${r.system_source}` : 'Auto-created by the system'}
+            >
+              {r?.system_source || 'Auto'}
+            </span>
+          ) : (
+            <small className="text-muted">Manual</small>
+          ),
       },
     ],
     [],

@@ -9,22 +9,27 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatCurrency } from '@/utils/numberFormatter'
 
 /**
- * Pay out several approved loans or advances in one pass.
+ * Pay out several approved loans or advances on **one** voucher.
  *
  * Shared by the loan and advance list pages, because paying out twenty loans is paying out one
- * loan twenty times: same method, same account, same date, one voucher each. The method form
- * is `PaymentMethodFields` — the same component the single-record modal and the payroll batch
+ * loan twenty times: same method, same account, same date. The method form is
+ * `PaymentMethodFields` — the same component the single-record modal and the payroll batch
  * modal use, so the cheque drawn here comes off the same book by the same rules.
  *
- * **Each row is its own request, and they run one at a time.** There is no bulk endpoint, and
- * inventing one would be the wrong shape anyway: every disbursement posts its own voucher
- * against its own employee's subsidiary ledger, and a cheque run consumes one leaf per
- * employee. Running them in parallel would race for those leaves.
+ * **One request, one voucher.** This used to send a request per row and take a voucher back
+ * for each — twenty loans, twenty vouchers, all of them landing in the same approval queue
+ * for one act of paying people, and a company doing this at any scale ended up with thousands
+ * of them. The batch endpoint posts a single entry carrying an employee-tagged debit line
+ * each, so the subsidiary ledger is exactly as detailed as it was; only the funding side
+ * merges, and it merges per account and cost center so a mixed batch still credits each
+ * account correctly. Cheque runs still take one leaf per employee, because a cheque is made
+ * out to a person.
  *
- * **A failure stops nothing and hides nothing.** Whatever posted stays posted — these are real
- * vouchers, not a transaction to roll back — so the modal keeps going and then shows, per row,
- * what happened. The alternative is the worst outcome available: some money paid out, and a
- * single red toast that does not say whose.
+ * **All or nothing, and that is not a regression.** A voucher is one entry: it is written or
+ * it is not, so a refusal now rolls the whole batch back rather than leaving nine paid and one
+ * not. That is a better answer than the old one — under the row-by-row loop a failure halfway
+ * through left real money paid out against vouchers nobody had reviewed, and only this modal's
+ * own table said whose.
  */
 
 const OUTCOME_ICON = {
@@ -38,8 +43,8 @@ const BulkDisburseModal = ({
   onHide,
   /** `[{ id, employeeName, employeeId, outstanding }]` — what will be paid. */
   rows = [],
-  /** `(id, payload) => Promise` — the single-record disburse call for this module. */
-  onDisburse,
+  /** `(items, payload) => Promise` — the batch disburse call for this module. */
+  onDisburseBatch,
   /** From `createPaymentSourceApi` — see `@/utils/paymentSourceApi`. */
   sources,
   companyId,
@@ -77,10 +82,11 @@ const BulkDisburseModal = ({
   const finished = Object.values(results).filter((r) => r.state !== 'pending').length
   const failures = Object.values(results).filter((r) => r.state === 'failed').length
 
-  const payloadFor = (row) => ({
-    // Omitted deliberately: the backend pays the whole outstanding amount when no amount is
-    // given, and that is the only sensible reading of a bulk run. Sending one figure for
-    // every row would either overpay the small ones or be refused by the large ones.
+  // Batch-wide: the method, the account, the date and the cheque book everything falls back
+  // to. Per-row overrides exist in the API but this modal deliberately offers none — a bulk
+  // run is one decision applied to many people, and a form that let each row differ would
+  // just be the single-record modal repeated.
+  const batchPayload = () => ({
     disbursement_date: date,
     reference_no: reference,
     remarks,
@@ -89,16 +95,29 @@ const BulkDisburseModal = ({
     erp_cash_account_id: payment.erp_cash_account_id || null,
     erp_cost_center_id: payment.erp_cost_center_id || null,
     ...(isCheque ? {
-      cheque_book_id: payment.cheque_book_id || null,
-      // Always blank, never the number typed into the form: each employee gets their own
-      // cheque, and ERP takes the next free leaf of the chosen book for each one. A shared
-      // number would put several people on one cheque.
-      cheque_number: '',
-      cheque_date: payment.cheque_date || date,
-      payee_name: row.employeeName || '',
-      is_post_dated: Boolean(payment.is_post_dated),
+      cheque: {
+        cheque_book_id: payment.cheque_book_id || null,
+        is_post_dated: Boolean(payment.is_post_dated),
+      },
     } : {}),
   })
+
+  const itemsPayload = () => rows.map((row) => ({
+    id: row.id,
+    // No amount: the backend pays the whole outstanding amount when none is given, which is
+    // the only sensible reading of a bulk run. One figure for every row would either overpay
+    // the small ones or be refused by the large ones.
+    ...(isCheque ? {
+      cheque: {
+        // Never the number typed into the form. Each employee gets their own cheque and ERP
+        // takes the next free leaf of the chosen book for each; a shared number would put
+        // several people on one cheque.
+        cheque_number: '',
+        cheque_date: payment.cheque_date || date,
+        payee_name: row.employeeName || '',
+      },
+    } : {}),
+  }))
 
   const handleSubmit = async (event) => {
     if (event && event.preventDefault) event.preventDefault()
@@ -110,22 +129,26 @@ const BulkDisburseModal = ({
     setRunning(true)
     setResults(Object.fromEntries(rows.map((row) => [row.id, { state: 'pending' }])))
 
-    for (const row of rows) {
-      try {
-        const response = await onDisburse(row.id, payloadFor(row))
-        setResults((prev) => ({
-          ...prev,
-          [row.id]: {
-            state: 'ok',
-            detail: response?.voucher_no ? `Voucher ${response.voucher_no}` : 'Disbursed',
-          },
-        }))
-      } catch (err) {
-        setResults((prev) => ({
-          ...prev,
-          [row.id]: { state: 'failed', detail: err?.message || 'Failed.' },
-        }))
-      }
+    try {
+      const response = await onDisburseBatch(itemsPayload(), batchPayload())
+      const voucher = response?.voucher_no ? `Voucher ${response.voucher_no}` : 'Disbursed'
+      // ERP reports each member's fate — it drops any already covered by a voucher that still
+      // stands — so the table says what actually happened to each row rather than assuming.
+      const byId = Object.fromEntries(
+        (response?.items || []).map((item) => [String(item.id), item]),
+      )
+      setResults(Object.fromEntries(rows.map((row) => {
+        const item = byId[String(row.id)]
+        if (item && item.outcome && item.outcome !== 'POSTED') {
+          return [row.id, { state: 'failed', detail: item.detail || 'Skipped.' }]
+        }
+        return [row.id, { state: 'ok', detail: voucher }]
+      })))
+    } catch (err) {
+      // The voucher is one entry, so a refusal means nothing was paid out at all: every row
+      // failed, and they all failed for the same reason.
+      const detail = err?.message || 'Failed.'
+      setResults(Object.fromEntries(rows.map((row) => [row.id, { state: 'failed', detail }])))
     }
 
     setRunning(false)
@@ -136,7 +159,7 @@ const BulkDisburseModal = ({
   const submitLabel = done
     ? 'Close'
     : running
-      ? `Disbursing ${finished + 1} of ${rows.length}…`
+      ? `Disbursing ${rows.length} ${noun}${rows.length === 1 ? '' : 's'} on one voucher…`
       : `Disburse ${rows.length} ${noun}${rows.length === 1 ? '' : 's'}`
 
   return (

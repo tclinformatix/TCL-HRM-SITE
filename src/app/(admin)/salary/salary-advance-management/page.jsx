@@ -427,7 +427,7 @@ const SalaryAdvanceManagementPage = () => {
                     show={bulkDisburseModal.open}
                     onHide={bulkDisburseModal.hide}
                     rows={bulkRows}
-                    onDisburse={salaryAdvanceApi.disburse}
+                    onDisburseBatch={salaryAdvanceApi.disburseBatch}
                     sources={advancePaymentSources}
                     companyId={company}
                     noun="advance"

@@ -80,7 +80,14 @@ export const voucherApi = {
     if (companyId) queryParams.append('company_id', companyId)
     if (params.search) queryParams.append('search', params.search)
     if (params.journal_id) queryParams.append('journal_id', params.journal_id)
-    if (params.status) queryParams.append('status', params.status)
+    // One value or a comma-separated list — the backend splits on the comma and filters with
+    // `status__in`, so "everything I can act on" is one request rather than one per status.
+    // An array arrives when the multi-select hands one over directly.
+    if (params.status) {
+      queryParams.append('status', Array.isArray(params.status) ? params.status.join(',') : params.status)
+    }
+    if (params.is_system_generated) queryParams.append('is_system_generated', params.is_system_generated)
+    if (params.ordering) queryParams.append('ordering', params.ordering)
     if (params.pageNo && params.pageNo != 0) queryParams.append('page', params.pageNo)
     if (params.pageSize) queryParams.append('page_size', params.pageSize)
     if (params.start_date) queryParams.append('start_date', params.start_date)
@@ -92,6 +99,47 @@ export const voucherApi = {
     const response = await fetch(url, {
       headers: getHeaders(),
     })
+    return handleApiError(response)
+  },
+
+  /**
+   * What this user may do to a voucher in this company, and which statuses the list should
+   * open on.
+   *
+   * There is no separate "post" permission — `voucher-management.submit` covers raising a
+   * voucher, and a voucher reaches POSTED when its last signatory approves it. So posting
+   * power is being a signatory on the company's voucher chain, which only the backend can
+   * answer. The page uses `default_statuses` to seed its filter: drafts for a submitter,
+   * submitted-and-reversed for someone who posts.
+   */
+  getWorkflowRole: async (companyId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/accounting/journal-entry/voucher-workflow-role/?company_id=${companyId}`,
+      { headers: getHeaders() },
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Post a SUBMITTED voucher directly. Only accepted where the company has no signatory
+   * chain for vouchers — with a chain, the approvers post it and this is refused.
+   */
+  postJournal: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/post-journal-entry/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  /**
+   * Page through the HRM documents a consolidated payroll voucher covers.
+   */
+  getHrmDocuments: async (id, { offset = 0, limit = 50 } = {}) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/accounting/journal-entry/${id}/hrm-documents/?offset=${offset}&limit=${limit}`,
+      { headers: getHeaders() },
+    )
     return handleApiError(response)
   },
 

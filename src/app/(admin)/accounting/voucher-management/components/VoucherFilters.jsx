@@ -9,6 +9,13 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
+//: Machine-raised vs. hand-keyed. Payroll, GRN and the data migrator flag their vouchers
+//: with `is_system_generated`; anything a person typed carries nothing.
+const ORIGIN_OPTIONS = [
+  { value: 'system', label: 'System generated' },
+  { value: 'manual', label: 'Manually entered' },
+]
+
 const VoucherFilters = ({
   company = '',
   companyOptions = [],
@@ -32,16 +39,31 @@ const VoucherFilters = ({
     { key: 'journal_id', label: 'Voucher Type', options: journalOptions },
     { key: 'start_date', label: 'Date From', options: null },
     { key: 'end_date', label: 'Date To', options: null },
-    { key: 'status', label: 'Status', options: statusOptions },
+    // Multi-valued: the chip has to read back several labels, not one.
+    { key: 'status', label: 'Status', options: statusOptions, multi: true },
+    { key: 'is_system_generated', label: 'Origin', options: ORIGIN_OPTIONS },
   ]
 
+  // The status filter travels as a comma-separated string so the URL, the chip and the query
+  // all agree on one representation — the convention ReportFilterPanel already uses. Keeping
+  // it a string is what lets useModuleFilters / useUrlFilter stay untouched.
+  const selectedStatuses = useMemo(
+    () => String(filters.status || '').split(',').filter(Boolean),
+    [filters.status],
+  )
+
   const appliedFilters = useMemo(() => {
+    const labelFor = (options, value) =>
+      options?.find((o) => String(o.value) === String(value))?.label ?? value
+
     return filterFieldMeta
       .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
-      .map(({ key, label, options }) => ({
+      .map(({ key, label, options, multi }) => ({
         key,
         label,
-        value: options ? (options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key]) : filters[key],
+        value: multi
+          ? String(filters[key]).split(',').filter(Boolean).map((v) => labelFor(options, v)).join(', ')
+          : (options ? labelFor(options, filters[key]) : filters[key]),
       }))
   }, [filters, journalOptions, statusOptions])
 
@@ -74,10 +96,24 @@ const VoucherFilters = ({
           <UniversalSearchableDropdown
             className="h-100 d-flex flex-column"
             options={statusOptions}
-            value={filters.status || ''}
+            isMulti
+            value={selectedStatuses}
             label="Status"
-            onChange={(e) => onFilterChange('status', e.target.value)}
+            // isMulti hands back an array; the URL keeps a string, so it is joined here.
+            onChange={(e) => onFilterChange('status', (e?.target?.value || []).join(','))}
             placeholder="All statuses"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+        <Col xs={12} sm={6} md={2} lg={2} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 d-flex flex-column"
+            options={ORIGIN_OPTIONS}
+            value={filters.is_system_generated || ''}
+            label="Origin"
+            onChange={(e) => onFilterChange('is_system_generated', e.target.value)}
+            placeholder="All origins"
             showIcon={false}
             disabled={!company}
           />

@@ -428,7 +428,7 @@ const LoanManagementPage = () => {
                     show={bulkDisburseModal.open}
                     onHide={bulkDisburseModal.hide}
                     rows={bulkRows}
-                    onDisburse={loanApi.disburse}
+                    onDisburseBatch={loanApi.disburseBatch}
                     sources={loanPaymentSources}
                     companyId={company}
                     noun="loan"
