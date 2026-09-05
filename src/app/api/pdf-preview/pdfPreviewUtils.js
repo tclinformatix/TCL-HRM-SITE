@@ -37,6 +37,15 @@ const HRM_PATH_PREFIXES = [
   // Single-record application documents, rendered by report_engine's
   // document renderer rather than by a section report.
   '/api/service_payroll/application-templates/',
+  // The four workforce report hubs. Every one of these prefixes contains report
+  // routes and nothing else, so the proxy stays pointed at report endpoints.
+  // Without an entry here a PDF preview is refused with a 400 before it ever
+  // reaches HRM — which is silent from the reader's side, because the Excel
+  // download beside it works and the button looks identical.
+  '/api/service_attendance/reports/',
+  '/api/service_leave_management/reports/',
+  '/api/employee/reports/',
+  '/api/dashboard/reports/',
 ]
 
 export const ALLOWED_PATH_PREFIXES = [

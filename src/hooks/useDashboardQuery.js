@@ -1,0 +1,320 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { authenticatedFetch } from '@/utils/secureTokenManager'
+
+/**
+ * The analytics workspace's data layer.
+ *
+ * One hook, both backends. NEXORA runs two independent Django services on two
+ * hosts and there is no gateway between them, so a dashboard that shows HRM
+ * headcount next to ERP purchase orders has to talk to both. The manifest says
+ * which service owns each widget; this hook turns that into a request.
+ *
+ * What it does that a bare `fetch` in a `useEffect` does not:
+ *
+ * - **De-duplicates.** Widgets share a key, and a key has at most one request in
+ *   flight. The approval summary is read by the header badge and by the panel;
+ *   that is one call, not two.
+ * - **Serves stale while revalidating.** Changing a filter and changing it back
+ *   repaints instantly from cache and refreshes underneath. The old dashboards
+ *   blanked every card on every filter change.
+ * - **Never resets your filters.** Nothing here navigates or reloads; refreshing
+ *   is a background fetch that swaps the data in place.
+ * - **Distinguishes "denied" from "broken".** A 403 is a state the workspace
+ *   renders as an explanation, not as a red error box.
+ *
+ * ### The response envelope
+ *
+ * Two shapes exist across the two services and this hook is where they are
+ * reconciled, once, instead of in every widget:
+ *
+ * - Analytics providers wrap: `{data, computed_at, is_stale, cache, meta}` --
+ *   matching ERP's pre-existing planning-and-forecasting cockpit.
+ * - The Approval Center is flat: `{service, generated_at, is_stale, cache,
+ *   total, groups}` -- it is read by a panel that concatenates both services'
+ *   groups, so a `data` wrapper would buy nothing.
+ *
+ * `data` is the payload in both cases, and `computedAt` is the freshness stamp
+ * in both cases. Widgets see one contract.
+ */
+
+const SERVICE_BASES = {
+  hrm: BaseURL,
+  erp: ERP_BASE_URL,
+}
+
+/** key -> {envelope, error, status, at, promise} */
+const store = new Map()
+/** key -> Set<() => void>, so a write reaches every mounted reader of that key */
+const subscribers = new Map()
+
+const STALE_AFTER_MS = 30_000
+
+// ---------------------------------------------------------------------------
+// Cache plumbing
+
+const notify = (key) => {
+  const listeners = subscribers.get(key)
+  if (listeners) listeners.forEach((fn) => fn())
+}
+
+const subscribe = (key, fn) => {
+  if (!subscribers.has(key)) subscribers.set(key, new Set())
+  subscribers.get(key).add(fn)
+  return () => {
+    const listeners = subscribers.get(key)
+    if (!listeners) return
+    listeners.delete(fn)
+    if (listeners.size === 0) subscribers.delete(key)
+  }
+}
+
+/**
+ * Drop cached entries and make every mounted reader refetch.
+ *
+ * Called after an approval is granted elsewhere in the app, so the counts
+ * correct themselves without a page reload -- `invalidateDashboard('approvals')`.
+ * A bare `invalidateDashboard()` clears everything.
+ */
+export const invalidateDashboard = (prefix = '') => {
+  const keys = [...store.keys()].filter((key) => key.includes(prefix))
+  keys.forEach((key) => store.delete(key))
+  keys.forEach(notify)
+}
+
+export const resolveBaseUrl = (service, override) => {
+  if (override) return override.replace(/\/+$/, '')
+  return (SERVICE_BASES[service] || BaseURL).replace(/\/+$/, '')
+}
+
+/**
+ * Params in a stable order, with empty values dropped.
+ *
+ * Stable because the query string is half the cache key: `{company: 1, from: x}`
+ * and `{from: x, company: 1}` are the same request and must not be fetched
+ * twice. Empty values are dropped so that clearing a filter returns to exactly
+ * the key the unfiltered view already cached.
+ */
+const buildQuery = (params) => {
+  const search = new URLSearchParams()
+  Object.keys(params || {})
+    .sort()
+    .forEach((name) => {
+      const value = params[name]
+      if (value === undefined || value === null || value === '') return
+      if (Array.isArray(value)) {
+        if (value.length) search.set(name, value.join(','))
+        return
+      }
+      search.set(name, String(value))
+    })
+  const query = search.toString()
+  return query ? `?${query}` : ''
+}
+
+/** What the widget should render, which is not always "an error occurred". */
+const classify = (response) => {
+  if (response.status === 403) return 'forbidden'
+  if (response.status === 404) return 'missing'
+  return 'error'
+}
+
+const readError = async (response) => {
+  try {
+    const body = await response.json()
+    return {
+      message: body?.error || body?.detail || body?.message || 'This widget could not be loaded.',
+      code: body?.code || null,
+      status: response.status,
+    }
+  } catch {
+    return {
+      message: response.status === 403
+        ? 'You do not have permission to view this.'
+        : 'This widget could not be loaded.',
+      code: null,
+      status: response.status,
+    }
+  }
+}
+
+/**
+ * Normalise both envelopes to one shape.
+ *
+ * A body with a `data` key is a provider envelope; anything else is its own
+ * payload. `meta` carries the provider key and the filters the backend actually
+ * applied, which is what lets a widget say "location filter ignored" honestly
+ * instead of charting a population the filter never reached.
+ */
+const normalise = (body) => ({
+  data: body && typeof body === 'object' && 'data' in body ? body.data : body,
+  computedAt: body?.computed_at || body?.generated_at || null,
+  isStale: Boolean(body?.is_stale),
+  cache: body?.cache || null,
+  meta: body?.meta || null,
+  service: body?.service || null,
+})
+
+const request = async (key, url, { refresh }) => {
+  const existing = store.get(key)
+  // One request per key. Two widgets mounting in the same tick share it; a
+  // forced refresh gets its own, because the point of pressing refresh is not
+  // to join the request that is already returning the number you distrust.
+  if (existing?.promise && !refresh) return existing.promise
+
+  const target = refresh
+    ? `${url}${url.includes('?') ? '&' : '?'}refresh=true`
+    : url
+
+  const promise = (async () => {
+    try {
+      const response = await authenticatedFetch(target, { method: 'GET' })
+      if (!response.ok) {
+        const error = await readError(response)
+        store.set(key, { envelope: existing?.envelope || null, error, status: classify(response), at: Date.now() })
+        return
+      }
+      const body = await response.json()
+      store.set(key, { envelope: normalise(body), error: null, status: 'ready', at: Date.now() })
+    } catch (error) {
+      // A network failure or an expired session. Whatever was already on screen
+      // stays there, marked stale, rather than the tab emptying itself.
+      store.set(key, {
+        envelope: existing?.envelope || null,
+        error: { message: error?.message || 'The request failed.', code: null, status: 0 },
+        status: 'error',
+        at: Date.now(),
+      })
+    } finally {
+      const entry = store.get(key)
+      if (entry) delete entry.promise
+      notify(key)
+    }
+  })()
+
+  store.set(key, { ...(store.get(key) || {}), promise })
+  return promise
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {object}   options
+ * @param {string}   options.endpoint        path, e.g. '/api/dashboard/approvals/summary/'
+ * @param {string}   [options.service='hrm'] 'hrm' | 'erp'
+ * @param {string}   [options.baseUrl]       manifest-supplied origin, overrides `service`
+ * @param {object}   [options.params]        query params; empty values dropped
+ * @param {boolean}  [options.enabled=true]  false parks the hook without fetching
+ * @param {number}   [options.refreshSeconds] background poll interval, 0 to disable
+ * @param {boolean}  [options.refreshOnFocus] refetch when the tab regains focus
+ *
+ * @returns {{data, envelope, error, status, isLoading, isRefreshing, computedAt,
+ *            cache, meta, refetch, refresh}}
+ *   `status` is 'idle' | 'loading' | 'ready' | 'forbidden' | 'missing' | 'error'.
+ *   `refetch()` revalidates quietly; `refresh()` asks the backend to bypass its
+ *   own cache, which needs the `refresh` action and is the button, not the poll.
+ */
+export function useDashboardQuery({
+  endpoint,
+  service = 'hrm',
+  baseUrl,
+  params,
+  enabled = true,
+  refreshSeconds = 0,
+  refreshOnFocus = false,
+}) {
+  const base = resolveBaseUrl(service, baseUrl)
+  // Serialised so that a caller passing an object literal every render -- which
+  // every caller does -- does not restart the effect on every render.
+  // An endpoint may already carry a query string: the Approval Center's group
+  // chips come back from the backend as ready-made `queue_url`s with the right
+  // filter already on them, precisely so the frontend never has to know that
+  // HRM filters by `workflow` and ERP by `content_type`.
+  const query = buildQuery(params)
+  const joined = endpoint
+    ? `${endpoint}${query ? (endpoint.includes('?') ? `&${query.slice(1)}` : query) : ''}`
+    : null
+  const key = joined ? `${service}|${base}${joined}` : null
+  const url = key ? `${base}${joined}` : null
+
+  const [, forceRender] = useState(0)
+  const rerender = useCallback(() => forceRender((n) => n + 1), [])
+  const keyRef = useRef(key)
+  keyRef.current = key
+
+  useEffect(() => {
+    if (!key || !enabled) return undefined
+    const unsubscribe = subscribe(key, rerender)
+    const entry = store.get(key)
+    const fresh = entry?.at && Date.now() - entry.at < STALE_AFTER_MS
+    if (!entry || (!entry.promise && !fresh)) {
+      request(key, url, { refresh: false })
+    }
+    // Repaint immediately from whatever is cached, then let the request above
+    // swap it: this is what stops a filter change from blanking the page.
+    rerender()
+    return unsubscribe
+  }, [key, url, enabled, rerender])
+
+  useEffect(() => {
+    if (!key || !enabled || !refreshSeconds) return undefined
+    const timer = setInterval(() => {
+      // Polling a hidden tab burns the user's battery and the server's capacity
+      // to redraw something nobody is looking at.
+      if (typeof document !== 'undefined' && document.hidden) return
+      request(key, url, { refresh: false })
+    }, refreshSeconds * 1000)
+    return () => clearInterval(timer)
+  }, [key, url, enabled, refreshSeconds])
+
+  useEffect(() => {
+    if (!key || !enabled || !refreshOnFocus) return undefined
+    const onFocus = () => {
+      const entry = store.get(key)
+      if (!entry || Date.now() - entry.at > STALE_AFTER_MS) request(key, url, { refresh: false })
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [key, url, enabled, refreshOnFocus])
+
+  const entry = key ? store.get(key) : null
+  const refetch = useCallback(
+    () => (keyRef.current ? request(keyRef.current, url, { refresh: false }) : Promise.resolve()),
+    [url],
+  )
+  const refresh = useCallback(
+    () => (keyRef.current ? request(keyRef.current, url, { refresh: true }) : Promise.resolve()),
+    [url],
+  )
+
+  return useMemo(() => {
+    const envelope = entry?.envelope || null
+    const hasData = envelope !== null
+    let status = 'idle'
+    if (!enabled || !key) status = 'idle'
+    else if (entry?.status && (hasData || entry.status !== 'ready')) status = entry.status
+    else status = 'loading'
+
+    return {
+      data: envelope?.data ?? null,
+      envelope,
+      error: entry?.error || null,
+      status,
+      // Only the first paint is a loading state. A revalidation behind existing
+      // data is `isRefreshing`, so widgets keep their content and show a hint.
+      isLoading: status === 'loading' && !hasData,
+      isRefreshing: Boolean(entry?.promise) && hasData,
+      computedAt: envelope?.computedAt || null,
+      cache: envelope?.cache || null,
+      meta: envelope?.meta || null,
+      refetch,
+      refresh,
+    }
+    // `entry` is a plain object replaced on every write, so identity is the
+    // correct dependency; `forceRender` is what re-reads it.
+  }, [entry, entry?.at, entry?.promise, enabled, key, refetch, refresh])
+}
+
+export default useDashboardQuery

@@ -16,15 +16,42 @@ export const MENU_ITEMS = [
         parentKey: 'dashboards',
       },
       {
+        // Both of these are now redirects into the analytics workspace -- one
+        // into its My Workspace tab, the other into HR Analytics. The entries
+        // stay so their Feature rows survive (an HRM Feature can only be
+        // created from this tree, so removing the entry would strand every
+        // grant that references it) and so bookmarks keep resolving, but they
+        // are hidden: two sidebar links that bounce to a third are clutter, and
+        // the workspace's own tab strip is where the choice belongs now.
         key: 'my-attendance-report',
         label: 'My Attendance Report',
         url: '/dashboards/my-attendance-report',
         parentKey: 'dashboards',
+        hideInMenu: true,
       },
       {
         key: 'hr-dashboard',
         label: 'HR Dashboard',
         url: '/dashboards/hr-dashboard',
+        parentKey: 'dashboards',
+        hideInMenu: true,
+      },
+      {
+        // Not a page: the Approval Center is a panel inside the analytics
+        // workspace, shown on every tab. It needs a key all the same, because
+        // Feature rows come from this tree alone -- `sources.local_registry()`
+        // deliberately reports no features, so a decorator that guards a
+        // feature nobody declared here is ungrantable and its panel stays dark
+        // for everyone but superusers.
+        key: 'approval-center',
+        label: 'Approval Center',
+        parentKey: 'dashboards',
+        hideInMenu: true,
+      },
+      {
+        key: 'approval-reports',
+        label: 'Approval Reports',
+        url: '/dashboards/approval-reports',
         parentKey: 'dashboards',
       },
     ],
@@ -217,6 +244,12 @@ export const MENU_ITEMS = [
         parentKey: "employees",
       },
       {
+        key: 'employee-reports',
+        label: 'Employee Reports',
+        url: '/employees/employee-reports',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee',
         label: 'Employee',
         parentKey: 'employees',
@@ -305,6 +338,12 @@ export const MENU_ITEMS = [
         parentKey: 'attendance',
         hideInMenu: true,
       },
+      {
+        key: 'attendance-reports',
+        label: 'Attendance Reports',
+        url: '/attendance/attendance-reports',
+        parentKey: 'attendance',
+      },
     ],
   },
   {
@@ -366,6 +405,12 @@ export const MENU_ITEMS = [
         key: 'hr-encashment',
         label: 'Encashment by HR',
         url: '/leave-management/hr-encashment',
+        parentKey: 'leave-management',
+      },
+      {
+        key: 'leave-reports',
+        label: 'Leave Reports',
+        url: '/leave-management/leave-reports',
         parentKey: 'leave-management',
       },
     ],
