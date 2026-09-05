@@ -24,10 +24,12 @@ import Boundary from './WidgetBoundary'
  * shallow URL patch, never a navigation: widgets keep their cached data and the
  * page does not flash.
  *
- * @param {function} [renderTab]  ({tab, filters, manifest}) => ReactNode
+ * @param {function} [renderTab]  ({tab, filters, tabs, scope, approvals}) => ReactNode
  * @param {string}   [title]
+ * @param {string}   [lockedTab]  render only this tab and draw no tab strip
+ * @param {'top'|'tab'} [approvalsPlacement]
  */
-const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
+const DashboardShell = ({ renderTab, title, lockedTab, approvalsPlacement = 'top' }) => {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -61,12 +63,16 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
 
   const activeTab = useMemo(() => {
     if (!tabs.length) return null
+    // A route that names its own tab wins over everything: the sidebar entry it
+    // came from IS the choice, so honouring `?tab=` there would let a stale
+    // query string put another area's content under this page's heading.
+    if (lockedTab) return tabs.find((tab) => tab.key === lockedTab) || null
     // A URL naming a tab this user cannot see falls back rather than showing an
     // empty frame -- shared links outlive the permissions they were made under.
     return tabs.find((tab) => tab.key === urlTab)
       || tabs.find((tab) => tab.key === defaultTab)
       || tabs[0]
-  }, [tabs, urlTab, defaultTab])
+  }, [tabs, urlTab, defaultTab, lockedTab])
 
   const companies = scope?.companies || []
 
@@ -93,6 +99,19 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
     [selectedCompany, urlLocation],
   )
 
+  // Which scope controls to draw is the ACTIVE TAB's decision, not the shell's.
+  // Every tab already declares the filters it honours, and drawing one it does
+  // not is worse than useless: the employee workspace answers only for the
+  // caller, so a location dropdown above it offered to narrow a population of
+  // one and changed nothing when used.
+  const tabFilters = activeTab?.filters || []
+  const showCompany = tabFilters.includes('company') && companies.length > 1
+  const showLocation = tabFilters.includes('location') && locations.length > 1
+
+  // The page is named after what is on it. One route serves every tab, so a
+  // fixed title would put "Analytics Workspace" above the employee's own page.
+  const pageTitle = title || activeTab?.label || 'Analytics Workspace'
+
   const onSaveDefault = async () => {
     if (!activeTab) return
     const ok = await saveDefaultTab(activeTab.key)
@@ -102,16 +121,20 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
   // `tabs.length` is the test for "can this render", not the query status: a
   // refetch in flight over a manifest we already hold must not take the page
   // down. An error or a denial only reaches here when there is nothing to show.
+  const lockedAndDenied = Boolean(lockedTab) && status === 'ready' && tabs.length && !activeTab
+
   if (isLoading || (!tabs.length && (status === 'forbidden' || status === 'error'))
-      || (status === 'ready' && !tabs.length)) {
+      || (status === 'ready' && !tabs.length) || lockedAndDenied) {
     return (
       <>
-        <PageTitle title={title} />
+        <PageTitle title={title || 'Analytics Workspace'} />
         <Boundary
           status={isLoading ? 'loading' : status === 'ready' ? 'ready' : status}
           error={error}
-          isEmpty={status === 'ready' && !tabs.length}
-          emptyMessage="No dashboards are available to you"
+          isEmpty={status === 'ready' && (!tabs.length || lockedAndDenied)}
+          emptyMessage={lockedAndDenied
+            ? 'This dashboard is not available to you'
+            : 'No dashboards are available to you'}
           emptyHint="Ask your administrator to grant access to an analytics area."
           minHeight={320}
           onRetry={refetch}
@@ -122,10 +145,16 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
 
   return (
     <>
-      <PageTitle title={title} />
+      <PageTitle title={pageTitle} />
 
+      {/* The tab strip only exists on the combined page. Every area now has its
+          own route and its own sidebar entry, so on those a strip of eight
+          buttons would be a second navigation competing with the first. The
+          scope selectors below still render, because a route still has filters. */}
+      {(!lockedTab || showCompany || showLocation) && (
       <Card className="mb-3">
         <CardBody className="p-0">
+          {!lockedTab && (
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap px-3 pt-2">
             <ul className="nav nav-tabs border-0 flex-nowrap overflow-auto" style={{ scrollbarWidth: 'thin' }}>
               {tabs.map((tab) => (
@@ -166,11 +195,12 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
               </button>
             </div>
           </div>
+          )}
 
-          {(companies.length > 1 || locations.length > 1) && (
+          {(showCompany || showLocation) && (
             <div className="border-top px-3 py-2">
               <Row className="g-2 align-items-center">
-                {companies.length > 1 && (
+                {showCompany && (
                   <Col xs={12} sm={6} md={3}>
                     <Form.Select
                       size="sm"
@@ -186,7 +216,7 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
                     </Form.Select>
                   </Col>
                 )}
-                {locations.length > 1 && (
+                {showLocation && (
                   <Col xs={12} sm={6} md={3}>
                     <Form.Select
                       size="sm"
@@ -204,13 +234,25 @@ const DashboardShell = ({ renderTab, title = 'Analytics Workspace' }) => {
           )}
         </CardBody>
       </Card>
+      )}
 
-      {/* Chrome, not a tab: what is blocked on you is the first thing you should
-          see whichever area you are looking at. */}
-      <ApprovalCenterPanel approvals={approvals} filters={filters} />
+      {/* Chrome by default: what is blocked on you is the first thing you should
+          see whichever area you are looking at -- and now the place you can
+          clear it from, rather than a list of links to seven other pages.
+          A page that wants it lower down asks for `approvalsPlacement="tab"`
+          and receives it, so the panel is never rendered twice. */}
+      {approvalsPlacement === 'top' && (
+        <ApprovalCenterPanel approvals={approvals} filters={filters} allowActions />
+      )}
 
       {activeTab && renderTab
-        ? renderTab({ tab: activeTab, filters, tabs, scope })
+        ? renderTab({
+            tab: activeTab,
+            filters,
+            tabs,
+            scope,
+            approvals: approvalsPlacement === 'tab' ? approvals : null,
+          })
         : activeTab && (
             <Boundary
               status="ready"

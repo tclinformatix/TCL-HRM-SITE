@@ -2,23 +2,33 @@
 // dropdown.scss
 //
 
+// The caret used to be a remixicon glyph (content: "\ea4e"). That font is never
+// loaded -- `icons.scss` is not imported by `app.scss`, and `assets/fonts/` does
+// not exist in this project -- so every dropdown toggle in the app rendered a
+// tofu box next to its label instead of an arrow. Drawn with borders instead:
+// nothing to download, it inherits `currentColor` so it works in both themes,
+// and one rotation covers all four directions.
 .dropdown-toggle::after {
-    font-family: remixicon;
-    content: "\ea4e";
+    content: "";
     position: relative;
-    display: inline-flex;
-    top: 3px;
-    margin-left: 0.255em;
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1;
-    text-rendering: auto;
-    text-transform: none;
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-left: 0.45em;
+    border: 0;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    border-radius: 1px;
+    transform: translateY(-0.15em) rotate(45deg);
+    vertical-align: middle;
+    opacity: 0.75;
 }
 
 .btn-sm {
     &.dropdown-toggle::after {
-        top: 1px;
+        width: 0.34em;
+        height: 0.34em;
+        border-width: 1.4px;
     }
 }
 
@@ -29,23 +39,31 @@
 
 .dropup {
     .dropdown-toggle::after {
-        content: "\ea57";
+        transform: translateY(0.1em) rotate(-135deg);
     }
 }
 
 .dropend {
     .dropdown-toggle::after {
-        content: "\ea50";
+        transform: translateY(-0.05em) rotate(-45deg);
     }
 }
 
 .dropstart {
     .dropdown-toggle::before {
-        content: "\ea4d";
-        font-family: boxicons;
+        content: "";
         position: relative;
-        top: 2px;
-        margin-right: 0.255em;
+        display: inline-block;
+        width: 0.4em;
+        height: 0.4em;
+        margin-right: 0.45em;
+        border: 0;
+        border-left: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        border-radius: 1px;
+        transform: translateY(-0.05em) rotate(45deg);
+        vertical-align: middle;
+        opacity: 0.75;
     }
 
     .dropdown-toggle::after {

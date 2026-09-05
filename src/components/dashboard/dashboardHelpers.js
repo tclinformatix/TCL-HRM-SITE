@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatNumber } from '@/utils/numberFormatter'
 
 /**
@@ -14,6 +14,27 @@ import { formatNumber } from '@/utils/numberFormatter'
  */
 
 export const CHART_FONT_FAMILY = 'Outfit, Inter, sans-serif'
+
+/**
+ * One entrance animation for every chart in the app.
+ *
+ * ApexCharts animates by default, but each chart type defaults differently —
+ * a donut springs, a bar slides, a line draws — so a dashboard built from four
+ * of them reads as four unrelated widgets arriving at four different speeds.
+ * Spread this into every `chart` block and they arrive as one page.
+ *
+ * `dynamicAnimation` is off: it re-animates on every data change, which on a
+ * dashboard that silently refetches in the background means charts that twitch
+ * at a reader who did not ask for anything. The first paint animates; a
+ * refresh swaps the values in place.
+ */
+export const CHART_ANIMATION = {
+  enabled: true,
+  easing: 'easeinout',
+  speed: 420,
+  animateGradually: { enabled: true, delay: 60 },
+  dynamicAnimation: { enabled: false },
+}
 
 /**
  * Money formatter factory. Decimal places are a domain decision, not a global
@@ -73,6 +94,29 @@ export const fmtDuration = (value) => {
 /** Whole minutes as hours and minutes — the same rendering, from a minute count. */
 export const fmtMinutes = (value) =>
   value === null || value === undefined ? '—' : fmtDuration(Number(value) / 60)
+
+/**
+ * Holds the last non-null value, so a widget keeps its content while the next
+ * one loads.
+ *
+ * `useDashboardQuery` is stale-while-revalidate **per cache key**, which covers
+ * a background refresh but not a filter change: a new range produces a key with
+ * nothing behind it, so the query reports `loading` with no data and the widget
+ * falls back to a spinner. On a section built from six charts that reads as the
+ * whole page flashing every time somebody compares two months.
+ *
+ * The same trick `useDashboardManifest` uses for the tab list, generalised. The
+ * trade-off is deliberate and is why `isStale` is returned: for a moment the
+ * charts show the previous range under the new heading, so the caller marks the
+ * section as updating rather than pretending the numbers are current.
+ *
+ * @returns {{value, isStale}}
+ */
+export const useLastGood = (value) => {
+  const held = useRef(null)
+  if (value !== null && value !== undefined) held.current = value
+  return { value: value ?? held.current, isStale: (value === null || value === undefined) && held.current !== null }
+}
 
 /**
  * Tracks the active Bootstrap theme (light/dark) by observing `data-bs-theme`

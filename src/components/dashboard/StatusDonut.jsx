@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import ChartCard from './ChartCard'
-import { useChartTheme, CHART_FONT_FAMILY, fmtAmount } from './dashboardHelpers'
+import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount } from './dashboardHelpers'
 
 /**
  * StatusDonut — a value split across labelled buckets, with the total in the
@@ -23,6 +23,9 @@ const StatusDonut = ({
   emptyText = 'Nothing to show.',
   showDataLabels = true,
   legendShowsValues = false,
+  footer = null,
+  bare = false,
+  className = '',
 }) => {
   const { isDark, cardBg, labelColor, textColor } = useChartTheme()
 
@@ -36,7 +39,12 @@ const StatusDonut = ({
     return {
       series,
       options: {
-        chart: { type: 'donut', fontFamily: CHART_FONT_FAMILY, background: 'transparent' },
+        chart: {
+          type: 'donut',
+          fontFamily: CHART_FONT_FAMILY,
+          background: 'transparent',
+          animations: CHART_ANIMATION,
+        },
         labels: rows.map((row) => row.label),
         colors: rows.map((row) => row.color || '#6366f1'),
         theme: { mode: isDark ? 'dark' : 'light' },
@@ -113,6 +121,9 @@ const StatusDonut = ({
       series={config?.series}
       hasData={!!config}
       emptyText={emptyText}
+      footer={footer}
+      bare={bare}
+      className={className}
     />
   )
 }

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import ChartCard from './ChartCard'
-import { useChartTheme, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashboardHelpers'
+import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashboardHelpers'
 
 /**
  * TrendChart — one or more series over a shared category axis, as smooth
@@ -15,6 +15,19 @@ import { useChartTheme, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashb
  * `maxXLabels` caps how many category labels are drawn. ApexCharts will happily
  * render one label per point, which turns a 30-day daily series in a
  * third-of-a-row card into an unreadable smear of overlapping dates.
+ *
+ * ## Mixed series
+ *
+ * A series may carry its own `type` ('area' | 'line' | 'column') and
+ * `opposite: true` to sit on a right-hand axis with its own scale. That turns
+ * this into a combo chart, which exists so that two questions sharing one
+ * x-axis can share one card: daily hours as columns against a cumulative total
+ * as a line says more in one frame than the same data split across two, and
+ * costs half the vertical space. Without `opposite` a cumulative series
+ * flattens the daily one against a scale ten times too tall.
+ *
+ * `secondaryTitle` labels that right axis, because an unlabelled second scale
+ * is worse than no second scale.
  */
 const TrendChart = ({
   title,
@@ -25,8 +38,14 @@ const TrendChart = ({
   type = 'area',
   valueFormatter = fmtAmount,
   axisFormatter = fmtCompact,
+  secondaryFormatter = null,
+  secondaryTitle = '',
   emptyText = 'No activity in this period.',
   maxXLabels = 8,
+  headerRight = null,
+  footer = null,
+  bare = false,
+  className = '',
 }) => {
   const { isDark, labelColor, gridColor } = useChartTheme()
 
@@ -35,27 +54,50 @@ const TrendChart = ({
     const hasAny = series.some((entry) => (entry.data || []).some((value) => Number(value) > 0))
     if (!hasAny) return null
 
+    const isMixed = series.some((entry) => entry.type)
+    const hasSecondary = series.some((entry) => entry.opposite)
+    const rightFormatter = secondaryFormatter || axisFormatter
+
     return {
       series: series.map((entry) => ({
         name: entry.name,
+        // Apex reads the per-series type only in mixed mode; naming it on every
+        // series keeps the chart's own `type` from silently overriding one.
+        ...(isMixed ? { type: entry.type || 'line' } : {}),
         data: (entry.data || []).map((value) => Number(value || 0)),
       })),
       options: {
         chart: {
-          type,
+          type: isMixed ? 'line' : type,
           fontFamily: CHART_FONT_FAMILY,
           toolbar: { show: false },
           background: 'transparent',
           stacked: false,
+          animations: CHART_ANIMATION,
         },
         theme: { mode: isDark ? 'dark' : 'light' },
         colors: series.map((entry) => entry.color || '#6366f1'),
         dataLabels: { enabled: false },
-        stroke: { curve: 'smooth', width: 2.5 },
-        fill: {
-          type: 'gradient',
-          gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] },
-        },
+        stroke: isMixed
+          // A column with a 2.5px stroke reads as a bar with a border; only the
+          // line and area series should be drawn with one.
+          ? {
+              curve: 'smooth',
+              width: series.map((entry) => (entry.type === 'column' ? 0 : 2.5)),
+              dashArray: series.map((entry) => (entry.dashed ? 5 : 0)),
+            }
+          : { curve: 'smooth', width: 2.5 },
+        fill: isMixed
+          ? {
+              type: series.map((entry) => (entry.type === 'column' ? 'solid' : 'gradient')),
+              opacity: series.map((entry) => (entry.type === 'column' ? 0.85 : 1)),
+              gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.05, stops: [0, 90, 100] },
+            }
+          : {
+              type: 'gradient',
+              gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] },
+            },
+        plotOptions: { bar: { columnWidth: '55%', borderRadius: 3 } },
         xaxis: {
           categories,
           tickAmount: Math.min(categories.length, maxXLabels),
@@ -66,12 +108,31 @@ const TrendChart = ({
             trim: false,
           },
         },
-        yaxis: {
-          labels: {
-            style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY },
-            formatter: (val) => axisFormatter(val),
-          },
-        },
+        yaxis: hasSecondary
+          ? series.map((entry) => ({
+              seriesName: entry.name,
+              opposite: Boolean(entry.opposite),
+              // Only one axis per side draws its ticks; the rest share it, or
+              // Apex stacks four scales down the edge of the card.
+              show: entry.name === series.find((s) => Boolean(s.opposite) === Boolean(entry.opposite))?.name,
+              // Always an object, never `undefined`. ApexCharts maps over the
+              // yaxis array and reads `title.text` unconditionally, so a single
+              // missing title throws and takes the whole chart down.
+              title: {
+                text: entry.opposite ? secondaryTitle : '',
+                style: { color: labelColor, fontSize: '10px', fontWeight: 500 },
+              },
+              labels: {
+                style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY },
+                formatter: (val) => (entry.opposite ? rightFormatter(val) : axisFormatter(val)),
+              },
+            }))
+          : {
+              labels: {
+                style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY },
+                formatter: (val) => axisFormatter(val),
+              },
+            },
         grid: { borderColor: gridColor, strokeDashArray: 5 },
         legend: {
           position: 'top',
@@ -82,18 +143,23 @@ const TrendChart = ({
         tooltip: { shared: true, intersect: false, y: { formatter: (val) => valueFormatter(val) } },
       },
     }
-  }, [categories, series, type, isDark, labelColor, gridColor, valueFormatter, axisFormatter, maxXLabels])
+  }, [categories, series, type, isDark, labelColor, gridColor, valueFormatter,
+      axisFormatter, secondaryFormatter, secondaryTitle, maxXLabels])
 
   return (
     <ChartCard
       title={title}
       icon={icon}
-      type={type}
+      headerRight={headerRight}
+      type={series.some((entry) => entry.type) ? 'line' : type}
       height={height}
       options={config?.options}
       series={config?.series}
       hasData={!!config}
       emptyText={emptyText}
+      footer={footer}
+      bare={bare}
+      className={className}
     />
   )
 }

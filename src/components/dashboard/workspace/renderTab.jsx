@@ -29,9 +29,14 @@ const TAB_COMPONENTS = {
   requisition: RequisitionTab,
 }
 
-const renderTab = ({ tab, filters, scope }) => {
+const renderTab = ({ tab, filters, scope, approvals }) => {
   const Component = TAB_COMPONENTS[tab.key]
-  if (Component) return <Component tab={tab} filters={filters} scope={scope} />
+  // `approvals` is null unless the page asked to place the panel itself, so a
+  // tab that ignores the prop simply never renders it and the shell's copy at
+  // the top stays the only one.
+  if (Component) {
+    return <Component tab={tab} filters={filters} scope={scope} approvals={approvals} />
+  }
 
   return (
     <WidgetBoundary

@@ -10,9 +10,68 @@ export const MENU_ITEMS = [
     icon: 'ri:dashboard-2-line',
     children: [
       {
+        // The employee's own page. Keeps the `analytics` key and the
+        // `/dashboards/analytics` URL it has always had -- that is the app's
+        // root redirect target and everyone's bookmark, and `analytics` is a
+        // public feature every employee already holds, so renaming either would
+        // cost a migration for no gain. Only the label and the contents changed.
         key: 'analytics',
-        label: 'Analytics',
+        label: 'Employee Workspace',
         url: '/dashboards/analytics',
+        parentKey: 'dashboards',
+      },
+      // The analytics areas that used to be tabs inside one page.
+      //
+      // Each is now its own route with its own menu key, because the sidebar
+      // resolves the active item from the PATHNAME alone (`getMenuItemFromURL`
+      // in `helpers/Menu.js`): eight entries sharing `/dashboards/analytics`
+      // with different `?tab=` values would all match the same path, and the
+      // first one would light up whichever page you were actually on.
+      //
+      // These keys are new, so they are new Feature rows and have to be granted
+      // before they appear. That is the trade this buys: a unique key per entry
+      // means the parent expands, the right item highlights, and nothing in the
+      // tree resolves by a key that two entries share.
+      {
+        key: 'hr-analytics',
+        label: 'HR Analytics',
+        url: '/dashboards/hr-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'payroll-analytics',
+        label: 'Payroll Analytics',
+        url: '/dashboards/payroll-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'project-analytics',
+        label: 'Project Analytics',
+        url: '/dashboards/project-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'finance-analytics',
+        label: 'Finance & Accounting',
+        url: '/dashboards/finance-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'procurement-analytics',
+        label: 'Procurement Analytics',
+        url: '/dashboards/procurement-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'inventory-analytics',
+        label: 'Inventory Analytics',
+        url: '/dashboards/inventory-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'requisition-analytics',
+        label: 'Requisition Analytics',
+        url: '/dashboards/requisition-analytics',
         parentKey: 'dashboards',
       },
       {
@@ -30,6 +89,10 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        // Superseded by `hr-analytics` above, which is a real route. This
+        // entry stays hidden so its Feature row survives -- the manifest still
+        // gates the HR tab's widgets on `hr-dashboard`, and every existing
+        // grant references it.
         key: 'hr-dashboard',
         label: 'HR Dashboard',
         url: '/dashboards/hr-dashboard',

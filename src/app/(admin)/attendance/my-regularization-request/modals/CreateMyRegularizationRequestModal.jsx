@@ -15,6 +15,11 @@ const CreateMyRegularizationRequestModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    // Seeds the date when the modal is opened from a day the user already
+    // picked — the workspace calendar does this, and seeding it also triggers
+    // the existing effect that loads that day's attendance to prefill the
+    // times, so the form opens already showing what it is correcting.
+    preselectedDate = '',
 }) => {
     const todayStr = React.useMemo(() => {
         const d = new Date();
@@ -82,7 +87,7 @@ const CreateMyRegularizationRequestModal = ({
         if (show) {
             setFormData({
                 company: preselectedCompany || '',
-                date: '',
+                date: preselectedDate || '',
                 requested_status: '',
                 leave_type: '',
                 check_in_time: '09:00',
@@ -93,7 +98,7 @@ const CreateMyRegularizationRequestModal = ({
             setAttendanceError('');
             setFetchingAttendance(false);
         }
-    }, [show, preselectedCompany]);
+    }, [show, preselectedCompany, preselectedDate]);
 
     // Fetch attendance when date is selected
     useEffect(() => {

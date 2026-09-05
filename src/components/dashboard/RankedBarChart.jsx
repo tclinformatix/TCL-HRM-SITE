@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import ChartCard from './ChartCard'
-import { useChartTheme, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashboardHelpers'
+import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount, fmtCompact } from './dashboardHelpers'
 
 const DATA_LABEL_INSET = 10
 
@@ -82,6 +82,7 @@ const RankedBarChart = ({
             animationEnd: (ctx) => !hasNegative && applyDataLabelContrast(ctx, labelColor),
             updated: (ctx) => !hasNegative && applyDataLabelContrast(ctx, labelColor),
           },
+          animations: CHART_ANIMATION,
         },
         theme: { mode: isDark ? 'dark' : 'light' },
         colors: [color],

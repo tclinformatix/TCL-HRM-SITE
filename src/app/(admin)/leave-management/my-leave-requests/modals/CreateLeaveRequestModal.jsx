@@ -16,6 +16,11 @@ const CreateLeaveRequestModal = ({
     preselectedCompany = '',
     submitting = false,
     formErrors = {},
+    // Seeds both ends of the range when the modal is opened from a date the
+    // user has already picked — the workspace calendar does this, so choosing
+    // 14 March and clicking "Apply leave" does not then ask for the date again.
+    // Empty keeps the original behaviour: an unseeded form.
+    preselectedDate = '',
 }) => {
     const today = new Date().toISOString().split('T')[0];
 
@@ -44,8 +49,8 @@ const CreateLeaveRequestModal = ({
             setFormData({
                 company: preselectedCompany || '',
                 leave_policy: '',
-                leave_start_date: '',
-                leave_end_date: '',
+                leave_start_date: preselectedDate || '',
+                leave_end_date: preselectedDate || '',
                 leave_reason: '',
             });
             setDocuments([]);
@@ -55,7 +60,7 @@ const CreateLeaveRequestModal = ({
         } else {
             setInitialLoading(false);
         }
-    }, [show, preselectedCompany]);
+    }, [show, preselectedCompany, preselectedDate]);
 
     // Fetch policies when company changes
     const fetchPolicies = useCallback(async (companyId) => {

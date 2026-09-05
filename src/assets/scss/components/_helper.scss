@@ -67,3 +67,18 @@ $value in $theme-colors {
         width: auto !important;
     }
 }
+
+// Responsive border utilities
+//
+// Bootstrap ships `border-start` but no breakpoint variants, so a two-column
+// card that wants a rule between its halves on wide screens -- and no stray
+// line once the columns stack -- has nowhere to get one.
+@media (min-width: 1200px) {
+    .border-start-xl {
+        border-left: var(--#{$prefix}border-width) var(--#{$prefix}border-style) var(--#{$prefix}border-color) !important;
+    }
+
+    .border-end-xl {
+        border-right: var(--#{$prefix}border-width) var(--#{$prefix}border-style) var(--#{$prefix}border-color) !important;
+    }
+}

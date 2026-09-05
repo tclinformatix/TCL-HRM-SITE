@@ -7,27 +7,36 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 
 /**
- * The unified analytics workspace, at the route the employee dashboard used to
- * own. Taken over in place rather than given a new address, so the app's root
- * redirect, the sidebar entry, the `analytics` permission feature and everyone's
- * bookmarks keep working with no coordination.
+ * The Employee Workspace.
  *
- * What used to be here -- 3,558 lines of inline `fetch`, inline Chart.js and
- * hand-rolled cards -- is now the My Workspace tab, built from the shared
- * component kit and the shared data hook. A copy of the old page is kept at
- * `src/legacy/employee-dashboard-page.jsx.bak` until Phase 12; it is outside
- * `src/app/`, so it is neither routed nor compiled.
+ * Keeps the `/dashboards/analytics` address and the `analytics` feature it has
+ * always had. That is the app's root redirect target, the sidebar entry and
+ * everyone's bookmark, and `analytics` is a public feature every employee
+ * already holds — so renaming either would cost a migration and a re-grant for
+ * no gain. What changed is what is on it.
  *
- * `analytics:view` is the entry ticket. Which tabs appear inside is the
- * manifest's decision, computed from the caller's whole permission set.
+ * It used to be a tab strip over eight areas. Each of those now has its own
+ * route and its own sidebar entry, so this page is locked to the one tab it is
+ * named after and draws no strip: the sidebar is the navigation.
+ *
+ * `approvalsPlacement="tab"` hands the Approval Center to the tab rather than
+ * rendering it as chrome above everything, because on this page the identity
+ * card and the calendar have to stay above the fold. The tab puts it directly
+ * under them — still the first thing after "who am I", and still above the
+ * employee's own statistics.
  */
-const AnalyticsWorkspacePage = () => (
+const EmployeeWorkspacePage = () => (
   <PageAccessGuard featureName="analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
-    <Suspense fallback={<LoadingComponent message="Loading workspace…" />}>
-      <DashboardShell renderTab={renderTab} />
+    <Suspense fallback={<LoadingComponent message="Loading your workspace…" />}>
+      <DashboardShell
+        renderTab={renderTab}
+        lockedTab="workspace"
+        approvalsPlacement="tab"
+        title="Employee Workspace"
+      />
     </Suspense>
   </PageAccessGuard>
 )
 
-export default AnalyticsWorkspacePage
+export default EmployeeWorkspacePage
