@@ -161,7 +161,7 @@ const Fact = ({ icon, label, value }) => {
  * two clocks on one card that disagree by a second is exactly the kind of
  * detail that makes a live page look broken.
  */
-const ShiftTrack = ({ shift, today, now }) => {
+const ShiftTrack = ({ shift, today, now, cardBg, isDark }) => {
   const start = minutesOf(shift?.start_time)
   const rawEnd = minutesOf(shift?.end_time)
 
@@ -236,7 +236,10 @@ const ShiftTrack = ({ shift, today, now }) => {
       </div>
 
       <div className="position-relative" style={{ height: 8 }}>
-        <div className="rounded-pill w-100 h-100" style={{ background: 'rgba(99,102,241,0.14)' }} />
+        <div
+          className="rounded-pill w-100 h-100"
+          style={{ background: isDark ? 'rgba(148,163,184,0.20)' : 'rgba(99,102,241,0.14)' }}
+        />
         <div
           className="rounded-pill position-absolute top-0 start-0 h-100"
           style={{
@@ -256,14 +259,15 @@ const ShiftTrack = ({ shift, today, now }) => {
               width: 8,
               height: 8,
               background: '#10b981',
-              boxShadow: '0 0 0 2px #fff',
+              boxShadow: `0 0 0 2px ${cardBg}`,
             }}
           />
         )}
         {phase.kind !== 'none' && phase.kind !== 'off' && (
           <span
-            className="position-absolute rounded-circle bg-white"
+            className="position-absolute rounded-circle"
             style={{
+              background: cardBg,
               left: `${Math.max(0, Math.min(100, phase.pct))}%`,
               top: '50%',
               transform: 'translate(-50%, -50%)',
@@ -292,7 +296,7 @@ const ShiftTrack = ({ shift, today, now }) => {
 }
 
 const WelcomeCard = ({ employee, today }) => {
-  const { cardBg, borderColor } = useChartTheme()
+  const { isDark, cardBg, borderColor } = useChartTheme()
 
   // One timer for the whole card: the clock and the shift track read the same
   // `now`, so they can never drift apart on screen.
@@ -396,7 +400,10 @@ const WelcomeCard = ({ employee, today }) => {
                 things that happen to be near each other. */}
             <div
               className="rounded-4 p-3 h-100 d-flex flex-column"
-              style={{ background: 'rgba(255,255,255,0.55)', border: `1px solid ${borderColor}` }}>
+              style={{
+                background: isDark ? 'rgba(148,163,184,0.08)' : 'rgba(255,255,255,0.55)',
+                border: `1px solid ${isDark ? 'rgba(148,163,184,0.18)' : borderColor}`,
+              }}>
               <div className="d-flex align-items-start justify-content-between gap-2">
                 <div>
                   <div className="text-muted text-uppercase fw-semibold"
@@ -421,7 +428,8 @@ const WelcomeCard = ({ employee, today }) => {
               <hr className="my-2 opacity-25" />
 
               <div className="mt-auto">
-                <ShiftTrack shift={person.shift} today={today} now={now} />
+                <ShiftTrack shift={person.shift} today={today} now={now}
+                            cardBg={cardBg} isDark={isDark} />
               </div>
             </div>
           </Col>
