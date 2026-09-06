@@ -30,11 +30,15 @@ const ProfileDropdown = () => {
     }
   };
 
+  const [imageError, setImageError] = useState(false);
+
   // Get user display name
   const getUserDisplayName = () => {
     if (loading) return 'Loading...';
     return user?.full_name || 'User';
   };
+
+  const hasPhoto = user?.profile_photo_url && !imageError;
 
   return (
     <Dropdown className="topbar-item" drop="down">
@@ -48,7 +52,7 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          {user?.profile_photo_url ? (
+          {hasPhoto ? (
             <Image
               className="rounded-circle"
               width={32}
@@ -56,13 +60,14 @@ const ProfileDropdown = () => {
               src={user.profile_photo_url}
               alt="avatar"
               style={{ objectFit: 'cover' }}
+              onError={() => setImageError(true)}
             />
           ) : (
             <div
-              className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
+              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
               style={{ width: '32px', height: '32px' }}
             >
-              <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '16px' }} />
+              <IconifyIcon icon="solar:user-broken" style={{ fontSize: '16px' }} />
             </div>
           )}
         </span>
@@ -72,7 +77,7 @@ const ProfileDropdown = () => {
         {/* User Header Card */}
         <div className="profile-header-card">
           <div className="profile-avatar-wrap">
-            {user?.profile_photo_url ? (
+            {hasPhoto ? (
               <Image
                 className="rounded-circle"
                 width={40}
@@ -80,6 +85,7 @@ const ProfileDropdown = () => {
                 src={user.profile_photo_url}
                 alt="avatar"
                 style={{ objectFit: 'cover' }}
+                onError={() => setImageError(true)}
               />
             ) : (
               <div
