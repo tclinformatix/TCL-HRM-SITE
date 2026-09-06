@@ -296,12 +296,20 @@ const AttendanceSection = ({
 
   const scrollToTable = () => {
     if (tableSectionRef.current) {
-      const topBarOffset = 80
-      const elementPosition = tableSectionRef.current.getBoundingClientRect().top
-      const offsetPosition = elementPosition + window.pageYOffset - topBarOffset
+      const topbarEl = document.querySelector('.topbar') || document.querySelector('header')
+      const topbarHeight = topbarEl ? topbarEl.getBoundingClientRect().height : 70
+      
+      // Calculate remaining visible viewport height under the topbar
+      const visibleViewportHeight = window.innerHeight - topbarHeight
+      const targetElement = tableSectionRef.current.parentElement || tableSectionRef.current
+      const elementRect = targetElement.getBoundingClientRect()
+      
+      // Calculate target top so the element is centered in the visible area below the topbar
+      const offsetTop = elementRect.top + window.pageYOffset
+      const centeredPosition = offsetTop - topbarHeight - Math.max(0, (visibleViewportHeight - elementRect.height) / 2)
 
       window.scrollTo({
-        top: offsetPosition,
+        top: Math.max(0, centeredPosition),
         behavior: 'smooth',
       })
     }
