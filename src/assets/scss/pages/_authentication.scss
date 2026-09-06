@@ -511,6 +511,14 @@ html[data-bs-theme="dark"] .auth-link {
   }
 }
 
+// Remove default Bootstrap validation exclamation icon that overlaps the custom toggle icon
+.authentication-form {
+  .form-control.is-invalid,
+  .form-control.is-valid {
+    background-image: none !important;
+  }
+}
+
 .auth-page-sidebar {
   padding: 4rem;
   background-color: $card-bg;

@@ -94,33 +94,35 @@ const SignIn = () => {
                         Reset password?
                       </Link>
                     </div>
-                    <div className="position-relative">
-                      <TextFormInput
-                        control={control}
-                        name="password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Enter your password"
-                        className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
-                        label=""
-                        autoComplete="current-password"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        disabled={loading}
-                      />
-                      <button
-                        type="button"
-                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle"
-                        onClick={togglePasswordVisibility}
-                        disabled={loading}
-                        style={{ zIndex: 10, outline: 'none', boxShadow: 'none' }}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                        <IconifyIcon
-                          icon={showPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
-                          className="text-muted auth-eye-icon"
-                          style={{ fontSize: '18px' }}
+                    <div>
+                      <div className="position-relative">
+                        <TextFormInput
+                          control={control}
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="Enter your password"
+                          className="bg-body border-light-subtle py-2.5 px-3 pe-5 fs-14 rounded-3"
+                          label=""
+                          autoComplete="current-password"
+                          autoCapitalize="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          disabled={loading}
                         />
-                      </button>
+                        <button
+                          type="button"
+                          className="btn btn-link position-absolute end-0 p-0 border-0 bg-transparent auth-password-toggle me-2"
+                          onClick={togglePasswordVisibility}
+                          disabled={loading}
+                          style={{ top: '21px', transform: 'translateY(-50%)', zIndex: 10, outline: 'none', boxShadow: 'none' }}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                          <IconifyIcon
+                            icon={showPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
+                            className="text-muted auth-eye-icon"
+                            style={{ fontSize: '18px' }}
+                          />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
