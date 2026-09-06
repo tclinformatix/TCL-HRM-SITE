@@ -296,7 +296,14 @@ const AttendanceSection = ({
 
   const scrollToTable = () => {
     if (tableSectionRef.current) {
-      tableSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const topBarOffset = 80
+      const elementPosition = tableSectionRef.current.getBoundingClientRect().top
+      const offsetPosition = elementPosition + window.pageYOffset - topBarOffset
+
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: 'smooth',
+      })
     }
   }
 
