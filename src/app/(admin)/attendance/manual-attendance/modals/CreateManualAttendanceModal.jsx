@@ -334,7 +334,7 @@ const CreateManualAttendanceModal = ({
   // Clear check in/out when status changes to something where it is not applicable
   const handleStatusChange = async (status) => {
     const isNoTime = ['absent', 'holiday', 'on_leave'].includes(status)
-    const wasNoTime = ['absent', 'holiday', 'on_leave'].includes(formData.status)
+    const wasAbsent = formData.status === 'absent'
 
     if (isNoTime) {
       setFormData((prev) => ({
@@ -363,7 +363,7 @@ const CreateManualAttendanceModal = ({
       preselectedEmployee?.employee_id ||
       (selectedEmployeeIds.length === 1 ? selectedEmployeeIds[0] : null)
 
-    if (singleEmpId && companyId && (wasNoTime || !formData.check_in_time || !formData.check_out_time)) {
+    if (singleEmpId && companyId && wasAbsent) {
       try {
         const res = await manualAttendanceApi.getUtils({
           company_id: companyId,

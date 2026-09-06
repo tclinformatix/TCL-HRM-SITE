@@ -126,7 +126,7 @@ export const useManualAttendanceTableConfig = ({
                   onChange={async (e) => {
                     const status = e.target.value
                     const isNoTimeRequired = ['absent', 'holiday', 'on_leave'].includes(status)
-                    const wasNoTimeRequired = ['absent', 'holiday', 'on_leave'].includes(editingData.status)
+                    const wasAbsent = editingData.status === 'absent'
 
                     if (isNoTimeRequired) {
                       setEditingData((prev) => ({
@@ -141,23 +141,25 @@ export const useManualAttendanceTableConfig = ({
                       return
                     }
 
-                    // Transitioning to a status that requires check-in / check-out time
-                    const defaultIn = editingData.check_in_time || parseTime(record.check_in_time) || '09:00'
-                    const defaultOut = editingData.check_out_time || parseTime(record.check_out_time) || '18:00'
-                    const inLoc = editingData.check_in_location || record.check_in_location || 'Manual Entry'
-                    const outLoc = editingData.check_out_location || record.check_out_location || 'Manual Entry'
+                    // Changing to a status that requires check-in / check-out time
+                    // If changing from late to present (or other non-absent statuses), keep the exact existing data
+                    const currentIn = editingData.check_in_time || parseTime(record.check_in_time)
+                    const currentOut = editingData.check_out_time || parseTime(record.check_out_time)
+                    const currentInLoc = editingData.check_in_location || record.check_in_location || 'Manual Entry'
+                    const currentOutLoc = editingData.check_out_location || record.check_out_location || 'Manual Entry'
 
                     setEditingData((prev) => ({
                       ...prev,
                       status,
-                      check_in_time: prev.check_in_time || defaultIn,
-                      check_out_time: prev.check_out_time || defaultOut,
-                      check_in_location: prev.check_in_location || inLoc,
-                      check_out_location: prev.check_out_location || outLoc,
+                      check_in_time: prev.check_in_time || currentIn || '09:00',
+                      check_out_time: prev.check_out_time || currentOut || '18:00',
+                      check_in_location: prev.check_in_location || currentInLoc,
+                      check_out_location: prev.check_out_location || currentOutLoc,
                       leave_id: '',
                     }))
 
-                    if (wasNoTimeRequired || !editingData.check_in_time || !editingData.check_out_time) {
+                    // ONLY fetch and autofill from workshift when transitioning from absent
+                    if (wasAbsent) {
                       const shift = await fetchEmployeeWorkshift(record.employee_id)
                       if (shift?.startTime || shift?.endTime) {
                         setEditingData((prev) => {
@@ -455,7 +457,7 @@ export const useManualAttendanceTableConfig = ({
         title: 'Edit Attendance',
         visibleWhen: (record) => record.id !== editingId && !record.is_locked,
         visible: (record) => record?.existing_record ? !!can?.update : !!can?.create,
-        onClick: async (record) => {
+        onClick: (record) => {
           setEditingId(record.id)
           const currentStatus = record.status || 'present'
           const isNoTime = ['absent', 'holiday', 'on_leave'].includes(currentStatus)
@@ -472,24 +474,6 @@ export const useManualAttendanceTableConfig = ({
             manually_attendance_notes: record.manually_attendance_notes || '',
             leave_id: record.original_leave_id || record.leave_id || '',
           })
-
-          // Prefetch or autofill workshift
-          if (record.employee_id) {
-            const shiftPromise = fetchEmployeeWorkshift(record.employee_id)
-            if (!isNoTime && (!parsedIn || !parsedOut)) {
-              const shift = await shiftPromise
-              if (shift?.startTime || shift?.endTime) {
-                setEditingData((prev) => {
-                  if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
-                  return {
-                    ...prev,
-                    check_in_time: prev.check_in_time || shift.startTime || '09:00',
-                    check_out_time: prev.check_out_time || shift.endTime || '18:00',
-                  }
-                })
-              }
-            }
-          }
         },
       },
       {
