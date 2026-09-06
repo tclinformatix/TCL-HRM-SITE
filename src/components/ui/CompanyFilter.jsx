@@ -1,6 +1,9 @@
 import React from 'react'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
+const defaultCompanyValueKey = (item) => item?.value ?? item?.id ?? item?.company_id ?? ''
+const defaultCompanyLabelKey = (item) => item?.label ?? item?.company_name ?? item?.name ?? item?.company ?? ''
+
 /**
  * CompanyFilter is a global form field component designed to sit directly inside filter panels/containers.
  * It is non-clearable by default to enforce an active company context.
@@ -17,11 +20,14 @@ const CompanyFilter = ({
   placeholder = 'Select Company',
   className = 'h-100 w-100 d-flex flex-column',
   truncateLength = 30,
-  valueKey = 'id',
-  labelKey = 'name',
+  valueKey,
+  labelKey,
   ...rest
 }) => {
   const isFieldDisabled = disabled || options.length <= 1
+
+  const resolvedValueKey = valueKey !== undefined ? valueKey : defaultCompanyValueKey
+  const resolvedLabelKey = labelKey !== undefined ? labelKey : defaultCompanyLabelKey
 
   return (
     <UniversalSearchableDropdown
@@ -36,8 +42,8 @@ const CompanyFilter = ({
       disabled={isFieldDisabled}
       isClearable={isClearable}
       truncateLength={truncateLength}
-      valueKey={valueKey}
-      labelKey={labelKey}
+      valueKey={resolvedValueKey}
+      labelKey={resolvedLabelKey}
       {...rest}
     />
   )

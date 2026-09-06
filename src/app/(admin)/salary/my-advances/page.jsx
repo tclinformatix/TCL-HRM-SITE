@@ -211,8 +211,6 @@ const MyAdvancesPage = () => {
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <>
-        <PageTitle title="My Advances" />
-
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>
             <h4 className="mb-0 fw-bold">My Salary Advances</h4>
