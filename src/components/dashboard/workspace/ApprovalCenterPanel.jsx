@@ -128,20 +128,20 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
               size="sm"
               variant="soft-success"
               icon="solar:check-circle-broken"
+              title="Approve"
               loading={busy === 'approve'}
               disabled={Boolean(busy)}
-              onClick={() => onAct(row, 'approve')}>
-              Approve
-            </AppButton>
+              onClick={() => onAct(row, 'approve')}
+            />
             <AppButton
               size="sm"
               variant="soft-danger"
               icon="solar:close-circle-broken"
+              title="Reject"
               loading={busy === 'reject'}
               disabled={Boolean(busy)}
-              onClick={() => onAct(row, 'reject')}>
-              Reject
-            </AppButton>
+              onClick={() => onAct(row, 'reject')}
+            />
           </>
         )}
 
@@ -151,14 +151,12 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
         {row.deep_link ? (
           <Link
             href={row.deep_link}
-            className="btn btn-sm btn-outline-primary"
-            // When the decision needs a form, the link IS the action, so it says
-            // so rather than sitting there as a neutral "Open" beside two
-            // buttons that are missing for a reason the reader cannot see.
+            className="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center"
+            style={{ width: '30px', height: '30px', padding: 0 }}
             title={actions?.requiresForm
               ? 'This approval needs details that are collected on its own page'
-              : undefined}>
-            {allowActions && actions?.requiresForm ? 'Open to decide' : 'Open'}
+              : (allowActions && actions?.requiresForm ? 'Open to decide' : 'Open')}>
+            <IconifyIcon icon="solar:arrow-right-linear" style={{ fontSize: '16px' }} />
           </Link>
         ) : (
           <span className="text-muted" style={{ fontSize: '0.7rem' }}>
