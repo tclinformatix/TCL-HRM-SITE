@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Badge, Card, CardBody, Col, Dropdown, Row, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -285,9 +285,27 @@ const CoverageNote = ({ totals }) => {
 }
 
 const AttendanceSection = ({
-  widget, range, canRegularize = false, onRegularize, canDownloadReport = false,
+  widget,
+  range,
+  canRegularize,
+  onRegularize,
+  canDownloadReport,
 }) => {
   const [statusFilter, setStatusFilter] = useState('')
+  const tableSectionRef = useRef(null)
+
+  const scrollToTable = () => {
+    if (tableSectionRef.current) {
+      tableSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleTileClick = (status) => {
+    if (status) {
+      setStatusFilter((current) => (current === status ? '' : status))
+    }
+    scrollToTable()
+  }
 
   const query = useDashboardQuery({
     endpoint: widget?.endpoint || '/api/dashboard/me/attendance/',
@@ -380,7 +398,7 @@ const AttendanceSection = ({
         value: counts[key],
         color: metaFor(key).color,
         onClick: metaFor(key).label && key !== 'off' && key !== 'no_record'
-          ? () => setStatusFilter((current) => (current === key ? '' : key))
+          ? () => handleTileClick(key)
           : undefined,
       }))
   }, [data])
@@ -488,9 +506,7 @@ const AttendanceSection = ({
                           variant={tile.variant}
                           compact
                           active={Boolean(tile.status) && statusFilter === tile.status}
-                          onClick={tile.status
-                            ? () => setStatusFilter((current) => (current === tile.status ? '' : tile.status))
-                            : undefined}
+                          onClick={() => handleTileClick(tile.status)}
                         />
                       </Col>
                     ))}
@@ -731,7 +747,7 @@ const AttendanceSection = ({
                     />
                   </div>
 
-                  <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top border-bottom flex-wrap">
+                  <div ref={tableSectionRef} className="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top border-bottom flex-wrap" style={{ scrollMarginTop: '16px' }}>
                     <span className="fw-semibold" style={{ fontSize: '0.78rem' }}>
                       Every day in this range
                     </span>
