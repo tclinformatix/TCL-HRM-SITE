@@ -95,6 +95,7 @@ export function useFetchList(fetchApiFn, options = {}) {
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
   const [apiError, setApiError] = useState(null)
+  const requestIdRef = useRef(0)
 
   const fetchList = useCallback(
     async (targetCompanyId, pageNum, size, activeFilters) => {
@@ -108,6 +109,8 @@ export function useFetchList(fetchApiFn, options = {}) {
         setPagination(EMPTY_PAGINATION)
         return
       }
+
+      const currentRequestId = ++requestIdRef.current
       setLoading(true)
       try {
         let data
@@ -121,9 +124,11 @@ export function useFetchList(fetchApiFn, options = {}) {
         } else {
           data = await fetchApiFnRef.current(resolvedCompanyId, resolvedSize, resolvedPage, resolvedFilters)
         }
+        if (currentRequestId !== requestIdRef.current) return
         setDataList(mapDataRef.current(data))
         setPagination(mapPaginationRef.current(data, resolvedPage))
       } catch (err) {
+        if (currentRequestId !== requestIdRef.current) return
         if (onErrorRef.current) {
           onErrorRef.current(err)
         } else {
@@ -134,7 +139,9 @@ export function useFetchList(fetchApiFn, options = {}) {
           }
         }
       } finally {
-        setLoading(false)
+        if (currentRequestId === requestIdRef.current) {
+          setLoading(false)
+        }
       }
     },
     [passAsObject]

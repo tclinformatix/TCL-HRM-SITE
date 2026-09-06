@@ -63,7 +63,7 @@ const getRawItems = (data) => {
  * @param {number} [options.defaultPageSize=10] - Default table page size.
  */
 export function useDependencyDropdowns(apiFn, config, options = {}) {
-    const { defaultPageSize = 10, syncUrl = true } = options;
+    const { defaultPageSize = 10, syncUrl = true, debounceMs = 500 } = options;
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
@@ -80,11 +80,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // 1. Manage search input state initialized from URL with local debounce
     const [searchText, setSearchText] = useState(() => (syncUrl ? searchParams.get('search') || '' : ''));
+    const lastPatchedSearchRef = useRef(syncUrl ? searchParams.get('search') || '' : '');
 
     const urlSearch = syncUrl ? searchParams.get('search') || '' : '';
     useEffect(() => {
         if (syncUrl) {
-            setSearchText(urlSearch);
+            if (urlSearch !== lastPatchedSearchRef.current) {
+                lastPatchedSearchRef.current = urlSearch;
+                setSearchText(urlSearch);
+            }
         }
     }, [urlSearch, syncUrl]);
 
@@ -93,14 +97,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const handler = setTimeout(() => {
             const currentSearch = searchParams.get('search') || '';
             if (searchText !== currentSearch) {
+                lastPatchedSearchRef.current = searchText;
                 patchUrl({
                     search: searchText,
                     page: '1',
                 });
             }
-        }, 500);
+        }, debounceMs);
         return () => clearTimeout(handler);
-    }, [searchText, patchUrl, searchParams, syncUrl]);
+    }, [searchText, patchUrl, searchParams, syncUrl, debounceMs]);
 
     // 2. Parse pagination from URL
     const pageNo = useMemo(() => {
@@ -676,6 +681,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     // Clear all filters except root company context
     const handleClearFilters = useCallback(() => {
         setSearchText('');
+        lastPatchedSearchRef.current = '';
         if (!syncUrl) return;
 
         const keysToReset = ['search', 'page'];

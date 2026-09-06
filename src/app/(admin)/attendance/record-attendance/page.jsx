@@ -293,7 +293,7 @@ const AttendanceRecordPage = () => {
     pageSize: pageSize,
     filters: {
       date: selectedDate,
-      search: searchText,
+      search: activeFilters?.search || undefined,
       location: selectedLocation,
       department: selectedDepartment,
       status: selectedStatus,
@@ -1292,7 +1292,7 @@ const AttendanceRecordPage = () => {
         const locationId = selectedLocation
         const departmentId = selectedDepartment
         const status = selectedStatus
-        const search = searchText.trim()
+        const search = (activeFilters?.search || searchText || '').trim()
 
         if (reportType === 'daily') {
           if (format === 'pdf') {
@@ -1325,6 +1325,7 @@ const AttendanceRecordPage = () => {
       selectedLocation,
       selectedDepartment,
       selectedStatus,
+      activeFilters?.search,
       searchText,
       exportReportType,
       selectedExportFormat,
