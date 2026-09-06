@@ -126,7 +126,7 @@ export const useManualAttendanceTableConfig = ({
                   onChange={async (e) => {
                     const status = e.target.value
                     const isNoTimeRequired = ['absent', 'holiday', 'on_leave'].includes(status)
-                    const wasAbsent = editingData.status === 'absent'
+                    const wasOriginallyAbsent = record.status === 'absent'
 
                     if (isNoTimeRequired) {
                       setEditingData((prev) => ({
@@ -141,36 +141,37 @@ export const useManualAttendanceTableConfig = ({
                       return
                     }
 
-                    // Changing to a status that requires check-in / check-out time
-                    // If changing from late to present (or other non-absent statuses), keep the exact existing data
-                    const currentIn = editingData.check_in_time || parseTime(record.check_in_time)
-                    const currentOut = editingData.check_out_time || parseTime(record.check_out_time)
-                    const currentInLoc = editingData.check_in_location || record.check_in_location || 'Manual Entry'
-                    const currentOutLoc = editingData.check_out_location || record.check_out_location || 'Manual Entry'
-
-                    setEditingData((prev) => ({
-                      ...prev,
-                      status,
-                      check_in_time: prev.check_in_time || currentIn || '09:00',
-                      check_out_time: prev.check_out_time || currentOut || '18:00',
-                      check_in_location: prev.check_in_location || currentInLoc,
-                      check_out_location: prev.check_out_location || currentOutLoc,
-                      leave_id: '',
-                    }))
-
-                    // ONLY fetch and autofill from workshift when transitioning from absent
-                    if (wasAbsent) {
+                    // If the row was originally absent from the response, autofill from workshift API
+                    if (wasOriginallyAbsent) {
                       const shift = await fetchEmployeeWorkshift(record.employee_id)
-                      if (shift?.startTime || shift?.endTime) {
-                        setEditingData((prev) => {
-                          if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
-                          return {
-                            ...prev,
-                            check_in_time: shift.startTime || prev.check_in_time || '09:00',
-                            check_out_time: shift.endTime || prev.check_out_time || '18:00',
-                          }
-                        })
-                      }
+                      setEditingData((prev) => {
+                        if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
+                        return {
+                          ...prev,
+                          status,
+                          check_in_time: shift?.startTime || prev.check_in_time || '09:00',
+                          check_out_time: shift?.endTime || prev.check_out_time || '18:00',
+                          check_in_location: prev.check_in_location || 'Manual Entry',
+                          check_out_location: prev.check_out_location || 'Manual Entry',
+                          leave_id: '',
+                        }
+                      })
+                    } else {
+                      // If originally NOT absent in the response, keep/restore the exact data from the response
+                      const origIn = parseTime(record.check_in_time)
+                      const origOut = parseTime(record.check_out_time)
+                      const origInLoc = record.check_in_location || 'Manual Entry'
+                      const origOutLoc = record.check_out_location || 'Manual Entry'
+
+                      setEditingData((prev) => ({
+                        ...prev,
+                        status,
+                        check_in_time: prev.check_in_time || origIn || '09:00',
+                        check_out_time: prev.check_out_time || origOut || '18:00',
+                        check_in_location: prev.check_in_location || origInLoc,
+                        check_out_location: prev.check_out_location || origOutLoc,
+                        leave_id: '',
+                      }))
                     }
                   }}
                   placeholder="Select Status"
