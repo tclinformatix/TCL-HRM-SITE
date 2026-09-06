@@ -4,22 +4,30 @@
 
 @keyframes sunRaySpin {
      0% {
-          transform: rotate(-90deg) scale(0.6);
+          transform: rotate(-90deg) scale(0.5);
           opacity: 0;
      }
+     65% {
+          transform: rotate(10deg) scale(1.08);
+          opacity: 0.9;
+     }
      100% {
-          transform: rotate(0) scale(1);
+          transform: rotate(0deg) scale(1);
           opacity: 1;
      }
 }
 
 @keyframes moonFadeIn {
      0% {
-          transform: rotate(90deg) scale(0.6);
+          transform: rotate(90deg) scale(0.5);
           opacity: 0;
      }
+     65% {
+          transform: rotate(-10deg) scale(1.08);
+          opacity: 0.9;
+     }
      100% {
-          transform: rotate(0) scale(1);
+          transform: rotate(0deg) scale(1);
           opacity: 1;
      }
 }
@@ -113,20 +121,18 @@ header {
                          display: inline-flex;
                          align-items: center;
                          justify-content: center;
-                         transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+                         transition: transform 0.18s ease;
                     }
 
-                    &.theme-toggle-spin .theme-toggle-icon-wrap {
-                         transform: rotate(360deg) scale(1.15);
+                    &:active .theme-toggle-icon-wrap {
+                         transform: scale(0.9);
                     }
 
                     .theme-icon-sun {
-                         animation: sunRaySpin 0.4s ease-out;
                          color: #f59e0b !important;
                     }
 
                     .theme-icon-moon {
-                         animation: moonFadeIn 0.4s ease-out;
                          color: #6366f1 !important;
                     }
                }

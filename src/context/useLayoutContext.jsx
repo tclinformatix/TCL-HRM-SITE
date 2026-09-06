@@ -52,7 +52,13 @@ const LayoutProvider = ({ children }) => {
 
   // Update theme mode
   const changeTheme = useCallback((newTheme) => {
-    updateSettings({ theme: newTheme });
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      document.startViewTransition(() => {
+        updateSettings({ theme: newTheme });
+      });
+    } else {
+      updateSettings({ theme: newTheme });
+    }
   }, [updateSettings]);
 
   const changeTopbarTheme = useCallback((newTheme) => {
