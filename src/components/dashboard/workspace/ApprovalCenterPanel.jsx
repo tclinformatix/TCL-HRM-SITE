@@ -127,29 +127,6 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
       </div>
 
       <div className="d-flex align-items-center gap-1 flex-shrink-0">
-        {actionable && (
-          <>
-            <AppButton
-              size="sm"
-              variant="soft-success"
-              icon="solar:check-circle-broken"
-              title="Approve"
-              loading={busy === 'approve'}
-              disabled={Boolean(busy)}
-              onClick={() => onAct(row, 'approve')}
-            />
-            <AppButton
-              size="sm"
-              variant="soft-danger"
-              icon="solar:close-circle-broken"
-              title="Reject"
-              loading={busy === 'reject'}
-              disabled={Boolean(busy)}
-              onClick={() => onAct(row, 'reject')}
-            />
-          </>
-        )}
-
         {/* A row whose module has no deep-link template shows no button rather
             than a link that 404s. `links.deep_link` returns null in exactly
             that case. */}
@@ -157,13 +134,13 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
           <IconActionButton
             as={Link}
             href={row.deep_link}
-            className="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center"
-            style={{ width: '30px', height: '30px', padding: 0 }}
-            title={actions?.requiresForm
+            variant="outline-primary"
+            icon="solar:arrow-right-linear"
+            label={allowActions && actions?.requiresForm ? 'Open to decide' : 'Open'}
+            hint={actions?.requiresForm
               ? 'This approval needs details that are collected on its own page'
-              : (allowActions && actions?.requiresForm ? 'Open to decide' : 'Open')}>
-            <IconifyIcon icon="solar:arrow-right-linear" style={{ fontSize: '16px' }} />
-          </Link>
+              : undefined}
+          />
         ) : (
           <span className="text-muted" style={{ fontSize: '0.7rem' }}>
             No direct link
