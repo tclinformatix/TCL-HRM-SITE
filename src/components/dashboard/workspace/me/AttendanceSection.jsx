@@ -299,14 +299,15 @@ const AttendanceSection = ({
       const topbarEl = document.querySelector('.topbar') || document.querySelector('header')
       const topbarHeight = topbarEl ? topbarEl.getBoundingClientRect().height : 70
       
-      // Calculate remaining visible viewport height under the topbar
-      const visibleViewportHeight = window.innerHeight - topbarHeight
-      const targetElement = tableSectionRef.current.parentElement || tableSectionRef.current
+      const targetElement = tableSectionRef.current
       const elementRect = targetElement.getBoundingClientRect()
       
-      // Calculate target top so the element is centered in the visible area below the topbar
-      const offsetTop = elementRect.top + window.pageYOffset
-      const centeredPosition = offsetTop - topbarHeight - Math.max(0, (visibleViewportHeight - elementRect.height) / 2)
+      // Absolute document center of the target element
+      const elementCenter = elementRect.top + window.pageYOffset + (elementRect.height / 2)
+      // Viewport center in the visible area below topbar
+      const visibleCenterOffset = topbarHeight + ((window.innerHeight - topbarHeight) / 2)
+      
+      const centeredPosition = elementCenter - visibleCenterOffset
 
       window.scrollTo({
         top: Math.max(0, centeredPosition),
@@ -762,10 +763,11 @@ const AttendanceSection = ({
                     />
                   </div>
 
-                  <div ref={tableSectionRef} className="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top border-bottom flex-wrap" style={{ scrollMarginTop: '16px' }}>
-                    <span className="fw-semibold" style={{ fontSize: '0.78rem' }}>
-                      Every day in this range
-                    </span>
+                  <div ref={tableSectionRef}>
+                    <div className="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-top border-bottom flex-wrap">
+                      <span className="fw-semibold" style={{ fontSize: '0.78rem' }}>
+                        Every day in this range
+                      </span>
                     <div className="d-flex align-items-center gap-2">
                       {statusFilter && (
                         <Badge
@@ -868,7 +870,8 @@ const AttendanceSection = ({
                       </tbody>
                     </Table>
                   </div>
-                </CardBody>
+                </div>
+              </CardBody>
               </Card>
             </>
           </WidgetBoundary>
