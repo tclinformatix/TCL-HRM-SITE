@@ -11,7 +11,7 @@ const ResetButton = React.forwardRef(({
   title = 'Reset Filters',
   className,
   style,
-  pill = false,
+  pill = true,
   ...props
 }, ref) => {
   return (
