@@ -231,8 +231,36 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 80,
                 rowSpan: 1
             },
+            // Working days no attendance record covers. Derived, never editable: the
+            // backend takes it from whatever the five editable counts leave over, so an
+            // operator recording a day by hand watches this fall as it should. It exists
+            // because those days used to be counted as Present, which made a month the
+            // attendance sync never ran for read as full attendance for everybody.
+            {
+                key: 'days_unrecorded',
+                header: 'Unrecorded',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 95,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_unrecorded) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className="text-warning fw-medium"
+                            title="Working days with no attendance record at all. Not counted as present or absent, and no attendance rule prices them — the salary is unaffected. Record the attendance for this period to clear it."
+                        >
+                            {total}
+                        </span>
+                    );
+                }
+            },
             // On Leave and Unpaid complete the day-sum identity the sheet validates against:
-            //   present + half + late + absent + on_leave + holiday + unpaid == total days
+            //   present + half + late + absent + on_leave + unrecorded + holiday + unpaid
+            //     == total days
             // Both were previously invisible, which made a flagged row unexplainable — the
             // operator could see the mismatch but not the two terms causing it.
             {
