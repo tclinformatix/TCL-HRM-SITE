@@ -2,17 +2,34 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import React from 'react';
+import React, { startTransition, useState } from 'react';
 
 const ThemeModeToggle = () => {
   const {
     theme,
     changeTheme
   } = useLayoutContext();
-  const isDark = theme === 'dark';
+  const [localTheme, setLocalTheme] = useState(theme);
+
+  // Sync if external theme changes
+  if (localTheme !== theme) {
+    setLocalTheme(theme);
+  }
+
+  const isDark = localTheme === 'dark';
 
   const handleToggle = () => {
-    changeTheme(isDark ? 'light' : 'dark');
+    const next = isDark ? 'light' : 'dark';
+    // 1. Instant local icon toggle
+    setLocalTheme(next);
+    // 2. Instant DOM theme update
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-bs-theme', next);
+    }
+    // 3. Non-blocking background context update
+    startTransition(() => {
+      changeTheme(next);
+    });
   };
 
   return (
@@ -25,7 +42,7 @@ const ThemeModeToggle = () => {
         title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       >
         <span className="theme-toggle-icon-wrap">
-          {theme === 'dark' ? (
+          {isDark ? (
             <IconifyIcon icon="ri:sun-line" className="fs-22 dark-mode theme-icon-sun" />
           ) : (
             <IconifyIcon icon="ri:moon-line" className="fs-22 light-mode theme-icon-moon" />

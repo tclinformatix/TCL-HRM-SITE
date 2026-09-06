@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { toggleDocumentAttribute } from '@/utils/layout';
 import useQueryParams from '@/hooks/useQueryParams';
 import useLocalStorage from '@/hooks/useLocalStorage';
@@ -52,13 +52,12 @@ const LayoutProvider = ({ children }) => {
 
   // Update theme mode
   const changeTheme = useCallback((newTheme) => {
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-      document.startViewTransition(() => {
-        updateSettings({ theme: newTheme });
-      });
-    } else {
-      updateSettings({ theme: newTheme });
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-bs-theme', newTheme);
     }
+    startTransition(() => {
+      updateSettings({ theme: newTheme });
+    });
   }, [updateSettings]);
 
   const changeTopbarTheme = useCallback((newTheme) => {
