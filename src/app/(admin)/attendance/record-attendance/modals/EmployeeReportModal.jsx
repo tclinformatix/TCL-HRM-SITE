@@ -260,7 +260,7 @@ const EmployeeReportModal = ({
                           <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_in}</h4>
                           <span className="text-secondary small d-flex align-items-center gap-1">
                             <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
-                            {reportData.attendance_data.check_in_location || 'HO'}
+                            {reportData.attendance_data.check_in_location || '—'}
                           </span>
                         </div>
                       </div>
@@ -270,7 +270,7 @@ const EmployeeReportModal = ({
                           <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_out}</h4>
                           <span className="text-secondary small d-flex align-items-center gap-1">
                             <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
-                            {reportData.attendance_data.check_out_location || 'HO'}
+                            {reportData.attendance_data.check_out_location || '—'}
                           </span>
                         </div>
                       </div>

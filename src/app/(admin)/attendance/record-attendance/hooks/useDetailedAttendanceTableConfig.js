@@ -24,13 +24,39 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         key: 'clock_in',
         label: 'Check In',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.clock_in}</span>,
+        render: (val, record) => (
+          <div>
+            <span className="text-dark d-block">{record.clock_in || '--:--:--'}</span>
+            {record.check_in_location && record.check_in_location !== 'N/A' && record.check_in_location !== '—' && (
+              <small
+                className="text-muted fs-11 d-flex align-items-center justify-content-center gap-1 mt-0.5"
+                title={`Check In Location: ${record.check_in_location}`}
+              >
+                <IconifyIcon icon="solar:map-point-broken" className="fs-12 text-secondary flex-shrink-0" />
+                <span className="text-truncate" style={{ maxWidth: '120px' }}>{record.check_in_location}</span>
+              </small>
+            )}
+          </div>
+        ),
       },
       {
         key: 'clock_out',
         label: 'Check Out',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.clock_out}</span>,
+        render: (val, record) => (
+          <div>
+            <span className="text-dark d-block">{record.clock_out || '--:--:--'}</span>
+            {record.check_out_location && record.check_out_location !== 'N/A' && record.check_out_location !== '—' && (
+              <small
+                className="text-muted fs-11 d-flex align-items-center justify-content-center gap-1 mt-0.5"
+                title={`Check Out Location: ${record.check_out_location}`}
+              >
+                <IconifyIcon icon="solar:map-point-broken" className="fs-12 text-secondary flex-shrink-0" />
+                <span className="text-truncate" style={{ maxWidth: '120px' }}>{record.check_out_location}</span>
+              </small>
+            )}
+          </div>
+        ),
       },
       {
         key: 'total_worked_hours',

@@ -3148,8 +3148,24 @@ const EmployeeDashboardPage = () => {
                           <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
                             <td>{formatDate(record.date)}</td>
                             <td>{record.weekday}</td>
-                            <td>{formatTime(record.clock_in)}</td>
-                            <td>{formatTime(record.clock_out)}</td>
+                            <td>
+                              <div>{formatTime(record.clock_in)}</div>
+                              {record.check_in_location && record.check_in_location !== 'N/A' && record.check_in_location !== '—' && (
+                                <small className="text-muted fs-11 d-flex align-items-center gap-1 mt-0.5" title={`Check In Location: ${record.check_in_location}`}>
+                                  <IconifyIcon icon="solar:map-point-broken" className="fs-12 text-secondary flex-shrink-0" />
+                                  <span className="text-truncate" style={{ maxWidth: '100px' }}>{record.check_in_location}</span>
+                                </small>
+                              )}
+                            </td>
+                            <td>
+                              <div>{formatTime(record.clock_out)}</div>
+                              {record.check_out_location && record.check_out_location !== 'N/A' && record.check_out_location !== '—' && (
+                                <small className="text-muted fs-11 d-flex align-items-center gap-1 mt-0.5" title={`Check Out Location: ${record.check_out_location}`}>
+                                  <IconifyIcon icon="solar:map-point-broken" className="fs-12 text-secondary flex-shrink-0" />
+                                  <span className="text-truncate" style={{ maxWidth: '100px' }}>{record.check_out_location}</span>
+                                </small>
+                              )}
+                            </td>
                             <td>{formatTimeHours(record.total_worked_hours)}</td>
                             <td>
                               <Badge bg={getStatusColor(record.status)} className="fs-11">
