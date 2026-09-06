@@ -74,12 +74,11 @@ const GroupChip = ({ group, active, onClick }) => (
     onClick={onClick}
     aria-pressed={active}
     title={agingTitle(group.aging)}
-    className={`btn btn-sm text-start d-flex align-items-center justify-content-between gap-3 flex-grow-1 flex-sm-grow-0 ${
-      active ? 'btn-primary' : 'btn-outline-secondary'
-    }`}
-    style={{ borderRadius: 8, minWidth: 0, maxWidth: '100%' }}>
-    <span className="d-flex flex-column align-items-start lh-sm min-w-0">
-      <span className="fw-semibold text-truncate d-block" style={{ fontSize: '0.78rem', maxWidth: 150 }}>
+    className={`btn btn-sm text-start d-flex align-items-center justify-content-between gap-3 ${active ? 'btn-primary' : 'btn-outline-secondary'
+      }`}
+    style={{ borderRadius: 8, minWidth: 190 }}>
+    <span className="d-flex flex-column align-items-start lh-sm">
+      <span className="fw-semibold text-truncate" style={{ fontSize: '0.78rem', maxWidth: 150 }}>
         {group.label}
       </span>
       <span className={active ? 'opacity-75' : 'text-muted'} style={{ fontSize: '0.66rem' }}>
@@ -89,8 +88,8 @@ const GroupChip = ({ group, active, onClick }) => (
     <span className="d-flex align-items-center gap-1">
       {group.oldest_days > 0 && (
         <Badge bg={active ? 'light' : `${ageVariant(group.oldest_days)}-subtle`}
-               text={active ? 'dark' : `${ageVariant(group.oldest_days)}-emphasis`}
-               style={{ fontSize: '0.6rem' }}>
+          text={active ? 'dark' : `${ageVariant(group.oldest_days)}-emphasis`}
+          style={{ fontSize: '0.6rem' }}>
           {group.oldest_days}d
         </Badge>
       )}
@@ -127,12 +126,7 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
         </div>
       </div>
 
-      {/* Neutral, destructive, then forward -- the house order. Open is the
-          escape hatch and sits furthest from the thumb; Approve is the one you
-          came here to press and sits nearest it. Icons rather than words
-          because the same three labels repeat on every row and, spelled out,
-          took more width than the request they act on. */}
-      <div className="d-flex align-items-center gap-1 flex-shrink-0 ms-auto">
+      <div className="d-flex align-items-center gap-1 flex-shrink-0">
         {/* A row whose module has no deep-link template shows no button rather
             than a link that 404s. `links.deep_link` returns null in exactly
             that case. */}
@@ -140,14 +134,11 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
           <IconActionButton
             as={Link}
             href={row.deep_link}
-            icon="solar:arrow-right-up-broken"
-            variant="soft-secondary"
-            // When the decision needs a form, the link IS the action, so it
-            // says so rather than sitting there as a neutral "Open" beside two
-            // buttons that are missing for a reason the reader cannot see.
+            variant="outline-primary"
+            icon="solar:arrow-right-linear"
             label={allowActions && actions?.requiresForm ? 'Open to decide' : 'Open'}
             hint={actions?.requiresForm
-              ? 'This approval needs details collected on its own page'
+              ? 'This approval needs details that are collected on its own page'
               : undefined}
           />
         ) : (
@@ -416,8 +407,8 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
                         onAct={openConfirm}
                         busy={
                           submitting
-                          && pending?.row?.approval_id === row.approval_id
-                          && pending?.row?.source === row.source
+                            && pending?.row?.approval_id === row.approval_id
+                            && pending?.row?.source === row.source
                             ? pending.verb
                             : null
                         }
