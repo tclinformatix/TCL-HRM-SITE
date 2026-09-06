@@ -169,921 +169,146 @@ html[data-bs-theme='dark'] {
     }
 }
 
-// ─── Modal body container ───────────────────────────────────────
+// ─── Record History Modal Body & Timeline ───────────────────────
 .history-modal-body {
-    max-height: 65vh;
+    max-height: 68vh;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(109, 68, 214, 0.25) transparent;
-    padding: 20px 22px 20px 20px !important;
-    background: linear-gradient(
-        180deg,
-        rgba(109, 68, 214, 0.03) 0%,
-        rgba(59, 130, 246, 0.015) 120px,
-        transparent 280px
-    ) !important;
+    padding: 16px 20px !important;
 }
 
 @media (max-width: 575.98px) {
     .history-modal-body {
-        padding: 10px !important;
+        padding: 12px !important;
     }
     .hm-timeline {
-        padding-left: 20px !important;
+        padding-left: 18px !important;
     }
 }
 
-// ─── Scrollbar ──────────────────────────────────────────────────
 .history-modal-body::-webkit-scrollbar {
     width: 5px;
 }
 .history-modal-body::-webkit-scrollbar-track {
     background: transparent;
-    margin: 8px 0;
 }
 .history-modal-body::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgba(109, 68, 214, 0.30), rgba(109, 68, 214, 0.12));
-    border-radius: 10px;
-}
-.history-modal-body::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, rgba(109, 68, 214, 0.50), rgba(109, 68, 214, 0.25));
+    background: var(--bs-border-color, #cbd5e1);
+    border-radius: 4px;
 }
 
-// ─── KPI Summary Banner ─────────────────────────────────────────
-.hm-summary-banner {
-    background: linear-gradient(135deg, rgba(109, 68, 214, 0.06) 0%, rgba(59, 130, 246, 0.04) 50%, rgba(139, 103, 232, 0.03) 100%);
-    border: 1px solid rgba(109, 68, 214, 0.12);
-    border-radius: 16px;
-    padding: 20px 24px;
-    margin-bottom: 20px;
-    position: relative;
-    overflow: hidden;
-    transition: box-shadow 0.25s ease, border-color 0.25s ease;
-
-    &:hover {
-        box-shadow: 0 4px 24px rgba(109, 68, 214, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-    }
-}
-
-.hm-summary-top-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, #6d44d6, #3b82f6, #8b67e8, transparent);
-    border-radius: 16px 16px 0 0;
-}
-
-.hm-kpi-card {
-    border-radius: 12px;
-    padding: 14px 18px;
-    border: 1px solid transparent;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.hm-kpi-entity {
-    background: rgba(109, 68, 214, 0.08);
-    border-color: rgba(109, 68, 214, 0.10);
-    min-width: 180px;
-}
-
-.hm-kpi-changes {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.10), rgba(59, 130, 246, 0.04));
-    border-color: rgba(59, 130, 246, 0.12);
-    min-width: 100px;
-    text-align: center;
-}
-
-.hm-kpi-author {
-    background: linear-gradient(135deg, rgba(139, 103, 232, 0.08), rgba(139, 103, 232, 0.03));
-    border-color: rgba(139, 103, 232, 0.10);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.hm-kpi-label {
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    opacity: 0.85;
-}
-
-.hm-kpi-label-entity {
-    color: #6d44d6;
-}
-
-.hm-kpi-label-changes {
-    color: #2563eb;
-}
-
-.hm-kpi-label-author {
-    color: #7c3aed;
-}
-
-.hm-kpi-icon-entity {
-    color: #6d44d6;
-    font-size: 16px;
-}
-
-.hm-kpi-value {
-    color: var(--bs-body-color, #1e293b);
-    font-weight: 600;
-    font-size: 14px;
-}
-
-.hm-kpi-num {
-    font-size: 22px;
-    font-weight: 700;
-    color: #2563eb;
-    line-height: 1;
-}
-
-.hm-author-avatar {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #8b67e8, #6d44d6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.hm-author-name {
-    color: var(--bs-body-color, #1e293b);
-    font-weight: 600;
-    font-size: 13px;
+// ─── Summary Bar ───────────────────────────────────────────────
+.hm-summary-bar {
+    border-color: var(--bs-border-color, #e2e8f0) !important;
 }
 
 // ─── Timeline Structure ─────────────────────────────────────────
 .hm-timeline {
     position: relative;
-    padding-left: 28px;
+    padding-left: 24px;
 }
 
 .hm-timeline-line {
     position: absolute;
-    left: 11px;
-    top: 8px;
-    bottom: 8px;
+    left: 7px;
+    top: 14px;
+    bottom: 14px;
     width: 2px;
-    background: linear-gradient(180deg, rgba(109, 68, 214, 0.35), rgba(109, 68, 214, 0.08), transparent);
-    border-radius: 2px;
+    background: var(--bs-border-color, #e2e8f0);
+    border-radius: 1px;
 }
 
 .hm-timeline-dot {
     position: absolute;
-    left: -22px;
-    top: 18px;
-    width: 12px;
-    height: 12px;
+    left: -20px;
+    top: 16px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--bs-body-bg, #fff), 0 0 8px rgba(109, 68, 214, 0.3);
+    background: var(--bs-card-bg, #fff);
+    border: 2px solid var(--bs-secondary, #94a3b8);
     z-index: 2;
 }
 
 // ─── Record Card ────────────────────────────────────────────────
 .hm-record-card {
     position: relative;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
 }
 
 .hm-record-card-inner {
     background: var(--bs-card-bg, #fff);
-    border-radius: 14px;
+    border-radius: 8px;
     border: 1px solid var(--bs-border-color, #e2e8f0);
-    padding: 16px 18px;
-    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.03);
+    padding: 12px 16px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
-        box-shadow: 0 4px 20px rgba(109, 68, 214, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04) !important;
-        transform: translateY(-1px);
+        border-color: var(--bs-border-color-translucent, #cbd5e1);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 }
 
-// Card Accents
-.hm-card-accent-create {
-    border-left: 3.5px solid #10b981 !important;
-}
-.hm-card-accent-read {
-    border-left: 3.5px solid #8b67e8 !important;
-}
-.hm-card-accent-update {
-    border-left: 3.5px solid #3b82f6 !important;
-}
-.hm-card-accent-delete {
-    border-left: 3.5px solid #ef4444 !important;
-}
-.hm-card-accent-warning {
-    border-left: 3.5px solid #f59e0b !important;
-}
-.hm-card-accent-sync {
-    border-left: 3.5px solid #06b6d4 !important;
-}
-.hm-card-accent-neutral {
-    border-left: 3.5px solid #94a3b8 !important;
-}
-
-// Action Badges
-.hm-action-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 11px 4px 5px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    user-select: none;
-}
-
-.hm-action-icon-wrap {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.hm-badge-create {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.20);
-    color: #059669;
-}
-.hm-badge-read {
-    background: rgba(109, 68, 214, 0.08);
-    border: 1px solid rgba(109, 68, 214, 0.20);
-    color: #6d44d6;
-}
-.hm-badge-update {
-    background: rgba(59, 130, 246, 0.08);
-    border: 1px solid rgba(59, 130, 246, 0.20);
-    color: #2563eb;
-}
-.hm-badge-delete {
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.20);
-    color: #dc2626;
-}
-.hm-badge-warning {
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.20);
-    color: #d97706;
-}
-.hm-badge-sync {
-    background: rgba(6, 182, 212, 0.08);
-    border: 1px solid rgba(6, 182, 212, 0.20);
-    color: #0891b2;
-}
-.hm-badge-neutral {
-    background: rgba(100, 116, 139, 0.08);
-    border: 1px solid rgba(100, 116, 139, 0.20);
-    color: #475569;
-}
-
-.hm-record-summary {
-    color: var(--bs-body-color, #1e293b);
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.hm-expand-chevron {
-    color: #8b67e8;
-    transition: transform 0.2s ease;
-}
-
-.hm-changes-counter-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 7px;
-    background: rgba(59, 130, 246, 0.08);
-    border: 1px solid rgba(59, 130, 246, 0.18);
-    font-size: 11px;
-    font-weight: 600;
-    color: #2563eb;
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.15s ease, border-color 0.15s ease;
-
-    &:hover {
-        background: rgba(59, 130, 246, 0.14);
-        border-color: rgba(59, 130, 246, 0.3);
-    }
-}
-
-.hm-time-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 7px;
-    background: rgba(109, 68, 214, 0.06);
-    border: 1px solid rgba(109, 68, 214, 0.10);
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--bs-body-color, #475569);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-
-.hm-time-icon {
-    font-size: 13px;
-    color: #8b67e8;
-}
-
-// ─── Metadata Pills ─────────────────────────────────────────────
-.hm-meta-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 12px;
-    height: 32px;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1;
-    box-sizing: border-box;
-    transition: background 0.15s ease;
-}
-
-.hm-meta-performer {
-    background: rgba(109, 68, 214, 0.05);
-    border: 1px solid rgba(109, 68, 214, 0.10);
-}
-
-.hm-meta-avatar {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #8b67e8, #6d44d6);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.hm-meta-usertype {
-    background: rgba(6, 182, 212, 0.05);
-    border: 1px solid rgba(6, 182, 212, 0.10);
-}
-
-.hm-meta-icon-cyan {
-    color: #06b6d4;
-    font-size: 14px;
-}
-
-.hm-meta-ip {
-    background: rgba(100, 116, 139, 0.05);
-    border: 1px solid rgba(100, 116, 139, 0.10);
-}
-
-.hm-meta-icon-slate {
-    color: #64748b;
-    font-size: 14px;
-}
-
-.hm-meta-label {
-    color: var(--bs-secondary-color, #64748b);
-}
-
-.hm-meta-val {
-    color: var(--bs-body-color, #1e293b);
-}
-
-// ─── Collapsible Field Changes ──────────────────────────────────
 .hm-changes-collapsible-wrap {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px dashed rgba(109, 68, 214, 0.15);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--bs-border-color, #e2e8f0);
 }
 
-.hm-desc-box {
-    padding: 8px 14px;
-    border-radius: 8px;
-    background: rgba(109, 68, 214, 0.04);
-    border: 1px solid rgba(109, 68, 214, 0.08);
-    font-size: 13px;
-    margin-bottom: 10px;
-    color: var(--bs-body-color);
-}
-
-.hm-changes-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #6d44d6;
-}
-
-// ─── Changes Table ──────────────────────────────────────────────
-.hm-changes-table-container {
-    border: 1px solid var(--bs-border-color, #e2e8f0);
-    background: var(--bs-card-bg, #ffffff);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
-}
-
-.hm-table-header-row {
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.95) 0%, rgba(241, 245, 249, 0.95) 100%);
-    border-bottom: 1px solid var(--bs-border-color, #e2e8f0);
-
-    th {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--bs-secondary-color, #64748b);
-    }
-}
-
-.hm-col-icon-field {
-    color: #6d44d6;
-    font-size: 13px;
-}
-.hm-col-icon-prev {
-    color: #ef4444;
-    font-size: 13px;
-}
-.hm-col-icon-new {
-    color: #10b981;
-    font-size: 13px;
-}
-
-.hm-change-row {
-    border-bottom: 1px solid rgba(226, 232, 240, 0.7);
-    transition: background-color 0.15s ease;
-
-    &:last-child {
-        border-bottom: none;
-    }
-
-    &:hover {
-        background-color: rgba(109, 68, 214, 0.035) !important;
-    }
-}
-
-.hm-field-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #8b67e8, #6d44d6);
-    flex-shrink: 0;
-}
-
-.hm-field-name {
-    font-weight: 600;
-    color: var(--bs-body-color, #1e293b);
-    font-size: 13px;
-    word-break: break-word;
-}
-
-.hm-val-na {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: rgba(239, 68, 68, 0.05);
-    border: 1px solid rgba(239, 68, 68, 0.14);
-    color: #ef4444;
-    font-size: 11.5px;
-    font-weight: 600;
-    opacity: 0.85;
-}
-
-.hm-val-old {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 7px;
-    background: rgba(239, 68, 68, 0.06);
-    border: 1px solid rgba(239, 68, 68, 0.16);
-    color: #dc2626;
-    font-size: 12.5px;
-    font-weight: 500;
-    word-break: break-word;
-    max-width: 100%;
-}
-
-.hm-val-icon-old {
-    font-size: 13px;
-    flex-shrink: 0;
-    margin-top: 1px;
-}
-
-.hm-val-new {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 11px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.04) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.20);
-    color: #059669;
-    font-size: 12.5px;
-    font-weight: 600;
-    word-break: break-word;
-    max-width: 100%;
-}
-
-.hm-val-icon-new {
-    font-size: 13px;
-    flex-shrink: 0;
-    color: #10b981;
-    margin-top: 1px;
-}
-
-.hm-json-block {
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.03);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    color: var(--bs-body-color, #0f172a);
-    font-size: 11.5px;
-    line-height: 1.4;
-    max-height: 140px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
-// ─── Filter Card ────────────────────────────────────────────────
+// ─── Filter Card & Tree ─────────────────────────────────────────
 .history-filter-card {
     background: var(--bs-card-bg, #fff) !important;
     border: 1px solid var(--bs-border-color, #e2e8f0) !important;
-    border-radius: 14px !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06);
-    position: relative;
-    overflow: hidden;
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, rgba(59, 130, 246, 0.5), rgba(109, 68, 214, 0.4), transparent);
-        border-radius: 14px 14px 0 0;
-    }
+    border-radius: 8px !important;
 }
 
-// ─── History card (legacy class support) ────────────────────────
 .history-card {
     background: var(--bs-card-bg, #fff) !important;
     border: 1px solid var(--bs-border-color, #e2e8f0) !important;
+    border-radius: 8px !important;
 }
 
-// ─── History Tree — Year / Month / Day Cards ────────────────────
 .history-tree {
     .card {
-        border-radius: 10px !important;
+        border-radius: 8px !important;
         overflow: hidden;
-        transition: box-shadow 0.2s ease;
-
-        .card-header {
-            transition: background-color 0.2s ease;
-
-            &:hover {
-                background-color: rgba(109, 68, 214, 0.04) !important;
-            }
-        }
-    }
-
-    .bg-body-secondary {
-        transition: background-color 0.2s ease;
-
-        &:hover {
-            background-color: rgba(109, 68, 214, 0.06) !important;
-        }
-    }
-}
-
-// ─── Expand / Collapse Buttons ──────────────────────────────────
-.history-modal-body .btn-outline-secondary {
-    border-color: var(--bs-border-color) !important;
-    border-radius: 8px !important;
-    font-weight: 500;
-    transition: all 0.2s ease;
-
-    &:hover {
-        border-color: rgba(109, 68, 214, 0.35) !important;
-        background-color: rgba(109, 68, 214, 0.06) !important;
-        color: #6d44d6 !important;
     }
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// DARK / NIGHT MODE OVERHAUL
+// DARK / NIGHT MODE
 // ═══════════════════════════════════════════════════════════════════
 html[data-bs-theme='dark'] {
-    .history-modal-body {
-        scrollbar-color: rgba(167, 139, 250, 0.35) transparent;
-
-        background: linear-gradient(
-            180deg,
-            rgba(139, 103, 232, 0.06) 0%,
-            rgba(59, 130, 246, 0.03) 120px,
-            transparent 280px
-        ) !important;
-    }
-
     .history-modal-body::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, rgba(167, 139, 250, 0.40), rgba(139, 103, 232, 0.18));
+        background: rgba(255, 255, 255, 0.15);
     }
 
-    // KPI Summary Banner in Dark Mode
-    .hm-summary-banner {
-        background: linear-gradient(135deg, rgba(139, 103, 232, 0.12) 0%, rgba(59, 130, 246, 0.07) 50%, rgba(30, 41, 59, 0.7) 100%) !important;
-        border-color: rgba(139, 103, 232, 0.25) !important;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    .hm-summary-top-bar {
-        background: linear-gradient(90deg, #a78bfa, #60a5fa, #c4b5fd, transparent);
-    }
-
-    .hm-kpi-entity {
-        background: rgba(109, 68, 214, 0.22) !important;
-        border-color: rgba(167, 139, 250, 0.35) !important;
-    }
-
-    .hm-kpi-changes {
-        background: rgba(59, 130, 246, 0.20) !important;
-        border-color: rgba(96, 165, 250, 0.35) !important;
-    }
-
-    .hm-kpi-author {
-        background: rgba(139, 103, 232, 0.20) !important;
-        border-color: rgba(167, 139, 250, 0.35) !important;
-    }
-
-    .hm-kpi-label-entity {
-        color: #c4b5fd !important;
-    }
-
-    .hm-kpi-label-changes {
-        color: #93c5fd !important;
-    }
-
-    .hm-kpi-label-author {
-        color: #c4b5fd !important;
-    }
-
-    .hm-kpi-icon-entity {
-        color: #c4b5fd !important;
-    }
-
-    .hm-kpi-value {
-        color: #f8fafc !important;
-    }
-
-    .hm-kpi-num {
-        color: #60a5fa !important;
-        text-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
-    }
-
-    .hm-author-name {
-        color: #f8fafc !important;
-    }
-
-    // Timeline in Dark Mode
     .hm-timeline-line {
-        background: linear-gradient(180deg, rgba(167, 139, 250, 0.5), rgba(167, 139, 250, 0.12), transparent) !important;
+        background: rgba(255, 255, 255, 0.12);
     }
 
     .hm-timeline-dot {
-        box-shadow: 0 0 0 3px #0f172a, 0 0 10px rgba(167, 139, 250, 0.6) !important;
+        background: var(--bs-card-bg, #1e293b);
     }
 
-    // Record Cards in Dark Mode
     .hm-record-card-inner {
-        background: #1e293b !important;
-        border-color: rgba(255, 255, 255, 0.08) !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        background: var(--bs-card-bg, #1e293b);
+        border-color: rgba(255, 255, 255, 0.08);
 
         &:hover {
-            box-shadow: 0 6px 28px rgba(139, 103, 232, 0.18), 0 2px 8px rgba(0, 0, 0, 0.25) !important;
-            border-color: rgba(167, 139, 250, 0.25) !important;
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
     }
 
-    .hm-record-summary {
-        color: #f1f5f9 !important;
-    }
-
-    .hm-expand-chevron {
-        color: #c4b5fd !important;
-    }
-
-    // Action Badges in Dark Mode
-    .hm-badge-create {
-        background: rgba(52, 211, 153, 0.16) !important;
-        border-color: rgba(52, 211, 153, 0.35) !important;
-        color: #6ee7b7 !important;
-    }
-    .hm-badge-read {
-        background: rgba(167, 139, 250, 0.16) !important;
-        border-color: rgba(167, 139, 250, 0.35) !important;
-        color: #c4b5fd !important;
-    }
-    .hm-badge-update {
-        background: rgba(96, 165, 250, 0.16) !important;
-        border-color: rgba(96, 165, 250, 0.35) !important;
-        color: #93c5fd !important;
-    }
-    .hm-badge-delete {
-        background: rgba(248, 113, 113, 0.16) !important;
-        border-color: rgba(248, 113, 113, 0.35) !important;
-        color: #fca5a5 !important;
-    }
-    .hm-badge-warning {
-        background: rgba(251, 191, 36, 0.16) !important;
-        border-color: rgba(251, 191, 36, 0.35) !important;
-        color: #fde68a !important;
-    }
-    .hm-badge-sync {
-        background: rgba(34, 211, 238, 0.16) !important;
-        border-color: rgba(34, 211, 238, 0.35) !important;
-        color: #67e8f9 !important;
-    }
-    .hm-badge-neutral {
-        background: rgba(148, 163, 184, 0.16) !important;
-        border-color: rgba(148, 163, 184, 0.35) !important;
-        color: #cbd5e1 !important;
-    }
-
-    .hm-changes-counter-pill {
-        background: rgba(96, 165, 250, 0.15) !important;
-        border-color: rgba(96, 165, 250, 0.35) !important;
-        color: #93c5fd !important;
-
-        &:hover {
-            background: rgba(96, 165, 250, 0.22) !important;
-        }
-    }
-
-    .hm-time-pill {
-        background: rgba(255, 255, 255, 0.05) !important;
-        border-color: rgba(255, 255, 255, 0.08) !important;
-        color: #cbd5e1 !important;
-    }
-
-    .hm-time-icon {
-        color: #a78bfa !important;
-    }
-
-    // Metadata Pills in Dark Mode
-    .hm-meta-performer {
-        background: rgba(139, 103, 232, 0.12) !important;
-        border-color: rgba(139, 103, 232, 0.25) !important;
-    }
-
-    .hm-meta-usertype {
-        background: rgba(6, 182, 212, 0.12) !important;
-        border-color: rgba(6, 182, 212, 0.25) !important;
-    }
-
-    .hm-meta-ip {
-        background: rgba(148, 163, 184, 0.12) !important;
-        border-color: rgba(148, 163, 184, 0.25) !important;
-    }
-
-    .hm-meta-label {
-        color: #94a3b8 !important;
-    }
-
-    .hm-meta-val {
-        color: #f8fafc !important;
-    }
-
-    // Collapsible & Changes Table in Dark Mode
-    .hm-changes-collapsible-wrap {
-        border-top-color: rgba(167, 139, 250, 0.25) !important;
-    }
-
-    .hm-changes-title {
-        color: #c4b5fd !important;
-    }
-
-    .hm-desc-box {
-        background: rgba(139, 103, 232, 0.08) !important;
-        border-color: rgba(139, 103, 232, 0.18) !important;
-        color: #cbd5e1 !important;
-    }
-
-    .hm-changes-table-container {
-        border-color: rgba(255, 255, 255, 0.10) !important;
-        background: #0f172a !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
-    }
-
-    .hm-table-header-row {
-        background: linear-gradient(180deg, #1e293b 0%, #172033 100%) !important;
-        border-bottom-color: rgba(255, 255, 255, 0.10) !important;
-
-        th {
-            color: #cbd5e1 !important;
-        }
-    }
-
-    .hm-col-icon-field {
-        color: #c4b5fd !important;
-    }
-    .hm-col-icon-prev {
-        color: #f87171 !important;
-    }
-    .hm-col-icon-new {
-        color: #4ade80 !important;
-    }
-
-    .hm-change-row {
-        border-bottom-color: rgba(255, 255, 255, 0.05) !important;
-
-        &:hover {
-            background-color: rgba(167, 139, 250, 0.06) !important;
-        }
-    }
-
-    .hm-field-dot {
-        background: linear-gradient(135deg, #c4b5fd, #a78bfa) !important;
-        box-shadow: 0 0 6px rgba(196, 181, 253, 0.5);
-    }
-
-    .hm-field-name {
-        color: #f8fafc !important;
-    }
-
-    .hm-val-na {
-        background: rgba(239, 68, 68, 0.18) !important;
-        border-color: rgba(239, 68, 68, 0.35) !important;
-        color: #fca5a5 !important;
-    }
-
-    .hm-val-old {
-        background: rgba(239, 68, 68, 0.20) !important;
-        border-color: rgba(239, 68, 68, 0.40) !important;
-        color: #fca5a5 !important;
-    }
-
-    .hm-val-new {
-        background: rgba(16, 185, 129, 0.20) !important;
-        border-color: rgba(52, 211, 153, 0.40) !important;
-        color: #4ade80 !important;
-    }
-
-    .hm-json-block {
-        background: rgba(0, 0, 0, 0.55) !important;
-        border-color: rgba(255, 255, 255, 0.12) !important;
-        color: #38bdf8 !important;
-    }
-
-    .hm-no-changes-box {
-        background: rgba(139, 103, 232, 0.08) !important;
-        border-color: rgba(139, 103, 232, 0.20) !important;
-    }
-
-    // Filter Card & Tree
-    .history-filter-card {
-        background: #1e293b !important;
-        border-color: rgba(255, 255, 255, 0.08) !important;
-
-        &::before {
-            background: linear-gradient(90deg, rgba(96, 165, 250, 0.45), rgba(167, 139, 250, 0.35), transparent);
-        }
-    }
-
+    .history-filter-card,
     .history-card {
-        background: #1e293b !important;
+        background: var(--bs-card-bg, #1e293b) !important;
         border-color: rgba(255, 255, 255, 0.08) !important;
-    }
-
-    .history-tree .card .card-header:hover {
-        background-color: rgba(139, 103, 232, 0.08) !important;
-    }
-
-    .history-tree .bg-body-secondary:hover {
-        background-color: rgba(139, 103, 232, 0.10) !important;
-    }
-
-    .history-modal-body .btn-outline-secondary {
-        border-color: #475569 !important;
-        color: #cbd5e1 !important;
-
-        &:hover {
-            border-color: rgba(167, 139, 250, 0.45) !important;
-            background-color: rgba(167, 139, 250, 0.10) !important;
-            color: #c4b5fd !important;
-        }
     }
 }
 

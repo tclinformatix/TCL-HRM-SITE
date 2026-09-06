@@ -331,7 +331,7 @@ const WelcomeCard = ({ employee, today }) => {
       }}>
       <CardBody className="p-3 p-md-4">
         <Row className="g-3 align-items-center">
-          <Col xs={12} xxl={7}>
+          <Col xs={12} xl={7}>
             <div className="d-flex align-items-center gap-3">
               <Avatar name={person.name} url={person.photo_url} />
 
@@ -393,7 +393,7 @@ const WelcomeCard = ({ employee, today }) => {
             </div>
           </Col>
 
-          <Col xs={12} xxl={5}>
+          <Col xs={12} xl={5}>
             {/* One panel, not four stacked blocks. The date, the clock, the
                 profile link and the shift track all sit on the same two edges,
                 so the rail reads as a single object instead of a column of

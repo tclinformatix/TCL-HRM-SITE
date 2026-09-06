@@ -8,71 +8,71 @@ import ChangesTable from '../ChangesTable'
 const ACTION_CONFIG = {
   CREATE: {
     type: 'create',
-    color: '#10b981',
-    gradient: 'linear-gradient(135deg, #10b981, #059669)',
-    icon: 'solar:add-circle-bold',
+    badgeClass: 'bg-success-subtle text-success border border-success-subtle',
+    dotColor: '#10b981',
+    icon: 'solar:check-circle-bold',
     label: 'Created',
   },
   READ: {
     type: 'read',
-    color: '#8b67e8',
-    gradient: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
-    icon: 'solar:eye-bold',
+    badgeClass: 'bg-light text-secondary border',
+    dotColor: '#94a3b8',
+    icon: 'solar:eye-outline',
     label: 'Read',
   },
   UPDATE: {
     type: 'update',
-    color: '#3b82f6',
-    gradient: 'linear-gradient(135deg, #60a5fa, #2563eb)',
+    badgeClass: 'bg-primary-subtle text-primary border border-primary-subtle',
+    dotColor: '#3b82f6',
     icon: 'solar:pen-2-bold',
     label: 'Updated',
   },
   DELETE: {
     type: 'delete',
-    color: '#ef4444',
-    gradient: 'linear-gradient(135deg, #f87171, #dc2626)',
+    badgeClass: 'bg-danger-subtle text-danger border border-danger-subtle',
+    dotColor: '#ef4444',
     icon: 'solar:trash-bin-minimalistic-bold',
     label: 'Deleted',
   },
   GRANT: {
-    type: 'create',
-    color: '#10b981',
-    gradient: 'linear-gradient(135deg, #34d399, #059669)',
+    type: 'grant',
+    badgeClass: 'bg-success-subtle text-success border border-success-subtle',
+    dotColor: '#10b981',
     icon: 'solar:shield-check-bold',
     label: 'Granted',
   },
   REVOKE: {
-    type: 'warning',
-    color: '#f59e0b',
-    gradient: 'linear-gradient(135deg, #fbbf24, #d97706)',
+    type: 'revoke',
+    badgeClass: 'bg-warning-subtle text-warning border border-warning-subtle',
+    dotColor: '#f59e0b',
     icon: 'solar:shield-cross-bold',
     label: 'Revoked',
   },
   DENY: {
-    type: 'delete',
-    color: '#ef4444',
-    gradient: 'linear-gradient(135deg, #f87171, #dc2626)',
+    type: 'deny',
+    badgeClass: 'bg-danger-subtle text-danger border border-danger-subtle',
+    dotColor: '#ef4444',
     icon: 'solar:forbidden-circle-bold',
     label: 'Denied',
   },
   ASSIGN: {
-    type: 'update',
-    color: '#3b82f6',
-    gradient: 'linear-gradient(135deg, #60a5fa, #2563eb)',
+    type: 'assign',
+    badgeClass: 'bg-info-subtle text-info border border-info-subtle',
+    dotColor: '#06b6d4',
     icon: 'solar:user-plus-bold',
     label: 'Assigned',
   },
   UNASSIGN: {
-    type: 'neutral',
-    color: '#94a3b8',
-    gradient: 'linear-gradient(135deg, #94a3b8, #64748b)',
+    type: 'unassign',
+    badgeClass: 'bg-secondary-subtle text-secondary border',
+    dotColor: '#94a3b8',
     icon: 'solar:user-minus-bold',
     label: 'Unassigned',
   },
   SYNC: {
     type: 'sync',
-    color: '#06b6d4',
-    gradient: 'linear-gradient(135deg, #22d3ee, #0891b2)',
+    badgeClass: 'bg-info-subtle text-info border border-info-subtle',
+    dotColor: '#06b6d4',
     icon: 'solar:refresh-circle-bold',
     label: 'Synced',
   },
@@ -81,8 +81,8 @@ const ACTION_CONFIG = {
 const getActionConfig = (action) =>
   ACTION_CONFIG[action?.toUpperCase()] || {
     type: 'neutral',
-    color: '#94a3b8',
-    gradient: 'linear-gradient(135deg, #94a3b8, #64748b)',
+    badgeClass: 'bg-light text-secondary border',
+    dotColor: '#94a3b8',
     icon: 'solar:history-bold',
     label: action || 'Action',
   }
@@ -92,7 +92,7 @@ const formatTimestamp = (ts) => {
   return `${formatDateText(ts)} ${formatTime(ts)}`
 }
 
-const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp, index = 0 }) => {
+const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
   const [internalExpanded, setInternalExpanded] = useState(false)
   const isControlled = isExpanded !== undefined
   const showChanges = isControlled ? isExpanded : internalExpanded
@@ -109,106 +109,95 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp, index = 0
   const actionLabel = record.action_display || record.action_type || config.label
 
   return (
-    <div
-      className="hm-record-card"
-      style={{
-        animation: `hmSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) ${index * 0.04}s both`,
-      }}
-    >
+    <div className="hm-record-card">
       {/* Timeline dot */}
       <div
-        className={`hm-timeline-dot hm-dot-${config.type}`}
+        className="hm-timeline-dot"
         style={{
-          background: config.gradient,
+          borderColor: config.dotColor,
         }}
       />
 
       {/* Card */}
       <div
-        className={`hm-record-card-inner hm-card-accent-${config.type}`}
+        className="hm-record-card-inner"
         style={{
           cursor: hasCollapsibleContent && onToggle ? 'pointer' : 'default',
         }}
         onClick={hasCollapsibleContent && onToggle ? handleToggle : undefined}
       >
         {/* Header Row */}
-        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
           <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0 flex-wrap flex-sm-nowrap">
             {hasCollapsibleContent && onToggle && (
               <IconifyIcon
                 icon={showChanges ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                className="fs-14 hm-expand-chevron"
+                className="fs-13 text-muted flex-shrink-0"
               />
             )}
 
-            {/* Action badge with gradient icon circle */}
-            <span className={`hm-action-badge hm-badge-${config.type}`}>
-              <span
-                className="hm-action-icon-wrap"
-                style={{ background: config.gradient }}
-              >
-                <IconifyIcon icon={config.icon} style={{ color: '#fff', fontSize: 12 }} />
-              </span>
+            {/* Action badge */}
+            <span className={`badge ${config.badgeClass} d-inline-flex align-items-center gap-1 px-2 py-1 fs-11 fw-medium text-uppercase`}>
+              <IconifyIcon icon={config.icon} className="fs-13" />
               {actionLabel}
             </span>
 
-            <span className="hm-record-summary text-wrap">
+            <span className="hm-record-summary fw-medium text-body text-wrap fs-13">
               {summaryText}
             </span>
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
             {hasChanges && (
-              <span
-                className="hm-changes-counter-pill"
+              <button
+                type="button"
+                className="btn btn-sm btn-light border py-0.5 px-2 fs-11 fw-medium text-secondary d-flex align-items-center gap-1"
                 onClick={(e) => {
                   if (onToggle) e.stopPropagation()
                   handleToggle()
                 }}
               >
-                <IconifyIcon icon="solar:pen-new-square-bold" style={{ fontSize: 12 }} />
-                {record.changes_made.length} change{record.changes_made.length > 1 ? 's' : ''}
+                <IconifyIcon icon="solar:pen-new-square-bold" className="fs-12 text-muted" />
+                <span>{record.changes_made.length} change{record.changes_made.length > 1 ? 's' : ''}</span>
                 <IconifyIcon
                   icon={showChanges ? 'solar:alt-arrow-up-bold' : 'solar:alt-arrow-down-bold'}
-                  style={{ fontSize: 10, marginLeft: 2 }}
+                  className="fs-10 text-muted"
                 />
-              </span>
+              </button>
             )}
 
             {timestamp && (
-              <span className="hm-time-pill">
-                <IconifyIcon icon="solar:clock-circle-bold" className="hm-time-icon" />
+              <span className="text-muted fs-12 d-flex align-items-center gap-1">
+                <IconifyIcon icon="solar:clock-circle-outline" className="fs-13 text-muted" />
                 {record.time ? formatTime(record.time) : formatTimestamp(record.timestamp)}
               </span>
             )}
           </div>
         </div>
 
-        {/* Metadata Pills */}
-        <div className="d-flex flex-wrap align-items-center" style={{ gap: '10px' }}>
+        {/* Metadata Row */}
+        <div className="d-flex flex-wrap align-items-center text-muted fs-12 gap-3 pt-1">
           {record.performed_by && (
-            <span className="hm-meta-pill hm-meta-performer">
-              <span className="hm-meta-avatar">
-                <IconifyIcon icon="solar:user-bold" style={{ color: '#fff', fontSize: 10 }} />
-              </span>
-              <span className="hm-meta-label">Performed by:</span>
-              <strong className="hm-meta-val">{record.performed_by}</strong>
+            <span className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:user-outline" className="fs-13 text-muted" />
+              <span>Performed by:</span>
+              <span className="text-body fw-medium">{record.performed_by}</span>
             </span>
           )}
 
           {record.user_type && (
-            <span className="hm-meta-pill hm-meta-usertype">
-              <IconifyIcon icon="solar:shield-user-bold" className="hm-meta-icon-cyan" />
-              <span className="hm-meta-label">User Type:</span>
-              <strong className="hm-meta-val">{record.user_type}</strong>
+            <span className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:shield-user-outline" className="fs-13 text-muted" />
+              <span>User Type:</span>
+              <span className="text-body">{record.user_type}</span>
             </span>
           )}
 
           {ipAddress && (
-            <span className="hm-meta-pill hm-meta-ip">
-              <IconifyIcon icon="solar:global-bold" className="hm-meta-icon-slate" />
-              <span className="hm-meta-label">IP:</span>
-              <strong className="font-monospace hm-meta-val" style={{ fontSize: 11.5 }}>{ipAddress}</strong>
+            <span className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:global-outline" className="fs-13 text-muted" />
+              <span>IP:</span>
+              <span className="font-monospace text-body">{ipAddress}</span>
             </span>
           )}
         </div>
@@ -219,15 +208,15 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp, index = 0
             <div>
               <div className="hm-changes-collapsible-wrap">
                 {hasDescription && (
-                  <div className="hm-desc-box">
+                  <div className="p-2 rounded bg-light border text-muted fs-12 mb-2">
                     {record.description}
                   </div>
                 )}
 
                 {hasChanges && (
                   <>
-                    <div className="hm-changes-title mb-2">
-                      <IconifyIcon icon="solar:document-text-bold" style={{ fontSize: 14 }} />
+                    <div className="d-flex align-items-center gap-1.5 text-secondary fw-semibold fs-12 mb-2">
+                      <IconifyIcon icon="solar:document-text-outline" className="fs-14" />
                       Recorded Field Changes ({record.changes_made.length})
                     </div>
                     <ChangesTable changes={record.changes_made} />

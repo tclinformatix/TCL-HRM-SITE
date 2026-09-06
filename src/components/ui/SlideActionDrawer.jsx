@@ -73,7 +73,11 @@ const SlideActionDrawer = ({
   // Close when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        !e.target.closest('.dropdown-menu')
+      ) {
         setIsOpen(false)
       }
     }
@@ -141,17 +145,19 @@ const SlideActionDrawer = ({
 
         /* Expanding Inner Track - Smooth, balanced slide transition with scroll safety */
         .slide-track-viewport {
-          overflow-x: auto;
-          overflow-y: hidden;
+          overflow: hidden;
           display: flex;
           align-items: center;
           height: 34px;
           max-width: 100%;
-          -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
-          transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-                      opacity 0.32s ease;
+          transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                      opacity 0.28s ease;
           will-change: width, opacity;
+        }
+
+        .slide-track-viewport.is-open {
+          overflow: visible !important;
         }
 
         .slide-track-viewport::-webkit-scrollbar {

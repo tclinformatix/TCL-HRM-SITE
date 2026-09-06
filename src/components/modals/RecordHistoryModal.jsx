@@ -135,65 +135,38 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       bodyClassName="history-modal-body bg-light-subtle"
     >
 
-      {/* ── Premium KPI Summary Banner ── */}
+      {/* ── Clean Summary Bar ── */}
       {historyData && !loading && (
-        <div className="hm-summary-banner">
-          <div className="hm-summary-top-bar" />
-
-          <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
-            <div className="d-flex align-items-start gap-3 flex-grow-1 min-w-0 flex-wrap">
-              {/* Entity info card */}
-              <div className="hm-kpi-card hm-kpi-entity">
-                <div className="d-flex align-items-center gap-2 mb-1.5">
-                  <IconifyIcon icon="solar:server-square-cloud-bold" className="hm-kpi-icon-entity" />
-                  <span className="hm-kpi-label hm-kpi-label-entity">
-                    Target Entity
+        <div className="hm-summary-bar mb-3 p-2.5 px-3 rounded-3 border bg-body-tertiary">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div className="d-flex align-items-center gap-3 gap-md-4 flex-wrap">
+              <div className="d-flex align-items-center gap-1.5">
+                <span className="text-muted fs-12 text-uppercase fw-semibold">Target Entity:</span>
+                <span className="fw-semibold fs-13 text-body">{entityTitle}</span>
+              </div>
+              <div className="d-flex align-items-center gap-1.5">
+                <span className="text-muted fs-12 text-uppercase fw-semibold">Changes:</span>
+                <Badge bg="secondary-subtle" text="secondary" className="border fs-12 fw-medium">
+                  {totalChanges}
+                </Badge>
+              </div>
+              {historyData.created_by && (
+                <div className="d-flex align-items-center gap-1.5">
+                  <span className="text-muted fs-12 text-uppercase fw-semibold">Created By:</span>
+                  <span className="fw-semibold fs-13 text-body d-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:user-circle-bold" className="text-muted fs-15" />
+                    {historyData.created_by}
                   </span>
                 </div>
-                <span className="hm-kpi-value text-wrap">
-                  {entityTitle}
-                </span>
-              </div>
-
-              {/* Stats row */}
-              <div className="d-flex align-items-stretch gap-2 flex-wrap">
-                {/* Total changes stat */}
-                <div className="hm-kpi-card hm-kpi-changes">
-                  <div className="hm-kpi-label hm-kpi-label-changes mb-1">
-                    Changes
-                  </div>
-                  <div className="hm-kpi-num">
-                    {totalChanges}
-                  </div>
-                </div>
-
-                {/* Created by stat */}
-                {historyData.created_by && (
-                  <div className="hm-kpi-card hm-kpi-author">
-                    <div className="hm-kpi-label hm-kpi-label-author mb-1">
-                      Created By
-                    </div>
-                    <div className="d-flex align-items-center" style={{ gap: 6 }}>
-                      <div className="hm-author-avatar">
-                        <IconifyIcon icon="solar:user-bold" style={{ color: '#fff', fontSize: 11 }} />
-                      </div>
-                      <span className="hm-author-name">
-                        {historyData.created_by}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+              )}
             </div>
 
-            {/* Expand/Collapse controls */}
             {records.length > 0 && (
-              <div className="d-flex align-items-center gap-2 mt-auto">
+              <div className="d-flex align-items-center gap-1.5 ms-auto">
                 <Button
                   variant="outline-secondary"
                   size="sm"
                   className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
-                  style={{ borderRadius: 8 }}
                   onClick={expandAll}>
                   <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
                   Expand All
@@ -202,7 +175,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
                   variant="outline-secondary"
                   size="sm"
                   className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
-                  style={{ borderRadius: 8 }}
                   onClick={collapseAll}>
                   <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
                   Collapse All

@@ -51,12 +51,25 @@ const TrendChart = ({
 
   const config = useMemo(() => {
     if (!categories.length || !series.length) return null
-    const hasAny = series.some((entry) => (entry.data || []).some((value) => Number(value) > 0))
+    // A datum is either a bare number or `{ y, fillColor }` -- the second form
+    // exists so one mark can be emphasised (the current month, the day being
+    // looked at) without inventing a second series for it, which would claim
+    // the two are different things rather than the same thing highlighted.
+    const valueOf = (datum) =>
+      Number((datum && typeof datum === 'object' ? datum.y : datum) || 0)
+
+    const hasAny = series.some((entry) => (entry.data || []).some((datum) => valueOf(datum) > 0))
     if (!hasAny) return null
+
 
     const isMixed = series.some((entry) => entry.type)
     const hasSecondary = series.some((entry) => entry.opposite)
     const rightFormatter = secondaryFormatter || axisFormatter
+    // Whether the marks are columns, which decides how they are filled and
+    // stroked. Read from the chart's own `type` as well as the per-series one,
+    // because a single-series bar chart sets only the former -- and that is
+    // exactly the case the fill below used to get wrong.
+    const isColumnar = !isMixed && (type === 'bar' || type === 'column')
 
     return {
       series: series.map((entry) => ({
@@ -64,7 +77,11 @@ const TrendChart = ({
         // Apex reads the per-series type only in mixed mode; naming it on every
         // series keeps the chart's own `type` from silently overriding one.
         ...(isMixed ? { type: entry.type || 'line' } : {}),
-        data: (entry.data || []).map((value) => Number(value || 0)),
+        data: (entry.data || []).map((datum) => (
+          datum && typeof datum === 'object'
+            ? { ...datum, y: valueOf(datum) }
+            : valueOf(datum)
+        )),
       })),
       options: {
         chart: {
@@ -86,18 +103,50 @@ const TrendChart = ({
               width: series.map((entry) => (entry.type === 'column' ? 0 : 2.5)),
               dashArray: series.map((entry) => (entry.dashed ? 5 : 0)),
             }
-          : { curve: 'smooth', width: 2.5 },
+          // Same reasoning for a chart that is *entirely* columns. It used to
+          // fall through to the line branch and draw a 2.5px outline round
+          // every bar.
+          : { curve: 'smooth', width: isColumnar ? 0 : 2.5 },
         fill: isMixed
           ? {
               type: series.map((entry) => (entry.type === 'column' ? 'solid' : 'gradient')),
               opacity: series.map((entry) => (entry.type === 'column' ? 0.85 : 1)),
               gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.05, stops: [0, 90, 100] },
             }
-          : {
-              type: 'gradient',
-              gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] },
-            },
-        plotOptions: { bar: { columnWidth: '55%', borderRadius: 3 } },
+          : isColumnar
+            // The bug that made every single-series bar chart look grey. An
+            // AREA gradient fades 0.35 -> 0.05 down the mark, which is right
+            // for a band under a line and washes a column out to nearly the
+            // card's own background -- so a deliberately-chosen series colour
+            // arrived on screen as a pale smear. A column is a solid mark: it
+            // keeps its hue top to bottom, shaded just enough to give the bar
+            // some body.
+            ? {
+                type: 'gradient',
+                gradient: {
+                  shade: 'dark',
+                  type: 'vertical',
+                  shadeIntensity: 0.15,
+                  opacityFrom: 1,
+                  opacityTo: 0.82,
+                  stops: [0, 100],
+                },
+              }
+            : {
+                type: 'gradient',
+                gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] },
+              },
+        plotOptions: {
+          bar: {
+            columnWidth: '55%',
+            // Rounded at the data end only, anchored to the baseline. A radius
+            // applied to the whole box rounds the foot of the bar off the axis
+            // and makes short bars look like floating pills.
+            borderRadius: 4,
+            borderRadiusApplication: 'end',
+            borderRadiusWhenStacked: 'all',
+          },
+        },
         xaxis: {
           categories,
           tickAmount: Math.min(categories.length, maxXLabels),

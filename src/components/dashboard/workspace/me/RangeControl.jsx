@@ -14,6 +14,15 @@ import { PRESETS, iso } from './useRangeFilter'
  * visible while you look at the charts it produced.
  *
  * Purely presentational — `useRangeFilter` owns the state and the URL.
+ *
+ * ## On a phone
+ *
+ * A `btn-group` is a single non-wrapping row by definition, and this one holds
+ * six presets plus Custom: about 400px, inside a card header that is 343px wide
+ * on the narrowest phone in common use. It overflowed rather than wrapped,
+ * because the header's own `flex-wrap` can only move the group as one piece.
+ * Below `sm` the presets collapse into a `<select>` -- the same five choices,
+ * one control -- and the two date inputs go full width and stack.
  */
 const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refreshing = false }) => {
   const today = iso(new Date())
@@ -27,7 +36,22 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
         </span>
       )}
 
-      <div className="btn-group btn-group-sm" role="group" aria-label="Date range">
+      {/* Below `sm`: one select. The pills need ~400px and the narrowest
+          phone header is 343px, so they cannot simply wrap. */}
+      <Form.Select
+        size="sm"
+        className="d-sm-none"
+        aria-label="Date range"
+        value={isCustom ? 'custom' : preset}
+        style={{ fontSize: '0.75rem', maxWidth: 160 }}
+        onChange={(event) => setPreset(event.target.value)}>
+        {PRESETS.map((entry) => (
+          <option key={entry.key} value={entry.key}>{entry.label}</option>
+        ))}
+        <option value="custom">Custom…</option>
+      </Form.Select>
+
+      <div className="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Date range">
         {PRESETS.map((entry) => (
           <button
             key={entry.key}
@@ -51,13 +75,14 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
       </div>
 
       {isCustom && (
-        <div className="d-flex align-items-center gap-1">
+        <div className="d-flex align-items-center gap-1 flex-wrap w-100 w-sm-auto">
           <UniversalDatePicker
             size="sm"
             compact
             value={from}
             max={to || today}
-            style={{ width: 138 }}
+            className="flex-grow-1 flex-sm-grow-0"
+            style={{ minWidth: 0, maxWidth: 138 }}
             onChange={(event) => setCustom(event.target.value, to)}
           />
           <span className="text-muted" style={{ fontSize: '0.72rem' }}>to</span>
@@ -66,7 +91,8 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
             compact
             value={to}
             min={from}
-            style={{ width: 138 }}
+            className="flex-grow-1 flex-sm-grow-0"
+            style={{ minWidth: 0, maxWidth: 138 }}
             onChange={(event) => setCustom(from, event.target.value)}
           />
         </div>

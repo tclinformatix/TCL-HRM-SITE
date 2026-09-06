@@ -1,16 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Card, CardBody, Col, Dropdown, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Form, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import IconActionButton from '@/components/ui/buttons/IconActionButton'
 import StatTile from '@/components/dashboard/StatTile'
 import GaugeCard from '@/components/dashboard/GaugeCard'
 import RateBar from '@/components/dashboard/RateBar'
-import { fmtAmount } from '@/components/dashboard/dashboardHelpers'
+import { fmtAmount, useChartHeight } from '@/components/dashboard/dashboardHelpers'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
-import BaseURL from '@/components/utils/BaseURL'
-import { authenticatedFetch } from '@/utils/secureTokenManager'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
 import WidgetBoundary from '../WidgetBoundary'
 
@@ -57,64 +57,78 @@ const RecoveryRow = ({ row }) => (
     <span className="fw-bold text-danger flex-shrink-0" style={{ fontSize: '0.85rem' }}>
       −{fmtAmount(row.amount)}
     </span>
-    <Link href={row.deep_link} className="btn btn-sm btn-outline-secondary flex-shrink-0">
-      Open
-    </Link>
+    <IconActionButton
+      as={Link}
+      href={row.deep_link}
+      icon="solar:arrow-right-up-broken"
+      variant="soft-secondary"
+      label={row.kind === 'loan' ? 'Open this loan' : 'Open this advance'}
+      className="flex-shrink-0"
+    />
   </div>
 )
 
 /**
- * Downloads the caller's own statement.
+ * The statement download, and the period it is for.
  *
  * `export-my-payroll-doc/` resolves the employee from `request.user` and takes
- * no employee parameter, so this can only ever fetch your own — which is why an
- * ordinary employee is allowed to call it at all. It answers with a file rather
- * than JSON, so this goes through `authenticatedFetch` and saves the blob
- * instead of using the report-engine PDF previewer, which expects a report.
+ * no employee parameter, so it can only ever fetch your own -- which is why an
+ * ordinary employee is allowed to call it at all.
+ *
+ * ## Why there is a picker
+ *
+ * This used to read its period straight off `me.pay_forecast`, which resolves
+ * to the period containing today: the one still being worked. A payroll run for
+ * that period does not exist yet, so the endpoint answered "No payroll records
+ * found" on every single click, and last month's statement -- the one people
+ * actually want -- could not be reached at all.
+ *
+ * `me.payslips` lists the periods the caller genuinely has a record for, so
+ * every option in the select downloads something. The picker cannot ask for a
+ * statement that was never produced.
+ *
+ * PDF only. A payslip is a personal document, not a dataset; the Excel option
+ * that used to sit beside it is gone from both ends.
  */
-const useStatementExport = () => {
-  const [busy, setBusy] = useState(null)
+const useStatements = (exportWidget) => {
+  const query = useDashboardQuery({
+    endpoint: '/api/dashboard/me/payslips/',
+    enabled: Boolean(exportWidget),
+    refreshOnFocus: true,
+  })
 
-  const run = async (period, format) => {
-    if (!period?.from) return
-    const [year, month] = period.from.split('-')
-    const query = new URLSearchParams({ month: String(Number(month)), year, file_format: format })
-    setBusy(format)
+  const periods = useMemo(() => query.data?.periods || [], [query.data])
+  const [chosen, setChosen] = useState('')
+
+  // Newest first from the provider, so the default is the most recent statement
+  // -- and it only seeds once, so a reader who picks an older period does not
+  // get moved off it by a background refresh.
+  useEffect(() => {
+    if (!chosen && periods.length) setChosen(String(periods[0].pay_period_id))
+  }, [periods, chosen])
+
+  const selected = periods.find((row) => String(row.pay_period_id) === chosen) || null
+
+  const download = () => {
+    if (!selected) return
     try {
-      const response = await authenticatedFetch(
-        `${BaseURL.replace(/\/+$/, '')}${EXPORT_PATH}?${query.toString()}`,
-        { method: 'GET' },
-      )
-      if (!response.ok) {
-        let message = 'Your statement could not be generated.'
-        try {
-          const body = await response.json()
-          message = body?.error || body?.detail || message
-        } catch {
-          /* a file endpoint that failed may not answer JSON */
-        }
-        // 404 here means "no payroll record for that month", which is a normal
-        // state for a period that has not been run yet, not a fault.
-        showToast(message, response.status === 404 ? 'warning' : 'danger')
-        return
-      }
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `payroll_statement_${year}_${month}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
+      openPdfPreview({
+        path: EXPORT_PATH,
+        query: { pay_period_id: selected.pay_period_id, file_format: 'pdf' },
+      })
     } catch (error) {
       showToast(error?.message || 'The download could not be started.', 'danger')
-    } finally {
-      setBusy(null)
     }
   }
 
-  return { busy, run }
+  return {
+    periods,
+    chosen,
+    setChosen,
+    selected,
+    download,
+    isLoading: query.isLoading,
+  }
 }
 
 const PaySection = ({ widget, exportWidget, lastPay }) => {
@@ -124,7 +138,8 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
     refreshOnFocus: true,
   })
 
-  const { busy, run } = useStatementExport()
+  const statements = useStatements(exportWidget)
+  const gaugeHeight = useChartHeight(200, { narrow: 168 })
 
   const deductions = useMemo(() => data?.attendance_deductions || [], [data])
   const recoveries = data?.upcoming_recoveries
@@ -161,30 +176,47 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
           </div>
 
           {exportWidget && (
-            <Dropdown align="end">
-              <Dropdown.Toggle variant="outline-secondary" size="sm"
-                               className="d-flex align-items-center gap-1">
-                {busy
-                  ? <Spinner animation="border" size="sm" />
-                  : <IconifyIcon icon="solar:download-minimalistic-broken" />}
-                <span style={{ fontSize: '0.76rem' }}>My statement</span>
-              </Dropdown.Toggle>
-              <Dropdown.Menu style={{ minWidth: 230 }}>
-                <Dropdown.Header style={{ fontSize: '0.7rem' }}>
-                  {period?.name || 'Current period'}
-                </Dropdown.Header>
-                <Dropdown.Item onClick={() => run(period, 'pdf')} disabled={Boolean(busy)}
-                               className="d-flex align-items-center gap-2" style={{ fontSize: '0.78rem' }}>
-                  <IconifyIcon icon="solar:file-text-broken" className="text-muted" />
-                  PDF
-                </Dropdown.Item>
-                <Dropdown.Item onClick={() => run(period, 'excel')} disabled={Boolean(busy)}
-                               className="d-flex align-items-center gap-2" style={{ fontSize: '0.78rem' }}>
-                  <IconifyIcon icon="solar:file-download-broken" className="text-muted" />
-                  Excel
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown>
+            // The select and its button read as one control, and wrap together
+            // rather than leaving a lone icon stranded on its own line.
+            <div className="d-flex align-items-center gap-2 flex-shrink-0"
+                 style={{ minWidth: 0, maxWidth: '100%' }}>
+              <span className="text-muted d-none d-sm-inline" style={{ fontSize: '0.72rem' }}>
+                Statement
+              </span>
+              {statements.periods.length > 0 ? (
+                <>
+                  <Form.Select
+                    size="sm"
+                    value={statements.chosen}
+                    aria-label="Pay period to download"
+                    onChange={(event) => statements.setChosen(event.target.value)}
+                    style={{ fontSize: '0.75rem', maxWidth: 240, minWidth: 0 }}>
+                    {statements.periods.map((row) => (
+                      <option key={row.pay_period_id} value={row.pay_period_id}>
+                        {row.period_name}
+                        {/* Short enough to survive the closed select's width;
+                            the period name is the part that must not truncate. */}
+                        {row.is_paid ? '' : ' · unpaid'}
+                      </option>
+                    ))}
+                  </Form.Select>
+                  <IconActionButton
+                    icon="solar:file-text-broken"
+                    variant="soft-success"
+                    label="Download this statement"
+                    hint={statements.selected
+                      ? `${statements.selected.period_name} · PDF`
+                      : 'PDF'}
+                    disabled={!statements.selected}
+                    onClick={statements.download}
+                  />
+                </>
+              ) : (
+                <span className="text-muted" style={{ fontSize: '0.72rem' }}>
+                  {statements.isLoading ? 'Loading periods…' : 'No statements yet'}
+                </span>
+              )}
+            </div>
           )}
         </div>
 
@@ -209,7 +241,7 @@ const PaySection = ({ widget, exportWidget, lastPay }) => {
                         caption={`of ${fmtAmount(data?.gross ?? 0)} gross`}
                         color="#10b981"
                         icon="solar:wallet-money-broken"
-                        height={200}
+                        height={gaugeHeight}
                         footer={
                           <div className="text-center text-muted" style={{ fontSize: '0.64rem' }}>
                             before {excludes.join(', ')}

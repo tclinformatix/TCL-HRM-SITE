@@ -154,8 +154,12 @@ const CompactCalendar = ({ widget, canApplyLeave, canRegularize, onApplyLeave, o
         </div>
 
         <WidgetBoundary bare minHeight={230} status={status} error={error} onRetry={refetch}>
-          <div className="d-flex flex-column flex-md-row">
-            <div className="p-2 flex-shrink-0" style={{ minWidth: 232 }}>
+          {/* `flex-xl-row`, not `flex-md-row`. At `xl` this card sits in a
+              5/12 column (~460px beside the sidebar); at `md` and `lg` it is
+              full width, so splitting it there gave the month grid a third of
+              a very wide card and stranded the detail rail beside it. */}
+          <div className="d-flex flex-column flex-xl-row">
+            <div className="p-2 flex-shrink-0 w-100 w-xl-auto" style={{ minWidth: 210 }}>
               <div className="d-grid" style={{ gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
                 {WEEKDAYS.map((name, index) => (
                   <div key={index} className="text-center text-muted fw-semibold py-1"
@@ -235,7 +239,8 @@ const CompactCalendar = ({ widget, canApplyLeave, canRegularize, onApplyLeave, o
               </div>
             </div>
 
-            <div className="border-start flex-grow-1 d-flex flex-column" style={{ minWidth: 0 }}>
+            <div className="border-top-below-xl border-start-xl flex-grow-1 d-flex flex-column"
+                 style={{ minWidth: 0 }}>
               {!selected ? (
                 <div className="d-flex flex-column align-items-center justify-content-center text-center h-100 p-3 text-muted"
                      style={{ minHeight: 200, fontSize: '0.76rem' }}>

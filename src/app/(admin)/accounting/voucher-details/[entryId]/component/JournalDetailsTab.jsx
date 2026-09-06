@@ -12,7 +12,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
-import HrmDocumentsSection from './HrmDocumentsSection'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
@@ -726,11 +725,6 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
               ) : null
             }
           />
-        </Col>
-
-        {/* ── The HRM documents this voucher covers ─────────────── */}
-        <Col xs={12}>
-          <HrmDocumentsSection entry={entry} companyId={compId} />
         </Col>
 
       </Row>

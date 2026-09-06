@@ -133,17 +133,6 @@ export const voucherApi = {
   },
 
   /**
-   * Page through the HRM documents a consolidated payroll voucher covers.
-   */
-  getHrmDocuments: async (id, { offset = 0, limit = 50 } = {}) => {
-    const response = await fetch(
-      `${API_BASE_URL}/api/accounting/journal-entry/${id}/hrm-documents/?offset=${offset}&limit=${limit}`,
-      { headers: getHeaders() },
-    )
-    return handleApiError(response)
-  },
-
-  /**
    * Fetch a single voucher management by id.
    */
   get: async (id) => {

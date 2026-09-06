@@ -120,22 +120,14 @@ const AttendanceRecordFilters = ({
                 </Col>
             </Row>
 
-            {/*
-              Reset lives here rather than being extracted by FilterContainer:
-              that extraction only fires for a FilterActionButtons child, and this
-              panel builds its own actions row below.
-            */}
-            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
+            {/* Actions Row (extracted outside the card by FilterContainer) */}
+            <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2" data-filter-actions-row="true">
+                {effectivePreActions}
                 <ResetButton
                     variant="outline-secondary"
                     onClick={onClearFilters}
                     disabled={activeFilterCount === 0}
                 />
-            </div>
-
-            {/* Bottom Actions Row: preActions (Summary/Analytics) always shows directly before More Actions */}
-            <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2" data-filter-actions-row="true">
-                {effectivePreActions}
                 {createAction}
                 <SlideActionDrawer
                     actions={actions}

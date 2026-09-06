@@ -381,8 +381,23 @@ const PayrollRunRecordsPage = () => {
         const daysLate = parseFloat(updated.days_late) || 0;
         const daysPresent = parseFloat(updated.days_present) || 0;
         const daysHalfDay = parseFloat(updated.days_half_day) || 0;
+        const daysOnLeave = parseFloat(updated.days_on_leave) || 0;
 
-        updated.total_working_days = daysPresent + daysHalfDay + daysLate;
+        // `total_working_days` is a calendar fact — the period's working days, derived from
+        // the holiday calendar and the employment window — and the backend recomputes it on
+        // every save precisely because an operator cannot maintain it by hand. It used to be
+        // overwritten here with present+half+late, which is not that number and was never
+        // the number the sheet validates against.
+        //
+        // What does move with an edit is the unrecorded count: recording a day by hand is
+        // recording a day the attendance sync missed. Mirror the backend's derivation so the
+        // row keeps reconciling while it is being typed into, rather than flashing a
+        // mismatch until the save round-trips.
+        updated.days_unrecorded = Math.max(
+            0,
+            (parseFloat(updated.total_working_days) || 0)
+            - daysPresent - daysHalfDay - daysLate - absentDays - daysOnLeave,
+        );
 
         let absentDeduction = parseFloat(updated.attendance_deductions?.['Absent Deduction']) ?? 0;
         if (isNaN(absentDeduction)) absentDeduction = 0;
@@ -478,8 +493,9 @@ const PayrollRunRecordsPage = () => {
             // Default top-level number fields to 0 if not provided
             const numFields = [
                 'base_salary', 'days_present', 'days_absent', 'days_late', 'days_half_day',
-                'days_on_leave', 'weekly_holidays', 'special_holidays', 'overtime_hours',
-                'total_days_in_the_month', 'total_working_days', 'unpaid_days', 'days_worked'
+                'days_on_leave', 'days_unrecorded', 'weekly_holidays', 'special_holidays',
+                'overtime_hours', 'total_days_in_the_month', 'total_working_days',
+                'unpaid_days', 'days_worked'
             ];
             numFields.forEach(field => {
                 if (updated[field] === undefined || updated[field] === null || updated[field] === '') {
@@ -769,7 +785,8 @@ const PayrollRunRecordsPage = () => {
     // Every day of the pay period lands in exactly one of these buckets. This is the same
     // identity `_calculate_working_data` guarantees on the backend:
     //
-    //   present + late + half + absent + on_leave + weekly + special + unpaid == total_days
+    //   present + late + half + absent + on_leave + unrecorded + weekly + special + unpaid
+    //     == total_days
     //
     // Two of those terms used to be missing here. `unpaid_days` — the days a mid-month
     // joiner or leaver was not employed for, prorated away rather than deducted — was left
@@ -777,12 +794,18 @@ const PayrollRunRecordsPage = () => {
     // leave term summed `r.leave`, the per-type breakdown, instead of `days_on_leave`; the
     // two are reconciled by the backend now, but the breakdown is a *label* for those days,
     // not the count, and only the count belongs in the identity.
+    //
+    // `days_unrecorded` — working days with no attendance record at all — is the newest
+    // term, and it must be in both sums: it is the whole of `total_working_days` on a month
+    // the attendance sync never covered, and without it every row on such a run would read
+    // as a deficit the length of the month.
     const getDayBuckets = (r) => {
         const present = parseFloat(r.days_present) || 0;
         const halfDay = parseFloat(r.days_half_day) || 0;
         const late = parseFloat(r.days_late) || 0;
         const absent = parseFloat(r.days_absent) || 0;
         const onLeave = parseFloat(r.days_on_leave) || 0;
+        const unrecorded = parseFloat(r.days_unrecorded) || 0;
         const holidays = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
         const unpaid = parseFloat(r.unpaid_days) || 0;
 
@@ -790,8 +813,8 @@ const PayrollRunRecordsPage = () => {
             totalDays: parseFloat(r.total_days_in_the_month) || 0,
             onLeave,
             unpaid,
-            sum: present + halfDay + late + absent + onLeave + holidays + unpaid,
-            accounted: present + halfDay + late + absent + onLeave + holidays,
+            sum: present + halfDay + late + absent + onLeave + unrecorded + holidays + unpaid,
+            accounted: present + halfDay + late + absent + onLeave + unrecorded + holidays,
         };
     };
 
