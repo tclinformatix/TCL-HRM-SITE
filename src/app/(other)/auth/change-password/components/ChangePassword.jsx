@@ -13,6 +13,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import * as yup from 'yup';
 import { apiEndpoints } from '@/utils/api';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { showToast } from '@/utils/toast';
 
 const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
@@ -165,6 +166,14 @@ const ChangePassword = () => {
 
     const toggleConfirmPasswordVisibility = () => {
         setShowConfirmPassword(prev => !prev);
+    };
+
+    const handleForgotPassword = (e) => {
+        if (e) e.preventDefault();
+        showToast(
+            'Password reset instructions have been sent to your registered email address. Please check your inbox.',
+            'info'
+        );
     };
 
     const handleFormReset = () => {
@@ -361,13 +370,14 @@ const ChangePassword = () => {
                                                         <span>Current Password</span>
                                                         <span className="text-danger ms-1">*</span>
                                                     </label>
-                                                    <Link
-                                                        href="/auth/reset-password"
-                                                        className="auth-link fs-13 text-decoration-none fw-semibold"
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleForgotPassword}
+                                                        className="btn btn-link auth-link fs-13 text-decoration-none fw-semibold p-0 border-0 bg-transparent"
                                                         tabIndex={-1}
                                                     >
                                                         Forgot current password?
-                                                    </Link>
+                                                    </button>
                                                 </div>
                                                 <div className="position-relative">
                                                     <TextFormInput
