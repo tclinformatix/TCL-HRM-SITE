@@ -218,12 +218,12 @@ export default function DetailsActionsRenderer({
   // Signatory Resolvers
   const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
   const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
-  const resolvedSignatoryObjectId = signatoryObjectId || targetId
-  const resolvedSignatoryTaskId = signatoryTaskId || record?.signatory_task_id || record?.task_content_type_id || null
+  const resolvedSignatoryObjectId = signatoryObjectId || resolvedSignatoryDetails?.task_object_id || targetId
+  const resolvedSignatoryTaskId = signatoryTaskId || resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id || null
   const resolvedSignatoryModelName = (signatoryModelName || modelName || '').toLowerCase()
   const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
   const resolvedIsHrm = isHrm || record?.is_hrm || false
-  const resolvedTaskType = taskType || record?.task_type
+  const resolvedTaskType = taskType || resolvedSignatoryDetails?.task_type || record?.task_type
   const resolvedOnSignatorySuccess = onSignatorySuccess || onWorkflowSuccess
   const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails)
 

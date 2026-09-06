@@ -48,6 +48,7 @@ const UniversalDatePicker = ({
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect()
       const calendarHeight = 330
+      const calendarWidth = popoverRef.current?.offsetWidth || 290
       const spaceBelow = window.innerHeight - rect.bottom
       const spaceAbove = rect.top
 
@@ -61,9 +62,25 @@ const UniversalDatePicker = ({
         top = rect.bottom + window.scrollY + 4
       }
 
+      // Horizontal smart alignment:
+      // Default: align with the left edge of the input (rect.left)
+      let left = rect.left + window.scrollX
+      const viewportPadding = 12
+      const rightOverflow = rect.left + calendarWidth - (window.innerWidth - viewportPadding)
+
+      // If calendar doesn't fit on the right, show it aligned to the right edge of the input (extending to the left)
+      if (rightOverflow > 0) {
+        left = rect.right + window.scrollX - calendarWidth
+      }
+
+      // Safeguard against overflowing the left edge of the screen
+      if (left < window.scrollX + viewportPadding) {
+        left = window.scrollX + viewportPadding
+      }
+
       setCoords({
         top,
-        left: rect.left + window.scrollX,
+        left,
         width: rect.width,
         upward
       })
@@ -73,12 +90,16 @@ const UniversalDatePicker = ({
   useEffect(() => {
     if (showCalendar) {
       updateCoords()
+      const raf = requestAnimationFrame(() => {
+        updateCoords()
+      })
       window.addEventListener('resize', updateCoords)
       window.addEventListener('scroll', updateCoords, true)
-    }
-    return () => {
-      window.removeEventListener('resize', updateCoords)
-      window.removeEventListener('scroll', updateCoords, true)
+      return () => {
+        cancelAnimationFrame(raf)
+        window.removeEventListener('resize', updateCoords)
+        window.removeEventListener('scroll', updateCoords, true)
+      }
     }
   }, [showCalendar, placement])
 
