@@ -162,6 +162,7 @@ const AttendanceRecordPage = () => {
     setSearchText,
     pageNo,
     pageSize,
+    activeFilters,
     activeFilterCount,
     patchUrl,
   } = useDependencyDropdowns(
@@ -236,7 +237,7 @@ const AttendanceRecordPage = () => {
     pageSize: pageSize,
     filters: {
       date: selectedDate,
-      search: searchText,
+      search: activeFilters?.search || undefined,
       location: selectedLocation,
       department: selectedDepartment,
       status: selectedStatus,
@@ -336,7 +337,7 @@ const AttendanceRecordPage = () => {
         date: selectedDate,
         locationId: selectedLocation,
         departmentId: selectedDepartment,
-        search: searchText,
+        search: activeFilters?.search || undefined,
       })
       .then((data) => {
         if (!cancelled) setAnalytics(data)
@@ -353,7 +354,7 @@ const AttendanceRecordPage = () => {
     return () => {
       cancelled = true
     }
-  }, [company, selectedDate, selectedLocation, selectedDepartment, searchText, analyticsNonce])
+  }, [company, selectedDate, selectedLocation, selectedDepartment, activeFilters?.search, analyticsNonce])
 
 
 
@@ -404,32 +405,6 @@ const AttendanceRecordPage = () => {
     showAlert,
     fetchRecords,
   ])
-
-
-
-
-
-  // Sync state changes with URL query parameters
-  useEffect(() => {
-    const updates = {
-      date: selectedDate || '',
-      company_id: selectedCompany,
-      location_id: selectedLocation,
-      department_id: selectedDepartment,
-      status: selectedStatus,
-      search: searchText,
-      page: String(currentPage),
-      page_size: String(pageSize),
-    }
-
-    const params = new URLSearchParams()
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        params.set(key, String(value))
-      }
-    })
-    window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
-  }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchText, currentPage, pageSize, pathname])
 
 
 
@@ -831,7 +806,7 @@ const AttendanceRecordPage = () => {
         const locationId = selectedLocation
         const departmentId = selectedDepartment
         const status = selectedStatus
-        const search = searchText.trim()
+        const search = (activeFilters?.search || searchText || '').trim()
 
         if (reportType === 'daily') {
           if (format === 'pdf') {
@@ -864,6 +839,7 @@ const AttendanceRecordPage = () => {
       selectedLocation,
       selectedDepartment,
       selectedStatus,
+      activeFilters?.search,
       searchText,
       exportReportType,
       selectedExportFormat,
