@@ -314,7 +314,6 @@ const UniversalSearchableDropdown = ({
     const observer = new MutationObserver(applyTheme)
     observer.observe(document.documentElement, {
       attributes: true,
-      subtree: true,
       attributeFilter: ['data-bs-theme'],
     })
 

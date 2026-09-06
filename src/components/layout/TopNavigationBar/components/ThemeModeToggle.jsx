@@ -2,34 +2,17 @@
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import React, { startTransition, useState } from 'react';
+import React from 'react';
 
 const ThemeModeToggle = () => {
   const {
     theme,
     changeTheme
   } = useLayoutContext();
-  const [localTheme, setLocalTheme] = useState(theme);
-
-  // Sync if external theme changes
-  if (localTheme !== theme) {
-    setLocalTheme(theme);
-  }
-
-  const isDark = localTheme === 'dark';
+  const isDark = theme === 'dark';
 
   const handleToggle = () => {
-    const next = isDark ? 'light' : 'dark';
-    // 1. Instant local icon toggle
-    setLocalTheme(next);
-    // 2. Instant DOM theme update
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-bs-theme', next);
-    }
-    // 3. Non-blocking background context update
-    startTransition(() => {
-      changeTheme(next);
-    });
+    changeTheme(isDark ? 'light' : 'dark');
   };
 
   return (
