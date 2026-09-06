@@ -1,10 +1,11 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef } from 'react'
 import { Form } from 'react-bootstrap'
 import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
 const defaultStatusOptions = [
   { value: 'present', label: 'Present', variant: 'success' },
@@ -17,6 +18,8 @@ const defaultStatusOptions = [
 ]
 
 export const useManualAttendanceTableConfig = ({
+  companyId,
+  company,
   onEdit,
   onCreate,
   can,
@@ -31,6 +34,49 @@ export const useManualAttendanceTableConfig = ({
   statusOptions = [],
 }) => {
   const optionsToUse = statusOptions && statusOptions.length > 0 ? statusOptions : defaultStatusOptions
+  const workshiftCacheRef = useRef({})
+
+  const parseTime = (timeStr) => {
+    if (!timeStr) return ''
+    const parts = String(timeStr).split(':')
+    if (parts.length >= 2) {
+      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`
+    }
+    return timeStr
+  }
+
+  const fetchEmployeeWorkshift = async (empId) => {
+    const currentCompany = companyId || company
+    if (!currentCompany || !empId) return null
+    const cacheKey = `${currentCompany}_${empId}`
+    if (workshiftCacheRef.current[cacheKey]) {
+      return workshiftCacheRef.current[cacheKey]
+    }
+
+    try {
+      const res = await manualAttendanceApi.getUtils({
+        company_id: currentCompany,
+        employee_id: empId,
+        workshift: 'true',
+      })
+      const workshiftItem = res?.workshift?.results?.[0]
+      if (workshiftItem) {
+        const startTime = parseTime(
+          workshiftItem.workshift__start_time || workshiftItem.start_time || workshiftItem.workshift_start_time
+        )
+        const endTime = parseTime(
+          workshiftItem.workshift__end_time || workshiftItem.end_time || workshiftItem.workshift_end_time
+        )
+        const result = { startTime, endTime }
+        workshiftCacheRef.current[cacheKey] = result
+        return result
+      }
+    } catch (err) {
+      console.error('Error fetching employee workshift:', err)
+    }
+    return null
+  }
+
   const columns = useMemo(
     () => [
       {
@@ -77,27 +123,53 @@ export const useManualAttendanceTableConfig = ({
                 <UniversalSearchableDropdown
                   options={optionsToUse}
                   value={editingData.status}
-                  onChange={(e) => {
+                  onChange={async (e) => {
                     const status = e.target.value
-                    setEditingData((prev) => {
-                      const updates = { status }
-                      if (['absent', 'holiday', 'on_leave'].includes(status)) {
-                        updates.check_in_time = ''
-                        updates.check_out_time = ''
-                        updates.check_in_location = ''
-                        updates.check_out_location = ''
-                      } else {
-                        const origTimeRequired = !['absent', 'holiday', 'on_leave'].includes(record.status)
-                        updates.check_in_time = prev.check_in_time || (origTimeRequired ? record.check_in_time : '09:00')
-                        updates.check_out_time = prev.check_out_time || (origTimeRequired ? record.check_out_time : '18:00')
-                        updates.check_in_location = prev.check_in_location || record.check_in_location || 'Manual Entry'
-                        updates.check_out_location = prev.check_out_location || record.check_out_location || 'Manual Entry'
+                    const isNoTimeRequired = ['absent', 'holiday', 'on_leave'].includes(status)
+                    const wasNoTimeRequired = ['absent', 'holiday', 'on_leave'].includes(editingData.status)
+
+                    if (isNoTimeRequired) {
+                      setEditingData((prev) => ({
+                        ...prev,
+                        status,
+                        check_in_time: '',
+                        check_out_time: '',
+                        check_in_location: '',
+                        check_out_location: '',
+                        leave_id: status === 'on_leave' ? prev.leave_id : '',
+                      }))
+                      return
+                    }
+
+                    // Transitioning to a status that requires check-in / check-out time
+                    const defaultIn = editingData.check_in_time || parseTime(record.check_in_time) || '09:00'
+                    const defaultOut = editingData.check_out_time || parseTime(record.check_out_time) || '18:00'
+                    const inLoc = editingData.check_in_location || record.check_in_location || 'Manual Entry'
+                    const outLoc = editingData.check_out_location || record.check_out_location || 'Manual Entry'
+
+                    setEditingData((prev) => ({
+                      ...prev,
+                      status,
+                      check_in_time: prev.check_in_time || defaultIn,
+                      check_out_time: prev.check_out_time || defaultOut,
+                      check_in_location: prev.check_in_location || inLoc,
+                      check_out_location: prev.check_out_location || outLoc,
+                      leave_id: '',
+                    }))
+
+                    if (wasNoTimeRequired || !editingData.check_in_time || !editingData.check_out_time) {
+                      const shift = await fetchEmployeeWorkshift(record.employee_id)
+                      if (shift?.startTime || shift?.endTime) {
+                        setEditingData((prev) => {
+                          if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
+                          return {
+                            ...prev,
+                            check_in_time: shift.startTime || prev.check_in_time || '09:00',
+                            check_out_time: shift.endTime || prev.check_out_time || '18:00',
+                          }
+                        })
                       }
-                      if (status !== 'on_leave') {
-                        updates.leave_id = ''
-                      }
-                      return { ...prev, ...updates }
-                    })
+                    }
                   }}
                   placeholder="Select Status"
                   showIcon={false}
@@ -383,25 +455,41 @@ export const useManualAttendanceTableConfig = ({
         title: 'Edit Attendance',
         visibleWhen: (record) => record.id !== editingId && !record.is_locked,
         visible: (record) => record?.existing_record ? !!can?.update : !!can?.create,
-        onClick: (record) => {
-          const parseTime = (timeStr) => {
-            if (!timeStr) return ''
-            const parts = timeStr.split(':')
-            if (parts.length >= 2) {
-              return `${parts[0]}:${parts[1]}`
-            }
-            return timeStr
-          }
+        onClick: async (record) => {
           setEditingId(record.id)
+          const currentStatus = record.status || 'present'
+          const isNoTime = ['absent', 'holiday', 'on_leave'].includes(currentStatus)
+
+          const parsedIn = parseTime(record.check_in_time)
+          const parsedOut = parseTime(record.check_out_time)
+
           setEditingData({
-            status: record.status || 'present',
-            check_in_time: parseTime(record.check_in_time),
-            check_out_time: parseTime(record.check_out_time),
-            check_in_location: record.check_in_location || '',
-            check_out_location: record.check_out_location || '',
+            status: currentStatus,
+            check_in_time: isNoTime ? '' : parsedIn,
+            check_out_time: isNoTime ? '' : parsedOut,
+            check_in_location: record.check_in_location || (isNoTime ? '' : 'Manual Entry'),
+            check_out_location: record.check_out_location || (isNoTime ? '' : 'Manual Entry'),
             manually_attendance_notes: record.manually_attendance_notes || '',
             leave_id: record.original_leave_id || record.leave_id || '',
           })
+
+          // Prefetch or autofill workshift
+          if (record.employee_id) {
+            const shiftPromise = fetchEmployeeWorkshift(record.employee_id)
+            if (!isNoTime && (!parsedIn || !parsedOut)) {
+              const shift = await shiftPromise
+              if (shift?.startTime || shift?.endTime) {
+                setEditingData((prev) => {
+                  if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
+                  return {
+                    ...prev,
+                    check_in_time: prev.check_in_time || shift.startTime || '09:00',
+                    check_out_time: prev.check_out_time || shift.endTime || '18:00',
+                  }
+                })
+              }
+            }
+          }
         },
       },
       {
@@ -412,7 +500,7 @@ export const useManualAttendanceTableConfig = ({
         visibleWhen: (record) => record.id !== editingId,
       },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory, companyId, company]
   )
 
   return { columns, actions }

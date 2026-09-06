@@ -566,6 +566,7 @@ const ManualAttendancePage = () => {
 
   // Table columns & actions setup
   const { columns, actions } = useManualAttendanceTableConfig({
+    companyId: company,
     can,
     editingId,
     setEditingId,

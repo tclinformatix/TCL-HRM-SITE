@@ -112,6 +112,15 @@ const CreateManualAttendanceModal = ({
     [companyId, selectedLocation, selectedDepartment, startDate]
   )
 
+  const parseTime = (timeStr) => {
+    if (!timeStr) return ''
+    const parts = String(timeStr).split(':')
+    if (parts.length >= 2) {
+      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`
+    }
+    return timeStr
+  }
+
   useEffect(() => {
     if (show) {
       setFormData({
@@ -131,11 +140,32 @@ const CreateManualAttendanceModal = ({
 
       if (preselectedEmployee?.employee_id) {
         setSelectedEmployeeIds([preselectedEmployee.employee_id])
+        if (companyId) {
+          manualAttendanceApi
+            .getUtils({
+              company_id: companyId,
+              employee_id: preselectedEmployee.employee_id,
+              workshift: 'true',
+            })
+            .then((res) => {
+              const item = res?.workshift?.results?.[0]
+              if (item) {
+                const sTime = parseTime(item.workshift__start_time || item.start_time || item.workshift_start_time)
+                const eTime = parseTime(item.workshift__end_time || item.end_time || item.workshift_end_time)
+                setFormData((prev) => ({
+                  ...prev,
+                  check_in_time: sTime || prev.check_in_time,
+                  check_out_time: eTime || prev.check_out_time,
+                }))
+              }
+            })
+            .catch((err) => console.error('Error fetching workshift:', err))
+        }
       } else {
         setSelectedEmployeeIds([])
       }
     }
-  }, [show, preselectedEmployee, locationId, departmentId, preselectedDate])
+  }, [show, preselectedEmployee, locationId, departmentId, preselectedDate, companyId])
 
   useEffect(() => {
     if (show && companyId && formData.status === 'on_leave') {
@@ -302,25 +332,61 @@ const CreateManualAttendanceModal = ({
   }
 
   // Clear check in/out when status changes to something where it is not applicable
-  const handleStatusChange = (status) => {
-    setFormData((prev) => {
-      const updates = { status }
-      if (['absent', 'holiday', 'on_leave'].includes(status)) {
-        updates.check_in_time = ''
-        updates.check_out_time = ''
-        updates.check_in_location = ''
-        updates.check_out_location = ''
-      } else {
-        updates.check_in_time = prev.check_in_time || '09:00'
-        updates.check_out_time = prev.check_out_time || '18:00'
-        updates.check_in_location = prev.check_in_location || 'Manual Entry'
-        updates.check_out_location = prev.check_out_location || 'Manual Entry'
+  const handleStatusChange = async (status) => {
+    const isNoTime = ['absent', 'holiday', 'on_leave'].includes(status)
+    const wasNoTime = ['absent', 'holiday', 'on_leave'].includes(formData.status)
+
+    if (isNoTime) {
+      setFormData((prev) => ({
+        ...prev,
+        status,
+        check_in_time: '',
+        check_out_time: '',
+        check_in_location: '',
+        check_out_location: '',
+        leave_id: status === 'on_leave' ? prev.leave_id : '',
+      }))
+      return
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      status,
+      check_in_time: prev.check_in_time || '09:00',
+      check_out_time: prev.check_out_time || '18:00',
+      check_in_location: prev.check_in_location || 'Manual Entry',
+      check_out_location: prev.check_out_location || 'Manual Entry',
+      leave_id: '',
+    }))
+
+    const singleEmpId =
+      preselectedEmployee?.employee_id ||
+      (selectedEmployeeIds.length === 1 ? selectedEmployeeIds[0] : null)
+
+    if (singleEmpId && companyId && (wasNoTime || !formData.check_in_time || !formData.check_out_time)) {
+      try {
+        const res = await manualAttendanceApi.getUtils({
+          company_id: companyId,
+          employee_id: singleEmpId,
+          workshift: 'true',
+        })
+        const item = res?.workshift?.results?.[0]
+        if (item) {
+          const sTime = parseTime(item.workshift__start_time || item.start_time || item.workshift_start_time)
+          const eTime = parseTime(item.workshift__end_time || item.end_time || item.workshift_end_time)
+          setFormData((prev) => {
+            if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
+            return {
+              ...prev,
+              check_in_time: sTime || prev.check_in_time || '09:00',
+              check_out_time: eTime || prev.check_out_time || '18:00',
+            }
+          })
+        }
+      } catch (err) {
+        console.error('Error fetching workshift on status change:', err)
       }
-      if (status !== 'on_leave') {
-        updates.leave_id = ''
-      }
-      return { ...prev, ...updates }
-    })
+    }
   }
 
   const formatTimeForAPI = (timeStr) => {
