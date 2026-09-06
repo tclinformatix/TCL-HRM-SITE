@@ -68,6 +68,24 @@ $value in $theme-colors {
     }
 }
 
+@media (min-width: 1200px) {
+    .w-xl-auto {
+        width: auto !important;
+    }
+}
+
+// A divider that follows a stacking split: a rule across the top while the two
+// halves are stacked, and nothing once they sit side by side and `border-start-xl`
+// takes over. Without it a card that stacks below `xl` either shows a stray
+// vertical line through empty space, or no separation at all.
+.border-top-below-xl {
+    border-top: var(--#{$prefix}border-width) var(--#{$prefix}border-style) var(--#{$prefix}border-color) !important;
+
+    @media (min-width: 1200px) {
+        border-top: 0 !important;
+    }
+}
+
 // Responsive border utilities
 //
 // Bootstrap ships `border-start` but no breakpoint variants, so a two-column
@@ -81,4 +99,30 @@ $value in $theme-colors {
     .border-end-xl {
         border-right: var(--#{$prefix}border-width) var(--#{$prefix}border-style) var(--#{$prefix}border-color) !important;
     }
+}
+
+// Dashboard dropdown menus
+//
+// Every export/period menu on the workspace carried its own `minWidth` in an
+// inline style -- 230, 250, 260 -- each chosen for a desktop and each wider
+// than a 320px phone once the menu is aligned to the right edge of its card.
+// One class, capped against the viewport rather than against nothing.
+.dashboard-menu {
+    min-width: 210px;
+    max-width: min(90vw, 280px);
+}
+
+// min-width: 0 for flex children
+//
+// 66 places across 41 files already ask for `min-w-0`, and until now nothing
+// defined it: it is a Tailwind class in a Bootstrap app, so every one of them
+// was inert. That matters because a flex item's automatic minimum size is its
+// CONTENT size -- so a long title beside a fixed-width control does not shrink,
+// `text-truncate` never gets a width to truncate against, and the row pushes
+// the page sideways instead. Visible as horizontal scroll on a phone.
+//
+// Bootstrap ships no `min-w-*` scale, so this is the one class rather than a
+// generated set: 0 is the only value flex layout actually needs.
+.min-w-0 {
+    min-width: 0 !important;
 }

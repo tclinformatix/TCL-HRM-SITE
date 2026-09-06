@@ -150,6 +150,66 @@ export const useChartTheme = () => {
 }
 
 /**
+ * Which Bootstrap breakpoint band the viewport is in.
+ *
+ * Charts are the reason this exists. A chart's height is a pixel number handed
+ * to ApexCharts -- there is no `height-md-*` class -- so a card written for a
+ * desktop column keeps its 340px on a 375px phone, where it is most of the
+ * viewport and shows thirty labels in the width of a thumb. Bootstrap's own
+ * breakpoints are used verbatim so a chart resizes on the same line the grid
+ * around it reflows on, rather than on a second set of numbers that drift.
+ *
+ * `matchMedia`, not a resize listener: it fires only when a boundary is
+ * actually crossed, so scrolling on a phone (which changes innerHeight as the
+ * URL bar hides) does not re-render every chart on the page.
+ */
+const BREAKPOINTS = [
+  ['xxl', 1400], ['xl', 1200], ['lg', 992], ['md', 768], ['sm', 576],
+]
+
+export const useBreakpoint = () => {
+  // 'xl' on the server and the first client paint: the desktop layout is the
+  // one the markup is written for, so hydration matches and a narrow viewport
+  // corrects itself on the effect rather than flashing the other way round.
+  const [name, setName] = useState('xl')
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const queries = BREAKPOINTS.map(([key, min]) => [key, window.matchMedia(`(min-width: ${min}px)`)])
+    const resolve = () => {
+      const hit = queries.find(([, query]) => query.matches)
+      setName(hit ? hit[0] : 'xs')
+    }
+    resolve()
+    queries.forEach(([, query]) => query.addEventListener('change', resolve))
+    return () => queries.forEach(([, query]) => query.removeEventListener('change', resolve))
+  }, [])
+
+  return name
+}
+
+/** True below Bootstrap's `md` (768px) — phones and small tablets in portrait. */
+export const useIsNarrow = () => ['xs', 'sm'].includes(useBreakpoint())
+
+/**
+ * A chart height that shrinks with the viewport.
+ *
+ * Pass the desktop height; get back something a phone can hold beside the rest
+ * of the page. The floor stops a small chart from collapsing to an unreadable
+ * sliver, and the caller can raise it for a chart that genuinely needs the room.
+ */
+export const useChartHeight = (desktop, { narrow = null, floor = 170 } = {}) => {
+  const breakpoint = useBreakpoint()
+  if (['xs', 'sm'].includes(breakpoint)) {
+    return Math.max(narrow ?? Math.round(desktop * 0.66), floor)
+  }
+  if (breakpoint === 'md') {
+    return Math.max(Math.round(desktop * 0.85), floor)
+  }
+  return desktop
+}
+
+/**
  * Collapse state that survives navigation/reload via localStorage. Keeps heavy
  * dashboards from permanently burying the primary list — once a user sets their
  * preference it sticks. `defaultOpen` seeds first-ever render only.

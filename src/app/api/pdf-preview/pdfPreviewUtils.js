@@ -78,6 +78,13 @@ const HRM_PATH_PATTERNS = [
   /^\/api\/service_payroll\/salary-advances\/employee\/\d+\/application\/pdf\/$/,
   /^\/api\/service_payroll\/payroll\/bank-advice\/\d+\/pdf\/$/,
   /^\/api\/service_payroll\/payroll\/bank-advice-templates\/\d+\/preview\/pdf\/$/,
+  // The employee workspace's own two documents. Exact routes rather than
+  // prefixes: `/api/employee/employees/` as a prefix would open the proxy to
+  // every employee endpoint, and `/api/service_payroll/payroll-runs/` to every
+  // payroll run. Both of these resolve their subject from `request.user` and
+  // take no employee parameter, so they can only ever produce the caller's own.
+  /^\/api\/employee\/employees\/download-attendance-report\/$/,
+  /^\/api\/service_payroll\/payroll-runs\/export-my-payroll-doc\/$/,
 ]
 
 /**

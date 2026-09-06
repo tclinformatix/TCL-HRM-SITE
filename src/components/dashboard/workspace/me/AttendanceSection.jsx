@@ -2,17 +2,18 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Card, CardBody, Col, Dropdown, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Card, CardBody, Col, Dropdown, Row, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
+import IconActionButton from '@/components/ui/buttons/IconActionButton'
 import StatTile from '@/components/dashboard/StatTile'
 import GaugeCard from '@/components/dashboard/GaugeCard'
 import TrendChart from '@/components/dashboard/TrendChart'
 import StatusDonut from '@/components/dashboard/StatusDonut'
-import { fmtDuration, fmtInt, fmtPercent, useLastGood } from '@/components/dashboard/dashboardHelpers'
+import {
+  fmtDuration, fmtInt, fmtPercent, useChartHeight, useIsNarrow, useLastGood,
+} from '@/components/dashboard/dashboardHelpers'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
-import BaseURL from '@/components/utils/BaseURL'
-import { authenticatedFetch } from '@/utils/secureTokenManager'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
 import WidgetBoundary from '../WidgetBoundary'
 import RangeControl from './RangeControl'
@@ -44,107 +45,75 @@ import { CHART_COLORS, STATUS_ORDER, buildTiles, metaFor } from './attendanceCon
 const REPORT_PATH = '/api/employee/employees/download-attendance-report/'
 
 /**
- * The employee's own attendance report, as a file.
+ * The employee's own attendance report, as a PDF.
  *
  * `download-attendance-report/` resolves the employee from `request.user` and
- * takes no employee parameter, so it can only ever produce your own — which is
+ * takes no employee parameter, so it can only ever produce your own -- which is
  * why an ordinary employee may call it. It answers in fixed periods (daily,
  * weekly, monthly, yearly) anchored on a date, NOT an arbitrary span, so the
  * menu offers those four rather than silently posting the section's custom
  * range and handing back a file covering something else.
+ *
+ * PDF and nothing else. This is a personal record rather than a dataset, so the
+ * Excel and CSV options that used to sit here are gone from both ends.
+ *
+ * Opened through the Next PDF proxy, as every other report in the app is, so
+ * the file lands in a tab with a real URL and the viewer's own Download button
+ * saves the backend's filename instead of a blob id.
+ *
+ * One more thing worth knowing: this used to send `format=pdf` while the
+ * endpoint read `file_format`. That single mismatch is why the button answered
+ * 400 to every click it ever received.
  */
-const useAttendanceReport = (anchorDate) => {
-  const [busy, setBusy] = useState(null)
-
-  const run = async (period, format) => {
-    const key = `${period}:${format}`
-    setBusy(key)
-    try {
-      const query = new URLSearchParams({ period, format, date: anchorDate })
-      const response = await authenticatedFetch(
-        `${BaseURL.replace(/\/+$/, '')}${REPORT_PATH}?${query.toString()}`,
-        { method: 'GET' },
-      )
-      if (!response.ok) {
-        let message = 'Your attendance report could not be generated.'
-        try {
-          const body = await response.json()
-          message = body?.error || body?.detail || message
-        } catch {
-          /* a file endpoint that failed may not answer JSON */
-        }
-        showToast(message, response.status === 404 ? 'warning' : 'danger')
-        return
-      }
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      const extension = format === 'excel' ? 'xlsx' : format
-      link.href = url
-      link.download = `attendance_${period}_${anchorDate}.${extension}`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-    } catch (error) {
-      showToast(error?.message || 'The download could not be started.', 'danger')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  return { busy, run }
-}
-
 const PERIODS = [
-  { key: 'daily', label: 'This day' },
-  { key: 'weekly', label: 'This week' },
-  { key: 'monthly', label: 'This month' },
-  { key: 'yearly', label: 'This year' },
-]
-
-const FORMATS = [
-  { key: 'pdf', label: 'PDF', icon: 'solar:file-text-broken' },
-  { key: 'excel', label: 'Excel', icon: 'solar:file-download-broken' },
-  { key: 'csv', label: 'CSV', icon: 'solar:document-text-broken' },
+  { key: 'daily', label: 'This day', icon: 'solar:sun-broken' },
+  { key: 'weekly', label: 'This week', icon: 'solar:calendar-minimalistic-broken' },
+  { key: 'monthly', label: 'This month', icon: 'solar:calendar-broken' },
+  { key: 'yearly', label: 'This year', icon: 'solar:calendar-mark-broken' },
 ]
 
 const ReportMenu = ({ anchorDate }) => {
-  const { busy, run } = useAttendanceReport(anchorDate)
+  const [failed, setFailed] = useState(false)
+
+  const run = (period) => {
+    setFailed(false)
+    try {
+      openPdfPreview({
+        path: REPORT_PATH,
+        query: { period, file_format: 'pdf', date: anchorDate },
+      })
+    } catch (error) {
+      setFailed(true)
+      showToast(error?.message || 'The report could not be opened.', 'danger')
+    }
+  }
 
   return (
     <Dropdown align="end">
-      <Dropdown.Toggle variant="outline-secondary" size="sm"
-                       className="d-flex align-items-center gap-1">
-        {busy ? <Spinner animation="border" size="sm" />
-              : <IconifyIcon icon="solar:download-minimalistic-broken" />}
-        <span style={{ fontSize: '0.74rem' }}>Report</span>
+      {/* Icon only: the label lives in the tooltip, and the period names in the
+          menu already say what the button produces. */}
+      <Dropdown.Toggle
+        variant="outline-secondary"
+        size="sm"
+        aria-label="Download my attendance report as PDF"
+        title="Download my attendance report as PDF"
+        className="d-inline-flex align-items-center justify-content-center"
+        style={{ width: 32, height: 32, padding: 0 }}>
+        <IconifyIcon icon={failed ? 'solar:danger-triangle-broken' : 'solar:file-text-broken'} />
       </Dropdown.Toggle>
-      <Dropdown.Menu style={{ minWidth: 250 }}>
+      <Dropdown.Menu className="dashboard-menu">
         <Dropdown.Header style={{ fontSize: '0.7rem' }}>
-          Ending {anchorDate}
+          PDF report, ending {anchorDate}
         </Dropdown.Header>
         {PERIODS.map((period) => (
-          <div key={period.key} className="px-2 py-1">
-            <div className="text-muted text-uppercase px-1"
-                 style={{ fontSize: '0.6rem', letterSpacing: '0.04em' }}>
-              {period.label}
-            </div>
-            <div className="d-flex gap-1 mt-1">
-              {FORMATS.map((format) => (
-                <AppButton
-                  key={format.key}
-                  variant="soft-secondary"
-                  icon={format.icon}
-                  disabled={Boolean(busy)}
-                  loading={busy === `${period.key}:${format.key}`}
-                  style={{ fontSize: '0.68rem', height: 24, padding: '0 8px' }}
-                  onClick={() => run(period.key, format.key)}>
-                  {format.label}
-                </AppButton>
-              ))}
-            </div>
-          </div>
+          <Dropdown.Item
+            key={period.key}
+            onClick={() => run(period.key)}
+            className="d-flex align-items-center gap-2"
+            style={{ fontSize: '0.78rem' }}>
+            <IconifyIcon icon={period.icon} className="text-muted" />
+            {period.label}
+          </Dropdown.Item>
         ))}
       </Dropdown.Menu>
     </Dropdown>
@@ -268,6 +237,42 @@ const CoverageNote = ({ totals }) => {
         + 'in this range are still ahead, so they are not in your rate yet.',
     })
   }
+  // The three below are why this rate used to read over 100%.
+  //
+  // Approving leave writes an attendance record for every date in the span at
+  // approval time, so leave booked for next week already exists as a row today.
+  // Those rows were counted as attendance while the days themselves were
+  // (correctly) left out of what was owed -- numerator up, denominator flat.
+  // They are excluded now, and said out loud here instead, because "your leave
+  // is booked" is a fact worth seeing rather than one to silently drop.
+  if (totals.credited_ahead_days > 0) {
+    notes.push({
+      variant: 'info',
+      icon: 'solar:calendar-add-broken',
+      text: `${totals.credited_ahead_days} day${totals.credited_ahead_days === 1 ? '' : 's'} `
+        + 'of approved leave in this range have not come round yet, so they '
+        + 'count towards neither side of your rate.',
+    })
+  }
+  if (totals.credited_off_days > 0) {
+    notes.push({
+      variant: 'success',
+      icon: 'solar:star-broken',
+      text: `You were at work on ${totals.credited_off_days} day`
+        + `${totals.credited_off_days === 1 ? '' : 's'} that were a holiday or a `
+        + 'weekly off. Nothing was owed on them, so they are not in your rate.',
+    })
+  }
+  if (totals.credited_unscheduled_days > 0) {
+    notes.push({
+      variant: 'warning',
+      icon: 'solar:calendar-search-broken',
+      text: `${totals.credited_unscheduled_days} day`
+        + `${totals.credited_unscheduled_days === 1 ? '' : 's'} you attended had no `
+        + 'shift on your schedule, so they are not in your rate. If that looks '
+        + 'wrong, your work schedule may start later than your attendance does.',
+    })
+  }
   if (!notes.length) return null
 
   return (
@@ -293,11 +298,26 @@ const AttendanceSection = ({
 }) => {
   const [statusFilter, setStatusFilter] = useState('')
   const tableSectionRef = useRef(null)
+  const isNarrow = useIsNarrow()
+  // The combo chart carries a point per day, so it needs more room than the
+  // rest and gets a higher floor rather than the default proportional shrink.
+  const hoursHeight = useChartHeight(340, { narrow: 260 })
+  const weekdayHeight = useChartHeight(220, { narrow: 190 })
+  const donutHeight = useChartHeight(196, { narrow: 170 })
+  const dialHeight = useChartHeight(158, { narrow: 140, floor: 130 })
 
   const scrollToTable = () => {
     if (tableSectionRef.current) {
       const topbarEl = document.querySelector('.topbar') || document.querySelector('header')
-      const topbarHeight = topbarEl ? topbarEl.getBoundingClientRect().height : 70
+      // The theme publishes its own topbar height; read that before falling
+      // back to a number, which goes stale the moment the topbar is restyled.
+      const declared = parseInt(
+        getComputedStyle(document.documentElement).getPropertyValue('--bs-topbar-height'),
+        10,
+      )
+      const topbarHeight = topbarEl
+        ? topbarEl.getBoundingClientRect().height
+        : (Number.isFinite(declared) ? declared : 70)
       
       // Calculate remaining visible viewport height under the topbar
       const visibleViewportHeight = window.innerHeight - topbarHeight
@@ -512,7 +532,7 @@ const AttendanceSection = ({
                 <Col xs={12} xl={8}>
                   <Row className="g-2">
                     {tiles.map((tile) => (
-                      <Col xs={6} md={4} key={tile.key}>
+                      <Col xs={6} sm={4} xl={2} key={tile.key}>
                         <StatTile
                           label={tile.label}
                           value={typeof tile.value === 'number' ? fmtInt(tile.value) : tile.value}
@@ -559,7 +579,7 @@ const AttendanceSection = ({
                               ? `${totals.credited_days}/${totals.working_days} days`
                               : 'nothing owed'}
                             icon="solar:chart-2-broken"
-                            height={158}
+                            height={dialHeight}
                           />
                         </Col>
                         <Col xs={6} xl={12}>
@@ -571,7 +591,7 @@ const AttendanceSection = ({
                               ? `avg in ${punctuality.avg_check_in}`
                               : 'no arrivals yet'}
                             icon="solar:alarm-turn-off-broken"
-                            height={158}
+                            height={dialHeight}
                             thresholds={[
                               { min: 0, color: '#ef4444' },
                               { min: 70, color: '#f59e0b' },
@@ -604,7 +624,7 @@ const AttendanceSection = ({
                             title=""
                             categories={hoursChart.categories}
                             series={hoursChart.series}
-                            height={340}
+                            height={hoursHeight}
                             valueFormatter={fmtDuration}
                             axisFormatter={(value) => `${Math.round(value)}h`}
                             secondaryFormatter={(value) => `${Math.round(value)}h`}
@@ -622,7 +642,7 @@ const AttendanceSection = ({
                             title=""
                             data={donut}
                             totalLabel="Days"
-                            height={196}
+                            height={donutHeight}
                             valueFormatter={fmtInt}
                             showDataLabels={false}
                             emptyText="Nothing recorded in this range."
@@ -679,8 +699,14 @@ const AttendanceSection = ({
                                     <div className="fw-semibold">{punctuality.avg_check_out || '—'}</div>
                                   </Col>
                                   <Col xs={6}>
-                                    <div className="text-muted text-uppercase" style={{ fontSize: '0.6rem' }}>
-                                      Avg day
+                                    {/* "Day worked", not "day". The average is
+                                        over days actually worked -- holidays and
+                                        approved leave are not zero-hour working
+                                        days and are left out of it. */}
+                                    <div className="text-muted text-uppercase"
+                                         title={punctuality.avg_work_hours_label}
+                                         style={{ fontSize: '0.6rem' }}>
+                                      Avg day worked
                                     </div>
                                     <div className="fw-semibold">
                                       {punctuality.avg_work_hours
@@ -752,7 +778,7 @@ const AttendanceSection = ({
                       title=""
                       categories={weekdayChart.categories}
                       series={weekdayChart.series}
-                      height={220}
+                      height={weekdayHeight}
                       valueFormatter={fmtDuration}
                       axisFormatter={(value) => `${Math.round(value)}h`}
                       secondaryFormatter={(value) => `${Math.round(value)}m`}
@@ -783,7 +809,13 @@ const AttendanceSection = ({
                     </div>
                   </div>
 
-                  <div className="table-responsive" style={{ maxHeight: 380, overflowY: 'auto' }}>
+                  {/* On a phone an inner y-scroll inside the page's own scroll,
+                      with an x-scroll across nine columns, is three nested
+                      scroll regions in one thumb-width. The inner one is
+                      dropped there and the table simply runs on. */}
+                  <div
+                    className="table-responsive"
+                    style={isNarrow ? undefined : { maxHeight: 380, overflowY: 'auto' }}>
                     <Table hover size="sm" className="mb-0 align-middle">
                       <thead className="table-light position-sticky top-0" style={{ zIndex: 1 }}>
                         <tr style={{ fontSize: '0.7rem' }}>
@@ -793,8 +825,8 @@ const AttendanceSection = ({
                           <th className="text-center">In</th>
                           <th className="text-center">Out</th>
                           <th className="text-end">Worked</th>
-                          <th className="text-end">Overtime</th>
-                          <th className="text-end">Late</th>
+                          <th className="text-end d-none d-md-table-cell">Overtime</th>
+                          <th className="text-end d-none d-md-table-cell">Late</th>
                           {canRegularize && <th className="text-end">Fix</th>}
                         </tr>
                       </thead>
@@ -827,10 +859,10 @@ const AttendanceSection = ({
                               {row.work_hours !== null && row.work_hours !== undefined
                                 ? fmtDuration(row.work_hours) : '—'}
                             </td>
-                            <td className="text-end">
+                            <td className="text-end d-none d-md-table-cell">
                               {row.overtime_hours ? fmtDuration(row.overtime_hours) : '—'}
                             </td>
-                            <td className="text-end">
+                            <td className="text-end d-none d-md-table-cell">
                               {row.late_minutes ? `${row.late_minutes}m` : '—'}
                             </td>
                             {canRegularize && (
@@ -842,14 +874,13 @@ const AttendanceSection = ({
                                     was already looking at rather than asking
                                     them to find it again in a picker. */}
                                 {!row.is_future && !row.is_off && (
-                                  <AppButton
+                                  <IconActionButton
                                     variant="soft-warning"
                                     icon="solar:clock-square-broken"
-                                    title={`Request a correction for ${row.date}`}
-                                    style={{ height: 22, padding: '0 6px', fontSize: '0.66rem' }}
-                                    onClick={() => onRegularize?.(row.date)}>
-                                    Regularize
-                                  </AppButton>
+                                    label="Regularize this day"
+                                    hint={`Request a correction for ${row.date}`}
+                                    onClick={() => onRegularize?.(row.date)}
+                                  />
                                 )}
                               </td>
                             )}
@@ -857,7 +888,8 @@ const AttendanceSection = ({
                         ))}
                         {!tableRows.length && (
                           <tr>
-                            <td colSpan={canRegularize ? 9 : 8} className="text-center text-muted py-4"
+                            <td colSpan={(isNarrow ? 6 : 8) + (canRegularize ? 1 : 0)}
+                                className="text-center text-muted py-4"
                                 style={{ fontSize: '0.78rem' }}>
                               {statusFilter
                                 ? `No ${metaFor(statusFilter).label.toLowerCase()} days in this range.`
