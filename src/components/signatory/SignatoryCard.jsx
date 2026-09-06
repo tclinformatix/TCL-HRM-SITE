@@ -206,7 +206,6 @@ const SignatoryCard = ({
       onActionSuccess?.()
     } catch (err) {
       const errMsg = err.message || `Failed to ${label} record`
-      setModalError(errMsg)
       showToast(errMsg, 'danger')
     } finally {
       setActionLoading(false)
