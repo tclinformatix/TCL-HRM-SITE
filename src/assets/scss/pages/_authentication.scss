@@ -598,4 +598,200 @@ p.no-span {
       display: none;
     }
   }
+}
+
+// -------------------------------------------------------------
+// Change Password & Security Panel Specific Styles
+// -------------------------------------------------------------
+.auth-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.auth-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  color: #475569;
+  text-decoration: none;
+  transition: all 0.22s ease;
+  cursor: pointer;
+
+  &:hover {
+    background: #ffffff;
+    color: #4f46e5;
+    border-color: rgba(99, 102, 241, 0.35);
+    transform: translateX(-2px);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+}
+
+.auth-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.1);
+  color: #4f46e5;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.password-strength-container {
+  margin-top: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.7);
+  transition: all 0.25s ease;
+
+  .strength-bars-track {
+    display: flex;
+    gap: 0.35rem;
+    height: 5px;
+    margin: 0.45rem 0;
+  }
+
+  .strength-bar-segment {
+    flex: 1;
+    height: 100%;
+    border-radius: 9999px;
+    background: #e2e8f0;
+    transition: background-color 0.35s ease, transform 0.2s ease;
+
+    &.active-weak {
+      background: #ef4444;
+    }
+    &.active-fair {
+      background: #f59e0b;
+    }
+    &.active-good {
+      background: #0ea5e9;
+    }
+    &.active-strong {
+      background: #10b981;
+    }
+    &.active-excellent {
+      background: linear-gradient(90deg, #10b981, #6366f1);
+    }
+  }
+}
+
+.security-panel-box {
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(8px);
+}
+
+.requirement-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 0.4rem;
+  color: #64748b;
+  transition: all 0.25s ease;
+
+  .req-icon {
+    font-size: 1.15rem;
+    color: #94a3b8;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    flex-shrink: 0;
+  }
+
+  &.is-met {
+    color: #0f766e;
+    font-weight: 500;
+    background: rgba(16, 185, 129, 0.06);
+
+    .req-icon {
+      color: #10b981;
+      transform: scale(1.12);
+    }
+  }
+}
+
+.security-tips-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.75);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+// Dark Mode overrides for Change Password
+html[data-bs-theme="dark"] {
+  .auth-nav-pill {
+    background: rgba(30, 41, 59, 0.65);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+
+    &:hover {
+      background: rgba(30, 41, 59, 0.95);
+      color: #818cf8;
+      border-color: rgba(129, 140, 248, 0.3);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  .auth-badge-pill {
+    background: rgba(99, 102, 241, 0.15);
+    color: #a5b4fc;
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+
+  .password-strength-container {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: rgba(255, 255, 255, 0.06);
+
+    .strength-bar-segment {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  .security-panel-box {
+    background: rgba(15, 23, 42, 0.5);
+    border-color: rgba(255, 255, 255, 0.07);
+  }
+
+  .requirement-item {
+    color: #94a3b8;
+
+    .req-icon {
+      color: #475569;
+    }
+
+    &.is-met {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.08);
+
+      .req-icon {
+        color: #34d399;
+      }
+    }
+  }
+
+  .security-tips-card {
+    background: rgba(30, 41, 59, 0.45);
+    border-color: rgba(255, 255, 255, 0.06);
+  }
 }
