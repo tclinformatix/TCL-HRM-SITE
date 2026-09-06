@@ -141,37 +141,36 @@ export const useManualAttendanceTableConfig = ({
                       return
                     }
 
-                    // If the row was originally absent from the response, autofill from workshift API
+                    // Changing to a status that requires check-in / check-out time
+                    // 1. Immediately update state so inputs render without delay
+                    const origIn = parseTime(record.check_in_time)
+                    const origOut = parseTime(record.check_out_time)
+                    const origInLoc = record.check_in_location || 'Manual Entry'
+                    const origOutLoc = record.check_out_location || 'Manual Entry'
+
+                    setEditingData((prev) => ({
+                      ...prev,
+                      status,
+                      check_in_time: wasOriginallyAbsent ? (prev.check_in_time || '09:00') : (origIn || prev.check_in_time || '09:00'),
+                      check_out_time: wasOriginallyAbsent ? (prev.check_out_time || '18:00') : (origOut || prev.check_out_time || '18:00'),
+                      check_in_location: wasOriginallyAbsent ? (prev.check_in_location || 'Manual Entry') : origInLoc,
+                      check_out_location: wasOriginallyAbsent ? (prev.check_out_location || 'Manual Entry') : origOutLoc,
+                      leave_id: '',
+                    }))
+
+                    // 2. If row was originally absent from response, fetch workshift to autofill shift times
                     if (wasOriginallyAbsent) {
                       const shift = await fetchEmployeeWorkshift(record.employee_id)
-                      setEditingData((prev) => {
-                        if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
-                        return {
-                          ...prev,
-                          status,
-                          check_in_time: shift?.startTime || prev.check_in_time || '09:00',
-                          check_out_time: shift?.endTime || prev.check_out_time || '18:00',
-                          check_in_location: prev.check_in_location || 'Manual Entry',
-                          check_out_location: prev.check_out_location || 'Manual Entry',
-                          leave_id: '',
-                        }
-                      })
-                    } else {
-                      // If originally NOT absent in the response, keep/restore the exact data from the response
-                      const origIn = parseTime(record.check_in_time)
-                      const origOut = parseTime(record.check_out_time)
-                      const origInLoc = record.check_in_location || 'Manual Entry'
-                      const origOutLoc = record.check_out_location || 'Manual Entry'
-
-                      setEditingData((prev) => ({
-                        ...prev,
-                        status,
-                        check_in_time: prev.check_in_time || origIn || '09:00',
-                        check_out_time: prev.check_out_time || origOut || '18:00',
-                        check_in_location: prev.check_in_location || origInLoc,
-                        check_out_location: prev.check_out_location || origOutLoc,
-                        leave_id: '',
-                      }))
+                      if (shift?.startTime || shift?.endTime) {
+                        setEditingData((prev) => {
+                          if (['absent', 'holiday', 'on_leave'].includes(prev.status)) return prev
+                          return {
+                            ...prev,
+                            check_in_time: shift.startTime || prev.check_in_time || '09:00',
+                            check_out_time: shift.endTime || prev.check_out_time || '18:00',
+                          }
+                        })
+                      }
                     }
                   }}
                   placeholder="Select Status"
