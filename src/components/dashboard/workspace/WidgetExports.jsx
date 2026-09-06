@@ -32,6 +32,29 @@ import { openPdfPreview } from '@/utils/openPdfPreview'
 const FORMAT_LABEL = { pdf: 'PDF', excel: 'Excel' }
 const FORMAT_ICON = { pdf: 'solar:file-text-broken', excel: 'solar:file-download-broken' }
 
+/**
+ * Filter names as the reader sees them, not as the wire spells them.
+ *
+ * `dropped_filters` carries the manifest's vocabulary, so the warning read
+ * "Ignores your date_range filter" — a parameter name in a sentence addressed to
+ * an HR officer. Exported so the consolidated Reports menu says the same words
+ * about the same report.
+ */
+export const FILTER_LABEL = {
+  date_range: 'period',
+  company: 'company',
+  location: 'location',
+  department: 'department',
+  granularity: 'granularity',
+  pay_period: 'pay period',
+  project: 'project',
+  warehouse: 'warehouse',
+  category: 'category',
+  status: 'status',
+}
+
+export const filterLabel = (name) => FILTER_LABEL[name] || String(name).replace(/_/g, ' ')
+
 /** Split '/api/x/reports/slug/' into the base path and slug `createReportApi` wants. */
 const splitPath = (path) => {
   const trimmed = String(path || '').replace(/\/+$/, '')
@@ -135,7 +158,7 @@ const WidgetExports = ({ widget, filters, size = 'sm' }) => {
                 {/* Said before the click, not after. */}
                 {ignored(entry).length > 0 && (
                   <div className="text-warning-emphasis fw-normal mt-1" style={{ fontSize: '0.68rem' }}>
-                    Ignores your {ignored(entry).join(' and ')} filter
+                    Ignores your {ignored(entry).map(filterLabel).join(' and ')} filter
                     {ignored(entry).length > 1 ? 's' : ''} and covers the whole company
                   </div>
                 )}

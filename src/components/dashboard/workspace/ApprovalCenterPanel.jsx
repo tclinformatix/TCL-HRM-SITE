@@ -10,6 +10,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useDashboardQuery, { invalidateDashboard } from '@/hooks/useDashboardQuery'
 import { showToast } from '@/utils/toast'
 import { canActInline, normaliseApprovalActions, runApprovalAction } from '@/utils/approvalActions'
+import useErpScope from './useErpScope'
 import WidgetBoundary from './WidgetBoundary'
 
 /**
@@ -43,6 +44,25 @@ import WidgetBoundary from './WidgetBoundary'
  * @param {object}   [filters]       company/location to scope by
  * @param {boolean}  [compact]       header-badge mode: counts only, no queue
  * @param {boolean}  [allowActions]  render Approve/Reject on rows that support it
+ * @param {string[]} [services]      which halves to read; defaults to both.
+ * @param {function} [groupFilter]   `(group) => boolean`, applied after both
+ *        summaries arrive. Lets a page keep the workflows it is about and drop
+ *        the rest.
+ *
+ *        The HR Analytics page uses it, and the reason is worth stating: a
+ *        workforce dashboard showing purchase orders, journal entries and stock
+ *        transfers buries the leave queue it exists to clear. But it cannot
+ *        simply drop ERP either — **attendance regularization approvals live
+ *        there**, in `ERPSignatoryApproval` against an `HRMTaskSnapshot` through
+ *        the signatory bridge, and reach this panel only through ERP's half. So
+ *        that page keeps both services and filters to ERP's `HR` module, which
+ *        is exactly the bridge's own workflows: regularizations, payroll runs,
+ *        loans and salary advances.
+ *
+ *        The count in the header is summed from the groups that survive this,
+ *        not from the envelope totals, so a filtered panel never reports a
+ *        number larger than the queues it is willing to show.
+ * @param {string}   [title]
  */
 
 /** Rows per page. Ten filled the screen; five leaves room for the page under it. */
@@ -183,7 +203,15 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
   )
 }
 
-const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowActions = false }) => {
+const ApprovalCenterPanel = ({
+  approvals,
+  filters = {},
+  compact = false,
+  allowActions = false,
+  services = ['hrm', 'erp'],
+  groupFilter = null,
+  title = 'Awaiting your approval',
+}) => {
   const [selected, setSelected] = useState(null)
   const [offset, setOffset] = useState(0)
   // `{row, verb}` while the confirmation is open, then `busy` while it posts.
@@ -197,10 +225,30 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
   // so the two hooks below are unconditional and simply park themselves when a
   // source is absent. A `sources.map(useDashboardQuery)` would break the rules
   // of hooks the first time ERP's origin was unset.
-  const hrmSource = sources.find((source) => source.service === 'hrm')
-  const erpSource = sources.find((source) => source.service === 'erp')
+  // A source the caller did not ask for is dropped here, before any hook reads
+  // it, so an unwanted half costs no request rather than being fetched and then
+  // filtered out of the display.
+  const wanted = (service) => services.includes(service)
+  const hrmSource = wanted('hrm') ? sources.find((source) => source.service === 'hrm') : null
+  const erpSource = wanted('erp') ? sources.find((source) => source.service === 'erp') : null
   const refreshSeconds = approvals?.refresh_seconds || 60
   const params = { company: filters.company, location: filters.location }
+
+  // ERP names the same company by a UUID, not by HRM's integer primary key.
+  // Sending `company=1` there returns `400 You do not have access to this
+  // company` -- which reads as a permission fault and is really a vocabulary
+  // mismatch -- and that is what happened here on every page with a company
+  // selected, which is every page with one company in scope. It took ERP's whole
+  // half of the queue down: payroll runs, loans, salary advances and
+  // **attendance regularizations**, all of which live in `ERPSignatoryApproval`
+  // behind the signatory bridge and reach this panel only through that source.
+  //
+  // The translator already existed for exactly this and every ERP tab uses it;
+  // this panel was the one caller that did not.
+  const erpScope = useErpScope({ enabled: Boolean(erpSource) })
+  const erpParams = useMemo(() => erpScope.translate(params).filters,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [erpScope.translate, params.company, params.location])
 
   const hrm = useDashboardQuery({
     endpoint: hrmSource?.summary,
@@ -216,8 +264,11 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
     endpoint: erpSource?.summary,
     service: 'erp',
     baseUrl: erpSource?.base_url,
-    params,
-    enabled: Boolean(erpSource),
+    params: erpParams,
+    // Waiting for the mapping rather than firing with the untranslated id: the
+    // request would 400, be cached as an error, and leave the panel reporting a
+    // degraded ERP for as long as the page stays open.
+    enabled: Boolean(erpSource) && erpScope.isReady,
     refreshSeconds,
     refreshOnFocus: true,
   })
@@ -233,22 +284,36 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
         merged.push({ ...group, service: 'erp', base_url: erpSource?.base_url }))
     }
     merged.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-    return merged
-  }, [hrm.data, erp.data, hrmSource?.base_url, erpSource?.base_url])
+    return groupFilter ? merged.filter(groupFilter) : merged
+  }, [hrm.data, erp.data, hrmSource?.base_url, erpSource?.base_url, groupFilter])
 
-  const total = (hrm.data?.total || 0) + (erp.data?.total || 0)
+  // Summed from the groups actually shown, not from the two envelopes. With a
+  // `groupFilter` in play those disagree, and the badge must not advertise work
+  // this panel has decided not to list.
+  const total = groups.reduce((sum, group) => sum + (group.count || 0), 0)
 
   // Which service failed matters to the message: "some approvals could not be
   // loaded" is honest; silently showing HRM's four and calling it the total is
   // not, because the user would reasonably conclude nothing else is waiting.
   const degraded = [
     hrmSource && hrm.status === 'error' ? 'HR' : null,
-    erpSource && erp.status === 'error' ? 'ERP' : null,
+    // The scope call failing is an ERP outage too, and without this line it was
+    // the silent kind: the queue simply never enabled, and the panel reported a
+    // complete count that was missing everything ERP owns.
+    erpSource && (erp.status === 'error' || erpScope.status === 'error') ? 'ERP' : null,
   ].filter(Boolean)
 
   const bothDenied =
     (!hrmSource || hrm.status === 'forbidden') && (!erpSource || erp.status === 'forbidden')
-  const anyLoading = hrm.isLoading || erp.isLoading
+
+  // Loading only while there is genuinely nothing to show. The two halves are
+  // independent and ERP's is the slower by construction -- its summary cannot
+  // start until `/api/analytics/scope/` has returned the company-id mapping, so
+  // it is always a second request deep. Gating on `hrm.isLoading ||
+  // erp.isLoading` held HRM's groups off screen for the whole of that chain,
+  // which on this deployment was several seconds of an empty panel with the
+  // leave queue already in hand.
+  const anyLoading = (hrm.isLoading || erp.isLoading) && groups.length === 0
 
   const activeGroup = useMemo(
     () => groups.find((group) => `${group.service}:${group.key}` === selected) || null,
@@ -275,7 +340,15 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
     // is the right order for chasing a backlog, but this panel is read many
     // times a day by somebody checking what has just landed, and burying that
     // under a fortnight-old item is how it stops being read.
-    params: { ...params, limit: PAGE_SIZE, offset, sort: 'recent' },
+    // The group's own service decides the vocabulary. An ERP group's queue takes
+    // ERP's ids exactly as its summary does, and mixing the two here would have
+    // reproduced the summary bug one level down.
+    params: {
+      ...(activeGroup?.service === 'erp' ? erpParams : params),
+      limit: PAGE_SIZE,
+      offset,
+      sort: 'recent',
+    },
     enabled: Boolean(activeGroup) && !compact,
   })
 
@@ -354,7 +427,7 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
           <div className="d-flex align-items-center gap-2 min-w-0">
             <IconifyIcon icon="solar:clipboard-check-bold-duotone" className="text-primary fs-20" />
             <span className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-              Awaiting your approval
+              {title}
             </span>
             {!anyLoading && (
               <Badge bg={total ? 'primary' : 'secondary-subtle'} text={total ? undefined : 'secondary-emphasis'}>

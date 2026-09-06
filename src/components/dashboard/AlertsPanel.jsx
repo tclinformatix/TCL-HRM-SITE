@@ -107,13 +107,18 @@ const AlertsPanel = ({
 }) => (
   <Card className="border shadow-none rounded-4 h-100">
     <CardBody className="p-3 p-md-4 d-flex flex-column">
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h5
-          className="card-title fw-bold text-dark mb-0 d-flex align-items-center gap-2"
-          style={{ fontFamily: 'Outfit, sans-serif' }}>
-          <IconifyIcon icon={icon} className={`text-${iconVariant} fs-20`} /> {title}
-        </h5>
-      </div>
+      {/* Omitted entirely when the caller supplies no title, rather than drawn
+          empty. A panel dropped inside a card that already has a heading was
+          rendering a blank `h5` and 1rem of margin above its first chip. */}
+      {title && (
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h5
+            className="card-title fw-bold text-dark mb-0 d-flex align-items-center gap-2"
+            style={{ fontFamily: 'Outfit, sans-serif' }}>
+            <IconifyIcon icon={icon} className={`text-${iconVariant} fs-20`} /> {title}
+          </h5>
+        </div>
+      )}
 
       {chips.length > 0 && (
         <div className="row g-2 mb-3">

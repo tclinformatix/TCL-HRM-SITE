@@ -16,7 +16,7 @@ import useDashboardQuery from '@/hooks/useDashboardQuery'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
 import WidgetBoundary from '../WidgetBoundary'
-import RangeControl from './RangeControl'
+import RangeControl from '../RangeControl'
 import { CHART_COLORS, STATUS_ORDER, buildTiles, metaFor } from './attendanceConfig'
 
 /**

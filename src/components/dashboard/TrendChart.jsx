@@ -55,10 +55,25 @@ const TrendChart = ({
     // exists so one mark can be emphasised (the current month, the day being
     // looked at) without inventing a second series for it, which would claim
     // the two are different things rather than the same thing highlighted.
-    const valueOf = (datum) =>
-      Number((datum && typeof datum === 'object' ? datum.y : datum) || 0)
+    //
+    // `null` is preserved as a GAP rather than coerced to zero. Apex draws a
+    // gap for null and a mark on the baseline for 0, and those are different
+    // claims: "we did not measure this" against "this was none". The coercion
+    // that used to happen here made every absent point read as a real zero,
+    // which is the same misreading the series providers avoid by emitting a
+    // row for every bucket including the empty ones. It also makes a forecast
+    // tail possible at all -- a dashed series that is null across the
+    // historical region and only takes values past the last actual point.
+    const valueOf = (datum) => {
+      const raw = datum && typeof datum === 'object' ? datum.y : datum
+      if (raw === null || raw === undefined || raw === '') return null
+      const value = Number(raw)
+      return Number.isFinite(value) ? value : null
+    }
 
-    const hasAny = series.some((entry) => (entry.data || []).some((datum) => valueOf(datum) > 0))
+    const hasAny = series.some(
+      (entry) => (entry.data || []).some((datum) => (valueOf(datum) || 0) > 0),
+    )
     if (!hasAny) return null
 
 

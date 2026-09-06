@@ -19,12 +19,23 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
  * offered, from the module permissions its widgets actually read. Holding the
  * first without the second gets an honest "not available to you" rather than a
  * blank frame, which is what `lockedTab` reports when the manifest omits it.
+ *
+ * `approvalsPlacement="tab"` hands the Approval Center to the tab instead of
+ * rendering it as chrome above everything. On this page it belongs inside the
+ * layout, beside the queues it relates to and below the findings that explain
+ * why they matter — floating above the scope bar it was the one panel on the
+ * page that did not answer to the filters directly under it.
  */
 const HRAnalyticsPage = () => (
   <PageAccessGuard featureName="hr-analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
     <Suspense fallback={<LoadingComponent message="Loading the workforce analytics…" />}>
-      <DashboardShell renderTab={renderTab} lockedTab="hr" title="HR Analytics" />
+      <DashboardShell
+        renderTab={renderTab}
+        lockedTab="hr"
+        approvalsPlacement="tab"
+        title="HR Analytics"
+      />
     </Suspense>
   </PageAccessGuard>
 )
