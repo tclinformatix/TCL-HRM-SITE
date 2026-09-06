@@ -9,7 +9,8 @@ import GaugeCard from '@/components/dashboard/GaugeCard'
 import TrendChart from '@/components/dashboard/TrendChart'
 import RateBar from '@/components/dashboard/RateBar'
 import StatusDonut from '@/components/dashboard/StatusDonut'
-import { fmtInt } from '@/components/dashboard/dashboardHelpers'
+import IconActionButton from '@/components/ui/buttons/IconActionButton'
+import { fmtInt, useChartHeight, useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
 import WidgetBoundary from '../WidgetBoundary'
 
@@ -27,6 +28,24 @@ import WidgetBoundary from '../WidgetBoundary'
  */
 
 const POLICY_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#14b8a6']
+
+/**
+ * The monthly distribution's colour, per theme.
+ *
+ * ONE hue for all twelve bars. The months are a time axis, not twelve
+ * categories, and colouring each bar darker-where-taller would spend the only
+ * free channel on information the bar's own height already carries. `base` is
+ * the app's brand primary (`$primary` in `_variables.scss`); `dark` is the same
+ * hue stepped for the dark card, not an automatic flip of it.
+ *
+ * `emphasis` is a deeper step of the SAME hue, used for the month you are in.
+ * That is a state, not another series -- and it never carries the meaning
+ * alone, because the current month is direct-labelled beside it.
+ */
+const USAGE_COLORS = {
+  light: { base: '#604ae3', emphasis: '#4632ad' },
+  dark: { base: '#7d6bea', emphasis: '#a89af2' },
+}
 
 const STATUS_COLORS = {
   Approved: '#10b981',
@@ -63,9 +82,14 @@ const UpcomingRow = ({ row }) => (
       style={{ fontSize: '0.66rem' }}>
       {row.status}
     </Badge>
-    <Link href={row.deep_link} className="btn btn-sm btn-outline-secondary flex-shrink-0">
-      Open
-    </Link>
+    <IconActionButton
+      as={Link}
+      href={row.deep_link}
+      icon="solar:arrow-right-up-broken"
+      variant="soft-secondary"
+      label="Open this request"
+      className="flex-shrink-0"
+    />
   </div>
 )
 
@@ -79,13 +103,35 @@ const LeaveSection = ({ widget, canApply, onApply }) => {
   const balances = data?.balances
   const policies = useMemo(() => balances?.policies || [], [balances])
 
+  const { isDark } = useChartTheme()
+  const chartHeight = useChartHeight(250)
+  const dialHeight = useChartHeight(190, { narrow: 150 })
+
   const usageTrend = useMemo(() => {
     const rows = data?.usage_by_month || []
+    const palette = isDark ? USAGE_COLORS.dark : USAGE_COLORS.light
+    // The backend always sends twelve rows, Jan-Dec, so the month you are in is
+    // its index -- no date parsing, and no drift if the axis ever starts
+    // somewhere other than January.
+    const currentMonth = new Date().getMonth()
     return {
+      currentMonthHasValue: Number(rows[currentMonth]?.days || 0) > 0,
       categories: rows.map((row) => row.month),
-      series: [{ name: 'Days taken', data: rows.map((row) => row.days), color: '#6366f1' }],
+      series: [{
+        name: 'Days taken',
+        color: palette.base,
+        // EVERY point is an object, not just the emphasised one. ApexCharts
+        // will not take a series that mixes bare numbers with `{x, y}` objects
+        // -- it drops the odd ones out, which silently deleted the highlighted
+        // month's bar from the chart rather than making it stand out.
+        data: rows.map((row, index) => ({
+          x: row.month,
+          y: row.days,
+          ...(index === currentMonth ? { fillColor: palette.emphasis } : {}),
+        })),
+      }],
     }
-  }, [data])
+  }, [data, isDark])
 
   const statusDonut = useMemo(
     () => Object.entries(data?.by_status || {})
@@ -156,9 +202,9 @@ const LeaveSection = ({ widget, canApply, onApply }) => {
                     value={null}
                     display={String(balances?.total_available ?? '—')}
                     caption={balances?.basis === 'entitlement' ? 'annual entitlement' : 'across all policies'}
-                    color="#6366f1"
+                    color={isDark ? USAGE_COLORS.dark.base : USAGE_COLORS.light.base}
                     icon="solar:calendar-mark-broken"
-                    height={190}
+                    height={dialHeight}
                   />
                 </Col>
 
@@ -173,7 +219,7 @@ const LeaveSection = ({ widget, canApply, onApply }) => {
                         display={`${policy.available}`}
                         caption={`of ${allocated} days`}
                         color={POLICY_COLORS[(index + 1) % POLICY_COLORS.length]}
-                        height={190}
+                        height={dialHeight}
                         footer={
                           <div className="text-center text-muted" style={{ fontSize: '0.66rem' }}>
                             {policy.used || 0} used
@@ -206,26 +252,44 @@ const LeaveSection = ({ widget, canApply, onApply }) => {
               )}
 
               <Row className="g-3 mb-3">
-                <Col xs={12} xl={7}>
+                <Col xs={12} md={12} xl={7}>
                   <TrendChart
                     title="When you take leave"
                     icon="solar:chart-2-broken"
                     type="bar"
                     categories={usageTrend.categories}
                     series={usageTrend.series}
-                    height={250}
+                    height={chartHeight}
                     valueFormatter={(value) => `${value} day${value === 1 ? '' : 's'}`}
                     axisFormatter={(value) => `${Math.round(value)}`}
+                    maxXLabels={12}
                     emptyText="No leave taken this year."
+                    footer={
+                      // Said, because the chart cannot show it: the backend
+                      // buckets a leave by the month it STARTS in, so a break
+                      // over a month boundary sits wholly in the first month.
+                      <div className="text-muted text-center mt-1" style={{ fontSize: '0.66rem' }}>
+                        Counted against the month each leave starts in
+                        {/* Only claimed when there is a bar to point at. Saying
+                            "this month is highlighted" over an empty column is
+                            a caption the reader cannot verify. */}
+                        {usageTrend.currentMonthHasValue && (
+                          <>
+                            {' · '}
+                            <span className="fw-semibold">this month is highlighted</span>
+                          </>
+                        )}
+                      </div>
+                    }
                   />
                 </Col>
-                <Col xs={12} md={6} xl={5}>
+                <Col xs={12} md={12} xl={5}>
                   <StatusDonut
                     title="Requests by outcome"
                     icon="solar:clipboard-list-broken"
                     data={statusDonut}
                     totalLabel="Requests"
-                    height={250}
+                    height={chartHeight}
                     valueFormatter={fmtInt}
                     showDataLabels={false}
                     legendShowsValues

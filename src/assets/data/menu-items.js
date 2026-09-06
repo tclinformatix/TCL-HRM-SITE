@@ -247,18 +247,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-loan-request',
-        label: 'Employee Loan Requests',
-        url: '/employees/employee-loan-request',
-        parentKey: 'employees',
-      },
-      // {
-      //   key: 'employee-salary-advance-request',
-      //   label: 'Employee Advance Requests',
-      //   url: '/employees/employee-salary-advance-request',
-      //   parentKey: 'employees',
-      // },
-      {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
         url: '/employees/employee-salary-management',
@@ -298,18 +286,6 @@ export const MENU_ITEMS = [
         key: 'employee-working-location-transfer-signatory',
         label: 'Location Transfer Signatory',
         url: '/employees/employee-working-location-transfer-signatory',
-        parentKey: 'employees',
-      },
-      {
-        key: 'employee-salary-advance',
-        label: "Employee Salary Advance",
-        url: "/employees/employee-salary-advance-request",
-        parentKey: "employees",
-      },
-      {
-        key: 'employee-reports',
-        label: 'Employee Reports',
-        url: '/employees/employee-reports',
         parentKey: 'employees',
       },
       {

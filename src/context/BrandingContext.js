@@ -70,7 +70,14 @@ export const BrandingProvider = ({ children }) => {
 export const useBranding = () => {
     const context = useContext(BrandingContext);
     if (!context) {
-        throw new Error('useBranding must be used within a BrandingProvider');
+        return {
+            user: {},
+            company: {},
+            loading: false,
+            error: null,
+            refresh: () => {},
+            isAuthenticated: false
+        };
     }
     return context;
 };

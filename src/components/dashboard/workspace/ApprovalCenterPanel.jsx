@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Badge, Card, CardBody, Form, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import IconActionButton from '@/components/ui/buttons/IconActionButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useDashboardQuery, { invalidateDashboard } from '@/hooks/useDashboardQuery'
 import { showToast } from '@/utils/toast'
@@ -73,9 +74,8 @@ const GroupChip = ({ group, active, onClick }) => (
     onClick={onClick}
     aria-pressed={active}
     title={agingTitle(group.aging)}
-    className={`btn btn-sm text-start d-flex align-items-center justify-content-between gap-3 ${
-      active ? 'btn-primary' : 'btn-outline-secondary'
-    }`}
+    className={`btn btn-sm text-start d-flex align-items-center justify-content-between gap-3 ${active ? 'btn-primary' : 'btn-outline-secondary'
+      }`}
     style={{ borderRadius: 8, minWidth: 190 }}>
     <span className="d-flex flex-column align-items-start lh-sm">
       <span className="fw-semibold text-truncate" style={{ fontSize: '0.78rem', maxWidth: 150 }}>
@@ -88,8 +88,8 @@ const GroupChip = ({ group, active, onClick }) => (
     <span className="d-flex align-items-center gap-1">
       {group.oldest_days > 0 && (
         <Badge bg={active ? 'light' : `${ageVariant(group.oldest_days)}-subtle`}
-               text={active ? 'dark' : `${ageVariant(group.oldest_days)}-emphasis`}
-               style={{ fontSize: '0.6rem' }}>
+          text={active ? 'dark' : `${ageVariant(group.oldest_days)}-emphasis`}
+          style={{ fontSize: '0.6rem' }}>
           {group.oldest_days}d
         </Badge>
       )}
@@ -103,7 +103,12 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
   const actions = normaliseApprovalActions(row)
 
   return (
-    <div className="d-flex align-items-center gap-3 px-3 py-2 border-bottom">
+    // Wraps below `sm` and nowhere else. On a phone an age badge, a two-line
+    // title and three controls in one unbreakable row crush the title to
+    // nothing -- and the title is the only part that says WHICH request you are
+    // approving, so the actions drop to their own line instead. From `sm` up
+    // there is room for all of it, and wrapping there would only add height.
+    <div className="d-flex align-items-center gap-2 gap-sm-3 px-3 py-2 border-bottom flex-wrap flex-sm-nowrap">
       <Badge
         bg={`${ageVariant(row.age_days)}-subtle`}
         text={`${ageVariant(row.age_days)}-emphasis`}
@@ -149,7 +154,8 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
             than a link that 404s. `links.deep_link` returns null in exactly
             that case. */}
         {row.deep_link ? (
-          <Link
+          <IconActionButton
+            as={Link}
             href={row.deep_link}
             className="btn btn-sm btn-outline-primary d-inline-flex align-items-center justify-content-center"
             style={{ width: '30px', height: '30px', padding: 0 }}
@@ -162,6 +168,29 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
           <span className="text-muted" style={{ fontSize: '0.7rem' }}>
             No direct link
           </span>
+        )}
+
+        {actionable && (
+          <>
+            <IconActionButton
+              variant="soft-danger"
+              icon="solar:close-circle-broken"
+              label="Reject"
+              hint="Sends the request back to whoever raised it"
+              loading={busy === 'reject'}
+              disabled={Boolean(busy)}
+              onClick={() => onAct(row, 'reject')}
+            />
+            <IconActionButton
+              variant="soft-success"
+              icon="solar:check-circle-broken"
+              label="Approve"
+              hint="Passes it to the next approver, or completes it"
+              loading={busy === 'approve'}
+              disabled={Boolean(busy)}
+              onClick={() => onAct(row, 'approve')}
+            />
+          </>
         )}
       </div>
     </div>
@@ -401,8 +430,8 @@ const ApprovalCenterPanel = ({ approvals, filters = {}, compact = false, allowAc
                         onAct={openConfirm}
                         busy={
                           submitting
-                          && pending?.row?.approval_id === row.approval_id
-                          && pending?.row?.source === row.source
+                            && pending?.row?.approval_id === row.approval_id
+                            && pending?.row?.source === row.source
                             ? pending.verb
                             : null
                         }

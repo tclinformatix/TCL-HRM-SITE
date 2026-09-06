@@ -20,6 +20,8 @@ import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 import EditLeaveModal from '../modals/EditLeaveModal';
+import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
+import AppButton from '@/components/ui/AppButton';
 
 const FEATURE_NAME = 'employee-leave-management';
 const LIST_URL = '/leave-management/employee-leave-management';
@@ -100,6 +102,7 @@ const LeaveManagementDetailsPage = () => {
     const [previewImage, setPreviewImage] = useState({ show: false, url: '', name: '' });
 
     const editModal = useModal();
+    const signatoryModal = useModal();
 
     const loadDetails = useCallback(async () => {
         if (!leaveId) return;
@@ -118,33 +121,6 @@ const LeaveManagementDetailsPage = () => {
     useEffect(() => {
         loadDetails();
     }, [loadDetails]);
-
-    // Adapt approvals array into standard signatory_details schema for DetailsPageHeader
-    const transformedSignatoryDetails = useMemo(() => {
-        console.log('approvals', details?.approvals)
-        if (!Array.isArray(details?.approvals) || details.approvals.length === 0) return null;
-        const result = {};
-        details.approvals.forEach((layer) => {
-            const seq = String(layer.layer_number ?? Object.keys(result).length + 1);
-            result[seq] = (layer.all_signatories || []).map((sig) => ({
-                pk: sig.approval_id,
-                sequence_approver_informtion: {
-                    id: sig.employee_id,
-                    full_name: sig.employee_name,
-                    designation: sig.designation,
-                },
-                status: sig.status,
-                layer_final_status: layer.layer_status || sig.status,
-                comments: sig.comments,
-                action_at: sig.action_date,
-                can_approve: Boolean(sig.can_approve),
-                can_reject: Boolean(sig.can_reject),
-                can_override_approve: Boolean(sig.can_override_approve),
-                can_override_reject: Boolean(sig.can_override_reject),
-            }));
-        });
-        return result;
-    }, [details?.approvals]);
 
     const handleUpdate = async (recordId, payload) => {
         setSubmitting(true);
@@ -214,6 +190,21 @@ const LeaveManagementDetailsPage = () => {
         return 'secondary';
     };
 
+    const extraActions = (
+        <>
+            {approvals.length > 0 && (
+                <AppButton
+                    variant="soft-primary"
+                    size="sm"
+                    icon="solar:users-group-two-rounded-broken"
+                    onClick={signatoryModal.show}
+                >
+                    Signatory Approvals
+                </AppButton>
+            )}
+        </>
+    );
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <PageTitle title={`Leave Request #${leaveId}`} />
@@ -225,10 +216,9 @@ const LeaveManagementDetailsPage = () => {
                     can_cancel: details?.can_cancel,
                     can_update: details?.can_update,
                     can_edit: details?.can_update,
-                    signatory_details: transformedSignatoryDetails,
                 }}
-                signatory_details={transformedSignatoryDetails}
-                showSignatory={Boolean(transformedSignatoryDetails)}
+                showSignatory={false}
+                extraActions={extraActions}
                 title={policy.leave_type || 'Leave Request'}
                 subTitle={
                     details
@@ -236,13 +226,7 @@ const LeaveManagementDetailsPage = () => {
                         : ''
                 }
                 can={can}
-                api={{
-                    ...leaveManagementApi,
-                    approve: (approvalId, comments) => leaveManagementApi.approve(approvalId, comments),
-                    reject: (approvalId, comments) => leaveManagementApi.reject(approvalId, comments),
-                    overrideApprove: (approvalId, comments) => leaveManagementApi.overrideApprove(approvalId, comments),
-                    overrideReject: (approvalId, comments) => leaveManagementApi.overrideReject(approvalId, comments),
-                }}
+                api={leaveManagementApi}
                 modelName="Leave Request"
                 fallbackUrl={LIST_URL}
                 setIsEditing={editModal.show}
@@ -255,6 +239,15 @@ const LeaveManagementDetailsPage = () => {
                 }}
                 deleteMessage="Are you sure you want to delete this leave application? This action cannot be undone."
                 historyFetchData={() => leaveManagementApi.getHistory(leaveId)}
+            />
+
+            <LeaveSignatoryModal
+                show={signatoryModal.open}
+                onHide={signatoryModal.hide}
+                approvals={approvals}
+                leaveId={leaveId}
+                status={details?.status}
+                onActionSuccess={loadDetails}
             />
 
             {/* KPI Metric Tiles */}

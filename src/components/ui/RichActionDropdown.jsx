@@ -80,32 +80,6 @@ const RichActionDropdown = memo(({
   const isDark = theme === 'dark'
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredIdx, setHoveredIdx] = useState(null)
-  const closeTimeoutRef = useRef(null)
-
-  const clearCloseTimeout = useCallback(() => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current)
-      closeTimeoutRef.current = null
-    }
-  }, [])
-
-  const handleMouseEnter = useCallback(() => {
-    clearCloseTimeout()
-    setIsOpen(true)
-  }, [clearCloseTimeout])
-
-  const handleMouseLeave = useCallback(() => {
-    clearCloseTimeout()
-    closeTimeoutRef.current = setTimeout(() => {
-      setIsOpen(false)
-    }, 220)
-  }, [clearCloseTimeout])
-
-  useEffect(() => {
-    return () => {
-      clearCloseTimeout()
-    }
-  }, [clearCloseTimeout])
 
   const visibleItems = items.filter((item) => item.visible !== false)
 
@@ -122,11 +96,8 @@ const RichActionDropdown = memo(({
       className="w-100 w-sm-auto"
       show={isOpen}
       onToggle={(nextShow) => {
-        clearCloseTimeout()
         setIsOpen(nextShow)
       }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
     >
       <Dropdown.Toggle
         as={toggleAs}
@@ -182,17 +153,7 @@ const RichActionDropdown = memo(({
           overflow: 'hidden'
         }}
       >
-        {/* Invisible safe hover bridge between button and menu */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '-10px',
-            left: 0,
-            right: 0,
-            height: '10px',
-            pointerEvents: 'auto',
-          }}
-        />
+
 
         {menuHeader && (
           <div 

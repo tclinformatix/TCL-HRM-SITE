@@ -1,9 +1,3 @@
-@include media-breakpoint-up(xxl) {
-  .container-fluid {
-    max-width: 96%;
-  }
-}
-
 // Logo
 .logo-box {
   position: relative;
@@ -14,7 +8,7 @@
   line-height: $topbar-height;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+  border-bottom: 1px solid #eef2f6;
 
   .logo-sm {
     position: absolute;
@@ -272,15 +266,14 @@
 // Main Content
 .page-content {
   position: relative;
-  transition: margin-left 0.3s ease-in-out, margin-right 0.3s ease-in-out, padding 0.3s ease-in-out, border 0.3s ease-in-out;
+  transition: margin-left 0.3s ease-in-out, margin-right 0.3s ease-in-out, padding 0.3s ease-in-out;
   min-height: calc(100vh - $topbar-height);
-  padding: calc($spacer * 1) calc($spacer * 0.5) $footer-height calc($spacer * 0.5);
+  padding: 0 20px $footer-height 20px;
 
   @media (max-width: 575.98px) {
-    padding-bottom: calc($footer-height + 25px);
+    padding: 0 12px calc($footer-height + 25px) 12px;
   }
   margin-left: $main-nav-width;
-  border-right: 10px solid $main-nav-bg;
 }
 
 // Sidenav Condensed
@@ -711,7 +704,6 @@ html[data-menu-size='hidden'] {
 
   .page-content {
     margin-left: 0;
-    border-left: 10px solid $main-nav-bg;
   }
 
   &.sidebar-enable {
@@ -727,7 +719,11 @@ html[data-bs-theme='dark'],
 html[data-menu-color='dark'],
 html[data-menu-color='brand'] {
   .main-nav {
+    border-right-color: #2f3944;
+
     .logo-box {
+      border-bottom-color: #2f3944;
+
       .logo-light {
         display: flex;
       }
@@ -751,7 +747,6 @@ html[data-menu-color='brand'] {
     }
 
     .topbar {
-      padding: 0 $spacer;
       margin: 0 !important;
       border-radius: 0;
     }

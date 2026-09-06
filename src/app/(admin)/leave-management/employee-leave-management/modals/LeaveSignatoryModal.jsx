@@ -1,14 +1,246 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Row, Col, Card, Badge, Form, Button } from 'react-bootstrap';
+import React, { useState, useMemo } from 'react';
+import { Badge, Collapse, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import StatusBadge from '@/components/ui/StatusBadge';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import formatDate from '@/utils/formatDate';
 import { showToast } from '@/utils/toast';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
+
+const STATUS_MAP = {
+    Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },
+    Approved: { bg: 'success', text: 'white', icon: 'solar:check-circle-broken' },
+    Rejected: { bg: 'danger', text: 'white', icon: 'solar:close-circle-broken' },
+    Cancelled: { bg: 'secondary', text: 'white', icon: 'solar:close-circle-broken' },
+    default: { bg: 'secondary', text: 'white', icon: 'solar:question-circle-broken' },
+};
+
+const getStatus = (s) => {
+    if (!s) return STATUS_MAP.default;
+    const normalized = String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase();
+    return STATUS_MAP[normalized] ?? STATUS_MAP[s] ?? STATUS_MAP.default;
+};
+
+const getLayerStatus = (layer) => {
+    if (layer.layer_status) return layer.layer_status;
+    if (layer.status) return layer.status;
+    const sigs = layer.all_signatories || [];
+    if (sigs.some((s) => String(s.status).toLowerCase() === 'approved')) return 'Approved';
+    if (sigs.some((s) => String(s.status).toLowerCase() === 'rejected')) return 'Rejected';
+    return sigs[0]?.status || 'Pending';
+};
+
+const summarizeApprovers = (signatories = []) => {
+    const names = signatories.map((sig) => {
+        const name = sig.employee_name || sig.employee?.employee_full_name || '—';
+        const id = sig.employee_id || sig.employee?.employee_id;
+        return id ? `${name} (${id})` : name;
+    });
+    if (names.length <= 2) return names.join(', ');
+    return `${names.slice(0, 2).join(', ')}... +${names.length - 2} more`;
+};
+
+const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => {
+    const softVariant = variant === 'success' ? 'soft-success' : variant === 'danger' ? 'soft-danger' : variant;
+    return (
+        <AppButton
+            size="sm"
+            variant={softVariant}
+            className="d-inline-flex align-items-center gap-1"
+            disabled={disabled}
+            onClick={onClick}
+            style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5, height: '24px' }}
+        >
+            <IconifyIcon icon={icon} style={{ marginTop: '1px' }} />
+            {label}
+        </AppButton>
+    );
+};
+
+const LeaveLayerCard = ({ layer, layerIdx, onAction, actionLoading }) => {
+    const [expanded, setExpanded] = useState(true);
+    const seq = layer.layer_number ?? layerIdx + 1;
+    const signatories = layer.all_signatories || [];
+    const layerStatus = getLayerStatus(layer);
+    const { bg, text, icon } = getStatus(layerStatus);
+
+    return (
+        <div className="border rounded-3 overflow-hidden">
+            <div
+                className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${
+                    expanded ? 'border-bottom' : ''
+                }`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => setExpanded((prev) => !prev)}
+            >
+                <div className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+                    <span
+                        className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
+                        style={{
+                            width: 22,
+                            height: 22,
+                            fontSize: 11,
+                            color: text === 'dark' ? '#0f172a' : '#ffffff',
+                        }}
+                    >
+                        {seq}
+                    </span>
+                    <span className="fw-semibold fs-13 flex-shrink-0">
+                        {layer.layer_name || `Layer ${seq}`}
+                    </span>
+                    {layer.department && (
+                        <Badge bg="secondary-subtle" text="secondary" className="border fs-11 fw-normal">
+                            {layer.department}
+                        </Badge>
+                    )}
+                    {layer.location && (
+                        <Badge bg="info-subtle" text="info" className="border fs-11 fw-normal">
+                            {layer.location}
+                        </Badge>
+                    )}
+                    {!expanded && (
+                        <span className="text-muted fw-normal text-truncate" style={{ fontSize: 11, minWidth: 0 }}>
+                            · {summarizeApprovers(signatories)}
+                        </span>
+                    )}
+                </div>
+
+                <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                    <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
+                        <IconifyIcon icon={icon} /> {layerStatus}
+                    </Badge>
+                    <IconifyIcon
+                        icon="solar:alt-arrow-down-broken"
+                        className="text-muted fs-16"
+                        style={{
+                            transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.2s ease-in-out',
+                        }}
+                    />
+                </div>
+            </div>
+
+            <Collapse in={expanded}>
+                <div>
+                    <div className="px-3 py-2 d-flex flex-column gap-1">
+                        {signatories.length === 0 ? (
+                            <span className="text-muted small py-1">No signatories assigned for this layer.</span>
+                        ) : (
+                            signatories.map((sig, sigIdx) => {
+                                const sigStatus = sig.status || 'Pending';
+                                const sigStatusMeta = getStatus(sigStatus);
+                                const approverName = sig.employee_name || 'Signatory';
+                                const approverId = sig.employee_id;
+                                const designation = sig.designation;
+
+                                return (
+                                    <div
+                                        key={sig.approval_id || sigIdx}
+                                        className="d-flex align-items-center justify-content-between gap-2 py-1.5 px-1 border-bottom border-light"
+                                        style={{
+                                            borderBottomWidth: sigIdx === signatories.length - 1 ? 0 : 1,
+                                        }}
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="fw-medium lh-sm text-truncate" style={{ fontSize: 13 }}>
+                                                {approverName}
+                                                {approverId && (
+                                                    <span className="text-muted fw-normal fs-12 ms-1">
+                                                        ({approverId})
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="text-muted" style={{ fontSize: 11 }}>
+                                                {designation || 'Signatory'}
+                                                {sig.action_date && (
+                                                    <span className="ms-2">
+                                                        · {formatDate(sig.action_date)}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {sig.comments && (
+                                                <div
+                                                    className={`small mt-1 p-1 px-2 rounded-2 ${
+                                                        sigStatus === 'Rejected'
+                                                            ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium'
+                                                            : 'text-muted bg-light border'
+                                                    }`}
+                                                    style={{ fontSize: 11, width: 'fit-content' }}
+                                                >
+                                                    <IconifyIcon
+                                                        icon={
+                                                            sigStatus === 'Rejected'
+                                                                ? 'solar:info-circle-broken'
+                                                                : 'solar:notes-broken'
+                                                        }
+                                                        className="me-1"
+                                                        width={12}
+                                                    />
+                                                    {`Comment: ${sig.comments}`}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                                            {sig.can_approve && (
+                                                <SignatoryActionButton
+                                                    variant="success"
+                                                    icon="solar:check-circle-broken"
+                                                    label="Approve"
+                                                    disabled={actionLoading}
+                                                    onClick={() => onAction('approve', sig)}
+                                                />
+                                            )}
+                                            {sig.can_reject && (
+                                                <SignatoryActionButton
+                                                    variant="danger"
+                                                    icon="solar:close-circle-broken"
+                                                    label="Reject"
+                                                    disabled={actionLoading}
+                                                    onClick={() => onAction('reject', sig)}
+                                                />
+                                            )}
+                                            {sig.can_override_approve && (
+                                                <SignatoryActionButton
+                                                    variant="success"
+                                                    icon="solar:shield-check-broken"
+                                                    label="Override Approve"
+                                                    disabled={actionLoading}
+                                                    onClick={() => onAction('overrideApprove', sig)}
+                                                />
+                                            )}
+                                            {sig.can_override_reject && (
+                                                <SignatoryActionButton
+                                                    variant="danger"
+                                                    icon="solar:shield-cross-broken"
+                                                    label="Override Reject"
+                                                    disabled={actionLoading}
+                                                    onClick={() => onAction('overrideReject', sig)}
+                                                />
+                                            )}
+
+                                            <Badge
+                                                bg={sigStatusMeta.bg}
+                                                text={sigStatusMeta.text}
+                                                className="d-flex align-items-center gap-1"
+                                                style={{ fontSize: 10 }}
+                                            >
+                                                <IconifyIcon icon={sigStatusMeta.icon} /> {sigStatus}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+                </div>
+            </Collapse>
+        </div>
+    );
+};
 
 const LeaveSignatoryModal = ({
     show,
@@ -23,6 +255,16 @@ const LeaveSignatoryModal = ({
     const [comments, setComments] = useState('');
     const [commentError, setCommentError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    const totalLayers = approvals.length;
+    const resolvedLayers = useMemo(() => {
+        return approvals.filter((layer) => {
+            const layerStatus = String(getLayerStatus(layer)).toLowerCase();
+            return layerStatus === 'approved' || layerStatus === 'rejected';
+        }).length;
+    }, [approvals]);
+
+    const overallStatusMeta = useMemo(() => getStatus(status || 'Pending'), [status]);
 
     const handleOpenAction = (actionType, signatory) => {
         setSelectedApproval(signatory);
@@ -41,6 +283,7 @@ const LeaveSignatoryModal = ({
     const handleConfirmAction = async () => {
         const isReject = activeActionModal === 'reject' || activeActionModal === 'overrideReject';
         if (isReject && !comments.trim()) {
+            showToast('Comment is required for rejection.', 'danger');
             setCommentError('Comment is required for rejection.');
             return;
         }
@@ -48,7 +291,6 @@ const LeaveSignatoryModal = ({
         setSubmitting(true);
         try {
             const targetId = selectedApproval?.approval_id || leaveId;
-            console.log(targetId)
 
             if (activeActionModal === 'approve') {
                 await leaveManagementApi.approve(targetId, comments.trim() || 'Approved');
@@ -68,6 +310,7 @@ const LeaveSignatoryModal = ({
             if (onActionSuccess) {
                 await onActionSuccess();
             }
+            onHide?.();
         } catch (err) {
             showToast(err.message || 'Failed to process approval action.', 'danger');
             setCommentError(err.message || 'Action failed.');
@@ -107,24 +350,38 @@ const LeaveSignatoryModal = ({
     return (
         <>
             <AppModal
-                show={show}
+                show={show && !activeActionModal}
                 onHide={onHide}
                 title="Signatory Approvals Flow"
                 size="lg"
                 showSubmit={false}
                 cancelLabel="Close"
             >
-                <div className="d-flex flex-column gap-3">
+                <div className="d-flex flex-column gap-2">
                     {/* Top Status Summary */}
-                    <div className="d-flex align-items-center justify-content-between p-3 rounded bg-light border">
+                    <div className="d-flex align-items-center justify-content-between p-2.5 px-3 rounded-3 bg-light border flex-wrap gap-2 mb-1">
                         <div className="d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-22 text-primary" />
+                            <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-20 text-primary" />
                             <div>
-                                <h6 className="mb-0 fw-semibold text-dark">Multi-Layer Approval Workflow</h6>
-                                <small className="text-muted">Application #{leaveId}</small>
+                                <div className="fw-semibold text-dark fs-13">Multi-Layer Approval Workflow</div>
+                                <div className="text-muted" style={{ fontSize: 11 }}>Application #{leaveId}</div>
                             </div>
                         </div>
-                        <StatusBadge value={status} />
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            {totalLayers > 0 && (
+                                <span className="text-muted small text-nowrap">
+                                    {resolvedLayers}/{totalLayers} layers
+                                </span>
+                            )}
+                            <Badge
+                                bg={overallStatusMeta.bg}
+                                text={overallStatusMeta.text}
+                                className="d-flex align-items-center gap-1 text-nowrap"
+                                style={{ fontSize: 10 }}
+                            >
+                                <IconifyIcon icon={overallStatusMeta.icon} /> {status || 'Pending'}
+                            </Badge>
+                        </div>
                     </div>
 
                     {/* Layers List */}
@@ -134,125 +391,17 @@ const LeaveSignatoryModal = ({
                             No approval signatories assigned for this leave request.
                         </div>
                     ) : (
-                        approvals.map((layer, layerIdx) => (
-                            <Card key={layerIdx} className="border shadow-none mb-0">
-                                <Card.Header className="bg-light py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <Badge bg="primary" className="px-2 py-1 fs-11">
-                                            Layer {layer.layer_number ?? layerIdx + 1}
-                                        </Badge>
-                                        <span className="fw-semibold text-dark fs-13">
-                                            {layer.layer_name || `Signatory Layer ${layer.layer_number ?? layerIdx + 1}`}
-                                        </span>
-                                        {layer.department && (
-                                            <Badge bg="secondary-subtle" text="secondary" className="border fs-11">
-                                                {layer.department}
-                                            </Badge>
-                                        )}
-                                        {layer.location && (
-                                            <Badge bg="info-subtle" text="info" className="border fs-11">
-                                                {layer.location}
-                                            </Badge>
-                                        )}
-                                    </div>
-                                    <StatusBadge value={layer.layer_status} />
-                                </Card.Header>
-
-                                <Card.Body className="p-3">
-                                    <div className="d-flex flex-column gap-2">
-                                        {(layer.all_signatories || []).map((sig, sigIdx) => (
-                                            <div
-                                                key={sig.approval_id || sigIdx}
-                                                className="p-2.5 rounded border bg-white d-flex flex-column gap-2"
-                                            >
-                                                <div className="d-flex align-items-start justify-content-between flex-wrap gap-2">
-                                                    <div>
-                                                        <div className="fw-semibold text-dark fs-13">
-                                                            {sig.employee_name || 'Signatory'}
-                                                            <span className="text-muted fs-12 fw-normal ms-1">
-                                                                ({sig.employee_id || '—'})
-                                                            </span>
-                                                        </div>
-                                                        <div className="text-muted fs-12">
-                                                            {sig.designation || 'Signatory'}
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="d-flex align-items-center gap-2">
-                                                        <StatusBadge value={sig.status} />
-                                                        {sig.action_date && (
-                                                            <span className="text-muted fs-11">
-                                                                {formatDate(sig.action_date, '—')}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* Comments if any */}
-                                                {sig.comments && (
-                                                    <div className="p-2 rounded bg-light border fs-12 text-muted fst-italic">
-                                                        &ldquo;{sig.comments}&rdquo;
-                                                    </div>
-                                                )}
-
-                                                {/* Signatory Action Buttons */}
-                                                {(sig.can_approve || sig.can_reject || sig.can_override_approve || sig.can_override_reject) && (
-                                                    <div className="d-flex align-items-center justify-content-end gap-2 pt-2 border-top mt-1">
-                                                        {sig.can_approve && (
-                                                            <Button
-                                                                variant="success"
-                                                                size="sm"
-                                                                className="d-inline-flex align-items-center gap-1 py-1 px-2.5 fs-12"
-                                                                onClick={() => handleOpenAction('approve', sig)}
-                                                            >
-                                                                <IconifyIcon icon="solar:check-circle-broken" className="fs-14" />
-                                                                Approve
-                                                            </Button>
-                                                        )}
-
-                                                        {sig.can_reject && (
-                                                            <Button
-                                                                variant="danger"
-                                                                size="sm"
-                                                                className="d-inline-flex align-items-center gap-1 py-1 px-2.5 fs-12"
-                                                                onClick={() => handleOpenAction('reject', sig)}
-                                                            >
-                                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
-                                                                Reject
-                                                            </Button>
-                                                        )}
-
-                                                        {sig.can_override_approve && (
-                                                            <Button
-                                                                variant="outline-success"
-                                                                size="sm"
-                                                                className="d-inline-flex align-items-center gap-1 py-1 px-2.5 fs-12"
-                                                                onClick={() => handleOpenAction('overrideApprove', sig)}
-                                                            >
-                                                                <IconifyIcon icon="solar:shield-check-broken" className="fs-14" />
-                                                                Override Approve
-                                                            </Button>
-                                                        )}
-
-                                                        {sig.can_override_reject && (
-                                                            <Button
-                                                                variant="outline-danger"
-                                                                size="sm"
-                                                                className="d-inline-flex align-items-center gap-1 py-1 px-2.5 fs-12"
-                                                                onClick={() => handleOpenAction('overrideReject', sig)}
-                                                            >
-                                                                <IconifyIcon icon="solar:shield-cross-broken" className="fs-14" />
-                                                                Override Reject
-                                                            </Button>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                </Card.Body>
-                            </Card>
-                        ))
+                        <div className="d-flex flex-column gap-2">
+                            {approvals.map((layer, layerIdx) => (
+                                <LeaveLayerCard
+                                    key={layer.layer_number ?? layerIdx}
+                                    layer={layer}
+                                    layerIdx={layerIdx}
+                                    onAction={handleOpenAction}
+                                    actionLoading={submitting}
+                                />
+                            ))}
+                        </div>
                     )}
                 </div>
             </AppModal>
