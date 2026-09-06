@@ -605,6 +605,18 @@ html:not([data-bs-theme='dark']) {
 }
 
 // ----------------------------------------------------
+// Viewport-First Rendering Engine
+// Skips layout and style recalculations for off-screen elements
+// ----------------------------------------------------
+.table-responsive,
+.card:not(.dropdown-menu):not(.modal-content),
+.tab-content > .tab-pane:not(.active),
+.accordion-item {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 350px;
+}
+
+// ----------------------------------------------------
 // Nexora Brand Gradient Cursors
 // ----------------------------------------------------
 :root {
