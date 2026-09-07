@@ -181,7 +181,10 @@ const AccountingConfigPage = () => {
 
             {/* Company selector */}
             {!activeStep && (
-                <FilterContainer>
+                <FilterContainer
+                    defaultCollapsed={false}
+                    appliedFilters={selectedCompany ? [{ key: 'company', label: 'Company', value: companyOptions.find(c => c.value?.toString() === selectedCompany?.toString())?.label || selectedCompany }] : []}
+                >
                     <Row className="g-2 align-items-stretch">
                         <Col xs={12} sm={6} md={4} className="d-flex">
                             <CompanyFilter

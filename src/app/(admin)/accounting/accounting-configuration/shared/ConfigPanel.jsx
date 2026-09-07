@@ -48,7 +48,7 @@ const ConfigPanel = ({ step, state, onBack, children }) => {
                     </span>
                     <div>
                         <div className="d-flex align-items-center gap-2">
-                            <h5 className="mb-0 fw-semibold">{step.title}</h5>
+                            <h5 className="mb-0 fw-semibold text-body">{step.title}</h5>
                             {state && <StatusBadge status={state.status} />}
                         </div>
                         <small className="text-muted">{step.description}</small>
