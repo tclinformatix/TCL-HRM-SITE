@@ -2,11 +2,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import StatusBadge from '@/components/ui/StatusBadge';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useModal } from '@/hooks/useModalView';
+import { StepHeaderActions } from '../../shared/ConfigPanel';
 import CostCenterModal from './CostCenterModal';
 import CostCenterTypeModal from './CostCenterTypeModal';
 import { costCenterApi } from '../../utils/costCenterApi';
@@ -18,6 +20,10 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [types, setTypes] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -54,6 +60,10 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [uiPermissions.canView, companyId]);
 
+    useEffect(() => {
+        setPage(1);
+    }, [search, companyId]);
+
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         if (!q) return items;
@@ -61,6 +71,19 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
             [c.cost_center_name, c.short_name, c.cost_center_type_name].some((v) => v?.toLowerCase?.().includes(q))
         );
     }, [items, search]);
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * pageSize;
+        return filtered.slice(start, start + pageSize);
+    }, [filtered, page, pageSize]);
+
+    const totalPages = Math.ceil(filtered.length / pageSize) || 1;
+
+    const paginationInfo = useMemo(() => ({
+        currentPage: page,
+        totalPage: totalPages,
+        totalRecords: filtered.length,
+    }), [page, totalPages, filtered.length]);
 
     const openCreate = () => {
         if (!uiPermissions.canCreate) return showAlert('You do not have permission to create cost centers', 'warning');
@@ -116,32 +139,74 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     };
 
     const columns = [
-        { key: 'cost_center_name', label: 'Name', render: (_, r) => <strong>{r.cost_center_name}</strong> },
-        { key: 'short_name', label: 'Short', render: (_, r) => r.short_name || '—' },
+        {
+            key: 'cost_center_name',
+            label: 'Name',
+            render: (_, r) => <span className="fw-semibold text-dark">{r.cost_center_name}</span>,
+        },
+        {
+            key: 'short_name',
+            label: 'Short',
+            render: (_, r) => r.short_name ? (
+                <span className="font-monospace text-secondary">{r.short_name}</span>
+            ) : (
+                <span className="text-muted">—</span>
+            ),
+        },
         {
             key: 'cost_center_type_name',
             label: 'Type',
-            render: (_, r) => r.cost_center_type_name ? <Badge bg="info">{r.cost_center_type_name}</Badge> : '—',
+            render: (_, r) => r.cost_center_type_name ? (
+                <Badge className="badge-soft-info border border-info border-opacity-25 px-2 py-1 fs-12 fw-medium">
+                    {r.cost_center_type_name}
+                </Badge>
+            ) : (
+                <span className="text-muted">—</span>
+            ),
         },
         {
             key: 'is_active',
             label: 'Status',
-            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
         },
     ];
 
     const actions = [
-        { key: 'edit', onClick: openEdit },
-        { key: 'delete', onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); } },
+        {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            onClick: openEdit,
+        },
+        {
+            key: 'delete',
+            label: 'Delete',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
+            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
+        },
     ];
 
     return (
         <>
+            <StepHeaderActions>
+                <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} pill size="sm" />
+                <AppButton variant="soft-secondary" size="sm" pill onClick={() => setShowTypes(true)}>
+                    <IconifyIcon icon="solar:tag-broken" className="me-1" />Types
+                </AppButton>
+                {uiPermissions.canCreate && (
+                    <AppButton variant="soft-primary" size="sm" pill onClick={openCreate}>
+                        <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Cost Center
+                    </AppButton>
+                )}
+            </StepHeaderActions>
+
             <SmartTableSection
                 label="Cost Centers"
                 titleIcon="solar:pie-chart-2-broken"
                 company={companyId}
-                data={filtered}
+                data={paginatedItems}
                 columns={columns}
                 actions={actions}
                 can={can}
@@ -149,22 +214,11 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 searchText={search}
                 onSearchChange={setSearch}
                 searchPlaceholder="Search by name, short name or type…"
-                pagination={{ currentPage: 1, totalPage: 1, totalRecords: filtered.length }}
-                pageSize={filtered.length || 20}
+                pagination={paginationInfo}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => { setPageSize(size); setPage(1); }}
                 emptyText="No cost centers yet. Cost centers tag every journal line and cheque for profitability analysis."
-                headerActions={
-                    <div className="d-flex gap-2">
-                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
-                        <AppButton variant="soft-secondary" size="sm" onClick={() => setShowTypes(true)}>
-                            <IconifyIcon icon="solar:tag-broken" className="me-1" />Types
-                        </AppButton>
-                        {uiPermissions.canCreate && (
-                            <AppButton variant="primary" size="sm" onClick={openCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Cost Center
-                            </AppButton>
-                        )}
-                    </div>
-                }
             />
 
             <CostCenterModal

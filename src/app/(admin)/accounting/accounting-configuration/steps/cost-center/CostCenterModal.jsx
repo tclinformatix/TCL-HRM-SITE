@@ -110,7 +110,7 @@ const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide
                 </Modal.Title>
             </Modal.Header>
             <Form onSubmit={submit}>
-                <Modal.Body>
+                <Modal.Body style={{ maxHeight: 'calc(85vh - 130px)', overflowY: 'auto' }}>
                     {error && (
                         <Alert variant="danger" className="mb-3">
                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
