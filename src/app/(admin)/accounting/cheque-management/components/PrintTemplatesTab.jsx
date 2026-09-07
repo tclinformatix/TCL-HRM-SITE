@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
-import AppButton from '@/components/ui/AppButton'
+import { Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import AppButton from '@/components/ui/AppButton'
 import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ChequeTemplateModal from '../modals/ChequeTemplateModal'
@@ -11,7 +15,13 @@ import { chequePrintApi, openPdfBlob } from '../utils/chequePrintApi'
 import { toArray, parsePagination, EMPTY_PAGINATION } from '../utils/helper'
 
 /** Manage per-bank cheque print templates (positions + calibration). */
-const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
+const PrintTemplatesTab = ({
+  companyId,
+  companyOptions,
+  onCompany,
+  uiPermissions,
+  showAlert,
+}) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -123,7 +133,35 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
 
   return (
     <>
-      <div className="p-3">
+      <div className="px-3 pt-2">
+        <FilterContainer sticky={false} activeFilterCount={0}>
+          <Row className="g-2 align-items-end">
+            <Col md={4}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+          </Row>
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <FilterActionButtons
+                showCreate={uiPermissions.canCreate}
+                onCreate={() => {
+                  setEditing(null)
+                  setShowModal(true)
+                }}
+                createLabel="New Template"
+                createIcon="solar:plus-broken"
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
+      </div>
+
+      <div className="px-3 pb-3">
         <SmartTableSection
           title="Print Templates"
           titleIcon="solar:printer-2-broken"
@@ -148,20 +186,6 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
           }}
           rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
           emptyText="No print templates found."
-          headerActions={
-            uiPermissions.canCreate && (
-              <AppButton
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center justify-content-center"
-                onClick={() => {
-                  setEditing(null)
-                  setShowModal(true)
-                }}>
-                <IconifyIcon icon="solar:plus-broken" className="" /> New Template
-              </AppButton>
-            )
-          }
         />
       </div>
 

@@ -721,4 +721,30 @@ textarea,
   cursor: not-allowed !important;
 }
 
+/* Filter Active Count Badge */
+.filter-active-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  border-radius: 50rem;
+  background: rgba(var(--bs-primary-rgb, 99, 102, 241), 0.12);
+  color: var(--bs-primary, #4f46e5);
+  border: 1px solid rgba(var(--bs-primary-rgb, 99, 102, 241), 0.25);
+  transition: all 0.2s ease;
+}
+
+html[data-bs-theme='dark'] .filter-active-count-badge {
+  background: rgba(99, 102, 241, 0.22);
+  color: #a5b4fc;
+  border-color: rgba(129, 140, 248, 0.35);
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.25);
+}
+
 
