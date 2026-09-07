@@ -9,65 +9,46 @@ import { MENU_ITEMS } from '@/assets/data/menu-items';
 
 // Common sub-tabs and quick deep-links that augment the main menu tree
 const QUICK_SUPPLEMENTARY_ITEMS = [
+  // ---------- Accounting Configuration Hub Steps ----------
   {
-    key: 'tab-approval-workflow',
-    label: 'Approval Workflow Configuration',
-    url: '/leave-management/leave-policy',
-    module: 'Leave Management',
-    breadcrumbs: ['Leave Management', 'Leave Policy', 'Approval Workflow'],
-    icon: 'ri:git-commit-line',
-    parentKey: 'leave-policy',
-    searchTerms: 'leave policy approval workflow signatory config hierarchy steps rules'
+    key: 'tab-module-gl-wiring',
+    label: 'Module GL Wiring',
+    url: '/accounting/accounting-configuration?step=module-gl',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring'],
+    icon: 'solar:link-circle-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'gl wiring module gl wiring procurement treasury assets general ledger default accounts journals gr-ir ap purchase accounts tax vat accounts'
   },
   {
-    key: 'tab-leave-types',
-    label: 'Leave Types & Entitlements',
-    url: '/leave-management/leave-policy',
-    module: 'Leave Management',
-    breadcrumbs: ['Leave Management', 'Leave Policy', 'Leave Types'],
-    icon: 'ri:calendar-event-line',
-    parentKey: 'leave-policy',
-    searchTerms: 'leave types quota casual medical annual earn maternity entitlements'
+    key: 'tab-procurement-gl',
+    label: 'Procurement GL Wiring',
+    url: '/accounting/accounting-configuration?step=module-gl',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Procurement'],
+    icon: 'solar:link-circle-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'procurement gl wiring gr-ir goods received not invoiced purchase returns rejected goods vendor bill'
   },
   {
-    key: 'tab-attendance-summary',
-    label: 'Monthly Attendance Summary',
-    url: '/attendance/attendance-summary',
-    module: 'Attendance',
-    breadcrumbs: ['Attendance', 'Attendance Summary'],
-    icon: 'ri:calendar-check-line',
-    parentKey: 'attendance',
-    searchTerms: 'attendance report monthly present absent late leave punch records'
+    key: 'tab-treasury-gl',
+    label: 'Treasury GL Wiring',
+    url: '/accounting/accounting-configuration?step=module-gl',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Treasury'],
+    icon: 'solar:link-circle-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'treasury gl wiring bank cash transfer settlement payment receipt journal accounts'
   },
   {
-    key: 'tab-signatory-settings',
-    label: 'Signatory & Approval Settings',
-    url: '/settings',
-    module: 'Settings',
-    breadcrumbs: ['Settings', 'Signatories'],
-    icon: 'ri:quill-pen-line',
-    parentKey: 'settings',
-    searchTerms: 'signatory card signature authority approval workflow designations'
-  },
-  {
-    key: 'tab-system-settings',
-    label: 'General System & Theme Settings',
-    url: '/settings',
-    module: 'Settings',
-    breadcrumbs: ['Settings', 'General & Theme'],
-    icon: 'ri:settings-4-line',
-    parentKey: 'settings',
-    searchTerms: 'settings dark mode appearance configuration theme preferences'
-  },
-  {
-    key: 'tab-user-profile',
-    label: 'My User Profile & Security',
-    url: '/pages/profile',
-    module: 'Account',
-    breadcrumbs: ['Account', 'Profile Details'],
-    icon: 'ri:user-settings-line',
-    parentKey: 'pages',
-    searchTerms: 'profile account password security my details photo employee information'
+    key: 'tab-assets-gl',
+    label: 'Assets GL Wiring',
+    url: '/accounting/accounting-configuration?step=module-gl',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Assets'],
+    icon: 'solar:link-circle-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'assets gl wiring fixed assets depreciation accumulated depreciation asset disposal'
   },
   {
     key: 'tab-cost-centers',
@@ -76,7 +57,7 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     module: 'Accounting',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Cost Centers'],
     icon: 'solar:pie-chart-2-broken',
-    parentKey: 'accounting',
+    parentKey: 'accounting-configuration',
     searchTerms: 'cost center cost centers cc type short name project tagging profit center accounting setup'
   },
   {
@@ -86,8 +67,156 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     module: 'Accounting',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Tax Codes'],
     icon: 'solar:tag-price-broken',
-    parentKey: 'accounting',
-    searchTerms: 'tax codes tax code vat ait withholding rate gl account tax type'
+    parentKey: 'accounting-configuration',
+    searchTerms: 'tax codes tax code vat ait withholding rate gl account tax type input vat'
+  },
+  {
+    key: 'tab-subledger-policy',
+    label: 'Sub-ledger Policies',
+    url: '/accounting/accounting-configuration?step=subledger-policy',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Sub-ledger Policies'],
+    icon: 'solar:shield-check-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'subledger policy sub-ledger policies control accounts ap supplier ar customer tagging rules'
+  },
+  {
+    key: 'tab-subsidiary-entities',
+    label: 'Subsidiary Entities',
+    url: '/accounting/accounting-configuration?step=subsidiary-entity',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Subsidiary Entities'],
+    icon: 'solar:users-group-rounded-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'subsidiary entities suppliers customers registry gl line tagging'
+  },
+  {
+    key: 'tab-currency-setup',
+    label: 'Currency Setup',
+    url: '/accounting/accounting-configuration?step=currency',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Currency'],
+    icon: 'solar:dollar-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'currency functional base foreign currencies exchange symbol code'
+  },
+  {
+    key: 'tab-fx-rates',
+    label: 'FX Exchange Rates',
+    url: '/accounting/accounting-configuration?step=fxrate',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'FX Rates'],
+    icon: 'solar:card-transfer-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'fx rates exchange rates foreign currency conversion multi-currency'
+  },
+  {
+    key: 'tab-fiscal-year',
+    label: 'Fiscal Year Setup',
+    url: '/accounting/accounting-configuration?step=fiscalyear',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Fiscal Year'],
+    icon: 'solar:calendar-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'fiscal year financial year active year accounting calendar'
+  },
+  {
+    key: 'tab-fiscal-periods',
+    label: 'Fiscal Periods',
+    url: '/accounting/accounting-configuration?step=fiscalperiod',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Fiscal Periods'],
+    icon: 'solar:calendar-date-broken',
+    parentKey: 'accounting-configuration',
+    searchTerms: 'fiscal periods monthly quarterly periods open closed posting periods'
+  },
+
+  // ---------- Leave Management & Policy Hub ----------
+  {
+    key: 'tab-approval-workflow',
+    label: 'Approval Workflow Configuration',
+    url: '/leave-management/leave-policy',
+    module: 'Leave Management',
+    breadcrumbs: ['Leave Management', 'Leave Policy', 'Approval Workflow'],
+    icon: 'ri:git-commit-line',
+    parentKey: 'leave-policy',
+    searchTerms: 'leave policy approval workflow signatory config hierarchy steps rules approvers'
+  },
+  {
+    key: 'tab-leave-types',
+    label: 'Leave Types & Entitlements',
+    url: '/leave-management/leave-policy',
+    module: 'Leave Management',
+    breadcrumbs: ['Leave Management', 'Leave Policy', 'Leave Types'],
+    icon: 'ri:calendar-event-line',
+    parentKey: 'leave-policy',
+    searchTerms: 'leave types quota casual medical annual earn maternity entitlements balance'
+  },
+
+  // ---------- Attendance & Workshifts ----------
+  {
+    key: 'tab-attendance-summary',
+    label: 'Monthly Attendance Summary',
+    url: '/attendance/attendance-summary',
+    module: 'Attendance',
+    breadcrumbs: ['Attendance', 'Attendance Summary'],
+    icon: 'ri:calendar-check-line',
+    parentKey: 'attendance',
+    searchTerms: 'attendance report monthly present absent late leave punch records daily'
+  },
+
+  // ---------- Salary & Payroll ----------
+  {
+    key: 'tab-salary-allowance-type',
+    label: 'Salary Allowance Types',
+    url: '/salary/salary-allowance-type',
+    module: 'Payroll',
+    breadcrumbs: ['Payroll', 'Salary Allowance Types'],
+    icon: 'ri:money-dollar-circle-line',
+    parentKey: 'salary',
+    searchTerms: 'salary allowance type house rent medical conveyance festival bonus allowances'
+  },
+  {
+    key: 'tab-salary-deduction-type',
+    label: 'Salary Deduction Types',
+    url: '/salary/salary-deduction-type',
+    module: 'Payroll',
+    breadcrumbs: ['Payroll', 'Salary Deduction Types'],
+    icon: 'ri:money-cny-circle-line',
+    parentKey: 'salary',
+    searchTerms: 'salary deduction type tax provident fund pf loan advance deductions'
+  },
+
+  // ---------- System Settings & Account ----------
+  {
+    key: 'tab-signatory-settings',
+    label: 'Signatory & Approval Settings',
+    url: '/settings',
+    module: 'Settings',
+    breadcrumbs: ['Settings', 'Signatories'],
+    icon: 'ri:quill-pen-line',
+    parentKey: 'settings',
+    searchTerms: 'signatory card signature authority approval workflow designations sign'
+  },
+  {
+    key: 'tab-system-settings',
+    label: 'General System & Theme Settings',
+    url: '/settings',
+    module: 'Settings',
+    breadcrumbs: ['Settings', 'General & Theme'],
+    icon: 'ri:settings-4-line',
+    parentKey: 'settings',
+    searchTerms: 'settings dark mode appearance configuration theme preferences colors'
+  },
+  {
+    key: 'tab-user-profile',
+    label: 'My User Profile & Security',
+    url: '/pages/profile',
+    module: 'Account',
+    breadcrumbs: ['Account', 'Profile Details'],
+    icon: 'ri:user-settings-line',
+    parentKey: 'pages',
+    searchTerms: 'profile account password security my details photo employee information email'
   }
 ];
 
@@ -203,11 +332,13 @@ const PageSearch = () => {
   const searchablePages = useMemo(() => {
     const flattened = flattenMenuItems(menuSource);
     
-    // Add supplementary items if they are relevant and not duplicate URLs
-    const existingUrls = new Set(flattened.map((item) => item.url));
+    // Add supplementary items if they are relevant and not duplicate labels
     const allowedSupplements = QUICK_SUPPLEMENTARY_ITEMS.filter(
       (item) => !flattened.some((f) => f.label.toLowerCase() === item.label.toLowerCase())
-    );
+    ).map((item) => ({
+      ...item,
+      searchTerms: `${item.label} ${item.module || ''} ${(item.breadcrumbs || []).join(' ')} ${item.url ? item.url.replace(/[\/\-_?=&]/g, ' ') : ''} ${item.searchTerms || ''}`.toLowerCase(),
+    }));
 
     return [...flattened, ...allowedSupplements];
   }, [menuSource]);
