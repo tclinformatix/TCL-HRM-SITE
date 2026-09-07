@@ -92,7 +92,7 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false, activeFilter = '
 
                             {/* Quick Filter Pill Buttons */}
                             {onFilterChange && (
-                                <div className="d-flex gap-1.5 flex-wrap">
+                                <div className="d-flex align-items-center gap-2 flex-wrap">
                                     {[
                                         { key: 'all', label: `All (${total})` },
                                         { key: 'pending', label: `Pending (${remaining})` },
