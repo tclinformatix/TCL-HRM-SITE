@@ -57,6 +57,15 @@ const RankedBarChart = ({
   labelFormatter = fmtCompact,
   emptyText = 'No data to rank.',
   allowNegative = false,
+  // `bare` skips the Card wrapper, for a caller that already has one. Every
+  // other chart in the kit takes this; without it a ranked bar dropped into a
+  // panel drew a second bordered card with `p-4` inside the first, which is why
+  // the rankings on the HR page sat in noticeably deeper boxes than the charts
+  // beside them. Defaults to false, so no existing caller changes.
+  bare = false,
+  headerRight = null,
+  footer = null,
+  className = '',
 }) => {
   const { isDark, labelColor, gridColor } = useChartTheme()
 
@@ -141,6 +150,10 @@ const RankedBarChart = ({
       series={config?.series}
       hasData={!!config}
       emptyText={emptyText}
+      bare={bare}
+      headerRight={headerRight}
+      footer={footer}
+      className={className}
     />
   )
 }

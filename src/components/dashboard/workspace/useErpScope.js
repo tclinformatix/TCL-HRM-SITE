@@ -35,10 +35,18 @@ import useDashboardQuery from '@/hooks/useDashboardQuery'
  * a company HRM knows and ERP has never been told about, which is a sync
  * failure worth showing rather than a filter to silently ignore.
  */
-const useErpScope = () => {
+/**
+ * @param {boolean} [enabled]  false parks the hook without calling ERP at all.
+ *        For a caller that may or may not have an ERP half to translate for —
+ *        the Approval Center, which the HR page narrows to HRM only. Fetching a
+ *        mapping nobody is going to use is a request against another service on
+ *        every page load.
+ */
+const useErpScope = ({ enabled = true } = {}) => {
   const query = useDashboardQuery({
     endpoint: '/api/analytics/scope/',
     service: 'erp',
+    enabled,
     // The mapping changes only when a company is created or the snapshot sync
     // runs. Fifteen minutes is already far more often than that.
     refreshSeconds: 900,

@@ -24,7 +24,7 @@ import MyRequestsSection from '../me/MyRequestsSection'
 import PaySection from '../me/PaySection'
 import ReportingLineCard from '../me/ReportingLineCard'
 import WelcomeCard from '../me/WelcomeCard'
-import useRangeFilter from '../me/useRangeFilter'
+import useRangeFilter from '../useRangeFilter'
 
 /**
  * My Workspace — the employee's own page.
