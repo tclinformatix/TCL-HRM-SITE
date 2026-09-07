@@ -2235,6 +2235,67 @@ const PayrollRunRecordsPage = () => {
                             width: 100% !important;
                         }
                     }
+                    @media (max-width: 768px) {
+                        /* Unfreeze S/N (Col 1) on mobile */
+                        .sticky-td-1 {
+                            position: static !important;
+                            left: auto !important;
+                            transform: none !important;
+                            z-index: auto !important;
+                            box-shadow: none !important;
+                        }
+                        .excel-table thead tr:nth-child(2) th.sticky-th-1 {
+                            left: auto !important;
+                            transform: none !important;
+                            z-index: 100 !important;
+                        }
+                        /* Freeze Employee ID (Col 2) as the first sticky column on mobile */
+                        .sticky-td-2 {
+                            position: sticky !important;
+                            left: 0 !important;
+                            width: 100px !important;
+                            min-width: 100px !important;
+                            max-width: 100px !important;
+                            z-index: 10 !important;
+                            border-right: 2px solid #dee2e6 !important;
+                            box-shadow: 2px 0 5px rgba(0,0,0,0.06);
+                        }
+                        .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                            position: sticky !important;
+                            top: 28px !important;
+                            left: 0 !important;
+                            width: 100px !important;
+                            min-width: 100px !important;
+                            max-width: 100px !important;
+                            z-index: 120 !important;
+                            border-right: 2px solid #dee2e6 !important;
+                        }
+                        /* Unfreeze Name (Col 3) on mobile */
+                        .sticky-td-3 {
+                            position: static !important;
+                            left: auto !important;
+                            transform: none !important;
+                            box-shadow: none !important;
+                            border-right: 1px solid #e2e8f0 !important;
+                        }
+                        .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                            left: auto !important;
+                            transform: none !important;
+                            z-index: 100 !important;
+                            border-right: 1px solid #dee2e6 !important;
+                        }
+                        /* Unfreeze category group header horizontally in Row 1 */
+                        .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                            position: sticky !important;
+                            top: 0 !important;
+                            left: auto !important;
+                            transform: none !important;
+                            width: auto !important;
+                            min-width: auto !important;
+                            max-width: none !important;
+                            z-index: 100 !important;
+                        }
+                    }
                     @media (min-width: 968px) {
                         .responsive-search {
                             width: 240px !important;
@@ -2346,6 +2407,16 @@ const PayrollRunRecordsPage = () => {
                     }
                     html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
                         background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    @media (max-width: 768px) {
+                        html[data-bs-theme='dark'] .sticky-td-2,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                            border-right: 2px solid var(--bs-excel-border) !important;
+                        }
+                        html[data-bs-theme='dark'] .sticky-td-3,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                            border-right: 1px solid var(--bs-excel-border) !important;
+                        }
                     }
                     html[data-bs-theme='dark'] .excel-input {
                         border: 1px solid var(--bs-excel-border); 
