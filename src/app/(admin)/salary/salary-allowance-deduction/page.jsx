@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SalaryStructureAllowanceDeductionPage = () => {
@@ -16,7 +17,7 @@ const SalaryStructureAllowanceDeductionPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Basic States
-    const [activeTab, setActiveTab] = useState('allowances');
+    const [activeTab, setActiveTab] = useTabState('tab', 'allowances');
     const [salaryStructures, setSalaryStructures] = useState([]);
     const [selectedStructure, setSelectedStructure] = useState(null);
     const [structureDetails, setStructureDetails] = useState(null);
