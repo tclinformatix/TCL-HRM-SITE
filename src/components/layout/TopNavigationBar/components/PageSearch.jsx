@@ -68,6 +68,26 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     icon: 'ri:user-settings-line',
     parentKey: 'pages',
     searchTerms: 'profile account password security my details photo employee information'
+  },
+  {
+    key: 'tab-cost-centers',
+    label: 'Cost Centers Setup',
+    url: '/accounting/accounting-configuration?step=cost-centers',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Cost Centers'],
+    icon: 'solar:pie-chart-2-broken',
+    parentKey: 'accounting',
+    searchTerms: 'cost center cost centers cc type short name project tagging profit center accounting setup'
+  },
+  {
+    key: 'tab-tax-codes',
+    label: 'Tax Codes & VAT',
+    url: '/accounting/accounting-configuration?step=tax-code',
+    module: 'Accounting',
+    breadcrumbs: ['Accounting', 'Accounting Configuration', 'Tax Codes'],
+    icon: 'solar:tag-price-broken',
+    parentKey: 'accounting',
+    searchTerms: 'tax codes tax code vat ait withholding rate gl account tax type'
   }
 ];
 
