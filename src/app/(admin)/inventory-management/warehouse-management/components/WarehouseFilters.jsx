@@ -5,7 +5,6 @@ import { Col, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import ExportButtons from '@/components/ui/ExportButtons'
 
@@ -123,19 +122,12 @@ const WarehouseFilters = ({
         </Col>
       </Row>
 
-      {/* Reset Button on bottom right of filter panel with default height */}
-      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-        <ResetButton
-          variant="outline-secondary"
-          onClick={onClearFilters}
-          disabled={activeFilterCount === 0}
-        />
-      </div>
-
       {/* Action Buttons in a separate row */}
       <FilterActionButtons
         preActions={preActions}
-        showReset={false}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
         showCreate={canCreate}

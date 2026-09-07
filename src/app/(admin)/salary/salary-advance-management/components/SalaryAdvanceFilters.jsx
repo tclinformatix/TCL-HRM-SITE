@@ -5,7 +5,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
-import ResetButton from '@/components/ui/buttons/ResetButton';
 import AppButton from '@/components/ui/AppButton';
 
 const SalaryAdvanceFilters = ({
@@ -100,22 +99,15 @@ const SalaryAdvanceFilters = ({
                 </Col>
             </Row>
 
-            {/* Reset Button on bottom right of filter panel with default height */}
-            <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-                <ResetButton
-                    variant="outline-secondary"
-                    onClick={onResetFilters}
-                    disabled={activeFilterCount === 0}
-                />
-            </div>
-
             <FilterActionButtons
                 preActions={preActions}
+                showReset
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
                 showCreate={canCreate}
                 onCreate={onCreateClick}
                 createLabel="Create Salary Advance"
                 createDisabled={!company}
-                showReset={false}
                 showHistory={canAuditViewModel}
                 onHistory={onOpenHistory}
             >
