@@ -30,6 +30,12 @@ function extractItemsFromNode(node) {
       const props = element.props || {}
       const hasOnClick = typeof props.onClick === 'function'
 
+      // If this element has no onClick and has children, traverse into children
+      if (!hasOnClick && props.children) {
+        React.Children.forEach(props.children, traverse)
+        return
+      }
+
       let labelText = ''
       if (typeof props.label === 'string') {
         labelText = props.label
@@ -37,12 +43,12 @@ function extractItemsFromNode(node) {
         labelText = props.title
       } else if (typeof props['aria-label'] === 'string') {
         labelText = props['aria-label']
-      } else if (typeof props.children === 'string') {
-        labelText = props.children.trim()
+      } else if (typeof props.children === 'string' || typeof props.children === 'number') {
+        labelText = String(props.children).trim()
       } else if (Array.isArray(props.children)) {
         labelText = props.children
           .map((c) => {
-            if (typeof c === 'string' || typeof c === 'number') return c
+            if (typeof c === 'string' || typeof c === 'number') return String(c).trim()
             if (React.isValidElement(c)) {
               if (typeof c.props?.children === 'string') return c.props.children.trim()
               if (typeof c.props?.title === 'string') return c.props.title.trim()
@@ -55,6 +61,8 @@ function extractItemsFromNode(node) {
       } else if (React.isValidElement(props.children)) {
         if (typeof props.children.props?.children === 'string') {
           labelText = props.children.props.children.trim()
+        } else if (typeof props.children.props?.title === 'string') {
+          labelText = props.children.props.title.trim()
         }
       }
 
