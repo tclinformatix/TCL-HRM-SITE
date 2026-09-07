@@ -55,6 +55,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     patchUrl,
     activeFilters,
     handleFilterChange,
+    handleClearFilters,
   } = useModuleFilters({
     selectedCompany: companyId,
     setSelectedCompany: () => {},
@@ -199,7 +200,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
       subName="Accounting"
       title="Bank Accounts"
     >
-      <div className="p-3">
+      <div className="p-3 pt-2">
         <BankFilters
           companyOptions={companyOptions}
           company={companyId}
@@ -216,6 +217,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
           onStatusChange={(val) => {
             handleFilterChange('status', val)
           }}
+          onResetFilters={handleClearFilters}
           createLabel="Add Bank Account"
           onCreate={openCreate}
           canCreate={uiPermissions.canCreate}
