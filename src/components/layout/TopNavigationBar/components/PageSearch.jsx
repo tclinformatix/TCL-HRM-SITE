@@ -8,6 +8,319 @@ import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
 import { usePageTransition } from '@/context/PageTransitionContext';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 
+import BaseURL from '@/components/utils/BaseURL';
+import { authManager, secureTokenManager } from '@/utils/secureTokenManager';
+
+// Full fallback dictionary of protected view permissions from /api/system_manager/common-properties/view-permissions/
+const DEFAULT_PROTECTED_PERMISSIONS = {
+  "accounting": "Accounting",
+  "accounting-configuration": "Accounting Configuration",
+  "accounting-reports": "Accounting Reports",
+  "add-employee": "Add Employee",
+  "adjustment-reason-accounts": "Adjustment Reason Accounts",
+  "all-asset-requests": "All Asset Requests",
+  "all-asset-return-requests": "All Asset Return Requests",
+  "analytics": "Analytics",
+  "approval-center": "Approval Center",
+  "approval-reports": "Approval Reports",
+  "approved-requisitions": "Approved Requisitions",
+  "asset": "Assets",
+  "asset-assignment": "Asset Assignments",
+  "asset-category": "Asset Category",
+  "asset-field-requirement": "Asset Field Requirement",
+  "asset-fuel-log": "Asset Fuel Log",
+  "asset-maintenance-plan": "Asset Maintenance Plan",
+  "asset-management": "Asset Management",
+  "asset-meter-reading": "Asset Meter Reading",
+  "asset-return-request": "Asset Return Request",
+  "asset-sub-category": "Asset Sub Category",
+  "asset-subcategory-signatory": "Asset Sub Category Signatory",
+  "asset-work-log": "Asset Work Log",
+  "attendance": "Attendance",
+  "attendance-regularization": "Employee Regularization",
+  "attendance-regularization-request": "Regularization Request",
+  "attendance-reports": "Attendance Reports",
+  "attendance-settings": "Attendance Settings",
+  "auto-created-appraisals": "Auto Created Appraisals",
+  "bank-accounts": "Bank Accounts",
+  "bank-advice": "Bank Advice",
+  "bank-advice-templates": "Bank Advice Templates",
+  "bank-management": "Bank Management",
+  "bank-reconciliation": "Bank Reconciliation",
+  "bank-statements": "Bank Statements",
+  "batch": "Batch",
+  "billing-ipc": "Billing IPC",
+  "billing-ra": "Billing RA",
+  "billing-revrec": "Billing RevRec",
+  "bin-location": "Bin Location",
+  "bonus-records": "Bonus Records",
+  "bonus-types": "Bonus Types",
+  "boq-items": "BOQ Items",
+  "boq-management": "BOQ Management",
+  "budget-items": "Budget Items",
+  "budget-management": "Budget Management",
+  "business-company": "Business & Company",
+  "cash-management": "Cash Management",
+  "chart-of-accounts": "Chart of Accounts",
+  "cheque-book": "Cheque Book",
+  "cheque-management": "Cheque Management",
+  "company": "Company",
+  "company-department": "Company Department",
+  "company-department-type": "Company Department Type",
+  "company-group": "Company Group",
+  "company-holiday": "Company Holiday",
+  "company-location": "Company Location",
+  "company-relationship": "Company Relationship",
+  "company-salary-appraisal-settings": "Settings",
+  "company-termination": "Company Termination",
+  "comparative-statement": "Comparative Statement",
+  "construction-and-wip": "Construction & WIP",
+  "construction-billing": "Construction Billing",
+  "construction-contract": "Construction Contract",
+  "construction-measurement": "Construction Measurement",
+  "construction-site": "Construction Site",
+  "construction-subcontracts": "Subcontracts",
+  "construction-vouchers": "Construction Vouchers",
+  "core-hr": "Core HR",
+  "daily-site-requisitions": "Daily Site Requisitions",
+  "dashboards": "Dashboards",
+  "debit-note": "Debit Note",
+  "deposit-slip": "Deposit Slip",
+  "designation": "Designation",
+  "electronic-banking": "Electronic Banking",
+  "employee": "Employee",
+  "employee-allowances": "Employee Allowances",
+  "employee-bank-information": "Employee Bank Information",
+  "employee-contact-information": "Employee Contact Information",
+  "employee-deductions": "Employee Deductions",
+  "employee-educational-information": "Employee Educational Information",
+  "employee-emergency-contact-information": "Employee Emergency Contact Information",
+  "employee-encashment": "Employee Encashment",
+  "employee-hierarchy": "Employee Hierarchy",
+  "employee-id-settings": "Employee Id Settings",
+  "employee-investment": "Employee Investment",
+  "employee-leave": "Employee Leave Request",
+  "employee-leave-management": "Employee Leave Management",
+  "employee-list": "Employee List",
+  "employee-loan-request": "Employee Loan Requests",
+  "employee-medical-history": "Employee Medical History",
+  "employee-nationality-information": "Employee Nationality Information",
+  "employee-permissions": "Employee Permissions",
+  "employee-personal-information": "Employee Personal Information",
+  "employee-police-case-information": "Employee Police Case Information",
+  "employee-reports": "Employee Reports",
+  "employee-resignation": "My Resignation Requests",
+  "employee-role-assign": "Employee Role Assign",
+  "employee-salary-advance": "Employee Salary Advance",
+  "employee-salary-advance-request": "Employee Advance Requests",
+  "employee-salary-increment-request": "Increment Request",
+  "employee-salary-management": "Employee Salary Management",
+  "employee-salary-structure": "Employee Salary Structure",
+  "employee-salary-structures": "Employee Salary Structures",
+  "employee-specific-holiday": "Employee Specific Holiday",
+  "employee-specific-holidays": "Employee Specific Holidays",
+  "employee-work-experience": "Employee Work Experience",
+  "employee-work-schedule": "Employee Work Schedule",
+  "employee-working-location-transfer": "Location Transfer Request",
+  "employee-working-location-transfer-approval": "Location Transfer Approval",
+  "employee-working-location-transfer-signatory": "Location Transfer Signatory",
+  "employees": "Employees",
+  "encashment-approval": "Encashment Approval",
+  "encashment-signatory-layers": "Encashment Signatory Layers",
+  "erp-signatory": "ERP Signatory",
+  "erp-signatory-engine": "Engine",
+  "erp-signatory-layers": "Layers",
+  "finance-analytics": "Finance & Accounting",
+  "generate-documents": "Generate Documents",
+  "holiday": "Holiday",
+  "hr-analytics": "HR Analytics",
+  "hr-dashboard": "HR Dashboard",
+  "hr-encashment": "Encashment by HR",
+  "hr-leave-requests": "HR Leave Requests",
+  "hr-salary-appraisal": "HR Salary Appraisal",
+  "industry": "Industry",
+  "inventory-analytics": "Inventory Analytics",
+  "inventory-gl-reconciliation": "GL Reconciliation",
+  "inventory-management": "Inventory Management",
+  "inventory-reports": "Inventory Reports",
+  "inventory-stock-ledger": "Inventory Stock Ledger",
+  "investment": "Investment",
+  "investment-approval": "Investment Approval",
+  "investment-signatory": "Investment Signatory",
+  "item": "Item",
+  "item-category": "Item Category",
+  "item-sub-category": "Item Sub Category",
+  "leave-approval": "Leave Approval",
+  "leave-balance": "Leave Balance",
+  "leave-management": "Leave Management",
+  "leave-policy": "Leave Policy",
+  "leave-reports": "Leave Reports",
+  "leave-signatory-layers": "Signatory Layers",
+  "loan": "Loan",
+  "loan-analytics": "Loan Analytics",
+  "loan-calculator": "Loan Calculator",
+  "loan-management": "Loan Management",
+  "loan-repayments": "Loan Repayments",
+  "loan-reports": "Loan Reports",
+  "loan-settings": "Settings",
+  "loan-types": "Loan Types",
+  "manage-meterials-received": "Manage Materials Received",
+  "manual-attendance": "Manual Attendance",
+  "manual-tax": "Manual Tax",
+  "material-issue": "Material Issue",
+  "mess-fooding": "Mess Fooding",
+  "mess-fooding-collection": "Mess Fooding Collection",
+  "mess-fooding-config": "Mess Fooding Config",
+  "mess-fooding-disbursement": "Mess Fooding Disbursement",
+  "mess-fooding-header": "Mess Fooding Header",
+  "my-advances": "My Advances",
+  "my-asset-requests": "My Asset Requests",
+  "my-asset-return-requests": "My Asset Return Requests",
+  "my-attendance-report": "My Attendance Report",
+  "my-leave-requests": "My Leave Requests",
+  "my-loans": "My Loans",
+  "opening-stock": "Opening Stock",
+  "overtime": "Overtime",
+  "overtime-record": "Overtime Record",
+  "overtime-records": "Overtime Records",
+  "overtime-type": "Overtime Type",
+  "overtime-types": "Overtime Types",
+  "pay-period": "Pay Period",
+  "payables-reports": "Payables Reports",
+  "payment-management": "Payments",
+  "payment-method-management": "Payment Method Management",
+  "payroll": "Payroll",
+  "payroll-accounting": "Payroll Accounting",
+  "payroll-analytics": "Payroll Analytics",
+  "payroll-approval": "Payroll Approval",
+  "payroll-record-management": "Payroll Record",
+  "payroll-reports": "Payroll Reports",
+  "payroll-run-management": "Payroll Run",
+  "payroll-settings": "Payroll Settings",
+  "payroll-signatory": "Payroll Signatory",
+  "pdc-register": "PDC Register",
+  "permissions": "Permissions",
+  "pf-dashboard": "Portfolio Cockpit",
+  "pf-reports": "Dashboards & Reports",
+  "physical-count": "Physical Count",
+  "planning-calendar": "Calendars",
+  "planning-forecasting": "Planning & Forecasting",
+  "planning-portfolio": "Portfolios & Programs",
+  "planning-program": "Projects",
+  "planning-wip": "Work in Progress (WIP)",
+  "portfolio-business-units": "Portfolio Business Units",
+  "portfolio-categories": "Portfolio Categories",
+  "portfolio-goals": "Portfolio Goals",
+  "portfolio-hierarchy": "Portfolio Hierarchy",
+  "portfolio-templates": "Portfolio Templates",
+  "print-templates": "Print Templates",
+  "procurement-accounting-config": "Procurement Accounting Config",
+  "procurement-analytics": "Procurement Analytics",
+  "procurement-management": "Procurement Management",
+  "procurement-reports": "Procurement Reports",
+  "project": "Project",
+  "project-ai-insights": "Project AI Insights",
+  "project-analytics": "Project Analytics",
+  "project-baseline": "Project Baseline",
+  "project-budget": "Project Budget",
+  "project-change-request": "Project Change Request",
+  "project-construction": "Project Construction",
+  "project-financial-reports": "Project Financial Reports",
+  "project-forecast": "Project Forecast",
+  "project-management": "Project Management",
+  "project-overview": "Project Overview",
+  "project-planning-profile": "Project Planning Profile",
+  "project-quality": "Project Quality",
+  "project-reports": "Project Reports",
+  "project-risk": "Project Risk",
+  "project-schedule": "Project Schedule",
+  "project-scope": "Project Scope",
+  "project-signatory": "Project Signatory",
+  "project-stakeholder": "Project Stakeholder",
+  "project-strategic-alignment": "Project Strategic Alignment",
+  "project-types": "Project Types",
+  "project-works": "Project Works",
+  "purchase-order": "Purchase Order",
+  "purchase-order-line-items": "Purchase Order Line Items",
+  "qc-inspection": "Quality Control Inspection",
+  "raised-requisitions-for-purchase": "Raised Requisitions For Purchase",
+  "receipt-management": "Receipts",
+  "reconcile-entry": "Reconcile Entry",
+  "reconciliations": "Reconciliations",
+  "record-attendance": "Attendance Records",
+  "request-for-quotation": "Request For Quotation (RFQ)",
+  "requisition": "Requisition",
+  "requisition-analytics": "Requisition Analytics",
+  "requisition-list": "Requisition List",
+  "requisition-management": "Requisition Management",
+  "requisition-reports": "Requisition Reports",
+  "requisition-summarizer": "Requisition Summarizer",
+  "resource-allocation": "Resource Allocation",
+  "resource-optimiser": "Resource Optimiser",
+  "resource-optimization": "Resource Optimization",
+  "resource-planning": "Resource Pool",
+  "resource-skill": "Resource Skill",
+  "resource-team": "Resource Team",
+  "role-management": "Role Management",
+  "role-permissions": "Role Permissions",
+  "salary": "Salary",
+  "salary-advance": "Salary Advance",
+  "salary-advance-management": "Advance Management",
+  "salary-advance-reports": "Advance Reports",
+  "salary-advance-settings": "Settings",
+  "salary-allowance-deduction": "Allowance and Deduction",
+  "salary-allowance-type": "Salary Allowance Type",
+  "salary-appraisal": "Salary Appraisal",
+  "salary-deduction-type": "Salary Deduction Type",
+  "salary-grades": "Salary Grades",
+  "salary-increment-approval": "Approval",
+  "salary-increment-signatory-layer": "Signatory Layer",
+  "salary-structures": "Salary Structures",
+  "serial": "Serial",
+  "settings": "Settings",
+  "signatory-layers": "Signatory Layers",
+  "site-daily-progress": "Site Daily Progress",
+  "site-equipment": "Site Equipment",
+  "site-norm": "Site Norm",
+  "site-reconciliation": "Site Reconciliation",
+  "stock-adjustment": "Stock Adjustment",
+  "stock-analytics": "Stock Analytics",
+  "stock-management": "Stock Management",
+  "stock-transfer": "Stock Transfer",
+  "subcontract-material": "Subcontract Material",
+  "subcontract-packages": "Subcontract Packages",
+  "subcontract-work-orders": "Subcontract Work Orders",
+  "subledger_policy": "Subledger Policy",
+  "subsidiary_entity": "Subsidiary Entity",
+  "subsidiary_ledger": "Subsidiary Ledger",
+  "supplier": "Supplier",
+  "supplier-quotation": "Supplier Quotation",
+  "tax-brackets": "Tax Brackets",
+  "tax-management": "Tax Management",
+  "tax-summary": "Tax Summary",
+  "termination-approval": "Termination Approval",
+  "termination-signatory": "Termination Signatory",
+  "terms-and-conditions": "Terms & Conditions",
+  "top-sheet": "Top Sheet",
+  "unit-of-measurement": "Unit of Measurement",
+  "uom-conversion": "UOM Conversion",
+  "vendor-bill": "Vendor Bills",
+  "vendor-management": "Vendor Management",
+  "vendor-type": "Vendor Type",
+  "vendor-types": "Vendor Types",
+  "vendors": "Vendors",
+  "voucher-management": "Voucher Management",
+  "voucher-type-management": "Voucher Type Management",
+  "warehouse-management": "Warehouse Management",
+  "warehouse-stock-balance": "Warehouse Stock Balance",
+  "wip-ledger": "WIP Ledger",
+  "wip-relief": "WIP Relief",
+  "wip-report": "WIP Report",
+  "work-breakdown": "Work Breakdown",
+  "work-type": "Work Type",
+  "workshifts": "Workshifts"
+};
+
 // Common sub-tabs and quick deep-links that augment the main menu tree
 const QUICK_SUPPLEMENTARY_ITEMS = [
   // ---------- Accounting Configuration Hub Steps ----------
@@ -16,9 +329,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Module GL Wiring',
     url: '/accounting/accounting-configuration?step=module-gl',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring'],
     icon: 'solar:link-circle-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'gl wiring module gl wiring procurement treasury assets general ledger default accounts journals gr-ir ap purchase accounts tax vat accounts'
   },
   {
@@ -26,9 +340,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Procurement GL Wiring',
     url: '/accounting/accounting-configuration?step=module-gl',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Procurement'],
     icon: 'solar:link-circle-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'procurement gl wiring gr-ir goods received not invoiced purchase returns rejected goods vendor bill'
   },
   {
@@ -36,9 +351,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Treasury GL Wiring',
     url: '/accounting/accounting-configuration?step=module-gl',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Treasury'],
     icon: 'solar:link-circle-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'treasury gl wiring bank cash transfer settlement payment receipt journal accounts'
   },
   {
@@ -46,9 +362,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Assets GL Wiring',
     url: '/accounting/accounting-configuration?step=module-gl',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Module GL Wiring', 'Assets'],
     icon: 'solar:link-circle-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'assets gl wiring fixed assets depreciation accumulated depreciation asset disposal'
   },
   {
@@ -56,9 +373,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Cost Centers Setup',
     url: '/accounting/accounting-configuration?step=cost-centers',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Cost Centers'],
     icon: 'solar:pie-chart-2-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'cost center cost centers cc type short name project tagging profit center accounting setup'
   },
   {
@@ -66,9 +384,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Tax Codes & VAT',
     url: '/accounting/accounting-configuration?step=tax-code',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Tax Codes'],
     icon: 'solar:tag-price-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'tax codes tax code vat ait withholding rate gl account tax type input vat'
   },
   {
@@ -76,9 +395,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Sub-ledger Policies',
     url: '/accounting/accounting-configuration?step=subledger-policy',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Sub-ledger Policies'],
     icon: 'solar:shield-check-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'subledger policy sub-ledger policies control accounts ap supplier ar customer tagging rules'
   },
   {
@@ -86,9 +406,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Subsidiary Entities',
     url: '/accounting/accounting-configuration?step=subsidiary-entity',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Subsidiary Entities'],
     icon: 'solar:users-group-rounded-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'subsidiary entities suppliers customers registry gl line tagging'
   },
   {
@@ -96,9 +417,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Currency Setup',
     url: '/accounting/accounting-configuration?step=currency',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Currency'],
     icon: 'solar:dollar-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'currency functional base foreign currencies exchange symbol code'
   },
   {
@@ -106,9 +428,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'FX Exchange Rates',
     url: '/accounting/accounting-configuration?step=fxrate',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'FX Rates'],
     icon: 'solar:card-transfer-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'fx rates exchange rates foreign currency conversion multi-currency'
   },
   {
@@ -116,9 +439,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Fiscal Year Setup',
     url: '/accounting/accounting-configuration?step=fiscalyear',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Fiscal Year'],
     icon: 'solar:calendar-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'fiscal year financial year active year accounting calendar'
   },
   {
@@ -126,9 +450,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Fiscal Periods',
     url: '/accounting/accounting-configuration?step=fiscalperiod',
     module: 'Accounting',
+    moduleKey: 'accounting',
+    parentKey: 'accounting-configuration',
     breadcrumbs: ['Accounting', 'Accounting Configuration', 'Fiscal Periods'],
     icon: 'solar:calendar-date-broken',
-    parentKey: 'accounting-configuration',
     searchTerms: 'fiscal periods monthly quarterly periods open closed posting periods'
   },
 
@@ -138,9 +463,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Approval Workflow Configuration',
     url: '/leave-management/leave-policy',
     module: 'Leave Management',
+    moduleKey: 'leave-management',
+    parentKey: 'leave-policy',
     breadcrumbs: ['Leave Management', 'Leave Policy', 'Approval Workflow'],
     icon: 'ri:git-commit-line',
-    parentKey: 'leave-policy',
     searchTerms: 'leave policy approval workflow signatory config hierarchy steps rules approvers'
   },
   {
@@ -148,9 +474,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Leave Types & Entitlements',
     url: '/leave-management/leave-policy',
     module: 'Leave Management',
+    moduleKey: 'leave-management',
+    parentKey: 'leave-policy',
     breadcrumbs: ['Leave Management', 'Leave Policy', 'Leave Types'],
     icon: 'ri:calendar-event-line',
-    parentKey: 'leave-policy',
     searchTerms: 'leave types quota casual medical annual earn maternity entitlements balance'
   },
 
@@ -160,9 +487,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Monthly Attendance Summary',
     url: '/attendance/attendance-summary',
     module: 'Attendance',
+    moduleKey: 'attendance',
+    parentKey: 'attendance',
     breadcrumbs: ['Attendance', 'Attendance Summary'],
     icon: 'ri:calendar-check-line',
-    parentKey: 'attendance',
     searchTerms: 'attendance report monthly present absent late leave punch records daily'
   },
 
@@ -172,9 +500,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Salary Allowance Types',
     url: '/salary/salary-allowance-type',
     module: 'Payroll',
+    moduleKey: 'payroll',
+    parentKey: 'salary-allowance-type',
     breadcrumbs: ['Payroll', 'Salary Allowance Types'],
     icon: 'ri:money-dollar-circle-line',
-    parentKey: 'salary',
     searchTerms: 'salary allowance type house rent medical conveyance festival bonus allowances'
   },
   {
@@ -182,9 +511,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Salary Deduction Types',
     url: '/salary/salary-deduction-type',
     module: 'Payroll',
+    moduleKey: 'payroll',
+    parentKey: 'salary-deduction-type',
     breadcrumbs: ['Payroll', 'Salary Deduction Types'],
     icon: 'ri:money-cny-circle-line',
-    parentKey: 'salary',
     searchTerms: 'salary deduction type tax provident fund pf loan advance deductions'
   },
 
@@ -194,9 +524,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'Signatory & Approval Settings',
     url: '/settings',
     module: 'Settings',
+    moduleKey: 'settings',
+    parentKey: 'settings',
     breadcrumbs: ['Settings', 'Signatories'],
     icon: 'ri:quill-pen-line',
-    parentKey: 'settings',
     searchTerms: 'signatory card signature authority approval workflow designations sign'
   },
   {
@@ -204,9 +535,10 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'General System & Theme Settings',
     url: '/settings',
     module: 'Settings',
+    moduleKey: 'settings',
+    parentKey: 'settings',
     breadcrumbs: ['Settings', 'General & Theme'],
     icon: 'ri:settings-4-line',
-    parentKey: 'settings',
     searchTerms: 'settings dark mode appearance configuration theme preferences colors'
   },
   {
@@ -214,15 +546,16 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     label: 'My User Profile & Security',
     url: '/pages/profile',
     module: 'Account',
+    moduleKey: 'settings',
+    parentKey: 'settings',
     breadcrumbs: ['Account', 'Profile Details'],
     icon: 'ri:user-settings-line',
-    parentKey: 'pages',
     searchTerms: 'profile account password security my details photo employee information email'
   }
 ];
 
 // Helper to flatten menu items into a searchable list
-const flattenMenuItems = (items, parentBreadcrumb = [], parentIcon = null, topModuleName = null) => {
+const flattenMenuItems = (items, parentBreadcrumb = [], parentIcon = null, topModuleName = null, topModuleKey = null) => {
   let result = [];
   if (!Array.isArray(items)) return result;
 
@@ -232,6 +565,7 @@ const flattenMenuItems = (items, parentBreadcrumb = [], parentIcon = null, topMo
     const currentBreadcrumb = [...parentBreadcrumb, item.label];
     const currentIcon = item.icon || parentIcon || 'ri:file-list-3-line';
     const currentModule = topModuleName || item.label;
+    const currentModuleKey = topModuleKey || item.key;
 
     if (item.url) {
       const urlClean = item.url.replace(/[\/\-_]/g, ' ');
@@ -241,6 +575,8 @@ const flattenMenuItems = (items, parentBreadcrumb = [], parentIcon = null, topMo
         url: item.url,
         icon: currentIcon,
         module: currentModule,
+        moduleKey: currentModuleKey,
+        parentKey: item.parentKey,
         breadcrumbs: currentBreadcrumb,
         searchTerms: `${item.label} ${currentModule} ${currentBreadcrumb.join(' ')} ${urlClean} ${item.key || ''}`.toLowerCase(),
       });
@@ -252,7 +588,8 @@ const flattenMenuItems = (items, parentBreadcrumb = [], parentIcon = null, topMo
           item.children,
           currentBreadcrumb,
           currentIcon,
-          currentModule
+          currentModule,
+          currentModuleKey
         )
       );
     }
@@ -294,14 +631,38 @@ const PageSearch = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isMac, setIsMac] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
+  const [protectedPermissionsMap, setProtectedPermissionsMap] = useState(DEFAULT_PROTECTED_PERMISSIONS);
   const inputRef = useRef(null);
   const resultsContainerRef = useRef(null);
 
-  // Retrieve user's accessible menu items
+  // Retrieve user's accessible menu items & permissions
   const menuContext = useMenuPermissionContext();
   const menuSource = (menuContext?.filteredMenuItems && menuContext.filteredMenuItems.length > 0)
     ? menuContext.filteredMenuItems
     : MENU_ITEMS;
+  const menuPermissions = menuContext?.menuPermissions || {};
+
+  // Fetch protected permissions mapping from /api/system_manager/common-properties/view-permissions/
+  useEffect(() => {
+    const fetchProtectedPermissions = async () => {
+      try {
+        const token = secureTokenManager.getToken('access_token');
+        const res = await fetch(`${BaseURL}/api/system_manager/common-properties/view-permissions/`, {
+          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            setProtectedPermissionsMap((prev) => ({ ...prev, ...data }));
+          }
+        }
+      } catch (err) {
+        // Fallback to DEFAULT_PROTECTED_PERMISSIONS on error
+      }
+    };
+
+    fetchProtectedPermissions();
+  }, []);
 
   // Auto-close modal once target page has loaded (pathname changed)
   useEffect(() => {
@@ -376,14 +737,47 @@ const PageSearch = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
-  // Index all accessible pages with strict deduplication
+  // Helper to determine if user has permission to view a protected module/page
+  const canViewItem = useCallback((item) => {
+    // Superuser has full view permission across all modules
+    if (typeof authManager?.isSuperUser === 'function' && authManager.isSuperUser()) {
+      return true;
+    }
+
+    // If permissions are not loaded yet or empty, trust filteredMenuItems
+    if (!menuPermissions || Object.keys(menuPermissions).length === 0) {
+      return true;
+    }
+
+    const { key, parentKey, moduleKey } = item;
+
+    // 1. If item key is protected, check user permission
+    if (key && protectedPermissionsMap[key] !== undefined) {
+      if (!menuPermissions[key]) return false;
+    }
+
+    // 2. If parent key is protected, check parent permission
+    if (parentKey && protectedPermissionsMap[parentKey] !== undefined) {
+      if (!menuPermissions[parentKey]) return false;
+    }
+
+    // 3. If top module is protected, check module permission
+    if (moduleKey && protectedPermissionsMap[moduleKey] !== undefined) {
+      if (!menuPermissions[moduleKey]) return false;
+    }
+
+    return true;
+  }, [menuPermissions, protectedPermissionsMap]);
+
+  // Index all accessible pages with strict permission guarding & deduplication
   const searchablePages = useMemo(() => {
-    const flattened = flattenMenuItems(menuSource);
+    const flattened = flattenMenuItems(menuSource).filter(canViewItem);
     
-    // Add supplementary items if they are relevant and not duplicate labels
-    const allowedSupplements = QUICK_SUPPLEMENTARY_ITEMS.filter(
-      (item) => !flattened.some((f) => f.label.toLowerCase() === item.label.toLowerCase() || f.url === item.url)
-    ).map((item) => ({
+    // Add supplementary items if they are permitted and not duplicate labels
+    const allowedSupplements = QUICK_SUPPLEMENTARY_ITEMS.filter((item) => {
+      if (!canViewItem(item)) return false;
+      return !flattened.some((f) => f.label.toLowerCase() === item.label.toLowerCase() || f.url === item.url);
+    }).map((item) => ({
       ...item,
       searchTerms: `${item.label} ${item.module || ''} ${(item.breadcrumbs || []).join(' ')} ${item.url ? item.url.replace(/[\/\-_?=&]/g, ' ') : ''} ${item.searchTerms || ''}`.toLowerCase(),
     }));
@@ -402,7 +796,7 @@ const PageSearch = () => {
     }
 
     return uniqueList;
-  }, [menuSource]);
+  }, [menuSource, canViewItem]);
 
   // Compute search results with relevance scoring
   const searchResults = useMemo(() => {
@@ -530,11 +924,16 @@ const PageSearch = () => {
     } catch (err) {}
   };
 
+  // Filter recent searches by view permission
+  const filteredRecentSearches = useMemo(() => {
+    return recentSearches.filter(canViewItem);
+  }, [recentSearches, canViewItem]);
+
   // Keyboard navigation inside modal input
   const handleKeyDown = (e) => {
     const itemsToNavigate = debouncedQuery.trim()
       ? searchResults
-      : (recentSearches.length > 0 ? recentSearches : suggestedShortcuts);
+      : (filteredRecentSearches.length > 0 ? filteredRecentSearches : suggestedShortcuts);
 
     const total = itemsToNavigate.length;
     if (total === 0) return;
@@ -569,7 +968,7 @@ const PageSearch = () => {
   // Flattened active list for index matching
   const currentActiveList = debouncedQuery.trim()
     ? searchResults
-    : (recentSearches.length > 0 ? recentSearches : suggestedShortcuts);
+    : (filteredRecentSearches.length > 0 ? filteredRecentSearches : suggestedShortcuts);
 
   return (
     <>
@@ -753,7 +1152,7 @@ const PageSearch = () => {
           ) : (
             /* Idle View: Recent Searches & Suggested Shortcuts */
             <div className="page-search-idle">
-              {recentSearches.length > 0 && (
+              {filteredRecentSearches.length > 0 && (
                 <div className="page-search-group">
                   <div className="page-search-group-title d-flex justify-content-between align-items-center">
                     <span className="d-flex align-items-center gap-1">
@@ -768,7 +1167,7 @@ const PageSearch = () => {
                       Clear history
                     </button>
                   </div>
-                  {recentSearches.map((item, idx) => {
+                  {filteredRecentSearches.map((item, idx) => {
                     const isSelected = idx === selectedIndex;
                     const isItemNavigating = navigatingItem?.url === item.url;
                     return (
@@ -821,7 +1220,7 @@ const PageSearch = () => {
                 </div>
                 <div className="quick-jump-grid">
                   {suggestedShortcuts.map((item, idx) => {
-                    const actualIdx = recentSearches.length + idx;
+                    const actualIdx = filteredRecentSearches.length + idx;
                     const isSelected = actualIdx === selectedIndex;
                     const isItemNavigating = navigatingItem?.url === item.url;
 
