@@ -3148,8 +3148,18 @@ const EmployeeDashboardPage = () => {
                           <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
                             <td>{formatDate(record.date)}</td>
                             <td>{record.weekday}</td>
-                            <td>{formatTime(record.clock_in)}</td>
-                            <td>{formatTime(record.clock_out)}</td>
+                            <td>
+                              <div>{formatTime(record.clock_in)}</div>
+                              {record.check_in_location && record.check_in_location !== 'N/A' && (
+                                <small className="text-muted d-block">{record.check_in_location}</small>
+                              )}
+                            </td>
+                            <td>
+                              <div>{formatTime(record.clock_out)}</div>
+                              {record.check_out_location && record.check_out_location !== 'N/A' && (
+                                <small className="text-muted d-block">{record.check_out_location}</small>
+                              )}
+                            </td>
                             <td>{formatTimeHours(record.total_worked_hours)}</td>
                             <td>
                               <Badge bg={getStatusColor(record.status)} className="fs-11">
