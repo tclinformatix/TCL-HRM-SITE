@@ -25,9 +25,52 @@ import { Badge } from 'react-bootstrap'
 // Shared "does this record actually have signatories to show" check, used by
 // SignatoryCard itself and by SignatoryApprovalButton to decide whether to render.
 export const hasSignatoryData = (signatory_details = {}) => {
+  if (!signatory_details) return false
   const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
   return !!(actualDetails && actualDetails['1'])
+}
+
+const MODEL_NAME_ALIAS_MAP = {
+  'raisedrequisition': 'requisitionraisedforpo',
+  'requisitionraisedforpo': 'requisitionraisedforpo',
+  'ncr': 'nonconformancereport',
+  'nonconformancereport': 'nonconformancereport',
+  'risk': 'riskassessment',
+  'riskresponse': 'riskresponse',
+  'decision': 'decisionlog',
+  'decisionlog': 'decisionlog',
+  'boqheader': 'boqbudgetingheader',
+  'boqbudgetingheader': 'boqbudgetingheader',
+  'budget': 'boqbudgetversion',
+  'boqbudgetversion': 'boqbudgetversion',
+  'boqbudgetingversion': 'boqbudgetversion',
+  'voucher': 'journalentry',
+  'journal': 'journalentry',
+  'journalentry': 'journalentry',
+  'vendorbill': 'vendorbill',
+  'purchaseorder': 'purchaseorder',
+  'requisition': 'requisition',
+  'stocktransfer': 'stocktransfer',
+  'stockadjustment': 'stockadjustment',
+  'materialissue': 'materialissue',
+  'materialsreceived': 'materialsreceived',
+  'managematerialsreceived': 'materialsreceived',
+  'openingstock': 'openingstock',
+  'debitnote': 'debitnote',
+  'qcinspection': 'qcinspection',
+  'comparativestatement': 'comparativestatement',
+  'supplierquotation': 'supplierquotation',
+  'requestforquotation': 'requestforquotation',
+  'scopebaseline': 'scopebaseline',
+  'scopechangerequest': 'scopechangerequest',
+  'budgetversion': 'budgetversion',
+  'auditfinding': 'auditfinding',
+  'contract': 'contract',
+  'interimpaymentcertificate': 'interimpaymentcertificate',
+  'subcontractorrabill': 'subcontractorrabill',
+  'wipreliefdocument': 'wipreliefdocument',
+  'variationorder': 'variationorder',
 }
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
@@ -48,10 +91,15 @@ const SignatoryCard = ({
   onModalClose,
   onChildModalToggle,
 }) => {
-  const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data
+  const isWrapped = isHrm && signatory_details && signatory_details.success === true && signatory_details.data
   const actualDetails = isWrapped ? signatory_details.data : signatory_details
   const taskType = (isWrapped && signatory_details.task_type) ? signatory_details.task_type : propTaskType
-  const resolvedTaskId = taskId || (isWrapped ? signatory_details.task_content_type_id : null)
+
+  const sanitizedModel = modelName ? String(modelName).trim().toLowerCase().replace(/[\s_-]+/g, '') : ''
+  const cleanModelName = MODEL_NAME_ALIAS_MAP[sanitizedModel] || sanitizedModel
+  const staticTaskId = cleanModelName ? (signatoryApprovalApi.taskTypes?.[cleanModelName] || null) : null
+
+  const resolvedTaskId = taskId || staticTaskId || (isWrapped ? signatory_details.task_content_type_id : null)
   const resolvedObjectId = (isWrapped && signatory_details.task_object_id) ? signatory_details.task_object_id : (objectId || signatory_details?.task_object_id)
 
   const [activeTaskId, setActiveTaskId] = useState(resolvedTaskId || null)
@@ -65,18 +113,17 @@ const SignatoryCard = ({
       return
     }
 
-    if (modelName) {
-      const cleanModelName = modelName.toLowerCase()
+    if (cleanModelName) {
       signatoryApprovalApi
         .getContentType(cleanModelName)
         .then((data) => {
-          if (data && data.length > 0) {
+          if (data && Array.isArray(data) && data.length > 0) {
             setActiveTaskId(data[0].id)
           }
         })
-        .catch((err) => console.error('Failed to fetch contentType id:', err))
+        .catch((err) => console.error('Failed to fetch contentType id for model:', cleanModelName, err))
     }
-  }, [resolvedTaskId, modelName])
+  }, [resolvedTaskId, cleanModelName])
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -115,30 +162,50 @@ const SignatoryCard = ({
     const taskObjectId = resolvedObjectId || objectId
     const approvalRecordId = selectedPk
 
-    const apiMap = {
-      approve: () => (api?.approve ? api.approve(approvalRecordId, c) : signatoryApprovalApi.approve(approvalRecordId, c, isHrm)),
-      reject: () => (api?.reject ? api.reject(approvalRecordId, c) : signatoryApprovalApi.reject(approvalRecordId, c, isHrm)),
-      overrideApprove: () => {
-        if (api?.overrideApprove) return api.overrideApprove(taskObjectId, c)
-        if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideApprove(activeTaskId, taskObjectId, c, isHrm, taskType)
-      },
-      overrideReject: () => {
-        if (api?.overrideReject) return api.overrideReject(taskObjectId, c)
-        if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideReject(activeTaskId, taskObjectId, c, isHrm, taskType)
-      },
+    let actionFn;
+    if (isHrm && api) {
+      // HRM custom API handler
+      const hrmApiMap = {
+        approve: () => (api.approve ? api.approve(approvalRecordId, c) : signatoryApprovalApi.approve(approvalRecordId, c, true)),
+        reject: () => (api.reject ? api.reject(approvalRecordId, c) : signatoryApprovalApi.reject(approvalRecordId, c, true)),
+        overrideApprove: () => {
+          if (api.overrideApprove) return api.overrideApprove(taskObjectId, c)
+          if (!activeTaskId) throw new Error('Task ID is not defined')
+          return signatoryApprovalApi.overrideApprove(activeTaskId, taskObjectId, c, true, taskType)
+        },
+        overrideReject: () => {
+          if (api.overrideReject) return api.overrideReject(taskObjectId, c)
+          if (!activeTaskId) throw new Error('Task ID is not defined')
+          return signatoryApprovalApi.overrideReject(activeTaskId, taskObjectId, c, true, taskType)
+        },
+      }
+      actionFn = hrmApiMap[activeModal]
+    } else {
+      // Standard ERP Signatory Flow
+      const erpApiMap = {
+        approve: () => signatoryApprovalApi.approve(approvalRecordId, c, false),
+        reject: () => signatoryApprovalApi.reject(approvalRecordId, c, false),
+        overrideApprove: () => {
+          if (!activeTaskId) throw new Error('Task ID is not defined for model approval override')
+          return signatoryApprovalApi.overrideApprove(activeTaskId, taskObjectId, c, false)
+        },
+        overrideReject: () => {
+          if (!activeTaskId) throw new Error('Task ID is not defined for model approval override')
+          return signatoryApprovalApi.overrideReject(activeTaskId, taskObjectId, c, false)
+        },
+      }
+      actionFn = erpApiMap[activeModal]
     }
 
-    const { label } = SIGNATORY_ACTIONS.find((a) => a.key === activeModal)
+    const { label } = SIGNATORY_ACTIONS.find((a) => a.key === activeModal) || { label: 'update' }
     setActionLoading(true)
     try {
-      await apiMap[activeModal]()
+      if (!actionFn) throw new Error(`Unknown action: ${activeModal}`)
+      await actionFn()
       closeModal()
       onActionSuccess?.()
     } catch (err) {
       const errMsg = err.message || `Failed to ${label} record`
-      setModalError(errMsg)
       showToast(errMsg, 'danger')
     } finally {
       setActionLoading(false)

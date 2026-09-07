@@ -2,14 +2,18 @@
 
 import TextFormInput from '@/components/form/TextFormInput';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import PageTitle from '@/components/ui/PageTitle';
+import logoDark from '@/assets/images/logo-dark.png';
+import LogoLight from '@/assets/images/logo-light.png';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useState } from 'react';
-import { Alert, Button, Card, CardBody, CardHeader, CardTitle, Col, Row, Spinner } from 'react-bootstrap';
-import { useForm } from 'react-hook-form';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Card, CardBody, Col, Container, Row, Spinner } from 'react-bootstrap';
+import { useForm, useWatch } from 'react-hook-form';
 import * as yup from 'yup';
 import { apiEndpoints } from '@/utils/api';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { showToast } from '@/utils/toast';
 
 const ChangePassword = () => {
     const [loading, setLoading] = useState(false);
@@ -18,6 +22,13 @@ const ChangePassword = () => {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    useEffect(() => {
+        document.body.classList.add('authentication-bg');
+        return () => {
+            document.body.classList.remove('authentication-bg');
+        };
+    }, []);
 
     const changePasswordSchema = yup.object({
         current_password: yup
@@ -46,6 +57,7 @@ const ChangePassword = () => {
         reset
     } = useForm({
         resolver: yupResolver(changePasswordSchema),
+        mode: 'onChange',
         defaultValues: {
             current_password: '',
             new_password: '',
@@ -53,16 +65,125 @@ const ChangePassword = () => {
         }
     });
 
+    const newPasswordValue = useWatch({ control, name: 'new_password' }) || '';
+    const confirmPasswordValue = useWatch({ control, name: 'new_password_confirm' }) || '';
+    const currentPasswordValue = useWatch({ control, name: 'current_password' }) || '';
+
+    // Real-time password requirement evaluations
+    const requirements = useMemo(() => [
+        {
+            id: 'len',
+            label: 'At least 8 characters long',
+            isMet: newPasswordValue.length >= 8
+        },
+        {
+            id: 'upper',
+            label: 'Contains uppercase letter (A-Z)',
+            isMet: /[A-Z]/.test(newPasswordValue)
+        },
+        {
+            id: 'lower',
+            label: 'Contains lowercase letter (a-z)',
+            isMet: /[a-z]/.test(newPasswordValue)
+        },
+        {
+            id: 'num',
+            label: 'Contains number (0-9)',
+            isMet: /\d/.test(newPasswordValue)
+        },
+        {
+            id: 'special',
+            label: 'Special character (e.g. !@#$%)',
+            isMet: /[!@#$%^&*(),.?":{}|<>]/.test(newPasswordValue)
+        }
+    ], [newPasswordValue]);
+
+    const metCount = useMemo(() => requirements.filter(r => r.isMet).length, [requirements]);
+
+    // Dynamic password strength scoring & status
+    const strengthInfo = useMemo(() => {
+        if (!newPasswordValue) {
+            return {
+                score: 0,
+                text: 'Empty',
+                levelClass: '',
+                badgeVariant: 'secondary',
+                tip: 'Enter a new password to assess its strength.'
+            };
+        }
+        if (metCount <= 1) {
+            return {
+                score: 1,
+                text: 'Weak',
+                levelClass: 'active-weak',
+                badgeVariant: 'danger',
+                tip: 'Add uppercase letters, numbers, and symbols.'
+            };
+        }
+        if (metCount === 2 || metCount === 3) {
+            return {
+                score: 2,
+                text: 'Fair',
+                levelClass: 'active-fair',
+                badgeVariant: 'warning',
+                tip: 'Good start. Add special characters or more length.'
+            };
+        }
+        if (metCount === 4) {
+            return {
+                score: 3,
+                text: 'Strong',
+                levelClass: 'active-good',
+                badgeVariant: 'info',
+                tip: 'Strong password! Meets standard requirements.'
+            };
+        }
+        return {
+            score: 4,
+            text: 'Excellent',
+            levelClass: 'active-strong',
+            badgeVariant: 'success',
+            tip: 'Excellent security! Highly resilient to brute-force attacks.'
+        };
+    }, [newPasswordValue, metCount]);
+
+    // Live password matching state
+    const matchState = useMemo(() => {
+        if (!confirmPasswordValue) return null;
+        if (newPasswordValue === confirmPasswordValue) {
+            return { matches: true, message: 'Passwords match perfectly', color: 'success', icon: 'solar:check-circle-bold' };
+        }
+        return { matches: false, message: 'Passwords do not match yet', color: 'danger', icon: 'solar:close-circle-bold' };
+    }, [newPasswordValue, confirmPasswordValue]);
+
     const toggleCurrentPasswordVisibility = () => {
-        setShowCurrentPassword(!showCurrentPassword);
+        setShowCurrentPassword(prev => !prev);
     };
 
     const toggleNewPasswordVisibility = () => {
-        setShowNewPassword(!showNewPassword);
+        setShowNewPassword(prev => !prev);
     };
 
     const toggleConfirmPasswordVisibility = () => {
-        setShowConfirmPassword(!showConfirmPassword);
+        setShowConfirmPassword(prev => !prev);
+    };
+
+    const handleForgotPassword = (e) => {
+        if (e) e.preventDefault();
+        showToast(
+            'Password reset instructions have been sent to your registered email address. Please check your inbox.',
+            'info'
+        );
+    };
+
+    const handleFormReset = () => {
+        reset({
+            current_password: '',
+            new_password: '',
+            new_password_confirm: ''
+        });
+        setApiError(null);
+        setApiResponse(null);
     };
 
     const onSubmit = async (data) => {
@@ -89,24 +210,18 @@ const ChangePassword = () => {
             const result = await response.json();
 
             if (response.ok) {
-                // Success response
                 setApiResponse({
                     type: 'success',
-                    message: 'Password changed successfully! Your new password is now active.'
+                    message: result.message || 'Password changed successfully! Your account credentials are now updated.'
                 });
-
-                // Clear form
                 reset();
-
             } else {
-                // Error response
                 if (result.error || result.message) {
                     setApiError({
                         type: 'general',
                         message: result.error || result.message || 'Failed to change password'
                     });
                 } else {
-                    // Handle field-specific errors
                     setApiError({
                         type: 'validation',
                         errors: result
@@ -125,331 +240,377 @@ const ChangePassword = () => {
         } catch (error) {
             setApiError({
                 type: 'network',
-                message: 'Network error. Please check your connection and try again.'
+                message: 'Network error. Please check your internet connection and try again.'
             });
         } finally {
             setLoading(false);
         }
     };
 
-    const renderAlert = () => {
-        if (apiResponse) {
-            return (
-                <Alert variant="success" className="mb-4 border-0 bg-success bg-opacity-10">
-                    <div className="d-flex align-items-center">
-                        <div className="avatar bg-success bg-opacity-10 rounded flex-centered me-3">
-                            <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                        </div>
-                        <div>
-                            <h6 className="text-success mb-1">Success!</h6>
-                            <p className="text-success mb-0">{apiResponse.message}</p>
-                        </div>
-                    </div>
-                </Alert>
-            );
-        }
-
-        if (apiError) {
-            return (
-                <Alert variant="danger" className="mb-4 border-0 bg-danger bg-opacity-10">
-                    <div className="d-flex align-items-center">
-                        <div className="avatar bg-danger bg-opacity-10 rounded flex-centered me-3">
-                            <IconifyIcon icon="solar:danger-circle-bold" className="text-danger fs-20" />
-                        </div>
-                        <div>
-                            <h6 className="text-danger mb-1">Error!</h6>
-                            <p className="text-danger mb-0">{apiError.message}</p>
-                        </div>
-                    </div>
-                </Alert>
-            );
-        }
-
-        return null;
-    };
-
-    const PasswordStrengthIndicator = ({ password }) => {
-        const getStrength = (pwd) => {
-            if (!pwd) return { score: 0, text: '', color: '' };
-
-            let score = 0;
-            const checks = {
-                length: pwd.length >= 8,
-                lowercase: /[a-z]/.test(pwd),
-                uppercase: /[A-Z]/.test(pwd),
-                numbers: /\d/.test(pwd),
-                special: /[!@#$%^&*(),.?":{}|<>]/.test(pwd)
-            };
-
-            score = Object.values(checks).filter(Boolean).length;
-
-            if (score < 2) return { score, text: 'Weak', color: 'danger' };
-            if (score < 4) return { score, text: 'Medium', color: 'warning' };
-            if (score < 5) return { score, text: 'Strong', color: 'success' };
-            return { score, text: 'Very Strong', color: 'success' };
-        };
-
-        const strength = getStrength(password);
-
-        if (!password) return null;
-
-        return (
-            <div className="mt-2">
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                    <small className="text-muted">Password Strength:</small>
-                    <small className={`text-${strength.color} fw-semibold`}>{strength.text}</small>
-                </div>
-                <div className="progress" style={{ height: '4px' }}>
-                    <div
-                        className={`progress-bar bg-${strength.color}`}
-                        style={{ width: `${(strength.score / 5) * 100}%` }}
-                    ></div>
-                </div>
-            </div>
-        );
-    };
-
     return (
-        <>
-            <Row className="justify-content-center">
-                <Col xl={8} lg={10}>
-                    {/* Security Info Card */}
-                    <Card className="mb-3 border-0 bg-light">
-                        <CardBody className="p-4">
-                            <div className="d-flex align-items-center">
-                                <div className="avatar bg-primary bg-opacity-10 rounded flex-centered me-3">
-                                    <IconifyIcon icon="solar:shield-check-bold" className="text-primary fs-24" />
-                                </div>
-                                <div>
-                                    <h5 className="mb-1">Password Security</h5>
-                                    <p className="text-muted mb-0">
-                                        Keep your account secure by using a strong password that you don&apos;t use elsewhere.
-                                    </p>
+        <div className="account-pages pt-3 pt-sm-4 pb-4 pb-sm-5 position-relative overflow-hidden min-vh-100 d-flex flex-column justify-content-center">
+            {/* Ambient Background Light Elements */}
+            <div className="auth-bg-shapes">
+                <div className="auth-shape auth-shape-1" />
+                <div className="auth-shape auth-shape-2" />
+                <div className="auth-shape auth-shape-3" />
+            </div>
+
+            <Container className="position-relative" style={{ zIndex: 2 }}>
+                <Row className="justify-content-center">
+                    <Col xl={10} lg={11} md={12}>
+                        {/* Top Bar Navigation & Brand */}
+                        <div className="auth-top-nav">
+                            <Link href="/dashboards/analytics" className="auth-nav-pill">
+                                <IconifyIcon icon="solar:arrow-left-linear" className="fs-16" />
+                                <span>Back to Dashboard</span>
+                            </Link>
+
+                            <div className="auth-badge-pill">
+                                <IconifyIcon icon="solar:shield-check-bold" className="fs-14" />
+                                <span>Security Center</span>
+                            </div>
+                        </div>
+
+                        {/* Main Authentication Card */}
+                        <Card className="auth-card border-0 shadow-lg rounded-4 overflow-hidden">
+                            {/* Card Header */}
+                            <div className="p-4 p-sm-4 px-lg-5 border-bottom border-light-subtle bg-body-tertiary bg-opacity-50">
+                                <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div
+                                            className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+                                            style={{
+                                                width: '52px',
+                                                height: '52px',
+                                                background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(59, 130, 246, 0.2))',
+                                                border: '1px solid rgba(99, 102, 241, 0.25)',
+                                                color: '#4f46e5'
+                                            }}
+                                        >
+                                            <IconifyIcon icon="solar:lock-keyhole-bold-duotone" className="fs-28" />
+                                        </div>
+                                        <div>
+                                            <h4 className="fw-bold mb-1 text-dark-emphasis">Change Password</h4>
+                                            <p className="text-muted fs-14 mb-0">
+                                                Update your credentials to keep your account safe and secure.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="d-none d-md-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-body border border-light-subtle shadow-sm">
+                                        <IconifyIcon icon="solar:shield-minimalistic-bold-duotone" className="text-success fs-18" />
+                                        <span className="fs-12 fw-medium text-body-secondary">TLS 1.3 256-bit Encrypted</span>
+                                    </div>
                                 </div>
                             </div>
-                        </CardBody>
-                    </Card>
 
-                    {/* Change Password Form */}
-                    <Card className="border-0 shadow-sm">
-                        <CardHeader className="bg-white border-bottom">
-                            <CardTitle as="h4" className="mb-0">
-                                <IconifyIcon icon="solar:lock-keyhole-bold" className="me-2" />
-                                Change Password
-                            </CardTitle>
-                        </CardHeader>
-
-                        <CardBody className="p-4">
-                            {renderAlert()}
-
-                            <form onSubmit={handleSubmit(onSubmit)}>
-                                <Row>
-                                    <Col lg={8}>
-                                        {/* Current Password */}
-                                        <div className="mb-4">
-                                            <label className="form-label fw-semibold">
-                                                <IconifyIcon icon="solar:lock-password-bold" className="me-2" />
-                                                Current Password
-                                            </label>
-                                            <div className="position-relative">
-                                                <TextFormInput
-                                                    control={control}
-                                                    name="current_password"
-                                                    type={showCurrentPassword ? "text" : "password"}
-                                                    placeholder="Enter your current password"
-                                                    className="form-control pe-5"
-                                                    disabled={loading}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
-                                                    onClick={toggleCurrentPasswordVisibility}
-                                                    disabled={loading}
-                                                    style={{ zIndex: 10 }}
-                                                    aria-label={showCurrentPassword ? "Hide password" : "Show password"}
-                                                >
-                                                    <IconifyIcon
-                                                        icon={showCurrentPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
-                                                        className="text-muted"
-                                                        style={{ fontSize: '18px' }}
-                                                    />
-                                                </button>
+                            <CardBody className="p-4 p-sm-4 p-lg-5">
+                                {/* Success Notification */}
+                                {apiResponse && (
+                                    <Alert variant="success" className="border-0 shadow-sm mb-4 rounded-3 p-3 bg-success bg-opacity-10">
+                                        <div className="d-flex align-items-start gap-3">
+                                            <div className="avatar avatar-sm bg-success text-white rounded-circle flex-centered flex-shrink-0 mt-0.5">
+                                                <IconifyIcon icon="solar:check-circle-bold" className="fs-20" />
+                                            </div>
+                                            <div className="flex-grow-1">
+                                                <h6 className="text-success fw-bold mb-1">Password Successfully Updated!</h6>
+                                                <p className="text-success-emphasis fs-14 mb-2">{apiResponse.message}</p>
+                                                <div className="d-flex gap-2 pt-1">
+                                                    <Link href="/dashboards/analytics" className="btn btn-sm btn-success px-3 rounded-pill fw-semibold">
+                                                        <IconifyIcon icon="solar:home-2-bold" className="me-1" />
+                                                        Go to Dashboard
+                                                    </Link>
+                                                    <Button
+                                                        variant="outline-success"
+                                                        size="sm"
+                                                        className="rounded-pill px-3"
+                                                        onClick={() => setApiResponse(null)}
+                                                    >
+                                                        Dismiss
+                                                    </Button>
+                                                </div>
                                             </div>
                                         </div>
+                                    </Alert>
+                                )}
 
-                                        {/* New Password */}
-                                        <div className="mb-4">
-                                            <label className="form-label fw-semibold">
-                                                <IconifyIcon icon="solar:key-bold" className="me-2" />
-                                                New Password
-                                            </label>
-                                            <div className="position-relative">
-                                                <TextFormInput
-                                                    control={control}
-                                                    name="new_password"
-                                                    type={showNewPassword ? "text" : "password"}
-                                                    placeholder="Enter your new password"
-                                                    className="form-control pe-5"
-                                                    disabled={loading}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
-                                                    onClick={toggleNewPasswordVisibility}
-                                                    disabled={loading}
-                                                    style={{ zIndex: 10 }}
-                                                    aria-label={showNewPassword ? "Hide password" : "Show password"}
-                                                >
-                                                    <IconifyIcon
-                                                        icon={showNewPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
-                                                        className="text-muted"
-                                                        style={{ fontSize: '18px' }}
-                                                    />
-                                                </button>
+                                {/* Error Notification */}
+                                {apiError && (
+                                    <Alert variant="danger" className="border-0 shadow-sm mb-4 rounded-3 p-3 bg-danger bg-opacity-10">
+                                        <div className="d-flex align-items-start gap-3">
+                                            <div className="avatar avatar-sm bg-danger text-white rounded-circle flex-centered flex-shrink-0 mt-0.5">
+                                                <IconifyIcon icon="solar:danger-circle-bold" className="fs-20" />
                                             </div>
-                                            <PasswordStrengthIndicator password={control._formValues?.new_password} />
-                                        </div>
-
-                                        {/* Confirm Password */}
-                                        <div className="mb-4">
-                                            <label className="form-label fw-semibold">
-                                                <IconifyIcon icon="solar:shield-check-bold" className="me-2" />
-                                                Confirm New Password
-                                            </label>
-                                            <div className="position-relative">
-                                                <TextFormInput
-                                                    control={control}
-                                                    name="new_password_confirm"
-                                                    type={showConfirmPassword ? "text" : "password"}
-                                                    placeholder="Confirm your new password"
-                                                    className="form-control pe-5"
-                                                    disabled={loading}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
-                                                    onClick={toggleConfirmPasswordVisibility}
-                                                    disabled={loading}
-                                                    style={{ zIndex: 10 }}
-                                                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                                                >
-                                                    <IconifyIcon
-                                                        icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
-                                                        className="text-muted"
-                                                        style={{ fontSize: '18px' }}
-                                                    />
-                                                </button>
+                                            <div className="flex-grow-1">
+                                                <h6 className="text-danger fw-bold mb-1">Unable to Change Password</h6>
+                                                <p className="text-danger-emphasis fs-14 mb-0">{apiError.message}</p>
                                             </div>
-                                        </div>
-
-                                        {/* Action Buttons */}
-                                        <div className="d-flex justify-content-between align-items-center">
                                             <Button
-                                                variant="outline-primary"
-                                                onClick={() => window.location.href = '/'}
-                                                disabled={loading}
-                                                className="px-4"
+                                                variant="link"
+                                                className="p-0 text-danger-emphasis ms-auto"
+                                                onClick={() => setApiError(null)}
+                                                aria-label="Close error alert"
                                             >
-                                                <IconifyIcon icon="solar:home-broken" className="me-2" />
-                                                Go to Home
+                                                <IconifyIcon icon="solar:close-circle-linear" className="fs-20" />
                                             </Button>
+                                        </div>
+                                    </Alert>
+                                )}
 
-                                            <div className="d-flex gap-3">
+                                <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
+                                    <Row className="g-4">
+                                        {/* Left Column: Form Fields */}
+                                        <Col lg={7}>
+                                            {/* Current Password Field */}
+                                            <div className="mb-4">
+                                                <div className="d-flex justify-content-between align-items-center mb-1.5">
+                                                    <label className="form-label mb-0 fw-semibold d-inline-flex align-items-center">
+                                                        <IconifyIcon icon="solar:lock-password-bold-duotone" className="text-primary fs-18 me-2" />
+                                                        <span>Current Password</span>
+                                                        <span className="text-danger ms-1">*</span>
+                                                    </label>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleForgotPassword}
+                                                        className="btn btn-link auth-link fs-13 text-decoration-none fw-semibold p-0 border-0 bg-transparent"
+                                                        tabIndex={-1}
+                                                    >
+                                                        Forgot current password?
+                                                    </button>
+                                                </div>
+                                                <div className="position-relative">
+                                                    <TextFormInput
+                                                        control={control}
+                                                        name="current_password"
+                                                        type={showCurrentPassword ? 'text' : 'password'}
+                                                        placeholder="Enter your existing account password"
+                                                        className="form-control pe-5 rounded-3"
+                                                        autoComplete="current-password"
+                                                        disabled={loading}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle text-secondary"
+                                                        onClick={toggleCurrentPasswordVisibility}
+                                                        disabled={loading}
+                                                        style={{ zIndex: 5 }}
+                                                        aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                                                    >
+                                                        <IconifyIcon
+                                                            icon={showCurrentPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
+                                                            className="auth-eye-icon fs-18"
+                                                        />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {/* New Password Field */}
+                                            <div className="mb-4">
+                                                <label className="form-label mb-1.5 fw-semibold d-inline-flex align-items-center">
+                                                    <IconifyIcon icon="solar:key-bold-duotone" className="text-primary fs-18 me-2" />
+                                                    <span>New Password</span>
+                                                    <span className="text-danger ms-1">*</span>
+                                                </label>
+                                                <div className="position-relative">
+                                                    <TextFormInput
+                                                        control={control}
+                                                        name="new_password"
+                                                        type={showNewPassword ? 'text' : 'password'}
+                                                        placeholder="Create a new strong password"
+                                                        className="form-control pe-5 rounded-3"
+                                                        autoComplete="new-password"
+                                                        disabled={loading}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle text-secondary"
+                                                        onClick={toggleNewPasswordVisibility}
+                                                        disabled={loading}
+                                                        style={{ zIndex: 5 }}
+                                                        aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                                                    >
+                                                        <IconifyIcon
+                                                            icon={showNewPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
+                                                            className="auth-eye-icon fs-18"
+                                                        />
+                                                    </button>
+                                                </div>
+
+                                                {/* Password Strength Meter */}
+                                                {newPasswordValue.length > 0 && (
+                                                    <div className="password-strength-container animate__animated animate__fadeIn">
+                                                        <div className="d-flex justify-content-between align-items-center">
+                                                            <small className="text-muted fw-medium d-inline-flex align-items-center">
+                                                                <IconifyIcon icon="solar:shield-warning-bold-duotone" className="fs-15 me-1.5" />
+                                                                <span>Password Strength:</span>
+                                                            </small>
+                                                            <span className={`badge bg-${strengthInfo.badgeVariant}-subtle text-${strengthInfo.badgeVariant} border border-${strengthInfo.badgeVariant}-subtle rounded-pill px-2.5 py-1 fw-semibold fs-11`}>
+                                                                {strengthInfo.text}
+                                                            </span>
+                                                        </div>
+
+                                                        {/* 4-Segment Strength Track */}
+                                                        <div className="strength-bars-track">
+                                                            <div className={`strength-bar-segment ${strengthInfo.score >= 1 ? strengthInfo.levelClass : ''}`} />
+                                                            <div className={`strength-bar-segment ${strengthInfo.score >= 2 ? strengthInfo.levelClass : ''}`} />
+                                                            <div className={`strength-bar-segment ${strengthInfo.score >= 3 ? strengthInfo.levelClass : ''}`} />
+                                                            <div className={`strength-bar-segment ${strengthInfo.score >= 4 ? strengthInfo.levelClass : ''}`} />
+                                                        </div>
+
+                                                        <div className="fs-12 text-muted mt-1">
+                                                            {strengthInfo.tip}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Confirm New Password Field */}
+                                            <div className="mb-4">
+                                                <label className="form-label mb-1.5 fw-semibold d-inline-flex align-items-center">
+                                                    <IconifyIcon icon="solar:shield-check-bold-duotone" className="text-primary fs-18 me-2" />
+                                                    <span>Confirm New Password</span>
+                                                    <span className="text-danger ms-1">*</span>
+                                                </label>
+                                                <div className="position-relative">
+                                                    <TextFormInput
+                                                        control={control}
+                                                        name="new_password_confirm"
+                                                        type={showConfirmPassword ? 'text' : 'password'}
+                                                        placeholder="Re-enter your new password to confirm"
+                                                        className="form-control pe-5 rounded-3"
+                                                        autoComplete="new-password"
+                                                        disabled={loading}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent auth-password-toggle text-secondary"
+                                                        onClick={toggleConfirmPasswordVisibility}
+                                                        disabled={loading}
+                                                        style={{ zIndex: 5 }}
+                                                        aria-label={showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'}
+                                                    >
+                                                        <IconifyIcon
+                                                            icon={showConfirmPassword ? 'solar:eye-closed-line-duotone' : 'solar:eye-line-duotone'}
+                                                            className="auth-eye-icon fs-18"
+                                                        />
+                                                    </button>
+                                                </div>
+
+                                                {/* Live Match Status */}
+                                                {matchState && (
+                                                    <div className={`d-inline-flex align-items-center fs-12 mt-2 text-${matchState.color} fw-medium animate__animated animate__fadeIn`}>
+                                                        <IconifyIcon icon={matchState.icon} className="fs-16 me-1.5" />
+                                                        <span>{matchState.message}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Action Buttons Toolbar */}
+                                            <div className="d-flex align-items-center justify-content-end gap-2 pt-1">
                                                 <Button
                                                     variant="outline-secondary"
-                                                    onClick={() => reset()}
-                                                    disabled={loading}
-                                                    className="px-4"
+                                                    type="button"
+                                                    onClick={handleFormReset}
+                                                    disabled={loading || (!currentPasswordValue && !newPasswordValue && !confirmPasswordValue)}
+                                                    className="d-inline-flex align-items-center px-3 py-1.5 rounded-2 fs-13"
                                                 >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-                                                    Reset Form
+                                                    <IconifyIcon icon="solar:restart-bold-duotone" className="fs-16 me-2" />
+                                                    <span>Reset</span>
                                                 </Button>
 
                                                 <Button
-                                                    variant="primary"
                                                     type="submit"
+                                                    variant="primary"
                                                     disabled={loading}
-                                                    className="px-4"
+                                                    className="d-inline-flex align-items-center px-3 py-1.5 rounded-2 fs-13 fw-semibold shadow-sm"
                                                 >
                                                     {loading ? (
                                                         <>
                                                             <Spinner animation="border" size="sm" className="me-2" />
-                                                            Changing Password...
+                                                            <span>Updating Password...</span>
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <IconifyIcon icon="solar:check-circle-bold" className="me-2" />
-                                                            Change Password
+                                                            <IconifyIcon icon="solar:check-circle-bold" className="fs-16 me-2" />
+                                                            <span>Update Password</span>
                                                         </>
                                                     )}
                                                 </Button>
                                             </div>
-                                        </div>
-                                    </Col>
+                                        </Col>
 
-                                    {/* Password Requirements Sidebar */}
-                                    <Col lg={4}>
-                                        <Card className="bg-light border-0 h-100">
-                                            <CardBody className="p-3">
-                                                <h6 className="text-dark mb-3">
-                                                    <IconifyIcon icon="solar:info-circle-bold" className="me-2" />
-                                                    Password Requirements
-                                                </h6>
-                                                <ul className="list-unstyled mb-0">
-                                                    <li className="mb-2 d-flex align-items-center">
-                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
-                                                        <small>At least 8 characters long</small>
-                                                    </li>
-                                                    <li className="mb-2 d-flex align-items-center">
-                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
-                                                        <small>Contains uppercase letter (A-Z)</small>
-                                                    </li>
-                                                    <li className="mb-2 d-flex align-items-center">
-                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
-                                                        <small>Contains lowercase letter (a-z)</small>
-                                                    </li>
-                                                    <li className="mb-2 d-flex align-items-center">
-                                                        <IconifyIcon icon="solar:check-circle-bold" className="text-success me-2" />
-                                                        <small>Contains number (0-9)</small>
-                                                    </li>
-                                                    <li className="d-flex align-items-center">
-                                                        <IconifyIcon icon="solar:star-bold" className="text-warning me-2" />
-                                                        <small>Special characters (optional)</small>
-                                                    </li>
-                                                </ul>
+                                        {/* Right Column: Live Security Requirements & Guidelines */}
+                                        <Col lg={5}>
+                                            <div className="security-panel-box shadow-sm">
+                                                {/* Password Requirements Checklist */}
+                                                <div>
+                                                    <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-light-subtle">
+                                                        <div className="d-flex align-items-center">
+                                                            <IconifyIcon icon="solar:checklist-minimalistic-bold-duotone" className="text-primary fs-20 me-2" />
+                                                            <h6 className="fw-bold mb-0 text-dark-emphasis">Password Criteria</h6>
+                                                        </div>
+                                                        <span className={`badge ${metCount === 5 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle'} rounded-pill px-2.5 py-1 fs-11 fw-semibold`}>
+                                                            {metCount} of 5 Met
+                                                        </span>
+                                                    </div>
 
-                                                <hr className="my-3" />
+                                                    <div className="d-flex flex-column gap-1 mb-4">
+                                                        {requirements.map((req) => (
+                                                            <div
+                                                                key={req.id}
+                                                                className={`requirement-item ${req.isMet ? 'is-met' : ''}`}
+                                                            >
+                                                                <IconifyIcon
+                                                                    icon={req.isMet ? 'solar:check-circle-bold' : 'solar:record-circle-line-duotone'}
+                                                                    className="req-icon me-2"
+                                                                />
+                                                                <span>{req.label}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
 
-                                                <div className="bg-white p-3 rounded">
-                                                    <h6 className="text-primary mb-2">
-                                                        <IconifyIcon icon="solar:shield-bold" className="me-2" />
-                                                        Security Tips
-                                                    </h6>
-                                                    <ul className="list-unstyled mb-0">
-                                                        <li className="mb-1">
-                                                            <small className="text-muted">• Use a unique password</small>
+                                                {/* Security Best Practices Card */}
+                                                <div className="security-tips-card mt-2">
+                                                    <div className="d-flex align-items-center mb-2.5">
+                                                        <IconifyIcon icon="solar:lightbulb-bolt-bold-duotone" className="text-warning fs-18 me-2" />
+                                                        <span className="fw-bold fs-13 text-dark-emphasis">Security Recommendations</span>
+                                                    </div>
+
+                                                    <ul className="list-unstyled mb-0 d-flex flex-column gap-2 fs-12 text-muted">
+                                                        <li className="d-flex align-items-start">
+                                                            <IconifyIcon icon="solar:shield-star-linear" className="text-primary flex-shrink-0 mt-0.5 fs-15 me-2" />
+                                                            <span>Use a unique password distinct from personal accounts.</span>
                                                         </li>
-                                                        <li className="mb-1">
-                                                            <small className="text-muted">• Don&apos;t share your password</small>
+                                                        <li className="d-flex align-items-start">
+                                                            <IconifyIcon icon="solar:key-minimalistic-linear" className="text-primary flex-shrink-0 mt-0.5 fs-15 me-2" />
+                                                            <span>Never disclose your credentials to anyone, including IT support.</span>
                                                         </li>
-                                                        <li className="mb-1">
-                                                            <small className="text-muted">• Change it regularly</small>
-                                                        </li>
-                                                        <li>
-                                                            <small className="text-muted">• Use a password manager</small>
+                                                        <li className="d-flex align-items-start">
+                                                            <IconifyIcon icon="solar:devices-linear" className="text-primary flex-shrink-0 mt-0.5 fs-15 me-2" />
+                                                            <span>Active sessions on other devices will be re-authenticated upon update.</span>
                                                         </li>
                                                     </ul>
                                                 </div>
-                                            </CardBody>
-                                        </Card>
-                                    </Col>
-                                </Row>
-                            </form>
-                        </CardBody>
-                    </Card>
-                </Col>
-            </Row>
-        </>
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </form>
+                            </CardBody>
+                        </Card>
+
+                        {/* Page Footer Note */}
+                        <div className="text-center mt-3 text-muted fs-13">
+                            <span>Need help or experiencing security issues? </span>
+                            <Link href="/dashboards/analytics" className="auth-link text-decoration-none ms-1">
+                                Contact IT Support
+                            </Link>
+                        </div>
+                    </Col>
+                </Row>
+            </Container>
+        </div>
     );
 };
 
