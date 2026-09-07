@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { Modal } from 'react-bootstrap';
+import { useRouter, usePathname } from 'next/navigation';
+import { Modal, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useMenuPermissionContext } from '@/context/MenuPermissionContext';
+import { usePageTransition } from '@/context/PageTransitionContext';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
 
 // Common sub-tabs and quick deep-links that augment the main menu tree
@@ -284,8 +285,12 @@ const HighlightText = ({ text, query }) => {
 
 const PageSearch = () => {
   const router = useRouter();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [navigatingItem, setNavigatingItem] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isMac, setIsMac] = useState(false);
   const [recentSearches, setRecentSearches] = useState([]);
@@ -297,6 +302,17 @@ const PageSearch = () => {
   const menuSource = (menuContext?.filteredMenuItems && menuContext.filteredMenuItems.length > 0)
     ? menuContext.filteredMenuItems
     : MENU_ITEMS;
+
+  // Auto-close modal once target page has loaded (pathname changed)
+  useEffect(() => {
+    if (navigatingItem) {
+      setIsOpen(false);
+      setQuery('');
+      setDebouncedQuery('');
+      setIsSearching(false);
+      setNavigatingItem(null);
+    }
+  }, [pathname]);
 
   // Detect OS for shortcut display (Mac: ⌘K, Windows/Linux: Ctrl+K)
   useEffect(() => {
@@ -315,6 +331,38 @@ const PageSearch = () => {
     }
   }, []);
 
+  // Handle live typing with debounced loading state
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setQuery(val);
+    if (val.trim()) {
+      setIsSearching(true);
+    } else {
+      setIsSearching(false);
+      setDebouncedQuery('');
+    }
+  };
+
+  // Debounce search calculation and turn off spinner
+  useEffect(() => {
+    if (!query.trim()) {
+      setDebouncedQuery('');
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query.trim());
+      setIsSearching(false);
+    }, 280);
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  // Synchronous check to guarantee spinner appears on the exact first frame of user input
+  const isSearchActive = isSearching || (query.trim().length > 0 && query.trim() !== debouncedQuery.trim());
+
   // Global Ctrl+K / Cmd+K keyboard listener
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
@@ -328,24 +376,37 @@ const PageSearch = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
-  // Index all accessible pages
+  // Index all accessible pages with strict deduplication
   const searchablePages = useMemo(() => {
     const flattened = flattenMenuItems(menuSource);
     
     // Add supplementary items if they are relevant and not duplicate labels
     const allowedSupplements = QUICK_SUPPLEMENTARY_ITEMS.filter(
-      (item) => !flattened.some((f) => f.label.toLowerCase() === item.label.toLowerCase())
+      (item) => !flattened.some((f) => f.label.toLowerCase() === item.label.toLowerCase() || f.url === item.url)
     ).map((item) => ({
       ...item,
       searchTerms: `${item.label} ${item.module || ''} ${(item.breadcrumbs || []).join(' ')} ${item.url ? item.url.replace(/[\/\-_?=&]/g, ' ') : ''} ${item.searchTerms || ''}`.toLowerCase(),
     }));
 
-    return [...flattened, ...allowedSupplements];
+    const combined = [...flattened, ...allowedSupplements];
+    const seen = new Set();
+    const uniqueList = [];
+
+    for (const item of combined) {
+      if (!item || !item.url) continue;
+      const dedupeKey = `${(item.label || '').trim().toLowerCase()}:::${(item.url || '').trim().toLowerCase()}`;
+      if (!seen.has(dedupeKey)) {
+        seen.add(dedupeKey);
+        uniqueList.push(item);
+      }
+    }
+
+    return uniqueList;
   }, [menuSource]);
 
   // Compute search results with relevance scoring
   const searchResults = useMemo(() => {
-    const cleanQuery = query.trim().toLowerCase();
+    const cleanQuery = debouncedQuery.trim().toLowerCase();
     if (!cleanQuery) return [];
 
     const terms = cleanQuery.split(/\s+/).filter(Boolean);
@@ -388,7 +449,7 @@ const PageSearch = () => {
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 20); // Top 20 results
-  }, [query, searchablePages]);
+  }, [debouncedQuery, searchablePages]);
 
   // Group search results by Module for clean section headers
   const groupedResults = useMemo(() => {
@@ -424,11 +485,20 @@ const PageSearch = () => {
   // Reset selected index when query or results change
   useEffect(() => {
     setSelectedIndex(0);
-  }, [query, searchResults.length]);
+  }, [debouncedQuery, searchResults.length]);
+
+  const { startTransition } = usePageTransition();
 
   // Handle page navigation
   const handleSelectPage = useCallback((page) => {
     if (!page || !page.url) return;
+
+    setNavigatingItem(page);
+
+    // Trigger visible page loading transition
+    if (typeof startTransition === 'function') {
+      startTransition(page.label);
+    }
 
     // Save to recent searches (keep max 6)
     try {
@@ -440,10 +510,16 @@ const PageSearch = () => {
       localStorage.setItem('tcl_recent_page_searches', JSON.stringify(updatedRecent));
     } catch (err) {}
 
-    setIsOpen(false);
-    setQuery('');
-    router.push(page.url);
-  }, [recentSearches, router]);
+    // Short delay to render active item spinner then close modal and push route
+    setTimeout(() => {
+      setIsOpen(false);
+      setQuery('');
+      setDebouncedQuery('');
+      setIsSearching(false);
+      setNavigatingItem(null);
+      router.push(page.url);
+    }, 120);
+  }, [recentSearches, router, startTransition]);
 
   // Clear recent searches
   const handleClearRecent = (e) => {
@@ -456,7 +532,7 @@ const PageSearch = () => {
 
   // Keyboard navigation inside modal input
   const handleKeyDown = (e) => {
-    const itemsToNavigate = query.trim()
+    const itemsToNavigate = debouncedQuery.trim()
       ? searchResults
       : (recentSearches.length > 0 ? recentSearches : suggestedShortcuts);
 
@@ -491,7 +567,7 @@ const PageSearch = () => {
   }, [selectedIndex]);
 
   // Flattened active list for index matching
-  const currentActiveList = query.trim()
+  const currentActiveList = debouncedQuery.trim()
     ? searchResults
     : (recentSearches.length > 0 ? recentSearches : suggestedShortcuts);
 
@@ -538,14 +614,18 @@ const PageSearch = () => {
         onEntered={() => inputRef.current?.focus()}
       >
         <div className="page-search-header">
-          <IconifyIcon icon="ri:search-line" className="search-input-icon text-muted fs-20" />
+          {isSearchActive || Boolean(navigatingItem) || menuContext?.loading ? (
+            <Spinner animation="border" size="sm" variant="primary" className="search-input-spinner me-1" />
+          ) : (
+            <IconifyIcon icon="ri:search-line" className="search-input-icon text-muted fs-20" />
+          )}
           <input
             ref={inputRef}
             type="text"
             className="page-search-input"
             placeholder="Type a page, tab, or module name..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
           />
           {query ? (
@@ -554,6 +634,9 @@ const PageSearch = () => {
               className="search-clear-btn"
               onClick={() => {
                 setQuery('');
+                setDebouncedQuery('');
+                setIsSearching(false);
+                setNavigatingItem(null);
                 inputRef.current?.focus();
               }}
               title="Clear search"
@@ -568,7 +651,27 @@ const PageSearch = () => {
         </div>
 
         <div className="page-search-body" ref={resultsContainerRef}>
-          {query.trim() ? (
+          {isSearchActive ? (
+            /* Loading Spinner View while searching is in progress */
+            <div className="page-search-loading text-center py-5">
+              <div className="search-spinner-wrap mb-3">
+                <Spinner animation="border" variant="primary" style={{ width: '2.2rem', height: '2.2rem' }} />
+              </div>
+              <h6 className="fw-semibold mb-1">Searching pages...</h6>
+              <p className="text-muted fs-13 mb-0">
+                Finding matching pages, tabs, and modules for &ldquo;<strong>{query}</strong>&rdquo;
+              </p>
+            </div>
+          ) : menuContext?.loading ? (
+            /* Loading system permissions */
+            <div className="page-search-loading text-center py-5">
+              <div className="search-spinner-wrap mb-3">
+                <Spinner animation="border" variant="primary" style={{ width: '2.2rem', height: '2.2rem' }} />
+              </div>
+              <h6 className="fw-semibold mb-1">Loading system pages...</h6>
+              <p className="text-muted fs-13 mb-0">Synchronizing accessible modules and permissions...</p>
+            </div>
+          ) : debouncedQuery.trim() ? (
             /* Results View */
             searchResults.length > 0 ? (
               <div className="page-search-results">
@@ -583,22 +686,27 @@ const PageSearch = () => {
                     {items.map((item) => {
                       const itemIndex = currentActiveList.findIndex((it) => it.url === item.url && it.label === item.label);
                       const isSelected = itemIndex === selectedIndex;
+                      const isItemNavigating = navigatingItem?.url === item.url;
 
                       return (
                         <div
                           key={item.key + item.url}
-                          className={`page-search-item ${isSelected ? 'is-selected' : ''}`}
+                          className={`page-search-item ${isSelected ? 'is-selected' : ''} ${isItemNavigating ? 'is-navigating' : ''}`}
                           onClick={() => handleSelectPage(item)}
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
                           role="button"
                           tabIndex={0}
                         >
                           <div className="page-search-item-icon">
-                            <IconifyIcon icon={item.icon || 'ri:file-list-line'} />
+                            {isItemNavigating ? (
+                              <Spinner animation="border" size="sm" variant="primary" />
+                            ) : (
+                              <IconifyIcon icon={item.icon || 'ri:file-list-line'} />
+                            )}
                           </div>
                           <div className="page-search-item-content">
                             <div className="page-search-item-title">
-                              <HighlightText text={item.label} query={query} />
+                              <HighlightText text={item.label} query={debouncedQuery} />
                             </div>
                             <div className="page-search-item-breadcrumb">
                               {item.breadcrumbs.map((crumb, cIdx) => (
@@ -610,7 +718,12 @@ const PageSearch = () => {
                             </div>
                           </div>
                           <div className="page-search-item-action">
-                            {isSelected ? (
+                            {isItemNavigating ? (
+                              <span className="enter-badge d-inline-flex align-items-center gap-1">
+                                <Spinner animation="border" size="sm" style={{ width: '0.8rem', height: '0.8rem', borderWidth: '1.5px' }} />
+                                <span>Opening...</span>
+                              </span>
+                            ) : isSelected ? (
                               <span className="enter-badge">
                                 <span>Go to page</span>
                                 <IconifyIcon icon="ri:corner-down-left-line" className="ms-1" />
@@ -633,7 +746,7 @@ const PageSearch = () => {
                 </div>
                 <h6 className="fw-semibold mb-1">No pages found</h6>
                 <p className="text-muted fs-13 mb-0">
-                  No matching page or tab found for &ldquo;<strong>{query}</strong>&rdquo;. Try searching for &ldquo;Employee&rdquo;, &ldquo;Attendance&rdquo;, or &ldquo;Payroll&rdquo;.
+                  No matching page or tab found for &ldquo;<strong>{debouncedQuery}</strong>&rdquo;. Try searching for &ldquo;Employee&rdquo;, &ldquo;Attendance&rdquo;, &ldquo;GL Wiring&rdquo;, or &ldquo;Payroll&rdquo;.
                 </p>
               </div>
             )
@@ -657,17 +770,22 @@ const PageSearch = () => {
                   </div>
                   {recentSearches.map((item, idx) => {
                     const isSelected = idx === selectedIndex;
+                    const isItemNavigating = navigatingItem?.url === item.url;
                     return (
                       <div
                         key={'recent-' + item.url + idx}
-                        className={`page-search-item ${isSelected ? 'is-selected' : ''}`}
+                        className={`page-search-item ${isSelected ? 'is-selected' : ''} ${isItemNavigating ? 'is-navigating' : ''}`}
                         onClick={() => handleSelectPage(item)}
                         onMouseEnter={() => setSelectedIndex(idx)}
                         role="button"
                         tabIndex={0}
                       >
                         <div className="page-search-item-icon recent-icon">
-                          <IconifyIcon icon={item.icon || 'ri:time-line'} />
+                          {isItemNavigating ? (
+                            <Spinner animation="border" size="sm" variant="primary" />
+                          ) : (
+                            <IconifyIcon icon={item.icon || 'ri:time-line'} />
+                          )}
                         </div>
                         <div className="page-search-item-content">
                           <div className="page-search-item-title">{item.label}</div>
@@ -676,11 +794,16 @@ const PageSearch = () => {
                           </div>
                         </div>
                         <div className="page-search-item-action">
-                          {isSelected && (
+                          {isItemNavigating ? (
+                            <span className="enter-badge d-inline-flex align-items-center gap-1">
+                              <Spinner animation="border" size="sm" style={{ width: '0.8rem', height: '0.8rem', borderWidth: '1.5px' }} />
+                              <span>Opening...</span>
+                            </span>
+                          ) : isSelected ? (
                             <span className="enter-badge">
                               <IconifyIcon icon="ri:corner-down-left-line" />
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     );
@@ -700,18 +823,23 @@ const PageSearch = () => {
                   {suggestedShortcuts.map((item, idx) => {
                     const actualIdx = recentSearches.length + idx;
                     const isSelected = actualIdx === selectedIndex;
+                    const isItemNavigating = navigatingItem?.url === item.url;
 
                     return (
                       <div
                         key={'suggested-' + item.url + idx}
-                        className={`quick-jump-card ${isSelected ? 'is-selected' : ''}`}
+                        className={`quick-jump-card ${isSelected ? 'is-selected' : ''} ${isItemNavigating ? 'is-navigating' : ''}`}
                         onClick={() => handleSelectPage(item)}
                         onMouseEnter={() => setSelectedIndex(actualIdx)}
                         role="button"
                         tabIndex={0}
                       >
                         <div className="quick-jump-icon">
-                          <IconifyIcon icon={item.icon} />
+                          {isItemNavigating ? (
+                            <Spinner animation="border" size="sm" variant="primary" />
+                          ) : (
+                            <IconifyIcon icon={item.icon} />
+                          )}
                         </div>
                         <div className="quick-jump-details">
                           <div className="quick-jump-title">{item.label}</div>

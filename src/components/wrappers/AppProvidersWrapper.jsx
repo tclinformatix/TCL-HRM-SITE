@@ -13,6 +13,7 @@ import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
+import { PageTransitionProvider } from '@/context/PageTransitionContext';
 import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
 import DynamicTitleLoader from '@/components/utils/DynamicTitleLoader';
 import { showToast } from '@/utils/toast';
@@ -238,9 +239,11 @@ const AppProvidersWrapper = ({ children }) => {
             <AppNotificationProvider>
               <MenuPermissionProvider>
                 <NavigationHistoryProvider>
-                  <GlobalScrollReset />
-                  <DynamicTitleLoader />
-                  {children}
+                  <PageTransitionProvider>
+                    <GlobalScrollReset />
+                    <DynamicTitleLoader />
+                    {children}
+                  </PageTransitionProvider>
                 </NavigationHistoryProvider>
               </MenuPermissionProvider>
             </AppNotificationProvider>
