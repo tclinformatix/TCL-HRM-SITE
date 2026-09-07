@@ -696,6 +696,24 @@ export const MENU_ITEMS = [
         url: '/salary/salary-advance-settings',
         parentKey: 'salary-advance',
       },
+      {
+        key: 'early-payout-settings',
+        label: 'Early Payout Settings',
+        url: '/salary/early-payout-settings',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'my-early-payouts',
+        label: 'My Early Payouts',
+        url: '/salary/my-early-payouts',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'employee-early-payouts',
+        label: 'Employee Early Payouts',
+        url: '/salary/employee-early-payouts',
+        parentKey: 'salary-advance',
+      },
     ],
   },
   {
