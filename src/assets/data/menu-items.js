@@ -697,19 +697,19 @@ export const MENU_ITEMS = [
         parentKey: 'salary-advance',
       },
       {
-        key: 'early-payout-settings',
+        key: 'payroll-payment-collection-settings',
         label: 'Early Payout Settings',
         url: '/salary/early-payout-settings',
         parentKey: 'salary-advance',
       },
       {
-        key: 'my-early-payouts',
+        key: 'my-payroll-payment-collection',
         label: 'My Early Payouts',
         url: '/salary/my-early-payouts',
         parentKey: 'salary-advance',
       },
       {
-        key: 'employee-early-payouts',
+        key: 'employee-payroll-payment-collection-request',
         label: 'Employee Early Payouts',
         url: '/salary/employee-early-payouts',
         parentKey: 'salary-advance',
