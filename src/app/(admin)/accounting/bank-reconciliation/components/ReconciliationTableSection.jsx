@@ -247,20 +247,24 @@ const ReconciliationTableSection = ({
                 onClick={handleClearFilters}
                 disabled={appliedFilters.length === 0}
               />
+              {can.update && openRecon && (
+                <Button
+                  pill
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowCloseConfirm(true)}
+                  disabled={busy}
+                  icon="solar:lock-keyhole-minimalistic-broken"
+                >
+                  Close Reconciliation {openRecon.cleared_count !== undefined && openRecon.cleared_count > 0 ? `(${openRecon.cleared_count})` : ''}
+                </Button>
+              )}
             </Col>
           </Row>
         </FilterContainer>
       </div>
 
       <div className="px-3 pb-3">
-        {can.update && openRecon && (
-          <div className="d-flex justify-content-end mb-2">
-            <Button variant="outline-primary" size="sm" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
-              <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" className="me-2" />
-              Close Reconciliation {openRecon.cleared_count !== undefined && openRecon.cleared_count > 0 ? `(${openRecon.cleared_count})` : ''}
-            </Button>
-          </div>
-        )}
 
         <SmartTableSection
           title="Reconciliations"
