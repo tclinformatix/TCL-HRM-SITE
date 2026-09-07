@@ -401,7 +401,6 @@ const MyProfilePage = () => {
                   <InfoItem
                     label="Personal Contact"
                     value={contact?.personal_contact_no}
-                    href={contact?.personal_contact_no ? `tel:${contact.personal_contact_no}` : null}
                     isCopyable
                   />
                 </Col>
@@ -409,7 +408,6 @@ const MyProfilePage = () => {
                   <InfoItem
                     label="Office Contact"
                     value={contact?.office_contact_no}
-                    href={contact?.office_contact_no ? `tel:${contact.office_contact_no}` : null}
                     isCopyable
                   />
                 </Col>
@@ -417,7 +415,6 @@ const MyProfilePage = () => {
                   <InfoItem
                     label="Alternative Contact"
                     value={contact?.alternative_contact_no}
-                    href={contact?.alternative_contact_no ? `tel:${contact.alternative_contact_no}` : null}
                     isCopyable
                   />
                 </Col>
