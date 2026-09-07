@@ -305,18 +305,33 @@ const PayrollRunRecordsPage = () => {
      * modal needs, and a second round trip to learn what is on screen would be slower and
      * could disagree with it.
      */
+    const toDisbursementRow = useCallback((record, employeeId) => ({
+        id: employeeId,
+        employee_full_name: record.employee_name || employeeId,
+        is_paid: !isUnpaid(employeeId),
+        net_salary: record.net_salary || 0,
+        location_name: record.employee_working_location || 'Unassigned',
+        payment_method: record.payment_method || '',
+    }), [isUnpaid]);
+
     const disbursementCandidates = useMemo(() => selectedEmployeesForDisbursement.map((employeeId) => {
         const record = excelData.find(
             r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString()) || {};
-        return {
-            id: employeeId,
-            employee_full_name: record.employee_name || employeeId,
-            is_paid: !isUnpaid(employeeId),
-            net_salary: record.net_salary || 0,
-            location_name: record.employee_working_location || 'Unassigned',
-            payment_method: record.payment_method || '',
-        };
-    }), [selectedEmployeesForDisbursement, excelData, isUnpaid]);
+        return toDisbursementRow(record, employeeId);
+    }), [selectedEmployeesForDisbursement, excelData, toDisbursementRow]);
+
+    /**
+     * Everyone on the sheet, not just the ticked rows.
+     *
+     * Disbursing *from* a bank advice takes its batch from the letter's schedule, which
+     * may name somebody who was never ticked here. Without the full roster the modal
+     * could not resolve those people's pay or paid state, and would quietly show the
+     * letter as smaller than it is.
+     */
+    const disbursementRoster = useMemo(() => excelData.map((record) => {
+        const employeeId = (record.employee_id_display || record.employee)?.toString();
+        return toDisbursementRow(record, employeeId);
+    }), [excelData, toDisbursementRow]);
 
     const handleDisbursementSave = async () => {
         if (selectedEmployeesForDisbursement.length === 0) {
@@ -2280,7 +2295,16 @@ const PayrollRunRecordsPage = () => {
                         white-space: nowrap;
                         transform: translate(-50%, 5px);
                     }
-                    @media (max-width: 967.98px) {
+                    /* One breakpoint, no overlap.
+                       These used to be max-width 967.98px for the stacked layout and
+                       min-width 768px for a 460px search — ranges that overlap between
+                       768px and 967.98px. Both were !important at equal specificity, so
+                       source order decided, and the 460px rule won: right through the
+                       tablet range the search was pinned to a fixed 460px inside a
+                       container that had already become flex-direction column with
+                       align-items stretch. Two controls in one row must not change
+                       layout at two different widths. */
+                    @media (max-width: 991.98px) {
                         .responsive-actions-container {
                             width: 100% !important;
                             flex-direction: column !important;
@@ -2293,10 +2317,23 @@ const PayrollRunRecordsPage = () => {
                             width: 100% !important;
                             max-width: 100% !important;
                         }
+                        /* The reserved widths exist to stop a wide row reflowing. Once the
+                           row is a stack there are no siblings to shove, and holding a
+                           215px floor would leave the buttons short of the full width
+                           everything else stretches to. */
+                        .responsive-action-slot {
+                            min-width: 0 !important;
+                            width: 100% !important;
+                        }
                     }
-                    @media (min-width: 768px) {
+                    @media (min-width: 992px) {
                         .responsive-search {
-                            width: 460px !important;
+                            width: 300px !important;
+                        }
+                    }
+                    @media (min-width: 1600px) {
+                        .responsive-search {
+                            width: 420px !important;
                         }
                     }
                     .excel-container::-webkit-scrollbar,
@@ -2591,29 +2628,44 @@ const PayrollRunRecordsPage = () => {
                         </div>
                     </div>
 
-                    <div className="d-flex align-items-center flex-wrap justify-content-end gap-2 responsive-actions-container">
-                        {!isReadOnly && (
-                            <div className="d-flex align-items-center gap-1 me-1">
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
-                                    onClick={handleUndo}
-                                    disabled={historyIndex <= 0}
-                                    title="Undo (Ctrl+Z)"
-                                >
-                                    <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
-                                    onClick={handleRedo}
-                                    disabled={historyIndex >= history.length - 1}
-                                    title="Redo (Ctrl+Y)"
-                                >
-                                    <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
-                                </button>
-                            </div>
-                        )}
+                    {/* Fixed geometry, deliberately.
+                        Every control below is *always rendered* and disabled when it does
+                        not apply, and each sits in a slot with a reserved width. The old
+                        row unmounted controls as async data landed — the location filter
+                        appeared once `excelData` produced a second location, the
+                        Disbursement dropdown once `runDetails` said APPROVED, undo/redo
+                        once permissions resolved — and swapped a "Bulk Update" button for
+                        a wider "Export to Excel" one. Every one of those changed the row's
+                        width, and because the row was `justify-content-end` the change
+                        reflowed every sibling leftward. Reserving the space is what stops
+                        the toolbar moving; disabling rather than hiding is also what tells
+                        somebody *why* a control is unavailable. */}
+                    {/* `ms-auto` pushes the whole cluster right; the items inside stay
+                        left-aligned. The row used to be `justify-content-end`, where any
+                        control changing width re-anchored every sibling to its left.
+                        Right-aligning the block instead of its contents keeps each
+                        control's position independent of its neighbours' widths. */}
+                    <div className="d-flex align-items-center flex-wrap gap-2 ms-auto responsive-actions-container">
+                        <div className="d-flex align-items-center gap-1 me-1">
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                onClick={handleUndo}
+                                disabled={isReadOnly || historyIndex <= 0}
+                                title="Undo (Ctrl+Z)"
+                            >
+                                <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                onClick={handleRedo}
+                                disabled={isReadOnly || historyIndex >= history.length - 1}
+                                title="Redo (Ctrl+Y)"
+                            >
+                                <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
+                            </button>
+                        </div>
                         <TableSearch
                             placeholder="Search employee, ID..."
                             value={searchQuery}
@@ -2622,22 +2674,65 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {uniqueLocations.length > 1 && (
+                        {/* Rendered whatever `uniqueLocations` holds. It derives from
+                            `excelData`, which arrives after first paint, so the old
+                            `length > 1` guard made this pop into existence and shove its
+                            neighbours sideways.
+                            The width lives on this wrapper, not on the dropdown: the
+                            component's own root is `w-100`, so inside a flex row it
+                            stretches to the whole line unless something bounds it. */}
+                        <div className="responsive-action-slot" style={{ width: 180 }}>
                             <UniversalSearchableDropdown
                                 name="location_filter"
                                 size="md"
                                 options={uniqueLocations}
                                 value={selectedLocation}
                                 onChange={(e) => setSelectedLocation(e.target.value)}
-                                disabled={isCalculating}
+                                disabled={isCalculating || uniqueLocations.length < 2}
                                 placeholder="All Locations"
                                 showIcon={false}
                                 isClearable
-                                style={{ width: '180px', minHeight: '31px' }}
+                                style={{ minHeight: '31px' }}
                             />
-                        )}
+                        </div>
 
-                        {canAddEmployees && (
+                        {/* Secondary slot: Bulk Update and Export are mutually exclusive
+                            on permissions that resolve async, so they share one reserved
+                            width instead of swapping two different ones. */}
+                        <div className="d-flex justify-content-end responsive-action-slot" style={{ minWidth: 150 }}>
+                            {runDetails?.can_edit && can.bulkUpload ? (
+                                <AppButton
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={() => setShowBulkModal(true)}
+                                    icon="solar:upload-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Bulk Update
+                                </AppButton>
+                            ) : (
+                                can.export !== false && can.bulkUpload && (
+                                    <AppButton
+                                        variant="success"
+                                        size="sm"
+                                        onClick={handleExportExcel}
+                                        icon="solar:file-check-broken"
+                                        disabled={isCalculating}
+                                        className="responsive-action-btn"
+                                    >
+                                        Export to Excel
+                                    </AppButton>
+                                )
+                            )}
+                        </div>
+
+                        {/* Primary slot. "Add Employees" (DRAFT/CALCULATED) and
+                            "Disbursement" (APPROVED) can never be true at once, so one
+                            reserved width serves both rather than leaving a permanent gap
+                            for whichever is absent. */}
+                        <div className="d-flex justify-content-end responsive-action-slot" style={{ minWidth: 215 }}>
+                        {canAddEmployees ? (
                             <AppButton
                                 variant="outline-primary"
                                 size="sm"
@@ -2648,41 +2743,22 @@ const PayrollRunRecordsPage = () => {
                             >
                                 Add Employees
                             </AppButton>
-                        )}
-
-                        {runDetails?.can_edit && can.bulkUpload ? (
-                            <AppButton
-                                variant="primary"
-                                size="sm"
-                                onClick={() => setShowBulkModal(true)}
-                                icon="solar:upload-broken"
-                                disabled={isCalculating}
-                                className="responsive-action-btn"
-                            >
-                                Bulk Update
-                            </AppButton>
                         ) : (
-                            can.export !== false && can.bulkUpload && (
-                                <AppButton
-                                    variant="success"
-                                    size="sm"
-                                    onClick={handleExportExcel}
-                                    icon="solar:file-check-broken"
-                                    disabled={isCalculating}
-                                    className="responsive-action-btn"
-                                >
-                                    Export to Excel
-                                </AppButton>
-                            )
-                        )}
-                        {/* One control, not three.
+                        /* One control, not three.
                             The old row put "Select All Unpaid in {selectedLocation}",
                             "Deselect All (n)" and "Disburse Selected" side by side, and
                             AppButton forces `text-nowrap` at a fixed 32px height — so a
                             location named anything longer than a word pushed the toolbar off
                             its own card with no way to wrap or shrink. The selection actions
-                            belong together anyway: they are three verbs on one noun. */}
-                        {isApproved && (
+                            belong together anyway: they are three verbs on one noun.
+
+                            The count stays in the label, but the toggle now has a fixed
+                            `minWidth` wide enough for it. Unconstrained, "Disbursement"
+                            → "Disbursement (17)" re-measured the button on every tick of
+                            a checkbox, and in a right-anchored row that width change
+                            shoved every sibling — the "jumps with different selections"
+                            symptom. Inside a fixed box the text changes and nothing
+                            moves; tabular figures stop the digits themselves jittering. */
                             <RichActionDropdown
                                 label={selectedEmployeesForDisbursement.length > 0
                                     ? `Disbursement (${selectedEmployeesForDisbursement.length})`
@@ -2691,8 +2767,9 @@ const PayrollRunRecordsPage = () => {
                                 variant={selectedEmployeesForDisbursement.length > 0
                                     ? 'primary' : 'outline-primary'}
                                 loading={isDisbursing}
-                                disabled={isCalculating}
+                                disabled={isCalculating || !isApproved}
                                 className="responsive-action-btn"
+                                style={{ minWidth: 215, fontVariantNumeric: 'tabular-nums' }}
                                 items={[
                                     {
                                         label: 'Disburse Selected',
@@ -2728,6 +2805,7 @@ const PayrollRunRecordsPage = () => {
                                 ]}
                             />
                         )}
+                        </div>
                     </div>
                 </div>
 
@@ -3113,6 +3191,7 @@ const PayrollRunRecordsPage = () => {
                     onHide={() => setShowDisbursementModal(false)}
                     onSubmit={confirmDisbursement}
                     employees={disbursementCandidates}
+                    roster={disbursementRoster}
                     companyId={companyId}
                     settings={disbursementSettings}
                     advices={advices}
