@@ -23,17 +23,22 @@ const ConfigPanel = ({ step, state, onBack, children }) => {
 
     return (
         <ConfigPanelContext.Provider value={{ setHeaderActions }}>
-            <div className="mb-3">
-                <BackButton onClick={onBack} text="Back to setup" variant="soft-secondary" />
-            </div>
-
-            <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3">
                 <div className="d-flex align-items-center gap-2">
+                    {onBack && (
+                        <BackButton
+                            onClick={onBack}
+                            text="Back to setup"
+                            variant="soft-secondary"
+                            pill
+                            size="sm"
+                        />
+                    )}
                     <span
-                        className="d-inline-flex align-items-center justify-content-center"
+                        className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
                         style={{
-                            width: 40,
-                            height: 40,
+                            width: 38,
+                            height: 38,
                             borderRadius: '50%',
                             background: 'var(--bs-primary-bg-subtle)',
                             color: 'var(--bs-primary)',
