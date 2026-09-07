@@ -6,6 +6,7 @@ import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { formatAmount } from '@/utils/numberFormatter'
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { riskApi, riskAnalyticsApi } from '../../utils/riskApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -16,6 +17,7 @@ export default function MatrixTab({ projectCode }) {
   const [risks, setRisks] = useState([])
   const [exposure, setExposure] = useState(null)
   const [loading, setLoading] = useState(false)
+  const { isDark } = useChartTheme()
 
   useEffect(() => {
     setLoading(true)
@@ -53,16 +55,21 @@ export default function MatrixTab({ projectCode }) {
         type: 'heatmap',
         toolbar: { show: false },
         fontFamily: 'inherit',
+        background: 'transparent',
       },
       dataLabels: {
         enabled: true,
         style: {
           fontSize: '13px',
           fontWeight: '600',
+          colors: [isDark ? '#f8fafc' : '#1e293b'],
         },
         formatter: function (val) {
           return val > 0 ? val : ''
         },
+      },
+      theme: {
+        mode: isDark ? 'dark' : 'light',
       },
       plotOptions: {
         heatmap: {
@@ -70,10 +77,10 @@ export default function MatrixTab({ projectCode }) {
           enableShades: false,
           colorScale: {
             ranges: [
-              { from: 0, to: 0, color: '#f8f9fa', foreColor: '#a1a8b3' },
-              { from: 1, to: 1, color: '#d1e7dd', foreColor: '#0f5132' },
-              { from: 2, to: 3, color: '#fff3cd', foreColor: '#664d03' },
-              { from: 4, to: 999, color: '#f8d7da', foreColor: '#842029' },
+              { from: 0, to: 0, color: isDark ? '#1e293b' : '#f8f9fa', foreColor: isDark ? '#64748b' : '#a1a8b3' },
+              { from: 1, to: 1, color: '#5cc184', foreColor: '#ffffff' },
+              { from: 2, to: 3, color: '#f0934e', foreColor: '#ffffff' },
+              { from: 4, to: 999, color: '#e96767', foreColor: '#ffffff' },
             ],
           },
         },
@@ -81,7 +88,7 @@ export default function MatrixTab({ projectCode }) {
       legend: { show: false },
       stroke: {
         width: 3,
-        colors: ['#ffffff'],
+        colors: [isDark ? '#1a2232' : '#ffffff'],
       },
       xaxis: {
         type: 'category',
@@ -89,6 +96,7 @@ export default function MatrixTab({ projectCode }) {
           style: {
             fontSize: '11px',
             fontWeight: 600,
+            colors: isDark ? '#94a3b8' : '#64748b',
           },
         },
       },
@@ -97,11 +105,15 @@ export default function MatrixTab({ projectCode }) {
           style: {
             fontSize: '11px',
             fontWeight: 600,
+            colors: isDark ? '#94a3b8' : '#64748b',
           },
         },
       },
+      tooltip: {
+        theme: isDark ? 'dark' : 'light',
+      },
     }),
-    []
+    [isDark]
   )
 
   return (
