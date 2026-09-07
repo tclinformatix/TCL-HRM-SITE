@@ -1,18 +1,16 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import { PAYMENT_STATUSES, PAYMENT_TYPES } from '../utils/helper'
 
 /**
  * Filter + scope bar for the payment register. Company drives every dependent read;
- * status/type/date narrow within the selected company. Mirrors the requisition-list
- * FilterContainer pattern.
+ * status/type/date narrow within the selected company.
  */
 const PaymentFilters = ({
   companyOptions = [],
@@ -97,6 +95,7 @@ const PaymentFilters = ({
             createDisabled={!company}
             showReset={true}
             onReset={onClearFilters}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenModelHistory}
           />

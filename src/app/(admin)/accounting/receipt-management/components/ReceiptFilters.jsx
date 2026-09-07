@@ -95,6 +95,7 @@ const ReceiptFilters = ({
             createDisabled={!company}
             showReset={true}
             onReset={onClearFilters}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenModelHistory}
           />
