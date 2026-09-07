@@ -89,9 +89,9 @@ const StepCard = ({ step, state, onOpen, isLast = false }) => {
 
                     {/* Live Configured Summary Pill */}
                     {summary && summary !== step.description && (
-                        <div className="mt-1">
-                            <span className="d-inline-flex align-items-center gap-1.5 text-body-secondary fs-12 bg-light-subtle px-2.5 py-0.5 rounded border border-light-subtle">
-                                <IconifyIcon icon="solar:info-circle-broken" className="fs-13 text-primary" style={{ opacity: 0.8 }} />
+                        <div className="mt-1.5">
+                            <span className="d-inline-flex align-items-center gap-2 text-body-secondary fs-12 bg-light-subtle px-2 py-1 rounded border border-light-subtle" style={{ gap: '6px' }}>
+                                <IconifyIcon icon="solar:info-circle-broken" className="fs-14 text-primary flex-shrink-0" style={{ opacity: 0.85 }} />
                                 <span className="fw-medium text-body">{summary}</span>
                             </span>
                         </div>
