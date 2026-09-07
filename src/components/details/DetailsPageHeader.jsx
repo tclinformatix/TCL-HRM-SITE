@@ -33,35 +33,65 @@ function extractItemsFromNode(node) {
       let labelText = ''
       if (typeof props.label === 'string') {
         labelText = props.label
+      } else if (typeof props.title === 'string') {
+        labelText = props.title
+      } else if (typeof props['aria-label'] === 'string') {
+        labelText = props['aria-label']
       } else if (typeof props.children === 'string') {
         labelText = props.children.trim()
       } else if (Array.isArray(props.children)) {
         labelText = props.children
-          .filter((c) => typeof c === 'string' || typeof c === 'number')
+          .map((c) => {
+            if (typeof c === 'string' || typeof c === 'number') return c
+            if (React.isValidElement(c)) {
+              if (typeof c.props?.children === 'string') return c.props.children.trim()
+              if (typeof c.props?.title === 'string') return c.props.title.trim()
+            }
+            return ''
+          })
+          .filter(Boolean)
           .join(' ')
           .trim()
+      } else if (React.isValidElement(props.children)) {
+        if (typeof props.children.props?.children === 'string') {
+          labelText = props.children.props.children.trim()
+        }
       }
 
-      if (hasOnClick || labelText || props.icon) {
+      // Extract icon from props or from children
+      let extractedIcon = props.icon
+      if (!extractedIcon && React.isValidElement(props.children)) {
+        if (props.children.props?.icon) {
+          extractedIcon = props.children.props.icon
+        }
+      } else if (!extractedIcon && Array.isArray(props.children)) {
+        const iconChild = props.children.find((c) => React.isValidElement(c) && c.props?.icon)
+        if (iconChild) {
+          extractedIcon = iconChild.props.icon
+        }
+      }
+
+      if (hasOnClick || labelText || extractedIcon) {
         let iconColor = ''
         const variant = String(props.variant || '')
         if (variant.includes('danger')) iconColor = 'text-danger'
         else if (variant.includes('success')) iconColor = 'text-success'
         else if (variant.includes('warning')) iconColor = 'text-warning'
         else if (variant.includes('info')) iconColor = 'text-info'
+        else if (variant.includes('secondary')) iconColor = 'text-secondary'
         else if (variant.includes('primary')) iconColor = 'text-primary'
 
         dropdownItems.push({
           id: props.id || props.key || labelText || Math.random().toString(),
           label: labelText || 'Action',
-          icon: props.icon,
+          icon: extractedIcon,
           iconColor: iconColor,
           disabled: props.disabled,
           loading: props.loading,
           onClick: props.onClick,
           visible: props.visible !== false,
           category: variant.includes('danger') ? 'danger' : 'record',
-          customRender: (!labelText && !props.icon) ? () => element : undefined,
+          customRender: (!labelText && !extractedIcon) ? () => element : undefined,
         })
       } else {
         rawNodes.push(element)
