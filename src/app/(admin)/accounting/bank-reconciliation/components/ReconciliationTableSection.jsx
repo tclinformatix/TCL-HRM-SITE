@@ -1,14 +1,18 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import Button from '@/components/ui/AppButton'
+import FilterContainer from '@/components/ui/FilterContainer'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import useOpt from '@/hooks/useOpt'
-import ReconciliationFilters from './ReconciliationFilters'
 import { reconciliationApi } from '../utils/reconciliationApi'
 import { useReconciliationTableConfig } from '../hooks/useReconciliationTableConfig'
 import { toArray } from '../../accounting-configuration/shared/normalize'
@@ -16,7 +20,17 @@ import { showToast } from '@/utils/toast'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 /** Reconciliations: GL vs statement balance, close when matched. */
-const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatuses, uiPermissions }) => {
+const ReconciliationTableSection = ({
+  companyId,
+  companyOptions,
+  onCompany,
+  bankAccount,
+  bankAccounts,
+  bankAccountOptions,
+  onBank,
+  bankStatementStatuses,
+  uiPermissions,
+}) => {
   const can = uiPermissions.reconciliations
 
   const [busy, setBusy] = useState(false)
@@ -138,6 +152,38 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
     }
   }
 
+  const appliedFilters = useMemo(() => {
+    const list = []
+    if (bankAccount) {
+      list.push({
+        key: 'bank',
+        label: 'Bank Account',
+        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+      })
+    }
+    if (activeFilters.status) {
+      list.push({
+        key: 'status',
+        label: 'Status',
+        value: statusOptions.find((o) => String(o.value) === String(activeFilters.status))?.label ?? activeFilters.status,
+      })
+    }
+    return list
+  }, [bankAccount, bankAccountOptions, activeFilters.status, statusOptions])
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'bank') {
+      onBank?.('')
+    } else {
+      handleFilterChange(key, '')
+    }
+  }
+
+  const handleClearFilters = useCallback(() => {
+    setSearchText('')
+    patchUrl({ bank: '', status: '', search: '', page: '1' })
+  }, [patchUrl, setSearchText])
+
   if (!companyId) {
     return (
       <div className="p-3">
@@ -149,8 +195,6 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
     )
   }
 
-  const activeFilterCount = activeFilters.status ? 1 : 0
-
   return (
     <ModuleStateGuard
       apiError={apiError}
@@ -159,14 +203,56 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
       subName="Accounting"
       title="Reconciliations"
     >
-      <div className="p-3">
-        <ReconciliationFilters
-          status={activeFilters.status || ''}
-          onStatusChange={(val) => handleFilterChange('status', val)}
-          statusOptions={statusOptions}
-          activeFilterCount={activeFilterCount}
-        />
+      <div className="px-3 pt-2">
+        <FilterContainer
+          sticky={false}
+          activeFilterCount={appliedFilters.length}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
+        >
+          <Row className="g-2 align-items-end">
+            <Col md={4}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank?.(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Status"
+                options={statusOptions}
+                value={activeFilters.status || ''}
+                onChange={(e) => handleFilterChange('status', e.target.value)}
+                placeholder="All statuses"
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <ResetButton
+                onClick={handleClearFilters}
+                disabled={appliedFilters.length === 0}
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
+      </div>
 
+      <div className="px-3 pb-3">
         {can.update && openRecon && (
           <div className="d-flex justify-content-end mb-2">
             <Button variant="outline-primary" size="sm" onClick={() => setShowCloseConfirm(true)} disabled={busy}>
