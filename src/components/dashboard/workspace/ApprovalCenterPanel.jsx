@@ -1,16 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Badge, Card, CardBody, Form, Spinner } from 'react-bootstrap'
+import { Badge, Card, CardBody, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import IconActionButton from '@/components/ui/buttons/IconActionButton'
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import useDashboardQuery, { invalidateDashboard } from '@/hooks/useDashboardQuery'
-import { showToast } from '@/utils/toast'
-import { canActInline, normaliseApprovalActions, runApprovalAction } from '@/utils/approvalActions'
+import useDashboardQuery from '@/hooks/useDashboardQuery'
+import { canActInline, normaliseApprovalActions } from '@/utils/approvalActions'
+import ApprovalDecisionModal from './ApprovalDecisionModal'
 import useErpScope from './useErpScope'
+import useInlineApproval from './useInlineApproval'
 import WidgetBoundary from './WidgetBoundary'
 
 /**
@@ -194,6 +194,9 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
   )
 }
 
+/** Stable identity for a queue row, across both services. */
+const rowKey = (row) => (row ? `${row.source}-${row.approval_id}` : '')
+
 const ApprovalCenterPanel = ({
   approvals,
   filters = {},
@@ -205,11 +208,12 @@ const ApprovalCenterPanel = ({
 }) => {
   const [selected, setSelected] = useState(null)
   const [offset, setOffset] = useState(0)
-  // `{row, verb}` while the confirmation is open, then `busy` while it posts.
-  const [pending, setPending] = useState(null)
-  const [comments, setComments] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [actionError, setActionError] = useState('')
+
+  // The confirmation, the POST and the refresh afterwards, shared with the "Not
+  // in today" band so both decide a request the same way. Deciding here used to
+  // end in `invalidateDashboard`, which dropped every approval cache entry and
+  // took this panel down to a spinner to remove one row.
+  const decision = useInlineApproval({ keyOf: rowKey })
 
   const sources = approvals?.sources || []
   // Two services is the architecture, not a list length that varies at runtime,
@@ -350,50 +354,13 @@ const ApprovalCenterPanel = ({
   const pageStart = queueTotal ? offset + 1 : 0
   const pageEnd = Math.min(offset + PAGE_SIZE, queueTotal)
 
-  const openConfirm = useCallback((row, verb) => {
-    setPending({ row, verb })
-    setComments('')
-    setActionError('')
-  }, [])
-
-  const closeConfirm = useCallback(() => {
-    if (submitting) return
-    setPending(null)
-    setComments('')
-    setActionError('')
-  }, [submitting])
-
-  const confirmAction = useCallback(async () => {
-    if (!pending) return
-    const { row, verb } = pending
-    const actions = normaliseApprovalActions(row)
-
-    if (verb === 'reject' && actions?.commentRequiredOnReject && !comments.trim()) {
-      setActionError('A reason is required to reject this.')
-      return
-    }
-
-    setSubmitting(true)
-    setActionError('')
-    const result = await runApprovalAction(row, verb, comments.trim())
-    setSubmitting(false)
-
-    if (!result.ok) {
-      // Kept in the dialog rather than toasted away: the commonest failure here
-      // is "it is no longer your turn", and the reader needs it next to the row
-      // it refers to, not floating over the page after the modal closed.
-      setActionError(result.error)
-      return
-    }
-
-    setPending(null)
-    setComments('')
-    showToast(`${row.title || 'Item'} ${verb === 'approve' ? 'approved' : 'rejected'}.`, 'success')
-    // Drops every cached approval read, so the badge, the group chips and the
-    // queue all recount themselves. The row leaves the list on its own; nothing
-    // reloads the page.
-    invalidateDashboard('approvals')
-  }, [pending, comments])
+  // Rows already decided in this session are gone from the list before the
+  // refetch behind them lands, so the queue is right in the same frame as the
+  // click instead of one round trip later.
+  const rows = useMemo(
+    () => (queue.data?.rows || []).filter((row) => !decision.isDecided(row)),
+    [queue.data, decision],
+  )
 
   if (!approvals) return null
 
@@ -468,13 +435,13 @@ const ApprovalCenterPanel = ({
                   minHeight={100}
                   status={queue.status}
                   error={queue.error}
-                  isEmpty={queue.status === 'ready' && !(queue.data?.rows || []).length}
+                  isEmpty={queue.status === 'ready' && !rows.length}
                   emptyMessage="No items in this queue"
                   onRetry={queue.refetch}>
                   <>
-                    {(queue.data?.rows || []).map((row) => (
+                    {rows.map((row) => (
                       <QueueRow
-                        key={`${row.source}-${row.approval_id}`}
+                        key={rowKey(row)}
                         row={row}
                         allowActions={allowActions}
                         onAct={openConfirm}
@@ -485,6 +452,8 @@ const ApprovalCenterPanel = ({
                             ? pending.verb
                             : null
                         }
+                        onAct={decision.open}
+                        busy={decision.busyVerb(row)}
                       />
                     ))}
                     {queueTotal > PAGE_SIZE && (
@@ -518,43 +487,7 @@ const ApprovalCenterPanel = ({
         </WidgetBoundary>
       </CardBody>
 
-      <ActionConfirmModal
-        show={Boolean(pending)}
-        onHide={closeConfirm}
-        onConfirm={confirmAction}
-        actionName={pending?.verb === 'reject' ? 'Reject' : 'Approve'}
-        variant={pending?.verb === 'reject' ? 'danger' : 'success'}
-        icon={pending?.verb === 'reject'
-          ? 'solar:close-circle-broken'
-          : 'solar:check-circle-broken'}
-        itemName={pending?.row?.title || ''}
-        message={
-          pending?.verb === 'reject'
-            ? 'This sends the request back to whoever raised it.'
-            : 'This passes the request to the next approver, or completes it if you are the last.'
-        }
-        submitting={submitting}
-        error={actionError}>
-        <Form.Group className="mt-3 text-start">
-          <Form.Label style={{ fontSize: '0.8rem' }}>
-            Comment
-            {pending?.verb === 'reject'
-              && normaliseApprovalActions(pending?.row)?.commentRequiredOnReject && (
-                <span className="text-danger"> *</span>
-              )}
-          </Form.Label>
-          <Form.Control
-            as="textarea"
-            rows={2}
-            value={comments}
-            autoFocus
-            placeholder={pending?.verb === 'reject'
-              ? 'Why is this being sent back?'
-              : 'Optional note for the record'}
-            onChange={(event) => setComments(event.target.value)}
-          />
-        </Form.Group>
-      </ActionConfirmModal>
+      <ApprovalDecisionModal decision={decision} nameOf={(row) => row?.title || ''} />
     </Card>
   )
 }

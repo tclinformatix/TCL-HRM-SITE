@@ -72,16 +72,64 @@ const subscribe = (key, fn) => {
 }
 
 /**
- * Drop cached entries and make every mounted reader refetch.
+ * Drop cached entries and make every mounted reader refetch from nothing.
  *
- * Called after an approval is granted elsewhere in the app, so the counts
- * correct themselves without a page reload -- `invalidateDashboard('approvals')`.
+ * The hard form. Every matching widget loses its data, so every one of them
+ * falls back to its loading state -- a spinner where a panel was -- until the
+ * refetch lands. That is correct when the cached answer is KNOWN WRONG in a way
+ * that would mislead if shown for another second, and it is what a company or
+ * permission change needs.
+ *
+ * It is the wrong tool after an action the user just took on this page. See
+ * `revalidateDashboard`, which is what those call sites want and what they now
+ * use: approving one row should not blank the queue it was in, the badge above
+ * it and the three panels beside it.
+ *
  * A bare `invalidateDashboard()` clears everything.
  */
 export const invalidateDashboard = (prefix = '') => {
   const keys = [...store.keys()].filter((key) => key.includes(prefix))
   keys.forEach((key) => store.delete(key))
   keys.forEach(notify)
+}
+
+/**
+ * Refetch matching entries in the background, KEEPING what is on screen.
+ *
+ * The difference from `invalidateDashboard` is the whole point of it. That one
+ * deletes the entry, so `data` becomes null, `isLoading` becomes true, and every
+ * widget reading the key throws away its content and draws a spinner. On a page
+ * where six widgets share a prefix -- which is every page here -- approving a
+ * single leave request took the entire section down and rebuilt it, for perhaps
+ * two seconds, to change one row.
+ *
+ * This marks the entries stale and re-requests them. The envelope stays, so
+ * readers keep rendering their current values, report `isRefreshing` rather than
+ * `isLoading`, and swap in the new numbers when they arrive. Nothing flashes,
+ * nothing scrolls, no chart re-animates.
+ *
+ * `entry.at = 0` is not cosmetic: it defeats the `STALE_AFTER_MS` freshness
+ * check, so a widget that mounts a moment later -- a modal opening, a tab
+ * switching -- fetches instead of serving the answer we already know is behind.
+ *
+ * An entry with no `url` cannot be re-requested and is dropped instead, which
+ * cannot currently happen (every entry is written by `request`, which records
+ * its url) but is the safe direction if it ever does.
+ */
+export const revalidateDashboard = (prefix = '') => {
+  const stale = []
+  store.forEach((entry, key) => {
+    if (!key.includes(prefix)) return
+    if (!entry?.url) {
+      stale.push(key)
+      return
+    }
+    entry.at = 0
+    request(key, entry.url, { refresh: false })
+    notify(key)
+  })
+  stale.forEach((key) => store.delete(key))
+  stale.forEach(notify)
 }
 
 export const resolveBaseUrl = (service, override) => {
@@ -173,15 +221,16 @@ const request = async (key, url, { refresh }) => {
       const response = await authenticatedFetch(target, { method: 'GET' })
       if (!response.ok) {
         const error = await readError(response)
-        store.set(key, { envelope: existing?.envelope || null, error, status: classify(response), at: Date.now() })
+        store.set(key, { url, envelope: existing?.envelope || null, error, status: classify(response), at: Date.now() })
         return
       }
       const body = await response.json()
-      store.set(key, { envelope: normalise(body), error: null, status: 'ready', at: Date.now() })
+      store.set(key, { url, envelope: normalise(body), error: null, status: 'ready', at: Date.now() })
     } catch (error) {
       // A network failure or an expired session. Whatever was already on screen
       // stays there, marked stale, rather than the tab emptying itself.
       store.set(key, {
+        url,
         envelope: existing?.envelope || null,
         error: { message: error?.message || 'The request failed.', code: null, status: 0 },
         status: 'error',
@@ -194,7 +243,11 @@ const request = async (key, url, { refresh }) => {
     }
   })()
 
-  store.set(key, { ...(store.get(key) || {}), promise })
+  // `url` is recorded on the entry so `revalidateDashboard` can re-issue a
+  // request for a key it was handed by prefix, without a mounted reader to ask
+  // for the url. Without it, refreshing after an action could only be done by
+  // deleting the entry -- which is exactly the blanking it exists to avoid.
+  store.set(key, { ...(store.get(key) || {}), url, promise })
   return promise
 }
 

@@ -325,7 +325,7 @@ export function buildInsights({
         ? `${change.label} against the previous period, over `
           + `${totals.credited_days} of ${totals.working_days} owed days.`
         : `Over ${totals.credited_days} of ${totals.working_days} owed days.`,
-      { href: '/attendance/attendance-records', priority: 1 },
+      { href: '/attendance/record-attendance', priority: 1 },
     ))
   }
 
@@ -360,7 +360,7 @@ export function buildInsights({
       `Headcount moved by ${movement.net > 0 ? '+' : ''}${movement.net}`,
       `${movement.joiners} joined and ${movement.leavers} left. `
       + 'Counted from joining and departure dates inside the period.',
-      { href: '/employees', priority: 3 },
+      { href: '/employees/employee-list', priority: 3 },
     ))
   }
 

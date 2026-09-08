@@ -1,100 +1,166 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Card, CardBody, Spinner } from 'react-bootstrap'
+import { useEffect, useMemo, useState } from 'react'
+import { Badge, Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
+import { Avatar, Fact, greetingFor, tenureLabel } from '../IdentityBits'
 import HRQuickLinks from './HRQuickLinks'
 import HRReportsMenu from './HRReportsMenu'
 
 /**
- * A one-line welcome, and the two things HR reaches for that are not a number.
+ * Who is looking, what they are looking at, and the two things HR reaches for
+ * that are not a number.
  *
- * Deliberately not the employee workspace's identity card. That page is ABOUT
- * the person looking at it — their shift, their balance, their pay — so a face
- * and a tenure earn the space. This page is about a workforce; the reader is
- * the analyst, not the subject, and a hero card here would push the first real
- * figure below the fold to say something the reader already knows.
+ * ## The greeting is a real identity now
  *
- * So: a greeting, the scope in one line, and the two menus. One strip.
+ * This used to read the manifest's `username` and try to make a first name out
+ * of it. In this deployment the username IS the employee id, so the page opened
+ * with "Good evening, TCL10001" -- and it had a rule to detect that and drop the
+ * name entirely, which meant the usual outcome was an anonymous "Good evening"
+ * on a page that knew perfectly well who was reading it. Meanwhile the employee's
+ * own workspace, two clicks away, showed their photo, full name, role and tenure.
+ *
+ * The manifest now carries the caller's employee identity -- the same
+ * `identity()` payload the workspace card is built from, on the one call every
+ * analytics page already makes -- and this strip renders it with the same
+ * `Avatar` and `Fact` components, so the two pages greet the same person the
+ * same way.
+ *
+ * ## Still a strip, not the workspace's hero card
+ *
+ * The employee workspace is ABOUT the person looking at it, so a 76px face, a
+ * live clock and a shift track earn their space there. This page is about a
+ * workforce: the reader is the analyst, not the subject. So the same parts are
+ * arranged as one row -- a smaller face, the name, the facts inline -- and the
+ * right-hand side is given to what the reader came for: how many people are in
+ * view, every report they may download, and where to go next. The whole strip is
+ * shorter than the greeting-only version it replaces was tall on mobile.
  *
  * The clock is read once on mount rather than ticking. "Good morning" does not
  * need to be correct to the second, and a per-second interval on a page with
  * eight polling widgets is a re-render nobody asked for.
  */
-
-const GREETINGS = [
-  // Midnight to five is its own greeting. "Good evening" at 00:07 is the kind of
-  // small wrongness that makes a page feel unattended. Same ladder as the
-  // employee workspace's WelcomeCard, so the two pages greet alike.
-  [0, 'Good night'],
-  [5, 'Good morning'],
-  [12, 'Good afternoon'],
-  [17, 'Good evening'],
-]
-
-const greetingFor = (date) => {
-  const hour = date.getHours()
-  return [...GREETINGS].reverse().find(([from]) => hour >= from)?.[1] || 'Good evening'
-}
-
-/**
- * A first name from a username, or nothing.
- *
- * The manifest's `user` block carries a username, not a display name, and in
- * this deployment that username is the employee id — so the greeting read "Good
- * evening, TCL10001", which is worse than no name at all. Anything containing a
- * digit is treated as an identifier and dropped; `alice.rahman` still becomes
- * "Alice".
- */
-const firstNameOf = (value) => {
-  const name = String(value || '').trim()
-  if (!name || /\d/.test(name)) return ''
-  const first = name.split(/[\s._-]+/)[0]
-  if (first.length < 2) return ''
-  return first.charAt(0).toUpperCase() + first.slice(1)
-}
-
 const HRHeaderBar = ({ tab, filters, user, headcount, refreshing, onRefresh }) => {
+  const { cardBg, borderColor } = useChartTheme()
+
   // Rendered blank on the server and filled on mount: the hour is the client's,
   // and greeting from the server's clock is wrong for anybody in another zone.
   const [greeting, setGreeting] = useState('')
   useEffect(() => setGreeting(greetingFor(new Date())), [])
 
-  const name = firstNameOf(user?.username)
+  const person = user?.employee || null
+
+  const facts = useMemo(() => ([
+    { icon: 'solar:medal-ribbon-broken', label: 'Role', value: person?.designation },
+    { icon: 'solar:users-group-rounded-broken', label: 'Dept', value: person?.department },
+    { icon: 'solar:map-point-broken', label: 'Site', value: person?.location },
+    { icon: 'solar:calendar-date-broken', label: 'Tenure', value: tenureLabel(person?.tenure_months) },
+  ].filter((fact) => fact.value)), [person])
+
+  // No employee record behind the login -- a superuser or a service account.
+  // `HRMUser.employee_profile` is nullable and the old dashboard dereferenced it
+  // unguarded in three places, so this is a real state, not a defensive habit.
+  const title = person?.name || user?.username || 'HR Analytics'
 
   return (
-    <Card className="mb-3">
-      <CardBody className="py-2 px-3">
-        <div className="d-flex align-items-center gap-3 flex-wrap">
-          <IconifyIcon
-            icon="solar:users-group-two-rounded-broken"
-            className="text-primary d-none d-sm-block"
-            style={{ width: 22, height: 22 }}
-          />
-          <div className="min-w-0">
-            <div className="fw-semibold" style={{ fontSize: '0.95rem', lineHeight: 1.25 }}>
-              {greeting ? `${greeting}${name ? `, ${name}` : ''}` : 'HR Analytics'}
-            </div>
-            <div className="text-muted text-truncate" style={{ fontSize: '0.72rem' }}>
-              {typeof headcount === 'number'
-                ? `${headcount} ${headcount === 1 ? 'person' : 'people'} in view`
-                : 'Workforce health, attendance, leave and the things waiting on you'}
-            </div>
-          </div>
+    <Card
+      className="mb-3"
+      style={{
+        background: `linear-gradient(135deg, rgba(99,102,241,0.10) 0%, rgba(139,92,246,0.04) 45%, ${cardBg} 100%)`,
+        borderColor,
+      }}>
+      <CardBody className="p-3">
+        <Row className="g-3 align-items-center">
+          {/* Split only at `xxl`. At `xl` -- 1200 to 1399, which is where most
+              laptops land -- the right-hand column was about 470px and could not
+              hold the headcount panel, Go to, Reports and Refresh, so Refresh
+              alone wrapped to a second line and sat orphaned under the others.
+              Below `xxl` the identity takes the full width and the actions get a
+              clean row of their own beneath it. */}
+          <Col xs={12} xxl={7}>
+            <div className="d-flex align-items-center gap-3">
+              <Avatar name={person?.name} url={person?.photo_url} size={52} />
 
-          <div className="d-flex align-items-center gap-2 ms-auto">
-            {refreshing && <Spinner animation="border" size="sm" className="text-muted" />}
-            <HRQuickLinks companyId={filters?.company} />
-            <HRReportsMenu tab={tab} filters={filters} />
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary d-flex align-items-center"
-              title="Recompute every figure on this page, bypassing the server's cache"
-              onClick={onRefresh}>
-              <IconifyIcon icon="solar:refresh-broken" />
-            </button>
-          </div>
-        </div>
+              <div className="min-w-0">
+                <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                  {greeting ? `${greeting},` : ' '}
+                </div>
+                {/* The full name, not the first. This is an identity line -- the
+                    one people read back when they raise a ticket about
+                    themselves -- and "Tanvir!" is a greeting, not an identity. */}
+                <div
+                  className="fw-bold text-truncate"
+                  style={{
+                    fontFamily: 'Outfit, sans-serif',
+                    fontSize: 'clamp(1rem, 2.2vw, 1.25rem)',
+                    letterSpacing: '-0.02em',
+                    lineHeight: 1.2,
+                  }}
+                  title={title}>
+                  {title}
+                </div>
+                <div className="d-flex align-items-center gap-2 flex-wrap mt-1">
+                  {person?.employee_id && (
+                    <Badge bg="primary-subtle" text="primary-emphasis" className="font-monospace"
+                           style={{ fontSize: '0.66rem' }}>
+                      {person.employee_id}
+                    </Badge>
+                  )}
+                  {person?.employment_status && (
+                    <Badge bg="secondary-subtle" text="secondary-emphasis" style={{ fontSize: '0.64rem' }}>
+                      {person.employment_status}
+                    </Badge>
+                  )}
+                  {person?.company && (
+                    <span className="text-muted text-truncate" style={{ fontSize: '0.68rem' }}>
+                      {person.company}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {facts.length > 0 && (
+              <Row className="g-2 mt-1 ps-1">
+                {facts.map((fact) => (
+                  <Col xs={12} sm={6} xl={3} key={fact.label}>
+                    <Fact icon={fact.icon} label={fact.label} value={fact.value} />
+                  </Col>
+                ))}
+              </Row>
+            )}
+          </Col>
+
+          <Col xs={12} xxl={5}>
+            <div className="d-flex align-items-center gap-2 flex-wrap justify-content-xxl-end">
+              <div className="d-flex align-items-center gap-2 px-3 py-2 rounded-3 me-auto me-xxl-0"
+                   style={{ background: 'rgba(var(--bs-primary-rgb), 0.08)' }}>
+                <IconifyIcon icon="solar:users-group-two-rounded-broken"
+                             className="text-primary" style={{ width: 18, height: 18 }} />
+                <div className="lh-sm">
+                  <div className="fw-bold text-primary-emphasis" style={{ fontSize: '0.95rem' }}>
+                    {typeof headcount === 'number' ? headcount : '—'}
+                  </div>
+                  <div className="text-muted" style={{ fontSize: '0.64rem' }}>
+                    {headcount === 1 ? 'person in view' : 'people in view'}
+                  </div>
+                </div>
+              </div>
+
+              {refreshing && <Spinner animation="border" size="sm" className="text-muted" />}
+              <HRQuickLinks companyId={filters?.company} />
+              <HRReportsMenu tab={tab} filters={filters} />
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary d-flex align-items-center"
+                title="Recompute every figure on this page, bypassing the server's cache"
+                onClick={onRefresh}>
+                <IconifyIcon icon="solar:refresh-broken" />
+              </button>
+            </div>
+          </Col>
+        </Row>
       </CardBody>
     </Card>
   )

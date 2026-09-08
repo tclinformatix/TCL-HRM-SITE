@@ -5,6 +5,11 @@ import Link from 'next/link'
 import { Badge, Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
+// Avatar, Fact, initials, tenure and the greeting ladder now live beside the
+// shell rather than in this file, because the HR page greets the same person
+// and was doing it from the auth username -- "Good evening, TCL10001" -- for
+// want of access to them.
+import { Avatar, Fact, greetingFor, tenureLabel } from '../IdentityBits'
 
 /**
  * Who you are, where you sit, and what today looks like.
@@ -29,20 +34,6 @@ import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
  * @param {object} [today]   `me.attendance` -> data.today, for the status chip
  */
 
-const GREETINGS = [
-  // Midnight to five is its own greeting. "Good evening" at 00:07 is the kind of
-  // small wrongness that makes a page feel unattended.
-  [0, 'Good night'],
-  [5, 'Good morning'],
-  [12, 'Good afternoon'],
-  [17, 'Good evening'],
-]
-
-const greetingFor = (date) => {
-  const hour = date.getHours()
-  return [...GREETINGS].reverse().find(([from]) => hour >= from)?.[1] || 'Good evening'
-}
-
 const STATUS_CHIP = {
   present: { label: 'Present today', variant: 'success', icon: 'solar:check-circle-bold' },
   late: { label: 'Late today', variant: 'warning', icon: 'solar:clock-circle-bold' },
@@ -51,25 +42,6 @@ const STATUS_CHIP = {
   exchanged_leave: { label: 'Exchanged leave', variant: 'info', icon: 'solar:refresh-bold' },
   absent: { label: 'Absent today', variant: 'danger', icon: 'solar:close-circle-bold' },
   holiday: { label: 'Holiday', variant: 'secondary', icon: 'solar:confetti-bold' },
-}
-
-const initialsOf = (name) =>
-  String(name || '?')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
-
-const tenureLabel = (months) => {
-  if (months === null || months === undefined) return null
-  if (months < 1) return 'Joined this month'
-  const years = Math.floor(months / 12)
-  const rest = months % 12
-  if (!years) return `${rest} month${rest === 1 ? '' : 's'} here`
-  if (!rest) return `${years} year${years === 1 ? '' : 's'} here`
-  return `${years}y ${rest}m here`
 }
 
 /** "10:00" / "10:00:00" -> minutes since midnight, or null. */
@@ -91,59 +63,6 @@ const humanGap = (minutes) => {
   if (!hours) return `${rest}m`
   if (!rest) return `${hours}h`
   return `${hours}h ${rest}m`
-}
-
-/** Photo, or the initials fallback. A broken image URL falls back too. */
-const Avatar = ({ name, url }) => {
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [url])
-
-  const size = 76
-  const shared = {
-    width: size,
-    height: size,
-    borderRadius: 18,
-    flexShrink: 0,
-    boxShadow: '0 6px 16px -6px rgba(0,0,0,0.28)',
-  }
-
-  if (url && !failed) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={url}
-        alt={name || 'Profile photo'}
-        onError={() => setFailed(true)}
-        style={{ ...shared, objectFit: 'cover' }}
-      />
-    )
-  }
-  return (
-    <div
-      aria-hidden="true"
-      className="d-flex align-items-center justify-content-center fw-bold text-white"
-      style={{
-        ...shared,
-        fontSize: '1.6rem',
-        letterSpacing: '0.02em',
-        background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-        fontFamily: 'Outfit, sans-serif',
-      }}>
-      {initialsOf(name)}
-    </div>
-  )
-}
-
-const Fact = ({ icon, label, value }) => {
-  return (
-    <div className="d-flex align-items-center gap-2 min-w-0">
-      <IconifyIcon icon={icon} className="text-primary flex-shrink-0" style={{ width: 15, height: 15 }} />
-      <span className="text-muted flex-shrink-0" style={{ fontSize: '0.68rem' }}>{label}</span>
-      <span className="fw-semibold text-truncate" style={{ fontSize: '0.78rem' }} title={value}>
-        {value}
-      </span>
-    </div>
-  )
 }
 
 /**

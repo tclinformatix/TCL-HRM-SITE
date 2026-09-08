@@ -23,6 +23,12 @@ import { PRESETS, iso } from './useRangeFilter'
  * because the header's own `flex-wrap` can only move the group as one piece.
  * Below `sm` the presets collapse into a `<select>` -- the same five choices,
  * one control -- and the two date inputs go full width and stack.
+ *
+ * `text-nowrap` on each pill is load-bearing above that: a `btn-group` cannot
+ * wrap, so when the group is squeezed the LABELS wrap instead and the row grows
+ * to double height with "This / week" stacked inside a button. Refusing to wrap
+ * the label makes the group overflow its column visibly rather than deform
+ * quietly, which is the failure the caller can actually see and fix.
  */
 const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refreshing = false }) => {
   const today = iso(new Date())
@@ -57,7 +63,7 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
             key={entry.key}
             type="button"
             aria-pressed={preset === entry.key}
-            className={`btn btn-sm ${preset === entry.key ? 'btn-primary' : 'btn-outline-secondary'}`}
+            className={`btn btn-sm text-nowrap ${preset === entry.key ? 'btn-primary' : 'btn-outline-secondary'}`}
             style={{ fontSize: '0.72rem' }}
             onClick={() => setPreset(entry.key)}>
             {entry.label}
@@ -66,7 +72,7 @@ const RangeControl = ({ preset, isCustom, from, to, setPreset, setCustom, refres
         <button
           type="button"
           aria-pressed={isCustom}
-          className={`btn btn-sm ${isCustom ? 'btn-primary' : 'btn-outline-secondary'}`}
+          className={`btn btn-sm text-nowrap ${isCustom ? 'btn-primary' : 'btn-outline-secondary'}`}
           style={{ fontSize: '0.72rem' }}
           onClick={() => setPreset('custom')}>
           <IconifyIcon icon="solar:calendar-broken" className="me-1" />

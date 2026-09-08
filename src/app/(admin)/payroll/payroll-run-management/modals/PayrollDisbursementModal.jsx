@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
 
@@ -57,6 +58,14 @@ const PayrollDisbursementModal = ({
   settings = null,
   /** Advices raised for this run, so a batch can be tied to the letter it was paid against. */
   advices = [],
+  /**
+   * Everyone on the run, when the caller holds more than it ticked.
+   *
+   * Advice mode needs it: a letter may name somebody the caller never selected, and the
+   * record sheet passes only the ticked rows. Defaults to `employees`, so the run page —
+   * which already passes the whole roster — needs no change.
+   */
+  roster = null,
 }) => {
   const [stepIndex, setStepIndex] = useState(0)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
@@ -67,14 +76,62 @@ const PayrollDisbursementModal = ({
   const [overrides, setOverrides] = useState({})
   const [adviceRef, setAdviceRef] = useState('')
   const [adviceId, setAdviceId] = useState('')
+  // 'SELECT' — pick people freely, the batch is whatever was ticked.
+  // 'ADVICE'  — the letter *is* the batch: its schedule decides who is paid.
+  const [sourceMode, setSourceMode] = useState('SELECT')
+  const [adviceLines, setAdviceLines] = useState([])
+  const [adviceLoading, setAdviceLoading] = useState(false)
 
-  const unpaid = useMemo(() => employees.filter((e) => !e.is_paid), [employees])
+  const rosterRows = roster || employees
 
-  // Only advices still awaiting payment. A disbursed one has already been settled and a
-  // cancelled one was withdrawn — offering either invites paying the same letter twice.
+  // ISSUED only. A DRAFT letter has not been handed to the bank, so nothing has been
+  // instructed yet and paying against it would settle a document nobody sent; a DISBURSED
+  // one has already been settled, and the server now refuses it outright rather than
+  // overwriting the batch that settled it.
   const payableAdvices = useMemo(
-    () => (advices || []).filter((advice) => ['DRAFT', 'ISSUED'].includes(advice.status)),
+    () => (advices || []).filter((advice) => advice.status === 'ISSUED'),
     [advices])
+
+  // The list endpoint serialises no lines on purpose — a year of letters would be
+  // thousands of rows — so who the bank was told to pay is only on the detail.
+  useEffect(() => {
+    if (sourceMode !== 'ADVICE' || !adviceId) {
+      setAdviceLines([])
+      return
+    }
+    let cancelled = false
+    setAdviceLoading(true)
+    bankAdviceApi.get(adviceId)
+      .then((data) => { if (!cancelled) setAdviceLines(data?.lines || []) })
+      .catch(() => { if (!cancelled) setAdviceLines([]) })
+      .finally(() => { if (!cancelled) setAdviceLoading(false) })
+    return () => { cancelled = true }
+  }, [sourceMode, adviceId])
+
+  // In advice mode the rows *are* the letter's lines, enriched from the roster for the two
+  // things a document snapshot cannot know: whether they have since been paid, and what
+  // they are owed now. Built from the advice rather than filtered out of `employees`
+  // because the record sheet passes only the ticked rows — a list filtered from that prop
+  // would silently drop anyone on the letter who was not already selected.
+  const adviceRows = useMemo(() => {
+    const known = new Map(rosterRows.map((e) => [String(e.id), e]))
+    return adviceLines.map((line) => {
+      const match = known.get(String(line.employee)) || {}
+      return {
+        id: line.employee,
+        employee_full_name: line.employee_name || match.employee_full_name || line.employee,
+        is_paid: match.is_paid === true,
+        net_salary: match.net_salary ?? line.amount,
+        advice_amount: line.amount,
+        location_name: match.location_name || line.project_code || 'Unassigned',
+        payment_method: match.payment_method || '',
+      }
+    })
+  }, [adviceLines, rosterRows])
+
+  const rows = sourceMode === 'ADVICE' ? adviceRows : employees
+
+  const unpaid = useMemo(() => rows.filter((e) => !e.is_paid), [rows])
 
   const allowOverride = settings?.allow_method_override !== false
 
@@ -95,9 +152,15 @@ const PayrollDisbursementModal = ({
     setOverrides({})
     setAdviceRef('')
     setAdviceId('')
+    setSourceMode('SELECT')
+    setAdviceLines([])
     setPaymentDate(new Date().toISOString().split('T')[0])
     // Everyone not yet paid, which is the batch nine times in ten.
-    setSelectedIds(new Set(unpaid.map((e) => e.id)))
+    // Seeded from the `employees` prop rather than from `unpaid`: `unpaid` now derives
+    // from `rows`, which depends on `sourceMode`, so depending on it here fed this reset
+    // its own output — switching to advice mode changed `unpaid`, which re-ran this
+    // effect, which set `sourceMode` back to SELECT. The radio would not stay switched.
+    setSelectedIds(new Set(employees.filter((e) => !e.is_paid).map((e) => e.id)))
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method — use each employee's
     // own". It is not a method the picker can show, so the modal opens on BANK and says so
     // in the hint; leaving the batch method unset is what actually sends PER_EMPLOYEE.
@@ -108,26 +171,34 @@ const PayrollDisbursementModal = ({
       erp_cash_account_id: settings?.default_cash_account_id || '',
       cheque_mode: 'CONSOLIDATED',
     })
-  }, [show, unpaid, settings])
+  }, [show, employees, settings])
+
+  // Seeded from the letter the moment its lines arrive. Anyone on it who has already been
+  // paid is left unticked rather than dropped, so a batch that finishes a part-paid advice
+  // still shows what the letter covers.
+  useEffect(() => {
+    if (sourceMode !== 'ADVICE') return
+    setSelectedIds(new Set(adviceRows.filter((e) => !e.is_paid).map((e) => e.id)))
+  }, [sourceMode, adviceRows])
 
   const locations = useMemo(() => {
     const seen = new Map()
-    employees.forEach((e) => {
+    rows.forEach((e) => {
       if (!seen.has(e.location_name)) seen.set(e.location_name, 0)
       seen.set(e.location_name, seen.get(e.location_name) + 1)
     })
     return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]))
-  }, [employees])
+  }, [rows])
 
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase()
-    return employees.filter((e) => {
+    return rows.filter((e) => {
       if (locationFilter && e.location_name !== locationFilter) return false
       if (!needle) return true
       return String(e.employee_full_name).toLowerCase().includes(needle)
         || String(e.id).toLowerCase().includes(needle)
     })
-  }, [employees, search, locationFilter])
+  }, [rows, search, locationFilter])
 
   const selected = useMemo(
     () => unpaid.filter((e) => selectedIds.has(e.id)), [unpaid, selectedIds])
@@ -202,7 +273,16 @@ const PayrollDisbursementModal = ({
 
   const needsChequeBook = byMethod.some(([m]) => m === 'CHEQUE') && !payment.cheque_book_id
 
+  // Lines whose pay has moved since the letter was written. Shown on Review, never
+  // blocked — see the note there.
+  const drifted = useMemo(
+    () => selected.filter((e) => e.advice_amount != null
+      && Number(e.advice_amount) !== Number(e.net_salary)),
+    [selected])
+
   const blockingReason = useMemo(() => {
+    if (sourceMode === 'ADVICE' && !adviceId) return 'Pick the bank advice this batch pays.'
+    if (sourceMode === 'ADVICE' && adviceLoading) return 'Loading the advice…'
     if (selected.length === 0) return 'Select at least one employee to disburse.'
     if (!paymentDate) return 'Choose the payment date.'
     if (needsChequeBook) {
@@ -210,7 +290,7 @@ const PayrollDisbursementModal = ({
         + 'number comes off its next free leaf.'
     }
     return null
-  }, [selected.length, paymentDate, needsChequeBook])
+  }, [sourceMode, adviceId, adviceLoading, selected.length, paymentDate, needsChequeBook])
 
   const isLastStep = stepIndex === steps.length - 1
 
@@ -230,10 +310,11 @@ const PayrollDisbursementModal = ({
         method: payment.method,
         erp_bank_account_id: payment.erp_bank_account_id || null,
         erp_cash_account_id: payment.erp_cash_account_id || null,
-        // Both: the id links the advice so paying it marks it Disbursed, the reference
-        // goes on the voucher narration and is the only thing available when the letter
-        // was written outside the system.
-        bank_advice_id: adviceId || null,
+        // The id is only ever sent from advice mode, where the batch *is* the letter's
+        // schedule — so this modal cannot produce the mismatch the server refuses. The
+        // reference goes on the voucher narration either way, and is the only thing
+        // available when the letter was written outside the system.
+        bank_advice_id: sourceMode === 'ADVICE' ? (adviceId || null) : null,
         bank_advice_ref: adviceRef || '',
         ...(isCheque ? {
           cheque: {
@@ -296,6 +377,63 @@ const PayrollDisbursementModal = ({
       {/* ── 1. Employees ──────────────────────────────────────────────────── */}
       {step.key === 'employees' && (
         <>
+          {/* The batch's source, chosen before anyone is picked.
+              The advice picker used to sit on the Payment step, *after* the employees
+              were chosen, so the letter and the batch were two independent selections
+              that only agreed by luck — and the server had to refuse the ones that did
+              not. Choosing the source first makes the mismatch unrepresentable: in
+              advice mode the schedule *is* the batch. */}
+          <div className="border rounded p-2 mb-3 bg-light">
+            <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
+              <span className="fs-12 text-uppercase text-muted fw-semibold">Batch source</span>
+              <Form.Check
+                inline type="radio" id="disburse-src-select" name="disburse-source"
+                label="Choose employees"
+                checked={sourceMode === 'SELECT'}
+                onChange={() => setSourceMode('SELECT')}
+              />
+              {/* Disabled rather than hidden when no letter has been issued: a control
+                  that is simply absent teaches nobody why the option is unavailable. */}
+              <Form.Check
+                inline type="radio" id="disburse-src-advice" name="disburse-source"
+                label="From a bank advice"
+                disabled={payableAdvices.length === 0}
+                checked={sourceMode === 'ADVICE'}
+                onChange={() => setSourceMode('ADVICE')}
+              />
+            </div>
+            <UniversalSearchableDropdown
+              name="bank_advice_id"
+              value={adviceId}
+              disabled={sourceMode !== 'ADVICE'}
+              options={payableAdvices.map((advice) => ({
+                value: String(advice.id),
+                label: `${advice.reference_no} — ${advice.employee_count} employee(s)`
+                  + ` · ${formatCurrency(advice.total_amount)}`,
+              }))}
+              onChange={(e) => {
+                setAdviceId(e.target.value)
+                const chosen = payableAdvices.find(
+                  (advice) => String(advice.id) === e.target.value)
+                setAdviceRef(chosen?.reference_no || '')
+              }}
+              showIcon={false}
+              placeholder={payableAdvices.length === 0
+                ? 'No issued advice for this run'
+                : 'Pick the letter this batch pays'}
+            />
+            <Form.Text muted>
+              {sourceMode === 'ADVICE'
+                ? 'The letter is the batch: the bank was instructed to pay exactly these '
+                  + 'people, and the server refuses a batch naming anybody else.'
+                : 'Pays a free selection. To tie a batch to a letter, pick the letter '
+                  + 'here first — that way the two can never disagree about who was paid.'}
+            </Form.Text>
+            {sourceMode === 'ADVICE' && adviceLoading && (
+              <div className="text-muted fs-12 mt-1">Loading the advice…</div>
+            )}
+          </div>
+
           <Row className="g-2 mb-2">
             <Col md={7}>
               <Form.Control
@@ -328,7 +466,7 @@ const PayrollDisbursementModal = ({
               onChange={(e) => toggleVisible(e.target.checked)}
             />
             <span className="text-muted">
-              {visible.length} shown · {unpaid.length} unpaid of {employees.length}
+              {visible.length} shown · {unpaid.length} unpaid of {rows.length}
             </span>
           </div>
 
@@ -390,44 +528,27 @@ const PayrollDisbursementModal = ({
               />
               <Form.Text muted>The date the disbursement voucher is posted under.</Form.Text>
             </Col>
+            {/* Narration only. Picking a *tracked* advice happens on the Employees step,
+                because doing it here — after the batch was chosen — is what let the
+                letter and the payment name two different sets of people. In advice mode
+                this is filled in from the letter and is read-only; otherwise it is free
+                text, which is the path for a letter written outside the system. */}
             <Col md={6}>
-              {payableAdvices.length > 0 ? (
-                <>
-                  <UniversalSearchableDropdown
-                    label="Bank Advice" name="bank_advice_id"
-                    value={adviceId}
-                    options={payableAdvices.map((advice) => ({
-                      value: String(advice.id),
-                      label: `${advice.reference_no} — ${(advice.location_names || []).join(', ') || 'selected employees'}`,
-                    }))}
-                    onChange={(e) => {
-                      setAdviceId(e.target.value)
-                      const chosen = payableAdvices.find(
-                        (advice) => String(advice.id) === e.target.value)
-                      setAdviceRef(chosen?.reference_no || '')
-                    }}
-                    showIcon={false}
-                    placeholder="Optional — the letter this batch pays"
-                  />
-                  <Form.Text muted>
-                    Paying against an advice marks it disbursed, so the letter and the
-                    payment batch can be shown against each other afterwards.
-                  </Form.Text>
-                </>
-              ) : (
-                <>
-                  <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
-                  <Form.Control
-                    value={adviceRef}
-                    onChange={(e) => setAdviceRef(e.target.value)}
-                    placeholder="Optional — appears on the voucher narration"
-                  />
-                  <Form.Text muted>
-                    No advice has been raised for this run. Generate one from the run page
-                    to have it tracked here.
-                  </Form.Text>
-                </>
-              )}
+              <Form.Label className="fs-13">Bank Advice Reference</Form.Label>
+              <Form.Control
+                value={adviceRef}
+                readOnly={sourceMode === 'ADVICE'}
+                plaintext={sourceMode === 'ADVICE'}
+                onChange={(e) => setAdviceRef(e.target.value)}
+                placeholder="Optional — appears on the voucher narration"
+              />
+              <Form.Text muted>
+                {sourceMode === 'ADVICE'
+                  ? 'From the advice this batch pays. Settling it marks the letter '
+                    + 'disbursed once every line on it has been paid.'
+                  : 'Appears on the voucher narration only. To have the letter itself '
+                    + 'tracked and marked disbursed, pick it on the Employees step.'}
+              </Form.Text>
             </Col>
           </Row>
 
@@ -562,6 +683,22 @@ const PayrollDisbursementModal = ({
               {formatCurrency(selectedTotal)}
             </h4>
           </div>
+
+          {sourceMode === 'ADVICE' && (
+            <Alert variant="secondary" className="fs-12 mt-3 mb-0 py-2">
+              <IconifyIcon icon="solar:document-text-broken" className="me-1" />
+              Paying {selected.length} of {adviceRows.length} line(s) on {adviceRef}.
+              {selected.length < adviceRows.length
+                && ' The advice stays Issued until the rest are paid.'}
+              {/* Reported, never blocked. The letter's amount is a snapshot from the day
+                  it was raised; a correction since then is normal, and the voucher is
+                  built from today's figure either way. Refusing would strand a payroll
+                  over something only a person can judge. */}
+              {drifted.length > 0 && ` ${drifted.length} line(s) are worth a different `
+                + 'amount now than when the letter was written — the voucher posts '
+                + "today's figure."}
+            </Alert>
+          )}
 
           {blockingReason && (
             <Alert variant="warning" className="fs-12 mt-3 mb-0 py-2">
