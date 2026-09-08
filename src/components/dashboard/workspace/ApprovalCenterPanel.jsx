@@ -444,14 +444,6 @@ const ApprovalCenterPanel = ({
                         key={rowKey(row)}
                         row={row}
                         allowActions={allowActions}
-                        onAct={openConfirm}
-                        busy={
-                          submitting
-                            && pending?.row?.approval_id === row.approval_id
-                            && pending?.row?.source === row.source
-                            ? pending.verb
-                            : null
-                        }
                         onAct={decision.open}
                         busy={decision.busyVerb(row)}
                       />
