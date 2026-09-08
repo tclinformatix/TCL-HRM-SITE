@@ -20,7 +20,7 @@ const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map((a) => a.key))
 import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerCard'
 import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
 import { getStatus } from '@/components/signatory/EmployeeRow'
-import { Badge } from 'react-bootstrap'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 // Shared "does this record actually have signatories to show" check, used by
 // SignatoryCard itself and by SignatoryApprovalButton to decide whether to render.
@@ -274,9 +274,7 @@ const SignatoryCard = ({
       <div className="d-flex align-items-center gap-2 flex-wrap ms-auto ms-sm-0">
         {totalLayers > 0 && (
           <>
-            <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1 text-nowrap" style={{ fontSize: 10 }}>
-              <IconifyIcon icon={lastLayerIcon} /> {lastLayerStatus}
-            </Badge>
+            <StatusBadge value={lastLayerStatus} style={{ fontSize: 10, padding: '2px 6px' }} />
             <span className="text-muted small text-nowrap">
               {resolvedLayers}/{totalLayers} layers
             </span>
@@ -313,12 +311,12 @@ const SignatoryCard = ({
           {layersContent}
         </div>
       ) : (
-        <Card className={`border ${expanded ? 'h-100' : ''}`}>
+        <Card className={`border border-secondary-subtle ${expanded ? 'h-100' : ''}`}>
           <CardHeader
-            className={`py-2 user-select-none ${expanded ? 'border-bottom' : ''}`}
+            className={`py-2 user-select-none bg-body-secondary bg-opacity-25 ${expanded ? 'border-bottom border-secondary-subtle' : ''}`}
             style={{
               cursor: 'pointer',
-              backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.04)' : 'transparent',
+              backgroundColor: isHeaderHovered ? 'var(--bs-tertiary-bg)' : undefined,
               transition: 'background-color 0.15s ease-in-out'
             }}
             onClick={() => setExpanded(prev => !prev)}
