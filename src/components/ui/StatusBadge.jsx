@@ -52,7 +52,7 @@ const STATUS_VARIANTS = {
   paid: 'success',
 
   // Awaiting action
-  
+  unpaid: 'warning',
   to_be_paid: 'warning',
   current: 'info',
   past: 'success',
@@ -159,6 +159,7 @@ const STATUS_VARIANTS = {
 }
 
 const CUSTOM_LABELS = {
+  unpaid: 'Unpaid',
   to_be_paid: 'To Be Paid',
   current: 'Current',
   past: 'Paid',
@@ -256,6 +257,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const label = status_display || prettify(normalizedValue)
   return (
     <Badge
+      bg={false}
       className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
       style={{
         fontSize: '11px',

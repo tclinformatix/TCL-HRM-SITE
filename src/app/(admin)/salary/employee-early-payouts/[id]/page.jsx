@@ -220,7 +220,9 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                         <DetailsField
                                             label="Payroll Run Status"
                                             value={details?.payroll_run_status}
-                                        />
+                                        >
+                                            <StatusBadge value={details?.payroll_run_status} />
+                                        </DetailsField>
 
                                         <DetailsField
                                             label="Payout Amount"
@@ -265,16 +267,16 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                 <DetailsCard title="Approved Payroll Snapshot & Breakdown">
                                     <Row className="g-3">
                                         <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-light">
+                                            <div className="border border-secondary-subtle rounded p-3 h-100 bg-body-secondary bg-opacity-25">
                                                 <div className="fs-12 text-muted fw-semibold mb-1">
                                                     BASE SALARY
                                                 </div>
-                                                <div className="fs-18 fw-bold text-dark font-monospace">
+                                                <div className="fs-18 fw-bold text-body font-monospace">
                                                     {formatCurrency(breakdown.base_salary)}
                                                 </div>
                                                 <div className="mt-2 text-muted fs-12">
                                                     Gross Salary:{' '}
-                                                    <span className="fw-semibold text-dark">
+                                                    <span className="fw-semibold text-body">
                                                         {formatCurrency(breakdown.gross_salary)}
                                                     </span>
                                                 </div>
@@ -286,7 +288,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                                 </div>
                                                 <div className="text-muted fs-12">
                                                     Overtime Hours:{' '}
-                                                    <span className="fw-semibold text-dark">
+                                                    <span className="fw-semibold text-body">
                                                         {breakdown.overtime_hours || 0} hrs
                                                     </span>
                                                 </div>
@@ -294,7 +296,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                         </Col>
 
                                         <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-light">
+                                            <div className="border border-secondary-subtle rounded p-3 h-100 bg-body-secondary bg-opacity-25">
                                                 <div className="fs-12 text-muted fw-semibold mb-1">
                                                     TOTAL DEDUCTIONS & TAX
                                                 </div>
@@ -309,13 +311,13 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                                 </div>
                                                 <div className="text-muted fs-12">
                                                     Outstanding Deductions:{' '}
-                                                    <span className="fw-semibold text-dark">
+                                                    <span className="fw-semibold text-body">
                                                         {formatCurrency(breakdown.outstanding_total)}
                                                     </span>
                                                 </div>
                                                 <div className="text-muted fs-12">
                                                     Deducted this period:{' '}
-                                                    <span className="fw-semibold text-dark">
+                                                    <span className="fw-semibold text-body">
                                                         {formatCurrency(
                                                             breakdown.outstanding_deducted_this_period
                                                         )}
@@ -325,7 +327,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                         </Col>
 
                                         <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-primary-subtle border-primary">
+                                            <div className="border border-primary-subtle rounded p-3 h-100 bg-primary-subtle bg-opacity-10">
                                                 <div className="fs-12 text-primary fw-bold mb-1">
                                                     NET PAYABLE SALARY
                                                 </div>
@@ -341,7 +343,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                                 </div>
                                                 <div className="text-muted fs-12 mt-1">
                                                     Disbursement Date:{' '}
-                                                    <span className="fw-semibold text-dark">
+                                                    <span className="fw-semibold text-body">
                                                         {formatDate(breakdown.payment_date, 'Pending')}
                                                     </span>
                                                 </div>

@@ -220,7 +220,9 @@ const MyEarlyPayoutDetailsPage = () => {
                                         <DetailsField
                                             label="Payroll Run Status"
                                             value={details?.payroll_run_status}
-                                        />
+                                        >
+                                            <StatusBadge value={details?.payroll_run_status} />
+                                        </DetailsField>
 
                                         <DetailsField
                                             label="Payout Amount"
