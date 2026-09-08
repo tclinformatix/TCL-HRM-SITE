@@ -25,44 +25,38 @@ const MyEarlyPayoutsFilters = ({
             onReset={onReset}
             defaultCollapsed={false}
         >
-            <Row className="g-2">
-                <Col xl={4} lg={4} md={6}>
+            <Row className="align-items-end g-2">
+                <Col xs={12} xl={4} lg={4} md={6}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
-                        onChange={onCompanyChange}
+                        onChange={(e) => onCompanyChange(e.target.value)}
                         disabled={companyOptions.length <= 1}
                         valueKey="id"
                         labelKey="name"
                     />
                 </Col>
 
-                <Col xl={4} lg={4} md={6}>
-                    <UniversalSearchableDropdown
-                        label="Approved Payroll Run"
-                        options={fields?.payroll_run?.options || []}
-                        value={fields?.payroll_run?.value || ''}
-                        onChange={(e) => onFilterChange('payroll_run', e.target.value)}
-                        placeholder={
-                            fields?.payroll_run?.loading
-                                ? 'Loading payroll runs...'
-                                : 'All Payroll Runs'
-                        }
-                        disabled={!company || fields?.payroll_run?.loading}
-                        showIcon={false}
-                    />
-                </Col>
-
-                <Col xl={4} lg={4} md={6}>
-                    <UniversalSearchableDropdown
-                        label="Status"
-                        options={fields?.status?.options || []}
-                        value={fields?.status?.value || ''}
-                        onChange={(e) => onFilterChange('status', e.target.value)}
-                        placeholder="All Status"
-                        showIcon={false}
-                    />
-                </Col>
+                {fields.map((field) => (
+                    <Col xs={12} xl={4} lg={4} md={6} key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e, payload) =>
+                                onFilterChange(field.queryParamKey, e.target.value, payload)
+                            }
+                            placeholder={field.placeholder || `All ${field.label}`}
+                            showIcon={false}
+                            disabled={field.disabled || !company}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                        />
+                    </Col>
+                ))}
             </Row>
 
             <FilterActionButtons
