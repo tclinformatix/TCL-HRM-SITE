@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { Badge, Modal } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
-import RateBar from '@/components/dashboard/RateBar'
-import { fmtInt } from '@/components/dashboard/dashboardHelpers'
+import RateBar from './RateBar'
 import DeltaBadge from './DeltaBadge'
+import { fmtInt } from './dashboardHelpers'
 
 /**
  * The full story behind one KPI tile.

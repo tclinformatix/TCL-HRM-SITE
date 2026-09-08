@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
 import { Dropdown, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { createReportApi } from '@/utils/reportApi'
-import { openPdfPreview } from '@/utils/openPdfPreview'
+import {
+  FORMAT_ICON,
+  FORMAT_LABEL,
+  ignoredFilters,
+  useReportDownload,
+} from './reportDownload'
 
 /**
  * The download button for a widget, driven entirely by the manifest.
@@ -28,9 +30,6 @@ import { openPdfPreview } from '@/utils/openPdfPreview'
  * download, and it is stated on the menu item before the click rather than
  * discovered three pages into the PDF.
  */
-
-const FORMAT_LABEL = { pdf: 'PDF', excel: 'Excel' }
-const FORMAT_ICON = { pdf: 'solar:file-text-broken', excel: 'solar:file-download-broken' }
 
 /**
  * Filter names as the reader sees them, not as the wire spells them.
@@ -55,93 +54,16 @@ export const FILTER_LABEL = {
 
 export const filterLabel = (name) => FILTER_LABEL[name] || String(name).replace(/_/g, ' ')
 
-/** Split '/api/x/reports/slug/' into the base path and slug `createReportApi` wants. */
-const splitPath = (path) => {
-  const trimmed = String(path || '').replace(/\/+$/, '')
-  const cut = trimmed.lastIndexOf('/')
-  return { basePath: trimmed.slice(0, cut), slug: trimmed.slice(cut + 1) }
-}
-
-const isSet = (value) => value !== undefined && value !== null && value !== ''
-
-/**
- * Dashboard filters -> the report's parameter names, per the manifest's map.
- *
- * A mapped name may be an ARRAY, for a control that expands into several report
- * parameters; its filter value is then `{ from, to }` and the two are paired
- * positionally. `date_range` is the case. Before this existed, a tab's chosen
- * period had no entry in the map at all, so it was dropped here and the report
- * silently answered for its own default window -- a 90-day commitment report
- * downloading from under a 6-month chart, neither of them saying so.
- */
-const mapParams = (filters, paramMap) =>
-  Object.entries(paramMap || {}).reduce((out, [dashboardName, reportName]) => {
-    const value = filters?.[dashboardName]
-    if (Array.isArray(reportName)) {
-      const parts = [value?.from, value?.to]
-      reportName.forEach((name, index) => {
-        if (isSet(parts[index])) out[name] = parts[index]
-      })
-      return out
-    }
-    if (isSet(value)) out[reportName] = value
-    return out
-  }, {})
-
-const saveBlob = (blob, filename) => {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-}
-
 const WidgetExports = ({ widget, filters, size = 'sm' }) => {
-  const [busy, setBusy] = useState(null)
-  const [failure, setFailure] = useState(null)
+  // Hooks before the early return: `exports.length` is data, not a render mode,
+  // and branching above a hook is how a widget whose manifest arrives late
+  // changes hook order between renders.
+  const { run, busy, failure } = useReportDownload()
 
   const exports = widget?.actions?.exports || []
   if (!exports.length) return null
 
-  // `dropped_filters` is what the report cannot accept; this is the subset the
-  // user has actually set. Warning about a filter nobody applied is noise, and
-  // noise is how a real warning stops being read.
-  const ignored = (entry) =>
-    (entry.dropped_filters || []).filter((name) => {
-      const value = filters?.[name]
-      // A range is set when either end is; `Boolean({})` is true for an empty
-      // one and would warn about a filter the user never touched.
-      if (value && typeof value === 'object') return isSet(value.from) || isSet(value.to)
-      return Boolean(value)
-    })
-
-  const run = async (entry, format) => {
-    const { basePath, slug } = splitPath(entry.path)
-    const params = mapParams(filters, entry.param_map)
-    const baseUrl = entry.service === 'erp' ? ERP_BASE_URL : BaseURL
-    setFailure(null)
-    setBusy(`${entry.path}:${format}`)
-    try {
-      if (format === 'pdf') {
-        // Through the Next proxy, so the tab has a real URL and the viewer's
-        // own Download button saves the backend's filename.
-        openPdfPreview({ path: `${entry.path}pdf/`, query: params })
-      } else {
-        const api = createReportApi(basePath, { baseUrl })
-        const { blob, filename } = await api.downloadExcel(slug, params.company_id, {
-          ...params, company_id: undefined,
-        })
-        saveBlob(blob, filename)
-      }
-    } catch (error) {
-      setFailure(error?.message || 'The download could not be started.')
-    } finally {
-      setBusy(null)
-    }
-  }
+  const ignored = (entry) => ignoredFilters(entry, filters)
 
   return (
     <div className="d-flex flex-column align-items-end">
@@ -166,7 +88,7 @@ const WidgetExports = ({ widget, filters, size = 'sm' }) => {
               {(entry.formats || []).map((format) => (
                 <Dropdown.Item
                   key={format}
-                  onClick={() => run(entry, format)}
+                  onClick={() => run(entry, format, filters)}
                   disabled={busy === `${entry.path}:${format}`}
                   className="d-flex align-items-center gap-2"
                   style={{ fontSize: '0.78rem' }}>

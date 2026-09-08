@@ -51,73 +51,13 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 
 // ---------------------------------------------------------------------------
 // comparison
-
-/**
- * One figure against the same figure last period.
- *
- * `higherIsBetter` decides the TONE, not the sign. Leavers rising and attendance
- * rising are both an increase and only one of them is good news, and a delta
- * component that colours by sign alone paints half of them the wrong colour.
- *
- * `unit: 'point'` marks a figure that is already a percentage, where the change
- * is measured in percentage points. Reporting "attendance up 4%" when it moved
- * from 90% to 93.6% is a different and wrong claim.
- */
-export function delta(current, previous, { higherIsBetter = true, unit = 'count' } = {}) {
-  if (!isNumber(current) || !isNumber(previous)) return null
-
-  const change = current - previous
-  const percent = previous === 0 ? null : (change / Math.abs(previous)) * 100
-  const direction = change === 0 ? 'flat' : change > 0 ? 'up' : 'down'
-  const good = change === 0 ? null : (change > 0) === higherIsBetter
-
-  return {
-    change,
-    percent,
-    direction,
-    unit,
-    tone: change === 0 ? 'secondary' : good ? 'success' : 'danger',
-    icon: change === 0
-      ? 'solar:minus-circle-broken'
-      : change > 0 ? 'solar:arrow-right-up-broken' : 'solar:arrow-right-down-broken',
-    label: formatDelta(change, percent, unit),
-  }
-}
-
-export function formatDelta(change, percent, unit) {
-  if (change === 0) return 'no change'
-  const sign = change > 0 ? '+' : '−'
-  const size = Math.abs(change)
-  if (unit === 'point') return `${sign}${size.toFixed(1)} pts`
-  if (isNumber(percent) && Math.abs(percent) < 1000) {
-    return `${sign}${size} (${sign}${Math.abs(percent).toFixed(0)}%)`
-  }
-  return `${sign}${size}`
-}
-
-/**
- * The window immediately before this one, of the same length.
- *
- * Mirrors `dashboard/core/periods.py::previous_range` exactly, including its
- * reason: same LENGTH rather than same calendar unit, so a 10-day range compares
- * against the preceding 10 days. Comparing a part-month against a whole one is
- * the classic way to invent a trend.
- */
-export function previousRange(from, to) {
-  if (!from || !to) return { from: '', to: '' }
-  const start = new Date(`${from}T00:00:00`)
-  const end = new Date(`${to}T00:00:00`)
-  const span = Math.round((end - start) / 86400000)
-
-  const previousEnd = new Date(start)
-  previousEnd.setDate(previousEnd.getDate() - 1)
-  const previousStart = new Date(previousEnd)
-  previousStart.setDate(previousStart.getDate() - span)
-
-  const iso = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-  return { from: iso(previousStart), to: iso(previousEnd) }
-}
+//
+// Moved to `components/dashboard/comparison.js` when the Payroll page needed the
+// same three functions: nothing in them is about a workforce, and a second copy
+// there would have been a second place for the `higherIsBetter` polarity rule to
+// be got wrong. Re-exported rather than relocated at every call site, because
+// `delta` reads as part of this module's vocabulary to the bands that use it.
+export { delta, formatDelta, previousRange } from '@/components/dashboard/comparison'
 
 // ---------------------------------------------------------------------------
 // trend and forecast
