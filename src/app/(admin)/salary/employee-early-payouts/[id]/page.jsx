@@ -7,6 +7,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -153,11 +154,21 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                     <LoadingComponent />
                 ) : (
                     <>
+                        <PageTitle title="Employee Early Payout Details" subName="Salary Advance" />
+
                         <DetailsPageHeader
+                            title={details?.employee_name || details?.employee_details?.employee_full_name || 'Early Payout Request'}
+                            subTitle={details ? `${details.employee_id || details.employee} • ${details.payroll_run_name || `Run #${details.payroll_run}`}` : ''}
+                            customStatus={details?.status}
                             record={details}
                             can={can}
                             api={earlyPayoutApi}
                             modelName="Employee Early Payout"
+                            isHrm={true}
+                            signatory_details={details?.signatory_details}
+                            signatory_history={details?.signatory_history}
+                            taskType={details?.signatory_details?.task_type || 'payroll_payment_collection'}
+                            onSignatorySuccess={fetchRecord}
                             onBack={() => router.push('/salary/employee-early-payouts')}
                             onDeleteSuccess={() => router.push('/salary/employee-early-payouts')}
                             extraActions={customExtraActions}

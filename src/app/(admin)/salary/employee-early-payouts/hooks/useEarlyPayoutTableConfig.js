@@ -5,10 +5,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 
 export const useEarlyPayoutTableConfig = ({
     onView,
-    onEdit,
     onDelete,
-    onSubmit,
-    onDownloadPdf,
     onHistory,
 }) => {
     const columns = useMemo(
@@ -74,48 +71,17 @@ export const useEarlyPayoutTableConfig = ({
                 key: 'view',
                 onClick: onView,
             },
-            ...(onSubmit
-                ? [
-                      {
-                          key: 'submit',
-                          label: 'Submit for Approval',
-                          icon: 'solar:plain-broken',
-                          onClick: onSubmit,
-                          visibleWhen: (row) => Boolean(row.can_submit),
-                      },
-                  ]
-                : []),
-            ...(onDownloadPdf
-                ? [
-                      {
-                          key: 'export-pdf',
-                          label: 'Download Application PDF',
-                          icon: 'solar:file-download-broken',
-                          onClick: onDownloadPdf,
-                          visibleWhen: (row) => Boolean(row.can_export),
-                      },
-                  ]
-                : []),
-            ...(onEdit
-                ? [
-                      {
-                          key: 'edit',
-                          onClick: onEdit,
-                          visibleWhen: (row) => Boolean(row.can_edit),
-                      },
-                  ]
-                : []),
+            {
+                key: 'history',
+                onClick: onHistory,
+            },
             {
                 key: 'delete',
                 onClick: onDelete,
                 visibleWhen: (row) => Boolean(row.can_delete),
             },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
         ],
-        [onView, onEdit, onDelete, onSubmit, onDownloadPdf, onHistory]
+        [onView, onDelete, onHistory]
     );
 
     return { columns, actions };

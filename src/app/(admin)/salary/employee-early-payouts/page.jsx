@@ -16,7 +16,6 @@ import { showToast } from '@/utils/toast';
 
 import EmployeeEarlyPayoutsFilters from './components/EmployeeEarlyPayoutsFilters';
 import CreateEarlyPayoutModal from './modals/CreateEarlyPayoutModal';
-import EditEarlyPayoutModal from './modals/EditEarlyPayoutModal';
 import { earlyPayoutApi } from './utils/earlyPayoutApi';
 import { useEarlyPayoutTableConfig } from './hooks/useEarlyPayoutTableConfig';
 
@@ -129,10 +128,7 @@ const EmployeeEarlyPayoutsPage = () => {
 
     // 6. Record Actions Orchestration
     const createModal = useModal();
-    const editModal = useModal();
-    const [editingRecord, setEditingRecord] = useState(null);
     const [submittingCreate, setSubmittingCreate] = useState(false);
-    const [submittingEdit, setSubmittingEdit] = useState(false);
 
     const recordActions = useRecordActions({
         modelName: 'Early Payout Request',
@@ -158,53 +154,9 @@ const EmployeeEarlyPayoutsPage = () => {
         }
     };
 
-    const handleEdit = async (formData) => {
-        if (!editingRecord?.id) return;
-        setSubmittingEdit(true);
-        try {
-            await earlyPayoutApi.update(editingRecord.id, formData);
-            showToast('Early payout request updated successfully.', 'success');
-            editModal.hide();
-            setEditingRecord(null);
-            fetchList(company, pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to update early payout request.', 'danger');
-        } finally {
-            setSubmittingEdit(false);
-        }
-    };
-
-    const handleSubmitForApproval = useCallback(
-        async (row) => {
-            try {
-                await earlyPayoutApi.submit(row.id);
-                showToast('Request submitted for approval.', 'success');
-                fetchList(company, pageNo, pageSize, activeFilters);
-            } catch (err) {
-                showToast(err.message || 'Failed to submit request.', 'danger');
-            }
-        },
-        [company, pageNo, pageSize, activeFilters, fetchList]
-    );
-
-    const handleDownloadPdf = useCallback(async (row) => {
-        try {
-            await earlyPayoutApi.downloadPdf(row.id, `early_payout_${row.employee_id || row.id}.pdf`);
-            showToast('Application PDF downloaded.', 'success');
-        } catch (err) {
-            showToast(err.message || 'Failed to download application PDF.', 'danger');
-        }
-    }, []);
-
     const { columns, actions } = useEarlyPayoutTableConfig({
         onView: recordActions.handleView,
-        onEdit: (row) => {
-            setEditingRecord(row);
-            editModal.show();
-        },
         onDelete: recordActions.deleteConfirmModal.show,
-        onSubmit: handleSubmitForApproval,
-        onDownloadPdf: handleDownloadPdf,
         onHistory: recordActions.recordHistoryModal.show,
     });
 
@@ -262,17 +214,6 @@ const EmployeeEarlyPayoutsPage = () => {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submittingCreate}
-                />
-
-                <EditEarlyPayoutModal
-                    show={editModal.open}
-                    onHide={() => {
-                        editModal.hide();
-                        setEditingRecord(null);
-                    }}
-                    onSubmit={handleEdit}
-                    record={editingRecord}
-                    submitting={submittingEdit}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
