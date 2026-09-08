@@ -114,11 +114,12 @@ const CreateEarlyPayoutModal = ({
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
-        if (!employeeId || !payrollRunId || !reason.trim()) return;
+        if (!companyId || !employeeId || !payrollRunId || !reason.trim()) return;
 
         onSubmit({
+            company_id: companyId,
             employee: employeeId,
-            payroll_run: Number(payrollRunId),
+            payroll_run: payrollRunId,
             reason: reason.trim(),
             remarks: remarks.trim(),
         });
