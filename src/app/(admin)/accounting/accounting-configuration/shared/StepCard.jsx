@@ -1,99 +1,129 @@
-import { Card, Badge } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import StatusBadge from './StatusBadge';
 
 /**
- * A single step row in the setup overview.
- * Number turns into a check once the step is configured.
+ * A clean, highly-readable step row within a setup group card.
  */
-const StepCard = ({ step, state, onOpen }) => {
+const StepCard = ({ step, state, onOpen, isLast = false }) => {
     const status = state?.status || 'loading';
     const summary = state?.summary;
     const done = status === 'configured' || status === 'optional';
     const disabled = status === 'pending' || status === 'permission-denied';
 
     return (
-        <>
-            <style>{`
-                .step-card-clickable {
-                    cursor: pointer;
-                    border: 1px solid var(--bs-border-color, #e3e6ec) !important;
-                    transition:
-                        transform 0.2s ease,
-                        border-color 0.2s ease,
-                        box-shadow 0.2s ease,
-                        background-color 0.2s ease;
-                }
+        <div
+            className={`d-flex align-items-center justify-content-between p-3 px-3 px-md-4 gap-3 flex-wrap flex-md-nowrap transition-all ${
+                !isLast ? 'border-bottom border-light-subtle' : ''
+            } ${!disabled ? 'cursor-pointer' : 'opacity-75'}`}
+            style={{
+                backgroundColor: 'transparent',
+                transition: 'background-color 0.15s ease',
+            }}
+            onMouseEnter={(e) => {
+                if (!disabled) e.currentTarget.style.backgroundColor = 'rgba(var(--bs-primary-rgb, 13, 110, 253), 0.04)';
+            }}
+            onMouseLeave={(e) => {
+                if (!disabled) e.currentTarget.style.backgroundColor = 'transparent';
+            }}
+            onClick={!disabled ? () => onOpen(step) : undefined}
+        >
+            {/* Left: Step indicator + Step details */}
+            <div className="d-flex align-items-start gap-3" style={{ minWidth: 0, flex: 1 }}>
+                <div
+                    className="flex-shrink-0 d-inline-flex align-items-center justify-content-center rounded-circle mt-0.5 border"
+                    style={{
+                        width: 32,
+                        height: 32,
+                        background: done
+                            ? 'var(--bs-success-bg-subtle)'
+                            : status === 'permission-denied'
+                            ? 'var(--bs-danger-bg-subtle)'
+                            : 'var(--bs-primary-bg-subtle)',
+                        borderColor: done
+                            ? 'rgba(var(--bs-success-rgb), 0.3)'
+                            : status === 'permission-denied'
+                            ? 'rgba(var(--bs-danger-rgb), 0.3)'
+                            : 'rgba(var(--bs-primary-rgb), 0.3)',
+                        color: done
+                            ? 'var(--bs-success)'
+                            : status === 'permission-denied'
+                            ? 'var(--bs-danger)'
+                            : 'var(--bs-primary)',
+                        fontWeight: 600,
+                        fontSize: '13px',
+                    }}
+                >
+                    {done ? (
+                        <IconifyIcon icon="solar:check-circle-bold" className="fs-16" />
+                    ) : status === 'permission-denied' ? (
+                        <IconifyIcon icon="solar:lock-keyhole-broken" className="fs-16" />
+                    ) : (
+                        step.number
+                    )}
+                </div>
 
-                .step-card-clickable:hover {
-                    border-color: rgba(13, 110, 253, 0.3) !important;
-                    background-color: var(--bs-light, #f8f9fa) !important;
-                    transform: translateY(-2px);
-                    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.04);
-                }
-
-                .step-card-clickable:active {
-                    transform: translateY(-0.5px);
-                }
-            `}</style>
-            <Card 
-                className={`mb-2 shadow-sm ${!disabled ? 'step-card-clickable' : ''}`}
-                onClick={!disabled ? () => onOpen(step) : undefined}
-            >
-                <Card.Body className="d-flex align-items-center gap-3 p-2 px-md-4 py-md-2 flex-wrap flex-md-nowrap">
-                    <div
-                        className="flex-shrink-0 d-flex align-items-center justify-content-center"
-                        style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            fontWeight: 600,
-                            background: done ? 'var(--bs-success-bg-subtle)' : 'var(--bs-primary-bg-subtle)',
-                            color: done ? 'var(--bs-success)' : 'var(--bs-primary)',
-                            fontSize: '13px'
-                        }}
-                    >
-                        {done ? <IconifyIcon icon="solar:check-circle-bold" className="fs-5" /> : step.number}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                    {/* Title + Badges */}
+                    <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <IconifyIcon icon={step.icon} className="text-primary fs-16 flex-shrink-0" />
+                        <span className="fw-semibold text-body fs-14">{step.title}</span>
+                        <StatusBadge status={status} />
+                        {step.optional && (
+                            <Badge bg="secondary" className="badge-soft-secondary border border-secondary border-opacity-25 px-2 py-0.5 fs-11 fw-normal">
+                                Optional
+                            </Badge>
+                        )}
+                        {step.external && (
+                            <Badge bg="info" className="badge-soft-info border border-info border-opacity-25 px-2 py-0.5 fs-11 fw-normal d-inline-flex align-items-center gap-1">
+                                <IconifyIcon icon="solar:square-arrow-right-up-broken" /> Opens module
+                            </Badge>
+                        )}
                     </div>
 
-                    <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
-                            <IconifyIcon icon={step.icon} className="text-muted" />
-                            <span className="fw-semibold step-title-text">{step.title}</span>
-                            <StatusBadge status={status} />
-                            {step.optional && <Badge bg="light" text="dark">Optional</Badge>}
-                            {step.external && (
-                                <Badge bg="light" text="dark" className="d-inline-flex align-items-center gap-1">
-                                    <IconifyIcon icon="solar:square-arrow-right-up-broken" /> Opens module
-                                </Badge>
-                            )}
+                    {/* Step Description */}
+                    <p className="text-muted fs-13 mb-1" style={{ lineHeight: '1.4' }}>
+                        {step.description}
+                    </p>
+
+                    {/* Live Configured Summary Pill */}
+                    {summary && summary !== step.description && (
+                        <div className="mt-1.5">
+                            <span className="d-inline-flex align-items-center gap-2 text-body-secondary fs-12 bg-light-subtle px-2 py-1 rounded border border-light-subtle" style={{ gap: '6px' }}>
+                                <IconifyIcon icon="solar:info-circle-broken" className="fs-14 text-primary flex-shrink-0" style={{ opacity: 0.85 }} />
+                                <span className="fw-medium text-body">{summary}</span>
+                            </span>
                         </div>
-                        <small className="text-muted d-block">{summary || step.description}</small>
-                    </div>
+                    )}
+                </div>
+            </div>
 
-                    <div className="d-flex align-items-center gap-2 ms-md-auto justify-content-end mt-2 mt-md-0">
-                        <AppButton
-                            size="sm"
-                            variant={status === 'permission-denied' ? 'soft-danger' : done ? 'outline-primary' : 'soft-primary'}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onOpen(step);
-                            }}
-                            disabled={disabled}
-                            style={{ height: '32px' }}
-                        >
-                            {status === 'permission-denied' ? 'Locked' : done ? 'Review' : 'Set up'}
-                            <IconifyIcon 
-                                icon={status === 'permission-denied' ? 'solar:lock-keyhole-broken' : 'solar:arrow-right-broken'} 
-                                className="ms-1" 
-                            />
-                        </AppButton>
-                    </div>
-                </Card.Body>
-            </Card>
-        </>
+            {/* Right: Action Button */}
+            <div className="ms-md-auto flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+                <AppButton
+                    size="sm"
+                    pill
+                    variant={status === 'permission-denied' ? 'soft-danger' : done ? 'soft-secondary' : 'soft-primary'}
+                    onClick={() => onOpen(step)}
+                    disabled={disabled}
+                    className="px-3"
+                >
+                    {status === 'permission-denied' ? 'Locked' : done ? 'Review' : 'Set Up'}
+                    <IconifyIcon
+                        icon={
+                            status === 'permission-denied'
+                                ? 'solar:lock-keyhole-broken'
+                                : step.external
+                                ? 'solar:square-arrow-right-up-broken'
+                                : 'solar:arrow-right-broken'
+                        }
+                        className="ms-1"
+                    />
+                </AppButton>
+            </div>
+        </div>
     );
 };
 
-export default StepCard;
+export default StepCard;

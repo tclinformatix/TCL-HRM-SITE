@@ -236,9 +236,9 @@ const FilterContainer = ({
                 <IconifyIcon icon="solar:filter-broken" className="fs-16" />
                 Filters
                 {activeFilterCount > 0 && (
-                  <Badge bg="primary" pill>
+                  <span className="filter-active-count-badge">
                     {activeFilterCount}
-                  </Badge>
+                  </span>
                 )}
               </span>
 

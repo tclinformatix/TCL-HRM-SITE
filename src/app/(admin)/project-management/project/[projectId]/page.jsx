@@ -160,10 +160,12 @@ const ProjectWorksPage = () => {
                                             <AppButton
                                                 variant="soft-secondary"
                                                 size="sm"
-                                                title="Bulk upload history"
+                                                title="Bulk Upload History"
+                                                label="Bulk Upload History"
                                                 onClick={masterBulkHistoryModal.show}
                                             >
                                                 <IconifyIcon icon="solar:clock-circle-broken" />
+                                                <span>Bulk Upload History</span>
                                             </AppButton>
                                         </>
                                     )}

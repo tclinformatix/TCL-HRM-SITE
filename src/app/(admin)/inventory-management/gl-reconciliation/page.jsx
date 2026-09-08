@@ -11,6 +11,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
+import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
 import { glReconciliationApi } from './utils/glReconciliationApi'
 import PreviewTab from './components/PreviewTab'
@@ -28,7 +29,7 @@ const GLReconciliationPage = () => {
   const [initLoading, setInitLoading] = useState(true)
   const [utils, setUtils] = useState(null)
   const [company, setCompany] = useState(searchParams.get('company') || '')
-  const [tab, setTab] = useState(searchParams.get('tab') || 'preview')
+  const [tab, setTab] = useTabState('tab', 'preview')
   const [pendingCreate, setPendingCreate] = useState(false)
 
   const uiPermissions = useMemo(

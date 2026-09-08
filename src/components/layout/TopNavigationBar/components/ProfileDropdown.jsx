@@ -1,29 +1,41 @@
 // components/ProfileDropdown.jsx
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
+import { Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
 import { useBranding } from '@/context/BrandingContext';
+import { useProfileDetails } from '@/hooks/useProfileDetails';
 
 const ProfileDropdown = () => {
   const [loggingOut, setLoggingOut] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [menuImgError, setMenuImgError] = useState(false);
 
-  const {
-    user,
-    loading,
-  } = useBranding();
+  const { profile, loading: profileLoading } = useProfileDetails();
+  const { user: brandingUser, loading: brandingLoading } = useBranding();
+
+  const user = profile || brandingUser;
+  const loading = profileLoading && !profile;
+
+  const photoUrl = user?.picture || user?.profile_photo_url || user?.employee_photo || '';
+  const displayName = user?.full_name || user?.employee_full_name || user?.name || user?.username || '';
+  const designation = typeof user?.designation === 'object' ? user?.designation?.title : (user?.designation || '');
+  const employeeId = user?.employee_id || '';
+
+  const initial = useMemo(() => {
+    if (!displayName) return 'U';
+    return displayName.trim().charAt(0).toUpperCase();
+  }, [displayName]);
 
   // Reset image error states if user profile photo URL changes
   useEffect(() => {
     setImgError(false);
     setMenuImgError(false);
-  }, [user?.profile_photo_url]);
+  }, [photoUrl]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -38,10 +50,9 @@ const ProfileDropdown = () => {
     }
   };
 
-  // Get user display name
   const getUserDisplayName = () => {
-    if (loading) return 'Loading...';
-    return user?.full_name || 'User';
+    if (loading && !displayName) return 'Loading...';
+    return displayName || 'User';
   };
 
   return (
@@ -56,12 +67,12 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          {user?.profile_photo_url && !imgError ? (
+          {photoUrl && !imgError ? (
             <Image
               className="rounded-circle"
               width={32}
               height={32}
-              src={user.profile_photo_url}
+              src={photoUrl}
               alt="avatar"
               style={{ objectFit: 'cover' }}
               onError={() => setImgError(true)}
@@ -69,10 +80,10 @@ const ProfileDropdown = () => {
             />
           ) : (
             <div
-              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-13"
               style={{ width: '32px', height: '32px' }}
             >
-              <IconifyIcon icon="solar:user-bold" style={{ fontSize: '16px' }} />
+              {displayName ? initial : <IconifyIcon icon="solar:user-bold" style={{ fontSize: '16px' }} />}
             </div>
           )}
         </span>
@@ -82,12 +93,12 @@ const ProfileDropdown = () => {
         {/* User Header Card */}
         <div className="profile-header-card">
           <div className="profile-avatar-wrap">
-            {user?.profile_photo_url && !menuImgError ? (
+            {photoUrl && !menuImgError ? (
               <Image
                 className="rounded-circle"
                 width={40}
                 height={40}
-                src={user.profile_photo_url}
+                src={photoUrl}
                 alt="avatar"
                 style={{ objectFit: 'cover' }}
                 onError={() => setMenuImgError(true)}
@@ -98,7 +109,7 @@ const ProfileDropdown = () => {
                 className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-14"
                 style={{ width: '40px', height: '40px', minWidth: '40px' }}
               >
-                {getUserDisplayName().charAt(0).toUpperCase()}
+                {initial}
               </div>
             )}
             <span className="profile-online-dot" />
@@ -108,14 +119,14 @@ const ProfileDropdown = () => {
             <span className="profile-user-name text-truncate">
               {getUserDisplayName()}
             </span>
-            {user?.designation && (
+            {designation && (
               <span className="profile-user-role text-truncate">
-                {user.designation}
+                {designation}
               </span>
             )}
-            {user?.employee_id && (
+            {employeeId && (
               <span className="profile-user-id">
-                ID: {user.employee_id}
+                ID: {employeeId}
               </span>
             )}
           </div>

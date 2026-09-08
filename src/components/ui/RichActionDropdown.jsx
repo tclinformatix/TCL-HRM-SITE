@@ -204,7 +204,6 @@ const RichActionDropdown = memo(({
             <Dropdown.Item
               key={idx}
               onClick={(e) => {
-                clearCloseTimeout()
                 setIsOpen(false)
                 if (isItemDisabled) {
                   e.stopPropagation()

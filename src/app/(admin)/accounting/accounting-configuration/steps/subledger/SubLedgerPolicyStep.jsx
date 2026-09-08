@@ -7,6 +7,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useModal } from '@/hooks/useModalView';
+import { StepHeaderActions } from '../../shared/ConfigPanel';
+import StatusBadge from '@/components/ui/StatusBadge';
 import SubLedgerPolicyModal from './SubLedgerPolicyModal';
 import { subLedgerApi, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
 import { toArray } from '../../shared/normalize';
@@ -125,11 +127,18 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     };
 
     const columns = [
-        { key: 'account', label: 'Control Account', render: (_, r) => <span className="fw-medium">{accountLabel(r)}</span> },
+        { key: 'account', label: 'Control Account', render: (_, r) => <span className="fw-semibold text-dark">{accountLabel(r)}</span> },
         {
             key: 'strictness',
             label: 'Strictness',
-            render: (_, r) => <Badge bg={r.strictness === 'REQUIRED' ? 'danger' : 'info'}>{r.strictness}</Badge>,
+            render: (_, r) => {
+                const bg = r.strictness === 'REQUIRED' ? 'danger' : 'info';
+                return (
+                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
+                        {r.strictness}
+                    </Badge>
+                );
+            },
         },
         {
             key: 'allowed',
@@ -139,7 +148,11 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 if (!allowed.length) return <span className="text-muted">—</span>;
                 return (
                     <div className="d-flex gap-1 flex-wrap">
-                        {allowed.map((f) => <Badge key={f.key} bg="light" text="dark">{f.label}</Badge>)}
+                        {allowed.map((f) => (
+                            <Badge key={f.key} bg="light" className="text-dark border border-light-subtle rounded-pill px-2 fs-11 fw-normal">
+                                {f.label}
+                            </Badge>
+                        ))}
                     </div>
                 );
             },
@@ -147,15 +160,24 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         {
             key: 'is_active',
             label: 'Status',
-            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
         },
     ];
 
     const actions = [
-        { key: 'edit', onClick: openEdit },
+        {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            onClick: openEdit,
+        },
         {
             key: 'delete',
+            label: 'Deactivate',
             title: 'Deactivate',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
             visibleWhen: (r) => !!r.is_active,
             onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
         },
@@ -163,6 +185,15 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
 
     return (
         <>
+            <StepHeaderActions>
+                <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} pill size="sm" />
+                {uiPermissions.canCreate && (
+                    <AppButton variant="soft-primary" size="sm" pill onClick={openCreate}>
+                        <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Policy
+                    </AppButton>
+                )}
+            </StepHeaderActions>
+
             <SmartTableSection
                 label="Sub-ledger Policies"
                 titleIcon="solar:shield-check-broken"
@@ -180,16 +211,6 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
                 emptyText="No sub-ledger policies yet. Define which control accounts must be tagged with a supplier, customer, etc."
-                headerActions={
-                    <div className="d-flex gap-2">
-                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
-                        {uiPermissions.canCreate && (
-                            <AppButton variant="primary" size="sm" onClick={openCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Policy
-                            </AppButton>
-                        )}
-                    </div>
-                }
             />
 
             <SubLedgerPolicyModal

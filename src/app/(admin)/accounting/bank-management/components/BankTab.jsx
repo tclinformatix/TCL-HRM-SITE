@@ -52,6 +52,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
     patchUrl,
     activeFilters,
     handleFilterChange,
+    handleClearFilters,
   } = useModuleFilters({
     selectedCompany: companyId,
     setSelectedCompany: () => {},
@@ -185,7 +186,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
       subName="Accounting"
       title="Banks"
     >
-      <div className="p-3">
+      <div className="p-3 pt-2">
         <BankFilters
           companyOptions={companyOptions}
           company={companyId}
@@ -197,6 +198,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
           onStatusChange={(val) => {
             handleFilterChange('status', val)
           }}
+          onResetFilters={handleClearFilters}
           createLabel="Add Bank"
           onCreate={openCreate}
           canCreate={uiPermissions.canCreate}
