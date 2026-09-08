@@ -22,7 +22,7 @@ export const TEMPLATES_BASE_PATH = '/api/service_payroll/application-templates'
 export const SETTINGS_BASE_PATH = {
   [MODULE_LOAN]: '/api/service_payroll/loan/settings',
   [MODULE_ADVANCE]: '/api/service_payroll/salary-advances/settings',
-  [MODULE_PAYROLL_PAYMENT_COLLECTION]: '/api/service_payroll/payroll-payment-collection',
+  [MODULE_PAYROLL_PAYMENT_COLLECTION]: '/api/service_payroll/payroll-payment-collection/settings',
 }
 
 /** Everything a settings page needs to know about which module it is. */
