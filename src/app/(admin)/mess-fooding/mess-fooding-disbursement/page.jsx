@@ -1,13 +1,14 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row } from 'react-bootstrap'
+import { Col, Row, Badge } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import SmartTableSection from '@/components/table/SmartTableSection'
 
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
@@ -21,7 +22,6 @@ import { useMessFoodingDisbursementTableConfig } from './hooks/useMessFoodingDis
 
 // Components
 import MessFoodingDisbursementFilters from './components/MessFoodingDisbursementFilters'
-import MessFoodingDisbursementTableSection from './components/MessFoodingDisbursementTableSection'
 import MessFoodingDisbursementModal from './modals/MessFoodingDisbursementModal'
 
 function MessFoodingDisbursementPage() {
@@ -417,34 +417,52 @@ function MessFoodingDisbursementPage() {
               defaultHeader={header}
             />
 
-            <MessFoodingDisbursementTableSection
+            <SmartTableSection
+              title="Mess Fooding Disbursement"
+              titleIcon="solar:card-send-broken"
+              titleBadge={
+                company && payPeriod && !tableLoading && grandTotal > 0 ? (
+                  <Badge
+                    bg="primary-subtle"
+                    className="text-primary border border-primary-subtle fs-12 px-2.5 py-1 rounded-pill fw-semibold font-monospace"
+                  >
+                    Total: {Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </Badge>
+                ) : null
+              }
+              company={company}
               data={records}
               columns={columns}
               actions={actions}
-              loading={tableLoading}
+              can={can}
               pagination={pagination}
-              onPageChange={(p) => patchUrl('page', String(p))}
-              pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              tableLoading={tableLoading}
+              searchPlaceholder="Search by location, period, or amount..."
               searchText={searchText}
               onSearchChange={setSearchText}
-              onClearSearch={() => setSearchText('')}
-              company={company}
-              payPeriod={payPeriod}
-              grandTotal={grandTotal}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl('page', String(p))}
               onRowClick={(row) => {
                 const params = new URLSearchParams(searchParams.toString())
                 router.push(`/mess-fooding/mess-fooding-disbursement/${row.pk}?${params.toString()}`)
               }}
-              rowClassName="cursor-pointer"
+              rowClassName="entity-list-row cursor-pointer"
+              emptyText={
+                !company
+                  ? 'Select a company to load records.'
+                  : !payPeriod
+                  ? 'Please select a Pay Period to view disbursement records.'
+                  : 'No disbursement records found for this period.'
+              }
               emptyAction={
                 can.create
                   ? {
-                    label: 'Add Disbursement',
-                    icon: 'solar:add-circle-broken',
-                    variant: 'primary',
-                    onClick: handleCreateRecord,
-                  }
+                      label: 'Add Disbursement',
+                      icon: 'solar:add-circle-broken',
+                      variant: 'primary',
+                      onClick: handleCreateRecord,
+                    }
                   : null
               }
             />
