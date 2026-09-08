@@ -172,22 +172,22 @@ const LeaveTypeLayersAccordion = ({
         filteredLeaveTypes.every((lt) => expandedIds.has(String(lt.id)));
 
     return (
-        <div className="d-flex flex-column gap-3">
+        <div className="d-flex flex-column gap-2">
             {/* Header controls: Total counts + Expand/Collapse All */}
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 px-1 mb-1">
-                <div className="d-flex align-items-center" style={{ gap: '12px' }}>
-                    <div className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary flex-shrink-0">
-                        <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-16" />
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 px-1 mb-1">
+                <div className="d-flex align-items-center" style={{ gap: '10px' }}>
+                    <div className="avatar-xs rounded-2 bg-light border d-flex align-items-center justify-content-center text-primary flex-shrink-0" style={{ width: '26px', height: '26px', minWidth: '26px' }}>
+                        <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-15" />
                     </div>
-                    <span className="fw-semibold text-dark fs-14 text-nowrap">
+                    <span className="fw-semibold text-dark fs-13 text-nowrap">
                         Leave Types & Approval Workflows
                     </span>
-                    <Badge bg="light" className="text-muted border fs-12 px-2.5 py-1 rounded-pill fw-medium">
+                    <Badge bg="light" className="text-muted border fs-11 px-2 py-0.5 rounded-pill fw-medium">
                         {filteredLeaveTypes.length} {filteredLeaveTypes.length === 1 ? 'Leave Type' : 'Leave Types'}
                     </Badge>
                 </div>
 
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center gap-1.5">
                     {can?.auditViewModel && onOpenHistory && (
                         <AppButton
                             variant="outline-secondary"
@@ -195,7 +195,7 @@ const LeaveTypeLayersAccordion = ({
                             size="sm"
                             onClick={onOpenHistory}
                             icon="solar:clipboard-check-broken"
-                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
+                            style={{ height: '30px', fontSize: '12px', fontWeight: '500' }}
                         >
                             Feature Audit History
                         </AppButton>
@@ -208,7 +208,7 @@ const LeaveTypeLayersAccordion = ({
                             size="sm"
                             onClick={onBulkCreateClick}
                             icon="solar:layers-minimalistic-bold"
-                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
+                            style={{ height: '30px', fontSize: '12px', fontWeight: '600' }}
                         >
                             Bulk Create Layers
                         </AppButton>
@@ -220,7 +220,7 @@ const LeaveTypeLayersAccordion = ({
                         size="sm"
                         onClick={allExpanded ? handleCollapseAll : handleExpandAll}
                         icon={allExpanded ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
-                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
+                        style={{ height: '30px', fontSize: '12px', fontWeight: '500' }}
                     >
                         {allExpanded ? 'Collapse All' : 'Expand All'}
                     </AppButton>
@@ -242,16 +242,16 @@ const LeaveTypeLayersAccordion = ({
                 return (
                     <Card
                         key={policyId}
-                        className={`border rounded-3 shadow-sm transition-all overflow-hidden mb-0`}
+                        className={`border rounded-2 shadow-sm transition-all overflow-hidden mb-0`}
                     >
                         {/* 1. Accordion Header Bar */}
                         <div
                             onClick={() => handleToggleExpand(policyId)}
-                            className="py-3 px-3.5 px-md-4 d-flex align-items-center justify-content-between cursor-pointer select-none"
+                            className="py-2 px-3 px-md-3.5 d-flex align-items-center justify-content-between cursor-pointer select-none"
                             style={{ cursor: 'pointer' }}
                         >
                             {/* Left: Caret Pill + Title */}
-                            <div className="d-flex align-items-center" style={{ gap: '14px' }}>
+                            <div className="d-flex align-items-center" style={{ gap: '10px' }}>
                                 {/* Toggle Caret Icon Container */}
                                 <div
                                     className={`avatar-xs rounded-2 border d-flex align-items-center justify-content-center flex-shrink-0 transition-all ${
@@ -259,11 +259,11 @@ const LeaveTypeLayersAccordion = ({
                                             ? 'bg-light text-primary border-primary border-opacity-50'
                                             : 'bg-light text-muted'
                                     }`}
-                                    style={{ width: '28px', height: '28px', minWidth: '28px' }}
+                                    style={{ width: '24px', height: '24px', minWidth: '24px' }}
                                 >
                                     <IconifyIcon
                                         icon="solar:alt-arrow-right-bold"
-                                        className="fs-13 transition-transform"
+                                        className="fs-12 transition-transform"
                                         style={{
                                             transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
                                             transition: 'transform 0.2s ease',
@@ -273,11 +273,11 @@ const LeaveTypeLayersAccordion = ({
 
                                 {/* Title & Code */}
                                 <div className="d-flex align-items-center gap-2">
-                                    <span className="fw-semibold text-dark fs-14">
+                                    <span className="fw-semibold text-dark fs-13">
                                         {policyName}
                                     </span>
                                     {policy.short_code && (
-                                        <Badge bg="light" className="text-muted border fs-11 fw-normal px-2 py-0.5">
+                                        <Badge bg="light" className="text-muted border fs-11 fw-normal px-1.5 py-0.5">
                                             {policy.short_code}
                                         </Badge>
                                     )}
@@ -288,21 +288,21 @@ const LeaveTypeLayersAccordion = ({
                         {/* 2. Accordion Collapsible Body */}
                         <Collapse in={isExpanded}>
                             <div>
-                                <div className="border-top px-3 px-md-4 pb-3" style={{ paddingTop: '12px' }}>
+                                <div className="border-top px-3 pb-2.5 pt-2.5">
                                     {isPolicyLoading ? (
-                                        <div className="py-4 text-center">
+                                        <div className="py-3 text-center">
                                             <Spinner animation="border" size="sm" variant="primary" />
-                                            <span className="ms-2 fs-13 text-muted">Loading layers for {policyName}...</span>
+                                            <span className="ms-2 fs-12 text-muted">Loading layers for {policyName}...</span>
                                         </div>
                                     ) : layersCount === 0 ? (
-                                        <div className="py-4 text-center rounded-3 border p-4 mt-1">
-                                            <div className="avatar-md mx-auto mb-2 bg-light text-muted rounded-circle d-flex align-items-center justify-content-center">
-                                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-22" />
+                                        <div className="py-3 text-center rounded-2 border p-3 mt-1">
+                                            <div className="avatar-sm mx-auto mb-2 bg-light text-muted rounded-circle d-flex align-items-center justify-content-center">
+                                                <IconifyIcon icon="solar:layers-minimalistic-broken" className="fs-20" />
                                             </div>
                                             <div className="fw-medium text-dark fs-13 mb-1">
                                                 No Signatory Layers Configured
                                             </div>
-                                            <p className="text-muted fs-12 mb-3">
+                                            <p className="text-muted fs-12 mb-2.5">
                                                 Configure signatory layers for <strong>{policyName}</strong> to define the approval workflow.
                                             </p>
                                             {can?.create && (
@@ -311,16 +311,16 @@ const LeaveTypeLayersAccordion = ({
                                                     variant="primary"
                                                     size="sm"
                                                     onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
-                                                    className="d-inline-flex align-items-center gap-1.5 px-3 py-1.5 fs-12 fw-medium"
+                                                    className="d-inline-flex align-items-center gap-1.5 px-3 py-1 fs-12 fw-medium"
                                                 >
-                                                    <IconifyIcon icon="solar:add-circle-broken" className="fs-15" />
+                                                    <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
                                                     <span>Add First Layer</span>
                                                 </AppButton>
                                             )}
                                         </div>
                                     ) : (
                                         <div>
-                                            <div className="d-flex align-items-center justify-content-between mb-2" style={{ marginBottom: '10px' }}>
+                                            <div className="d-flex align-items-center justify-content-between mb-2">
                                                 <span className="fs-12 text-muted fw-medium">
                                                     {layersCount} sequential approval {layersCount === 1 ? 'layer' : 'layers'} configured
                                                 </span>
@@ -330,17 +330,17 @@ const LeaveTypeLayersAccordion = ({
                                                         variant="outline-primary"
                                                         size="sm"
                                                         onClick={() => onCreateLayerForPolicy?.(policyId, policyName)}
-                                                        className="d-inline-flex align-items-center gap-1.5 py-1 px-3 fs-12 fw-medium"
+                                                        className="d-inline-flex align-items-center gap-1.5 py-1 px-2.5 fs-12 fw-medium"
                                                         title={`Add new signatory layer to ${policyName}`}
                                                     >
-                                                        <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                                                        <IconifyIcon icon="solar:add-circle-broken" className="fs-13" />
                                                         <span>Add Layer</span>
                                                     </AppButton>
                                                 )}
                                             </div>
 
                                             <div className="table-responsive rounded-2 border">
-                                            <Table hover className="align-middle mb-0 fs-13">
+                                            <Table hover className="align-middle mb-0 fs-12">
                                                 <thead className="table-light text-muted fw-semibold">
                                                     <tr>
                                                         <th style={{ width: '55px' }} className="text-center">#</th>
@@ -419,7 +419,7 @@ const LeaveTypeLayersAccordion = ({
                                                                 <td className="text-center">
                                                                     <Badge
                                                                         bg="light"
-                                                                        className="text-primary border px-2.5 py-1.5 fw-bold fs-12 rounded-pill"
+                                                                        className="text-primary border px-2 py-0.5 fw-semibold fs-11 rounded-pill"
                                                                     >
                                                                         Layer {layer.signatory_layer || idx + 1}
                                                                     </Badge>
@@ -434,7 +434,7 @@ const LeaveTypeLayersAccordion = ({
                                                                     ) : (
                                                                         <Badge
                                                                             bg="light"
-                                                                            className="text-muted border fw-normal px-2.5 py-1 fs-12 rounded-pill"
+                                                                            className="text-muted border fw-normal px-2 py-0.5 fs-11 rounded-pill"
                                                                         >
                                                                             All Departments / Unassigned
                                                                         </Badge>
@@ -444,21 +444,21 @@ const LeaveTypeLayersAccordion = ({
                                                                 {/* Signatories */}
                                                                 <td>
                                                                     {signatoriesList.length === 0 ? (
-                                                                        <Badge bg="light" className="text-muted border px-2.5 py-1 fs-12 fw-normal rounded-pill">
+                                                                        <Badge bg="light" className="text-muted border px-2 py-0.5 fs-11 fw-normal rounded-pill">
                                                                             None
                                                                         </Badge>
                                                                     ) : (
-                                                                        <div className="d-flex flex-wrap align-items-center gap-2">
+                                                                        <div className="d-flex flex-wrap align-items-center gap-1.5">
                                                                             {/* First Signatory Info */}
                                                                             <div
-                                                                                className="d-inline-flex align-items-center gap-2 py-1.5 px-3 rounded-2 bg-light border fs-12 cursor-pointer hover-shadow-sm transition-all"
+                                                                                className="d-inline-flex align-items-center gap-1.5 py-1 px-2.5 rounded-2 bg-light border fs-12 cursor-pointer hover-shadow-sm transition-all"
                                                                                 onClick={(e) => {
                                                                                     e.stopPropagation();
                                                                                     onOpenSignatoriesModal?.(layer);
                                                                                 }}
                                                                                 title="Click to view all signatories"
                                                                             >
-                                                                                <IconifyIcon icon="solar:user-broken" className="fs-13 text-primary" />
+                                                                                <IconifyIcon icon="solar:user-broken" className="fs-12 text-primary" />
                                                                                 <span className="fw-medium text-dark text-truncate" style={{ maxWidth: '180px' }}>
                                                                                     {firstPerson.name || firstPerson.employee_id}
                                                                                 </span>
@@ -473,7 +473,7 @@ const LeaveTypeLayersAccordion = ({
                                                                             {remainingCount > 0 && (
                                                                                 <Badge
                                                                                     bg="light"
-                                                                                    className="text-primary border px-2.5 py-1.5 fw-semibold fs-11 cursor-pointer hover-shadow-sm transition-all"
+                                                                                    className="text-primary border px-2 py-1 fw-semibold fs-11 cursor-pointer hover-shadow-sm transition-all"
                                                                                     onClick={(e) => {
                                                                                         e.stopPropagation();
                                                                                         onOpenSignatoriesModal?.(layer);
@@ -516,8 +516,8 @@ const LeaveTypeLayersAccordion = ({
 
                                         {/* Table Pagination Footer (SmartTableSection pattern) */}
                                         {layers.length > 0 && (
-                                            <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
-                                                <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                                            <div className="mt-2.5 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-2">
+                                                <div className="bg-light border border-light-subtle rounded-pill px-2.5 py-0.5 text-muted fs-11 d-inline-flex align-items-center gap-1">
                                                     <span>Page</span>
                                                     <span className="fw-semibold text-primary font-monospace">{policyPagination.currentPage}</span>
                                                     <span className="text-muted">of</span>
@@ -543,8 +543,8 @@ const LeaveTypeLayersAccordion = ({
 
             {/* Pagination Section (Matches SmartTableSection) */}
             {pagination && !loading && filteredLeaveTypes.length > 0 && (
-                <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
-                    <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+                <div className="mt-2.5 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-2">
+                    <div className="bg-light border border-light-subtle rounded-pill px-2.5 py-0.5 text-muted fs-11 d-inline-flex align-items-center gap-1">
                         <span>Page</span>
                         <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage || 1}</span>
                         <span className="text-muted">of</span>

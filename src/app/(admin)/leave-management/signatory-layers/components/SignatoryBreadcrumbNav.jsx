@@ -42,8 +42,8 @@ const SignatoryBreadcrumbNav = ({
     ];
 
     return (
-        <Card className="border shadow-sm mb-4 bg-card">
-            <CardBody className="py-2.5 px-3 px-sm-3.5">
+        <Card className="border shadow-sm mb-3 bg-card">
+            <CardBody className="py-2 px-3 px-sm-3.5">
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     {/* Left: Back button + Breadcrumb steps */}
                     <div className="d-flex flex-wrap align-items-center gap-3">
