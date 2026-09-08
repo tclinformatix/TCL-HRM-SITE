@@ -83,7 +83,7 @@ export const useTopSheetTableConfig = ({
                 value={editParticulars}
                 onChange={(e) => setEditParticulars(e.target.value)}
                 disabled={rowUpdating}
-                className="bg-light border-primary"
+                className="form-control-sm border-primary"
                 style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
               />
             )
@@ -125,7 +125,7 @@ export const useTopSheetTableConfig = ({
                 value={editRemarks}
                 onChange={(e) => setEditRemarks(e.target.value)}
                 disabled={rowUpdating}
-                className="bg-light border-primary"
+                className="form-control-sm border-primary"
                 style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
               />
             )

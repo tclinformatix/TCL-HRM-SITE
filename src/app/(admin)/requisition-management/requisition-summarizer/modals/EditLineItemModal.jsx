@@ -64,8 +64,8 @@ const EditLineItemModal = ({ show, onHide, onSave, lineItem, headerTypeChoices }
   return (
     <Modal show={show} onHide={onHide} centered>
       <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title className="d-flex align-items-center gap-2 text-primary fw-semibold">
-          <IconifyIcon icon="solar:pen-2-broken" className="fs-24 text-primary" />
+        <Modal.Title className="d-flex align-items-center gap-2 text-primary fw-semibold fs-18">
+          <IconifyIcon icon="solar:pen-2-bold-duotone" className="fs-22 text-primary" />
           Edit Daily Site Requisition
         </Modal.Title>
       </Modal.Header>
