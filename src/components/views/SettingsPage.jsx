@@ -17,11 +17,12 @@ const ThemeWireframe = ({ mode, isActive }) => {
   return (
     <div
       className={`wireframe-box mb-3 rounded-3 overflow-hidden position-relative border ${
-        isActive ? 'border-primary shadow-sm' : 'border-secondary-subtle'
+        isActive ? 'border-primary shadow-sm' : ''
       }`}
       style={{
         height: '110px',
-        backgroundColor: isDark ? '#141a21' : '#f4f6f8',
+        backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+        borderColor: isActive ? 'var(--bs-primary)' : isDark ? '#334155' : '#e2e8f0',
         transition: 'all 0.2s ease',
       }}
     >
@@ -30,7 +31,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
         className="d-flex align-items-center justify-content-between px-2 border-bottom"
         style={{
           height: '22px',
-          backgroundColor: isDark ? '#1c252e' : '#ffffff',
+          backgroundColor: isDark ? '#1e293b' : '#ffffff',
           borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
         }}
       >
@@ -44,7 +45,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
           style={{
             width: '40px',
             height: '6px',
-            backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : '#e2e8f0',
+            backgroundColor: isDark ? 'rgba(255,255,255,0.18)' : '#e2e8f0',
           }}
         />
         <div
@@ -52,7 +53,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
           style={{
             width: 10,
             height: 10,
-            backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+            backgroundColor: '#3b82f6',
           }}
         />
       </div>
@@ -64,7 +65,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
           className="p-1 d-flex flex-column gap-1 border-end"
           style={{
             width: '42px',
-            backgroundColor: isDark ? '#1c252e' : '#ffffff',
+            backgroundColor: isDark ? '#1e293b' : '#ffffff',
             borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
           }}
         >
@@ -72,7 +73,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
             className="rounded"
             style={{
               height: '6px',
-              backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+              backgroundColor: '#3b82f6',
               width: '80%',
             }}
           />
@@ -80,7 +81,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
             className="rounded"
             style={{
               height: '5px',
-              backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+              backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
               width: '60%',
             }}
           />
@@ -88,7 +89,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
             className="rounded"
             style={{
               height: '5px',
-              backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+              backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
               width: '70%',
             }}
           />
@@ -96,7 +97,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
             className="rounded"
             style={{
               height: '5px',
-              backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+              backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
               width: '50%',
             }}
           />
@@ -109,8 +110,8 @@ const ThemeWireframe = ({ mode, isActive }) => {
               className="flex-grow-1 rounded p-1"
               style={{
                 height: '32px',
-                backgroundColor: isDark ? '#212b36' : '#ffffff',
-                border: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+                backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
               }}
             >
               <div
@@ -118,7 +119,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
                 style={{
                   height: '4px',
                   width: '40%',
-                  backgroundColor: isDark ? 'rgba(255,255,255,0.3)' : '#94a3b8',
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.35)' : '#94a3b8',
                 }}
               />
               <div
@@ -126,7 +127,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
                 style={{
                   height: '8px',
                   width: '65%',
-                  backgroundColor: isDark ? '#3b82f6' : '#2563eb',
+                  backgroundColor: '#3b82f6',
                 }}
               />
             </div>
@@ -134,8 +135,8 @@ const ThemeWireframe = ({ mode, isActive }) => {
               className="flex-grow-1 rounded p-1"
               style={{
                 height: '32px',
-                backgroundColor: isDark ? '#212b36' : '#ffffff',
-                border: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+                backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
               }}
             >
               <div
@@ -143,7 +144,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
                 style={{
                   height: '4px',
                   width: '35%',
-                  backgroundColor: isDark ? 'rgba(255,255,255,0.3)' : '#94a3b8',
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.35)' : '#94a3b8',
                 }}
               />
               <div
@@ -151,7 +152,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
                 style={{
                   height: '8px',
                   width: '50%',
-                  backgroundColor: isDark ? '#10b981' : '#059669',
+                  backgroundColor: '#10b981',
                 }}
               />
             </div>
@@ -160,8 +161,8 @@ const ThemeWireframe = ({ mode, isActive }) => {
             className="rounded p-1"
             style={{
               height: '24px',
-              backgroundColor: isDark ? '#212b36' : '#ffffff',
-              border: isDark ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+              backgroundColor: isDark ? '#1e293b' : '#ffffff',
+              border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
             }}
           >
             <div
@@ -169,7 +170,7 @@ const ThemeWireframe = ({ mode, isActive }) => {
               style={{
                 height: '4px',
                 width: '75%',
-                backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+                backgroundColor: isDark ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
               }}
             />
           </div>
@@ -202,11 +203,12 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
   return (
     <div
       className={`wireframe-box mb-3 rounded-3 overflow-hidden position-relative border ${
-        isActive ? 'border-primary shadow-sm' : 'border-secondary-subtle'
+        isActive ? 'border-primary shadow-sm' : ''
       }`}
       style={{
         height: '95px',
-        backgroundColor: isDarkMode ? '#141a21' : '#f8fafc',
+        backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc',
+        borderColor: isActive ? 'var(--bs-primary)' : isDarkMode ? '#334155' : '#e2e8f0',
         transition: 'all 0.2s ease',
       }}
     >
@@ -215,7 +217,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
         className="d-flex align-items-center justify-content-between px-2 border-bottom"
         style={{
           height: '20px',
-          backgroundColor: isDarkMode ? '#1c252e' : '#ffffff',
+          backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
           borderColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
         }}
       >
@@ -225,7 +227,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
             style={{
               width: '10px',
               height: '6px',
-              backgroundColor: isDarkMode ? '#3b82f6' : '#2563eb',
+              backgroundColor: '#3b82f6',
             }}
           />
           {isHidden && (
@@ -265,7 +267,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
             className="p-1 d-flex flex-column gap-1 border-end position-relative"
             style={{
               width: sbWidth,
-              backgroundColor: isDarkMode ? '#1c252e' : '#ffffff',
+              backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
               borderColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)',
               transition: 'width 0.2s ease',
             }}
@@ -274,7 +276,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
               className="rounded"
               style={{
                 height: '5px',
-                backgroundColor: isDarkMode ? '#3b82f6' : '#2563eb',
+                backgroundColor: '#3b82f6',
                 width: size === 'condensed' ? '8px' : '80%',
               }}
             />
@@ -282,7 +284,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
               className="rounded"
               style={{
                 height: '4px',
-                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
                 width: size === 'condensed' ? '8px' : '65%',
               }}
             />
@@ -290,7 +292,7 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
               className="rounded"
               style={{
                 height: '4px',
-                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
+                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.25)' : '#cbd5e1',
                 width: size === 'condensed' ? '8px' : '75%',
               }}
             />
@@ -302,8 +304,8 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
                   left: '100%',
                   width: '28px',
                   height: '35px',
-                  backgroundColor: isDarkMode ? '#283442' : '#f1f5f9',
-                  border: isDarkMode ? '1px dashed #3b82f6' : '1px dashed #2563eb',
+                  backgroundColor: isDarkMode ? '#334155' : '#f1f5f9',
+                  border: isDarkMode ? '1px dashed #60a5fa' : '1px dashed #2563eb',
                   zIndex: 2,
                   marginLeft: '2px',
                 }}
@@ -319,16 +321,16 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
               className="flex-grow-1 rounded"
               style={{
                 height: '18px',
-                backgroundColor: isDarkMode ? '#212b36' : '#ffffff',
-                border: isDarkMode ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+                backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0',
               }}
             />
             <div
               className="flex-grow-1 rounded"
               style={{
                 height: '18px',
-                backgroundColor: isDarkMode ? '#212b36' : '#ffffff',
-                border: isDarkMode ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+                backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0',
               }}
             />
           </div>
@@ -336,99 +338,9 @@ const SidebarWireframe = ({ size, isDarkMode, isActive }) => {
             className="w-100 rounded"
             style={{
               height: '28px',
-              backgroundColor: isDarkMode ? '#212b36' : '#ffffff',
-              border: isDarkMode ? '1px solid rgba(255,255,255,0.05)' : '1px solid #e2e8f0',
+              backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+              border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0',
             }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Topbar/Menu Mini Wireframe
-const ColorThemeWireframe = ({ type, color, isActive }) => {
-  const isDark = color === 'dark';
-  const isTopbar = type === 'topbar';
-
-  return (
-    <div
-      className={`wireframe-box mb-3 rounded-3 overflow-hidden position-relative border ${
-        isActive ? 'border-primary shadow-sm' : 'border-secondary-subtle'
-      }`}
-      style={{
-        height: '80px',
-        backgroundColor: '#f8fafc',
-        transition: 'all 0.2s ease',
-      }}
-    >
-      {/* Topbar */}
-      <div
-        className="d-flex align-items-center justify-content-between px-2 border-bottom"
-        style={{
-          height: '22px',
-          backgroundColor: isTopbar ? (isDark ? '#141a21' : '#ffffff') : '#ffffff',
-          color: isTopbar && isDark ? '#ffffff' : '#334155',
-          borderColor: isTopbar && isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0',
-        }}
-      >
-        <div
-          className="rounded"
-          style={{
-            width: '12px',
-            height: '6px',
-            backgroundColor: isTopbar && isDark ? '#60a5fa' : '#2563eb',
-          }}
-        />
-        <div
-          className="rounded-pill"
-          style={{
-            width: '36px',
-            height: '4px',
-            backgroundColor: isTopbar && isDark ? 'rgba(255,255,255,0.3)' : '#cbd5e1',
-          }}
-        />
-        <div
-          className="rounded-circle"
-          style={{
-            width: 8,
-            height: 8,
-            backgroundColor: isTopbar && isDark ? '#60a5fa' : '#94a3b8',
-          }}
-        />
-      </div>
-
-      {/* Body */}
-      <div className="d-flex h-100">
-        <div
-          className="p-1 d-flex flex-column gap-1 border-end"
-          style={{
-            width: '38px',
-            backgroundColor: !isTopbar ? (isDark ? '#1c252e' : '#eeeef3') : '#ffffff',
-            borderColor: !isTopbar && isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
-          }}
-        >
-          <div
-            className="rounded"
-            style={{
-              height: '5px',
-              backgroundColor: !isTopbar && isDark ? '#60a5fa' : '#2563eb',
-              width: '80%',
-            }}
-          />
-          <div
-            className="rounded"
-            style={{
-              height: '4px',
-              backgroundColor: !isTopbar && isDark ? 'rgba(255,255,255,0.2)' : '#cbd5e1',
-              width: '60%',
-            }}
-          />
-        </div>
-        <div className="flex-grow-1 p-2">
-          <div
-            className="rounded w-100 h-100"
-            style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}
           />
         </div>
       </div>
@@ -444,10 +356,8 @@ const SettingsPage = () => {
   const {
     theme,
     changeTheme,
-    topbarTheme,
-    changeTopbarTheme,
-    menu: { theme: menuTheme, size: menuSize },
-    changeMenu: { theme: changeMenuTheme, size: changeMenuSize },
+    menu: { size: menuSize },
+    changeMenu: { size: changeMenuSize },
     resetSettings,
   } = useLayoutContext();
 
@@ -483,7 +393,7 @@ const SettingsPage = () => {
       id: 'light',
       title: 'Light Mode',
       badge: 'Daytime',
-      badgeVariant: 'secondary',
+      badgeVariant: 'secondary-subtle',
       icon: 'ri:sun-line',
       iconColor: 'text-warning',
       description: 'Clean, high-clarity interface with bright backgrounds tailored for well-lit environments.',
@@ -492,7 +402,7 @@ const SettingsPage = () => {
       id: 'dark',
       title: 'Dark Mode',
       badge: 'Recommended',
-      badgeVariant: 'primary',
+      badgeVariant: 'primary-subtle',
       icon: 'ri:moon-fill',
       iconColor: 'text-primary',
       description: 'High-contrast slate tones designed to reduce eye strain in low-light workspaces.',
@@ -504,71 +414,41 @@ const SettingsPage = () => {
       id: 'default',
       name: 'Default Expanded',
       badge: 'Standard',
-      badgeVariant: 'primary',
-      icon: 'ri:layout-left-line',
+      badgeVariant: 'primary-subtle',
+      icon: 'ri:side-bar-line',
       description: 'Full 260px wide sidebar with visible labels and expandable menu trees.',
     },
     {
       id: 'condensed',
       name: 'Condensed',
       badge: 'Compact',
-      badgeVariant: 'info',
-      icon: 'ri:layout-left-2-line',
+      badgeVariant: 'info-subtle',
+      icon: 'ri:layout-left-line',
       description: 'Icon-only 75px mini bar maximizing canvas width for charts and tables.',
     },
     {
       id: 'hidden',
       name: 'Hidden',
       badge: 'Full Canvas',
-      badgeVariant: 'warning',
-      icon: 'ri:layout-line',
+      badgeVariant: 'warning-subtle',
+      icon: 'ri:fullscreen-line',
       description: 'Sidebar is hidden completely. Toggled anytime via the top navigation icon.',
     },
     {
       id: 'sm-hover-active',
       name: 'Small Hover Active',
       badge: 'Smart Flyout',
-      badgeVariant: 'success',
-      icon: 'ri:layout-3-line',
+      badgeVariant: 'success-subtle',
+      icon: 'ri:layout-grid-line',
       description: 'Compact icon menu that automatically expands overlay when you hover.',
     },
     {
       id: 'sm-hover',
       name: 'Small Hover',
       badge: 'Dynamic',
-      badgeVariant: 'secondary',
-      icon: 'ri:layout-4-line',
+      badgeVariant: 'secondary-subtle',
+      icon: 'ri:layout-masonry-line',
       description: 'Minimalist compact menu with smooth instant hover expansion.',
-    },
-  ];
-
-  const topbarOptions = [
-    {
-      id: 'light',
-      title: 'Light Topbar',
-      badge: 'Clean',
-      description: 'Crisp white top navigation bar matching the content canvas.',
-    },
-    {
-      id: 'dark',
-      title: 'Dark Topbar',
-      badge: 'Contrast',
-      description: 'Sleek dark navigation bar creating top-level visual distinction.',
-    },
-  ];
-
-  const menuThemeOptions = [
-    {
-      id: 'light',
-      title: 'Light Sidebar',
-      badge: 'Subtle',
-      description: 'Soft gray navigation background with dark text and active indicators.',
-    },
-    {
-      id: 'dark',
-      title: 'Dark Sidebar',
-      badge: 'High Contrast',
-      description: 'Deep navy/slate sidebar with crisp contrasting menu items.',
     },
   ];
 
@@ -579,15 +459,15 @@ const SettingsPage = () => {
           ========================================================================= */}
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
         <div>
-          <div className="d-flex align-items-center gap-2 mb-1">
+          <div className="d-flex align-items-center mb-1" style={{ gap: '8px' }}>
             <div
-              className="d-flex align-items-center justify-content-center rounded-3 bg-primary text-white shadow-sm"
+              className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary border border-primary-subtle flex-shrink-0"
               style={{ width: '38px', height: '38px' }}
             >
               <IconifyIcon icon="ri:settings-5-fill" className="fs-20" />
             </div>
             <h2 className="h4 fw-bold mb-0">Settings & Appearance</h2>
-            <Badge bg="success-subtle" className="text-success border border-success-subtle px-2 py-1 ms-2 d-none d-sm-inline-flex align-items-center gap-1">
+            <Badge bg="success-subtle" className="text-success border border-success-subtle px-2 py-1 ms-1 d-none d-sm-inline-flex align-items-center gap-1">
               <span className="rounded-circle bg-success" style={{ width: 6, height: 6 }} />
               Auto-Saved
             </Badge>
@@ -614,16 +494,22 @@ const SettingsPage = () => {
           ========================================================================= */}
       <div className="mb-5">
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <div className="d-flex align-items-center gap-2">
-            <div className="p-1 rounded-2 bg-primary-subtle text-primary">
-              <IconifyIcon icon="ri:palette-line" className="fs-18" />
+          <div className="d-flex align-items-center" style={{ gap: '8px' }}>
+            <div
+              className="d-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary flex-shrink-0"
+              style={{ width: '38px', height: '38px' }}
+            >
+              <IconifyIcon icon="ri:palette-fill" className="fs-18" />
             </div>
-            <div>
-              <h5 className="mb-0 fw-semibold font-16">Color Scheme</h5>
-              <span className="text-muted font-13">Select your preferred visual mode for the entire application</span>
+            <div className="d-flex flex-column justify-content-center">
+              <h5 className="mb-0 fw-semibold font-16 text-body lh-sm">Color Scheme</h5>
+              <span className="text-muted font-13 lh-sm mt-0.5">Select your preferred visual mode for the entire application</span>
             </div>
           </div>
-          <Badge bg={theme === 'dark' ? 'dark' : 'light'} className={`border font-12 px-2.5 py-1 ${theme === 'dark' ? 'text-light' : 'text-dark'}`}>
+          <Badge
+            bg={theme === 'dark' ? 'primary-subtle' : 'secondary-subtle'}
+            className="font-12 px-2.5 py-1"
+          >
             Active: {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
           </Badge>
         </div>
@@ -645,21 +531,31 @@ const SettingsPage = () => {
                   }}
                   className={`card h-100 position-relative cursor-pointer transition-all border-2 ${
                     isSelected
-                      ? 'border-primary shadow-sm bg-primary-subtle bg-opacity-10'
-                      : 'border-light-subtle hover-border-primary'
+                      ? 'border-primary shadow-sm'
+                      : 'border-secondary-subtle'
                   }`}
                   style={{
                     cursor: 'pointer',
                     transition: 'all 0.2s ease-in-out',
                     transform: isSelected ? 'translateY(-2px)' : 'none',
+                    backgroundColor: isSelected
+                      ? theme === 'dark'
+                        ? 'rgba(59, 130, 246, 0.08)'
+                        : 'rgba(59, 130, 246, 0.04)'
+                      : undefined,
+                    borderColor: isSelected
+                      ? 'var(--bs-primary)'
+                      : theme === 'dark'
+                      ? 'rgba(255, 255, 255, 0.08)'
+                      : 'rgba(0, 0, 0, 0.08)',
                   }}
                 >
                   <div className="card-body p-3 p-xl-4">
                     {/* Header inside card */}
                     <div className="d-flex align-items-center justify-content-between mb-2">
-                      <div className="d-flex align-items-center gap-2">
-                        <IconifyIcon icon={item.icon} className={`fs-22 ${item.iconColor}`} />
-                        <span className="fw-bold font-16">{item.title}</span>
+                      <div className="d-flex align-items-center" style={{ gap: '4px' }}>
+                        <IconifyIcon icon={item.icon} className={`fs-18 ${item.iconColor} flex-shrink-0`} />
+                        <span className="fw-bold font-15">{item.title}</span>
                       </div>
                       <div className="d-flex align-items-center gap-2">
                         <Badge bg={item.badgeVariant} className="font-11 px-2 py-0.5">
@@ -667,11 +563,17 @@ const SettingsPage = () => {
                         </Badge>
                         <div
                           className={`rounded-circle d-flex align-items-center justify-content-center ${
-                            isSelected ? 'bg-primary text-white' : 'border text-transparent'
+                            isSelected
+                              ? 'bg-primary text-white shadow-sm'
+                              : 'border text-transparent'
                           }`}
-                          style={{ width: '20px', height: '20px' }}
+                          style={{
+                            width: '22px',
+                            height: '22px',
+                            borderColor: theme === 'dark' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)',
+                          }}
                         >
-                          <IconifyIcon icon="ri:check-line" className="fs-14" />
+                          <IconifyIcon icon="ri:check-line" className="fs-14 fw-bold" />
                         </div>
                       </div>
                     </div>
@@ -694,16 +596,19 @@ const SettingsPage = () => {
           ========================================================================= */}
       <div className="mb-5">
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <div className="d-flex align-items-center gap-2">
-            <div className="p-1 rounded-2 bg-info-subtle text-info">
-              <IconifyIcon icon="ri:sidebar-unfold-line" className="fs-18" />
+          <div className="d-flex align-items-center" style={{ gap: '8px' }}>
+            <div
+              className="d-flex align-items-center justify-content-center rounded-3 bg-info-subtle text-info flex-shrink-0"
+              style={{ width: '38px', height: '38px' }}
+            >
+              <IconifyIcon icon="ri:layout-grid-fill" className="fs-18" />
             </div>
-            <div>
-              <h5 className="mb-0 fw-semibold font-16">Sidebar & Navigation Layout</h5>
-              <span className="text-muted font-13">Choose how navigation items and menu trees are displayed</span>
+            <div className="d-flex flex-column justify-content-center">
+              <h5 className="mb-0 fw-semibold font-16 text-body lh-sm">Sidebar & Navigation Layout</h5>
+              <span className="text-muted font-13 lh-sm mt-0.5">Choose how navigation items and menu trees are displayed</span>
             </div>
           </div>
-          <Badge bg="info-subtle" className="text-info border border-info-subtle font-12 px-2.5 py-1">
+          <Badge bg="info-subtle" className="font-12 px-2.5 py-1">
             Current: {sidebarOptions.find((o) => o.id === menuSize)?.name || menuSize}
           </Badge>
         </div>
@@ -725,32 +630,48 @@ const SettingsPage = () => {
                   }}
                   className={`card h-100 position-relative transition-all border-2 ${
                     isSelected
-                      ? 'border-primary shadow-sm bg-primary-subtle bg-opacity-10'
-                      : 'border-light-subtle'
+                      ? 'border-primary shadow-sm'
+                      : 'border-secondary-subtle'
                   }`}
                   style={{
                     cursor: 'pointer',
                     transition: 'all 0.2s ease-in-out',
                     transform: isSelected ? 'translateY(-2px)' : 'none',
+                    backgroundColor: isSelected
+                      ? theme === 'dark'
+                        ? 'rgba(59, 130, 246, 0.08)'
+                        : 'rgba(59, 130, 246, 0.04)'
+                      : undefined,
+                    borderColor: isSelected
+                      ? 'var(--bs-primary)'
+                      : theme === 'dark'
+                      ? 'rgba(255, 255, 255, 0.08)'
+                      : 'rgba(0, 0, 0, 0.08)',
                   }}
                 >
                   <div className="card-body p-3">
                     <div className="d-flex align-items-center justify-content-between mb-2">
-                      <div className="d-flex align-items-center gap-1.5">
-                        <IconifyIcon icon={opt.icon} className="fs-18 text-primary" />
+                      <div className="d-flex align-items-center" style={{ gap: '4px' }}>
+                        <IconifyIcon icon={opt.icon} className="fs-18 text-primary flex-shrink-0" />
                         <span className="fw-semibold font-14 text-truncate">{opt.name}</span>
                       </div>
-                      <div className="d-flex align-items-center gap-1.5">
+                      <div className="d-flex align-items-center gap-2">
                         <Badge bg={opt.badgeVariant} className="font-10 px-1.5 py-0.5">
                           {opt.badge}
                         </Badge>
                         <div
                           className={`rounded-circle d-flex align-items-center justify-content-center ${
-                            isSelected ? 'bg-primary text-white' : 'border text-transparent'
+                            isSelected
+                              ? 'bg-primary text-white shadow-sm'
+                              : 'border text-transparent'
                           }`}
-                          style={{ width: '18px', height: '18px' }}
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderColor: theme === 'dark' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)',
+                          }}
                         >
-                          <IconifyIcon icon="ri:check-line" className="fs-12" />
+                          <IconifyIcon icon="ri:check-line" className="fs-12 fw-bold" />
                         </div>
                       </div>
                     </div>
@@ -769,219 +690,9 @@ const SettingsPage = () => {
         </Row>
       </div>
 
-      {/* =========================================================================
-          SECTION 3: ACCENT COLOR PREFERENCES (Available in Light Mode)
-          ========================================================================= */}
-      {theme === 'light' ? (
-        <div className="mb-5">
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <div className="d-flex align-items-center gap-2">
-              <div className="p-1 rounded-2 bg-success-subtle text-success">
-                <IconifyIcon icon="ri:paint-brush-line" className="fs-18" />
-              </div>
-              <div>
-                <h5 className="mb-0 fw-semibold font-16">Topbar & Menu Color Customization</h5>
-                <span className="text-muted font-13">Fine-tune individual header and sidebar tones in light mode</span>
-              </div>
-            </div>
-            <Badge bg="success-subtle" className="text-success border border-success-subtle font-12 px-2.5 py-1">
-              Light Mode Features
-            </Badge>
-          </div>
 
-          <Row className="g-4">
-            {/* Topbar Color Card */}
-            <Col xl={6}>
-              <Card className="h-100 border">
-                <Card.Header className="d-flex align-items-center justify-content-between bg-transparent border-bottom py-3">
-                  <div className="d-flex align-items-center gap-2">
-                    <IconifyIcon icon="ri:navigation-line" className="fs-18 text-primary" />
-                    <h6 className="mb-0 fw-semibold font-15">Topbar Color</h6>
-                  </div>
-                  <Badge bg="secondary" className="font-11">
-                    Selected: {topbarTheme === 'dark' ? 'Dark' : 'Light'}
-                  </Badge>
-                </Card.Header>
-                <Card.Body className="p-3">
-                  <Row className="g-3">
-                    {topbarOptions.map((opt) => {
-                      const isSelected = topbarTheme === opt.id;
-                      return (
-                        <Col sm={6} key={opt.id}>
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => {
-                              changeTopbarTheme(opt.id);
-                              toast.success(`Topbar theme set to ${opt.title}`);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                changeTopbarTheme(opt.id);
-                              }
-                            }}
-                            className={`p-2.5 rounded-3 border-2 transition-all ${
-                              isSelected ? 'border-primary bg-primary-subtle bg-opacity-10 shadow-sm' : 'border-light-subtle'
-                            }`}
-                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                          >
-                            <div className="d-flex align-items-center justify-content-between mb-2">
-                              <span className="fw-semibold font-13">{opt.title}</span>
-                              <div
-                                className={`rounded-circle d-flex align-items-center justify-content-center ${
-                                  isSelected ? 'bg-primary text-white' : 'border text-transparent'
-                                }`}
-                                style={{ width: '16px', height: '16px' }}
-                              >
-                                <IconifyIcon icon="ri:check-line" className="fs-10" />
-                              </div>
-                            </div>
-                            <ColorThemeWireframe type="topbar" color={opt.id} isActive={isSelected} />
-                            <p className="text-muted font-11 mb-0">{opt.description}</p>
-                          </div>
-                        </Col>
-                      );
-                    })}
-                  </Row>
-                </Card.Body>
-              </Card>
-            </Col>
 
-            {/* Menu Color Card */}
-            <Col xl={6}>
-              <Card className="h-100 border">
-                <Card.Header className="d-flex align-items-center justify-content-between bg-transparent border-bottom py-3">
-                  <div className="d-flex align-items-center gap-2">
-                    <IconifyIcon icon="ri:menu-line" className="fs-18 text-primary" />
-                    <h6 className="mb-0 fw-semibold font-15">Menu Color</h6>
-                  </div>
-                  <Badge bg="secondary" className="font-11">
-                    Selected: {menuTheme === 'dark' ? 'Dark' : 'Light'}
-                  </Badge>
-                </Card.Header>
-                <Card.Body className="p-3">
-                  <Row className="g-3">
-                    {menuThemeOptions.map((opt) => {
-                      const isSelected = menuTheme === opt.id;
-                      return (
-                        <Col sm={6} key={opt.id}>
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => {
-                              changeMenuTheme(opt.id);
-                              toast.success(`Menu theme set to ${opt.title}`);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                changeMenuTheme(opt.id);
-                              }
-                            }}
-                            className={`p-2.5 rounded-3 border-2 transition-all ${
-                              isSelected ? 'border-primary bg-primary-subtle bg-opacity-10 shadow-sm' : 'border-light-subtle'
-                            }`}
-                            style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-                          >
-                            <div className="d-flex align-items-center justify-content-between mb-2">
-                              <span className="fw-semibold font-13">{opt.title}</span>
-                              <div
-                                className={`rounded-circle d-flex align-items-center justify-content-center ${
-                                  isSelected ? 'bg-primary text-white' : 'border text-transparent'
-                                }`}
-                                style={{ width: '16px', height: '16px' }}
-                              >
-                                <IconifyIcon icon="ri:check-line" className="fs-10" />
-                              </div>
-                            </div>
-                            <ColorThemeWireframe type="menu" color={opt.id} isActive={isSelected} />
-                            <p className="text-muted font-11 mb-0">{opt.description}</p>
-                          </div>
-                        </Col>
-                      );
-                    })}
-                  </Row>
-                </Card.Body>
-              </Card>
-            </Col>
-          </Row>
-        </div>
-      ) : (
-        <div className="mb-5">
-          <Card className="border bg-body-tertiary">
-            <Card.Body className="p-3 d-flex align-items-center gap-3">
-              <div className="p-2 rounded-3 bg-primary-subtle text-primary">
-                <IconifyIcon icon="ri:moon-clear-line" className="fs-22" />
-              </div>
-              <div className="flex-grow-1">
-                <h6 className="mb-0 fw-semibold font-14">Dark Mode Unified Contrast Active</h6>
-                <p className="text-muted font-12 mb-0">
-                  Topbar and menu colors are automatically harmonized in Dark Mode for optimal contrast and eye comfort. Switch to Light Mode to customize individual topbar/sidebar tones.
-                </p>
-              </div>
-            </Card.Body>
-          </Card>
-        </div>
-      )}
 
-      {/* =========================================================================
-          SECTION 4: ACTIVE STATUS & PERSISTENCE INFO
-          ========================================================================= */}
-      <Card className="border shadow-none">
-        <Card.Body className="p-4">
-          <Row className="align-items-center g-3">
-            <Col lg={4} md={6}>
-              <div className="d-flex align-items-center gap-3">
-                <div className="p-3 rounded-circle bg-primary-subtle text-primary">
-                  <IconifyIcon icon="ri:shield-check-line" className="fs-24" />
-                </div>
-                <div>
-                  <h6 className="mb-1 fw-bold font-15">Persistent Storage</h6>
-                  <p className="text-muted font-12 mb-0">
-                    Preferences are securely saved in browser LocalStorage and restored on every session.
-                  </p>
-                </div>
-              </div>
-            </Col>
-
-            <Col lg={4} md={6}>
-              <div className="d-flex align-items-center gap-3">
-                <div className="p-3 rounded-circle bg-info-subtle text-info">
-                  <IconifyIcon icon="ri:device-line" className="fs-24" />
-                </div>
-                <div>
-                  <h6 className="mb-1 fw-bold font-15">Responsive Adaptation</h6>
-                  <p className="text-muted font-12 mb-0">
-                    On screens under 1140px, the navigation bar auto-collapses for an optimized mobile experience.
-                  </p>
-                </div>
-              </div>
-            </Col>
-
-            <Col lg={4} md={12}>
-              <div className="p-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between">
-                <div>
-                  <span className="text-muted font-11 text-uppercase fw-semibold d-block">Current Configuration</span>
-                  <div className="d-flex align-items-center gap-2 mt-1">
-                    <Badge bg="primary" className="font-11">{theme.toUpperCase()}</Badge>
-                    <Badge bg="secondary" className="font-11">{menuSize.toUpperCase()}</Badge>
-                  </div>
-                </div>
-                <Button
-                  variant="outline-secondary"
-                  size="sm"
-                  onClick={() => setShowResetModal(true)}
-                  className="font-12"
-                >
-                  <IconifyIcon icon="ri:restart-line" className="me-1" />
-                  Restore
-                </Button>
-              </div>
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
 
       {/* =========================================================================
           RESET CONFIRMATION MODAL

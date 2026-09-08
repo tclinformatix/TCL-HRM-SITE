@@ -264,9 +264,10 @@ const DetailsPageHeader = ({
     }
   }
 
-  // Find record status key if it exists
-  const recordStatusKey = record ? Object.keys(record).find(k => k.toLowerCase().endsWith('status')) : null
-  const recordStatus = recordStatusKey ? record[recordStatusKey] : (customStatus !== undefined ? customStatus : null)
+  // Find record status: prioritize customStatus, then exact record.status, then fallback keys
+  const recordStatus = customStatus !== undefined 
+    ? customStatus 
+    : (record?.status ?? record?.comparison_status ?? record?.requisition_status ?? (record ? record[Object.keys(record).find(k => k.toLowerCase().endsWith('status'))] : null))
 
   return (
     <>

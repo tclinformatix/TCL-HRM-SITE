@@ -35,7 +35,7 @@ const ChartCard = ({
       <CardBody className="p-4">
         {(title || headerRight) && (
           <div className="d-flex align-items-center justify-content-between mb-3">
-            <h5 className="card-title fw-bold text-dark mb-0 d-flex align-items-center gap-2" style={{ fontFamily: 'Outfit, sans-serif', letterSpacing: '0.3px' }}>
+            <h5 className="card-title fw-bold text-body mb-0 d-flex align-items-center gap-2" style={{ fontFamily: 'Outfit, sans-serif', letterSpacing: '0.3px' }}>
               {icon && <IconifyIcon icon={icon} className="text-primary fs-20" />}
               {title}
             </h5>

@@ -31,7 +31,11 @@ export const useTableConfig = ({
       {
         key: 'channel',
         label: 'Channel',
-        render: (v, r) => <Badge bg="light" text="dark">{r.channel}</Badge>,
+        render: (v, r) => (
+          <span className="badge badge-soft-secondary border border-secondary border-opacity-25 px-2 py-0.5 rounded fw-medium">
+            {r.channel || '—'}
+          </span>
+        ),
       },
       {
         key: 'file_format',
@@ -42,7 +46,11 @@ export const useTableConfig = ({
         key: 'item_count',
         label: 'Items',
         align: 'center',
-        render: (v, r) => <Badge bg="info">{r.item_count}</Badge>,
+        render: (v, r) => (
+          <span className="badge badge-soft-primary border border-primary border-opacity-25 px-2 py-0.5 rounded fw-semibold font-monospace">
+            {r.item_count ?? 0}
+          </span>
+        ),
       },
       {
         key: 'total_amount',

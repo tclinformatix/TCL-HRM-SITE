@@ -23,16 +23,18 @@ const AnalyticsCard = ({
   sectionBadgeBg = 'primary',
   children
 }) => {
+  const badgeColor = sectionBadgeBg === 'purple' ? 'purple' : sectionBadgeBg
+
   return (
     <Card className={`border shadow-sm h-100 unified-stat-card border-${borderVariant}-subtle`}>
       <CardBody className="p-3 d-flex flex-column">
         {/* KPI Header */}
         <div className="d-flex justify-content-between align-items-start mb-2">
           <div>
-            <p className={`text-${borderVariant}-emphasis small mb-1 fw-bold uppercase-tracking text-uppercase`}>
+            <p className={`text-${borderVariant === 'purple' ? 'purple' : borderVariant} small mb-1 fw-bold uppercase-tracking text-uppercase`}>
               {title}
             </p>
-            <h3 className={`mb-0 fw-bold text-${borderVariant}-emphasis fs-24`}>
+            <h3 className="mb-0 fw-bold text-body-emphasis fs-24">
               {value}
             </h3>
           </div>
@@ -53,11 +55,11 @@ const AnalyticsCard = ({
         {(sectionTitle || sectionBadgeText) && (
           <div className="d-flex align-items-center justify-content-between mb-2">
             <small className="text-muted fw-semibold uppercase-tracking d-flex align-items-center gap-1">
-              {sectionIcon && <IconifyIcon icon={sectionIcon} className={`text-${borderVariant} fs-14`} />}
+              {sectionIcon && <IconifyIcon icon={sectionIcon} className={`text-${borderVariant === 'purple' ? 'purple' : borderVariant} fs-14`} />}
               {sectionTitle}
             </small>
             {sectionBadgeText && (
-              <span className={`badge bg-${sectionBadgeBg} rounded-pill fs-10 px-2 py-0.5`}>
+              <span className={`badge badge-soft-${badgeColor} border border-${badgeColor === 'purple' ? 'purple' : badgeColor} border-opacity-25 rounded-pill fs-10 px-2 py-0.5`}>
                 {sectionBadgeText}
               </span>
             )}

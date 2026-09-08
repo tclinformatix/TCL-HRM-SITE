@@ -7,57 +7,57 @@
 //
 
 // scss-docs-start sass-dark-mode-vars
-$primary-text-emphasis-dark:                 tint-color($primary, 40%);
-$secondary-text-emphasis-dark:               tint-color($secondary, 40%);
-$success-text-emphasis-dark:                 tint-color($success, 40%);
-$info-text-emphasis-dark:                    tint-color($info, 40%);
-$warning-text-emphasis-dark:                 tint-color($warning, 40%);
-$danger-text-emphasis-dark:                  tint-color($danger, 40%);
-$light-text-emphasis-dark:                   $gray-100;
-$dark-text-emphasis-dark:                    $gray-300;
+$primary-text-emphasis-dark:                 #93c5fd;
+$secondary-text-emphasis-dark:               #cbd5e1;
+$success-text-emphasis-dark:                 #4ade80;
+$info-text-emphasis-dark:                    #38bdf8;
+$warning-text-emphasis-dark:                 #fbbf24;
+$danger-text-emphasis-dark:                  #f87171;
+$light-text-emphasis-dark:                   #f8fafc;
+$dark-text-emphasis-dark:                    #94a3b8;
 // scss-docs-end theme-text-dark-variables
 
 // scss-docs-start theme-bg-subtle-dark-variables
-$primary-bg-subtle-dark:            rgba($primary, 15%);
-$secondary-bg-subtle-dark:          rgba($gray-700, 15%);
-$success-bg-subtle-dark:            rgba($success, 15%);
-$info-bg-subtle-dark:               rgba($info, 15%);
-$warning-bg-subtle-dark:            rgba($warning, 15%);
-$danger-bg-subtle-dark:             rgba($danger, 15%);
-$light-bg-subtle-dark:              rgba(var(--#{$prefix}light-rgb), 0.04);
-$dark-bg-subtle-dark:               rgba(var(--#{$prefix}dark-rgb), .15);
+$primary-bg-subtle-dark:            rgba(59, 130, 246, 0.16);
+$secondary-bg-subtle-dark:          rgba(148, 163, 184, 0.14);
+$success-bg-subtle-dark:            rgba(34, 197, 94, 0.16);
+$info-bg-subtle-dark:               rgba(14, 165, 233, 0.16);
+$warning-bg-subtle-dark:            rgba(245, 158, 11, 0.16);
+$danger-bg-subtle-dark:             rgba(239, 68, 68, 0.16);
+$light-bg-subtle-dark:              rgba(255, 255, 255, 0.08);
+$dark-bg-subtle-dark:               rgba(15, 23, 42, 0.6);
 // scss-docs-end theme-bg-subtle-dark-variables
 
 // scss-docs-start theme-border-subtle-dark-variables
-$primary-border-subtle-dark:        shade-color($primary, 40%);
-$secondary-border-subtle-dark:      $gray-700;
-$success-border-subtle-dark:        shade-color($success, 40%);
-$info-border-subtle-dark:           shade-color($info, 40%);
-$warning-border-subtle-dark:        shade-color($warning, 40%);
-$danger-border-subtle-dark:         shade-color($danger, 40%);
-$light-border-subtle-dark:          $gray-700;
-$dark-border-subtle-dark:           $gray-500;
+$primary-border-subtle-dark:        rgba(59, 130, 246, 0.35);
+$secondary-border-subtle-dark:      rgba(148, 163, 184, 0.25);
+$success-border-subtle-dark:        rgba(34, 197, 94, 0.35);
+$info-border-subtle-dark:           rgba(14, 165, 233, 0.35);
+$warning-border-subtle-dark:        rgba(245, 158, 11, 0.35);
+$danger-border-subtle-dark:         rgba(239, 68, 68, 0.35);
+$light-border-subtle-dark:          rgba(255, 255, 255, 0.15);
+$dark-border-subtle-dark:           rgba(51, 65, 85, 0.8);
 // scss-docs-end theme-border-subtle-dark-variables
 
-$body-color-dark:                   #aab8c5;
-$body-bg-dark:                      #141A21;
+$body-color-dark:                   #cbd5e1; // Crisp readable slate-300
+$body-bg-dark:                      #0f172a; // Deep slate-900
 
-$body-secondary-color-dark:         #8391a2;
-$body-secondary-bg-dark:            #1C252E;
+$body-secondary-color-dark:         #94a3b8; // Slate-400 for secondary text
+$body-secondary-bg-dark:            #1e293b; // Slate-800 for card backgrounds
 
-$body-tertiary-color-dark:          #f1f1f1;
-$body-tertiary-bg-dark:             #2f3943;
+$body-tertiary-color-dark:          #f8fafc;
+$body-tertiary-bg-dark:             #334155; // Slate-700 for controls/tertiary
 
-$body-emphasis-color-dark:          #dee2e6;
+$body-emphasis-color-dark:          #f1f5f9; // Bright high-contrast white-slate
 
-$border-color-dark:                 #29333d;
-$border-color-translucent-dark:     #8391a2;
+$border-color-dark:                 #334155; // Crisp slate border
+$border-color-translucent-dark:     rgba(255, 255, 255, 0.1);
 
-$headings-color-dark:               $body-color-dark;
-$link-color-dark:                   #afb9cf;
-$link-hover-color-dark:             shift-color($link-color-dark, -$link-shade-percentage);
-$code-color-dark:                   tint-color($code-color, 40%);
-$mark-color-dark:                   $body-color-dark;
+$headings-color-dark:               #f8fafc; // Crisp pure bright text for all headings
+$link-color-dark:                   #60a5fa;
+$link-hover-color-dark:             #93c5fd;
+$code-color-dark:                   #f472b6;
+$mark-color-dark:                   #f8fafc;
 $mark-bg-dark:                      $yellow-800;
 
 

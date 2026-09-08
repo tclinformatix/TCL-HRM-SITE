@@ -97,11 +97,11 @@ export const useChartTheme = () => {
   const isDark = theme === 'dark'
   return {
     isDark,
-    cardBg: isDark ? '#111827' : '#ffffff',
-    textColor: isDark ? '#f3f4f6' : '#111827',
-    labelColor: isDark ? '#9ca3af' : '#4b5563',
-    gridColor: isDark ? '#374151' : '#f3f4f6',
-    borderColor: isDark ? '#1f2937' : '#e5e7eb',
+    cardBg: isDark ? '#1C252E' : '#ffffff',
+    textColor: isDark ? '#e2e8f0' : '#111827',
+    labelColor: isDark ? '#94a3b8' : '#4b5563',
+    gridColor: isDark ? 'rgba(255, 255, 255, 0.07)' : '#f3f4f6',
+    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
   }
 }
 

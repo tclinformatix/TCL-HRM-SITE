@@ -485,15 +485,15 @@ const RequisitionDetailsPage = () => {
                       which stays the approval lifecycle. */}
                   <span className="d-flex align-items-center gap-1">
                     <span className="text-muted fs-12">Fulfilment:</span>
-                    <Badge bg={FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'}>
+                    <span className={`badge badge-soft-${FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'} border border-${FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
                       {humanizeStatus(requisition?.fulfilment_status, 'Not Started')}
-                    </Badge>
+                    </span>
                   </span>
                   <span className="d-flex align-items-center gap-1">
                     <span className="text-muted fs-12">Priority:</span>
-                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                    <span className={`badge badge-soft-${PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} border border-${PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
                       {requisition?.priority_display}
-                    </Badge>
+                    </span>
                   </span>
                 </span>
               }>
@@ -503,12 +503,12 @@ const RequisitionDetailsPage = () => {
                       href={`/project-management/project/${requisition.project_id || requisition.project || requisition.project_code}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark text-decoration-none"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-body-emphasis text-decoration-none"
                       style={{ whiteSpace: 'normal' }}
                       title="Click to view Project Details"
                     >
                       {requisition.project_name && (
-                        <span className="text-dark fs-13 fw-semibold">
+                        <span className="text-body-emphasis fs-13 fw-semibold">
                           {requisition.project_name}
                           {requisition.project_short_name && (
                             <small className="text-muted fw-normal"> ({requisition.project_short_name})</small>
@@ -519,13 +519,13 @@ const RequisitionDetailsPage = () => {
                       <span className="font-monospace text-primary">{requisition.project_code}</span>
                     </Link>
                   ) : (
-                    <span className="text-dark fs-13 fw-semibold">{requisition.project_name || '—'}</span>
+                    <span className="text-body-emphasis fs-13 fw-semibold">{requisition.project_name || '—'}</span>
                   )}
                 </DetailsField>
 
                 <DetailsField label="Cost Center">
                   {requisition.cost_center_name ? (
-                    <span className="text-dark fs-13 fw-semibold">
+                    <span className="text-body-emphasis fs-13 fw-semibold">
                       {requisition.cost_center_name}
                       {requisition.cost_center_short_name && (
                         <small className="d-block text-muted fw-normal">{requisition.cost_center_short_name}</small>
