@@ -25,30 +25,8 @@ export const loanApi = {
             }
         });
 
-        // The endpoint is /api/service_payroll/loan/utils/
-        // BUT wait, does the employee utils endpoint use /api/service_payroll/loan/employee/utils/?
-        // Let's check the request details:
-        // "after company_id is selected:
-        // employee = true:
-        // {
-        //     "employees": {
-        //         "count": 415,
-        //         "next": "http://127.0.0.1:8000/api/service_payroll/loan/employee/utils/?employee=true&company_id=1&employees_page=2",
-        //         ...
-        //     }
-        // }"
-        // This indicates that when company_id is selected, loading employees goes to `/api/service_payroll/loan/employee/utils/`
-        // whereas other properties (like pay_period or loan_type or static) go to `/api/service_payroll/loan/utils/`.
-        // Let's check if we can route to employee/utils when employee is true, or just hit /api/service_payroll/loan/employee/utils/ for employee queries.
-        // Let's check the API endpoint path. If params.employee is true, we should use `/api/service_payroll/loan/employee/utils/`.
-        // Otherwise we use `/api/service_payroll/loan/utils/`.
-        const isEmployeeQuery = params.employee === 'true' || params.employee === true;
-        const endpointPath = isEmployeeQuery
-            ? '/api/service_payroll/loan/employee/utils/'
-            : '/api/service_payroll/loan/utils/';
-
         const response = await fetch(
-            `${API_BASE_URL}${endpointPath}${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            `${API_BASE_URL}/api/service_payroll/loan/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
