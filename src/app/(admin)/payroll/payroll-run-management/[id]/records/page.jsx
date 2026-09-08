@@ -524,7 +524,6 @@ const PayrollRunRecordsPage = () => {
             const categories = [
                 { active: 'regular_deductions', original: 'original_regular_deductions' },
                 { active: 'loan_deductions', original: 'original_loan_deductions' },
-                { active: 'advance_deductions', original: 'original_advance_deductions' },
                 { active: 'attendance_deductions', original: 'original_attendance_deductions' },
                 { active: 'tax_deductions', original: 'original_tax_deductions' },
                 { active: 'outstanding_deductions_for_current_month', original: 'original_outstanding_deductions_for_current_month' }
