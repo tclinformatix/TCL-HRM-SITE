@@ -332,13 +332,12 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                                 <div className="fs-22 fw-bold text-primary font-monospace">
                                                     {formatCurrency(breakdown.net_salary)}
                                                 </div>
-                                                <div className="mt-2 fs-12 text-dark">
-                                                    Payment Status:{' '}
-                                                    <Badge
-                                                        bg={breakdown.is_paid ? 'success' : 'warning'}
-                                                    >
-                                                        {breakdown.is_paid ? 'PAID' : 'UNPAID'}
-                                                    </Badge>
+                                                <div className="mt-2 fs-12 text-body d-flex align-items-center gap-1">
+                                                    <span>Payment Status:</span>
+                                                    <StatusBadge
+                                                        value={breakdown.is_paid ? 'paid' : 'to_be_paid'}
+                                                        status_display={breakdown.is_paid ? 'Paid' : 'Unpaid'}
+                                                    />
                                                 </div>
                                                 <div className="text-muted fs-12 mt-1">
                                                     Disbursement Date:{' '}
