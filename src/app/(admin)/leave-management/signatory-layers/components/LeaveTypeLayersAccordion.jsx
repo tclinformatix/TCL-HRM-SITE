@@ -8,6 +8,8 @@ import formatDateText from '@/utils/formatDateText';
 import { RowActionsDropdown } from '@/components/table/TableView';
 import PaginationBar from '@/components/table/PaginationBar';
 
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+
 /**
  * LeaveTypeLayersAccordion
  * Displays leave types as modern collapsible accordion sections with theme-consistent styling.
@@ -187,18 +189,15 @@ const LeaveTypeLayersAccordion = ({
                     </Badge>
                 </div>
 
-                <div className="d-flex align-items-center gap-1.5">
+                <div className="d-flex align-items-center gap-2">
                     {can?.auditViewModel && onOpenHistory && (
-                        <AppButton
-                            variant="outline-secondary"
-                            pill
-                            size="sm"
+                        <ModelHistoryButton
                             onClick={onOpenHistory}
-                            icon="solar:clipboard-check-broken"
-                            style={{ height: '30px', fontSize: '12px', fontWeight: '500' }}
+                            size="sm"
+                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
                         >
                             Feature Audit History
-                        </AppButton>
+                        </ModelHistoryButton>
                     )}
 
                     {can?.create && onBulkCreateClick && (
@@ -208,7 +207,7 @@ const LeaveTypeLayersAccordion = ({
                             size="sm"
                             onClick={onBulkCreateClick}
                             icon="solar:layers-minimalistic-bold"
-                            style={{ height: '30px', fontSize: '12px', fontWeight: '600' }}
+                            style={{ height: '34px', fontSize: '12.5px', fontWeight: '600' }}
                         >
                             Bulk Create Layers
                         </AppButton>
@@ -220,7 +219,7 @@ const LeaveTypeLayersAccordion = ({
                         size="sm"
                         onClick={allExpanded ? handleCollapseAll : handleExpandAll}
                         icon={allExpanded ? 'solar:alt-arrow-up-linear' : 'solar:alt-arrow-down-linear'}
-                        style={{ height: '30px', fontSize: '12px', fontWeight: '500' }}
+                        style={{ height: '34px', fontSize: '12.5px', fontWeight: '500' }}
                     >
                         {allExpanded ? 'Collapse All' : 'Expand All'}
                     </AppButton>
