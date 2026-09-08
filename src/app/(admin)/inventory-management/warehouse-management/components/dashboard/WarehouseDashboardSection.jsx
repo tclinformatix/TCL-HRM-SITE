@@ -96,15 +96,15 @@ const WarehouseDashboardSection = ({ company, isOpen, onClose }) => {
           {/* KPI hero + tiles */}
           <Row className="g-3 mb-3">
             <Col xl={4} md={12}>
-              <Card className="border shadow-none rounded-4 h-100" style={{ background: 'linear-gradient(135deg, rgba(79,70,229,0.10) 0%, rgba(99,102,241,0.04) 100%)' }}>
+              <Card className="border shadow-none rounded-4 h-100" style={{ background: 'var(--bs-card-bg)', border: '1px solid var(--bs-border-color)' }}>
                 <CardBody className="p-3 p-md-4 d-flex align-items-center justify-content-between gap-2">
                   <div className="min-w-0">
                     <span className="text-muted fs-11 text-uppercase fw-bold" style={{ letterSpacing: '0.06em' }}>Total Inventory Value</span>
                     <h2 className="mb-0 mt-1 fw-bold text-primary font-monospace text-truncate" style={{ fontSize: 'clamp(1.4rem, 4vw, 1.9rem)', fontFamily: 'Outfit, sans-serif' }} title={fmtMoney(k.total_value)}>{fmtMoney(k.total_value)}</h2>
                     <span className="text-muted fs-12 d-block mt-1">{fmtInt(k.distinct_items)} items in stock across {fmtInt(k.warehouse_active)} active warehouses</span>
                   </div>
-                  <div className="bg-soft-primary rounded-4 d-none d-sm-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 56, height: 56 }}>
-                    <IconifyIcon icon="solar:wallet-money-bold" className="fs-32 text-primary" />
+                  <div className="bg-primary-subtle border border-primary-subtle text-primary rounded-4 d-none d-sm-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 56, height: 56 }}>
+                    <IconifyIcon icon="solar:wallet-money-bold-duotone" className="fs-30" />
                   </div>
                 </CardBody>
               </Card>

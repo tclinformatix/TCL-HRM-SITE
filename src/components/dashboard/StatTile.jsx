@@ -27,28 +27,25 @@ const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick,
 
   const cardStyle = {
     transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-    borderRadius: '10px',
-    // A tile that is also a filter control has to say when it is on. Without a
-    // selected state the only feedback for "I clicked Late" is the table below
-    // changing, which is off-screen on a laptop.
-    backgroundColor: `rgba(var(--bs-${variant}-rgb), ${active ? 0.1 : 0.025})`,
-    border: `1px solid rgba(var(--bs-${variant}-rgb), ${active ? 0.55 : 0.15})`,
-    borderLeft: `${active ? 4 : 3}px solid var(--bs-${variant})`,
+    borderRadius: '12px',
+    backgroundColor: 'var(--bs-card-bg)',
+    border: `1px solid rgba(var(--bs-${variant}-rgb), ${active ? 0.45 : 0.2})`,
     cursor: clickable ? 'pointer' : 'default',
-    transform: hover && clickable ? 'translateY(-3px)' : 'none',
+    transform: hover && clickable ? 'translateY(-2px)' : 'none',
     boxShadow: active
-      ? `0 0 0 2px rgba(var(--bs-${variant}-rgb), 0.18)`
+      ? `0 0 0 2px rgba(var(--bs-${variant}-rgb), 0.25)`
       : hover && clickable
-        ? '0 12px 20px -8px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.04)'
-        : '0 2px 4px rgba(0, 0, 0, 0.02)',
+        ? '0 8px 20px -4px rgba(0, 0, 0, 0.2)'
+        : 'none',
   }
 
-  const iconSize = compact ? '28px' : '32px'
+  const iconSize = compact ? '30px' : '36px'
   const iconStyle = {
     width: iconSize,
     height: iconSize,
     borderRadius: '8px',
     backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.12)`,
+    border: `1px solid rgba(var(--bs-${variant}-rgb), 0.25)`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
