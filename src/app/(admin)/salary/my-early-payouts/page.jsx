@@ -137,7 +137,6 @@ const MyEarlyPayoutsPage = () => {
 
     const { columns, actions } = useMyEarlyPayoutTableConfig({
         onView: recordActions.handleView,
-        onDelete: recordActions.deleteConfirmModal.show,
     });
 
     return (

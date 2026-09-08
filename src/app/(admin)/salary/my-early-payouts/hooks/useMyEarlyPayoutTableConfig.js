@@ -5,7 +5,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 
-export const useMyEarlyPayoutTableConfig = ({ onView, onDelete }) => {
+export const useMyEarlyPayoutTableConfig = ({ onView }) => {
     const columns = useMemo(
         () => [
             {
@@ -78,13 +78,8 @@ export const useMyEarlyPayoutTableConfig = ({ onView, onDelete }) => {
                 key: 'view',
                 onClick: onView,
             },
-            {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: (row) => Boolean(row.can_delete),
-            },
         ],
-        [onView, onDelete]
+        [onView]
     );
 
     return { columns, actions };
