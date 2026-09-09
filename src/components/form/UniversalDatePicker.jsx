@@ -103,23 +103,47 @@ const UniversalDatePicker = ({
     }
   }, [showCalendar, placement])
 
-  // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
+  const unwrapValue = (v) => {
+    if (v && typeof v === 'object' && !(v instanceof Date)) {
+      if (v.target && v.target.value !== undefined) return v.target.value
+      if (v.value !== undefined) return v.value
+      return ''
+    }
+    return v
+  }
+
+  // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM or Date object safely
   const parseDateString = (val) => {
-    if (!val) return null
+    const cleanVal = unwrapValue(val)
+    if (!cleanVal && cleanVal !== 0) return null
+    if (cleanVal instanceof Date) {
+      return isNaN(cleanVal.getTime()) ? null : cleanVal
+    }
+    if (typeof cleanVal === 'number') {
+      const date = new Date(cleanVal)
+      return isNaN(date.getTime()) ? null : date
+    }
     if (type === 'datetime-local') {
-      const date = new Date(val)
+      const date = new Date(cleanVal)
       if (isNaN(date.getTime())) return null
       return date
     } else {
-      const parts = val.split('-').map(Number)
-      if (parts.length < 3 || parts.some(isNaN)) return null
-      const [y, m, d] = parts
-      return new Date(y, m - 1, d)
+      const str = String(cleanVal).trim()
+      const dateOnly = str.split('T')[0].split(' ')[0]
+      const parts = dateOnly.split('-').map(Number)
+      if (parts.length === 3 && !parts.some(isNaN)) {
+        const [y, m, d] = parts
+        return new Date(y, m - 1, d)
+      }
+      const fallbackDate = new Date(str)
+      return isNaN(fallbackDate.getTime()) ? null : fallbackDate
     }
   }
 
+  const normalizedValue = unwrapValue(value)
+
   const getInitialState = () => {
-    const parsed = parseDateString(value)
+    const parsed = parseDateString(normalizedValue)
     const date = parsed || new Date()
     return {
       month: date.getMonth(),
@@ -137,8 +161,8 @@ const UniversalDatePicker = ({
 
   // Sync state if value changes from parent
   useEffect(() => {
-    if (value) {
-      const parsed = parseDateString(value)
+    if (normalizedValue) {
+      const parsed = parseDateString(normalizedValue)
       if (parsed) {
         setCurrentMonth(parsed.getMonth())
         setCurrentYear(parsed.getFullYear())
@@ -146,7 +170,7 @@ const UniversalDatePicker = ({
         setCurrentMinute(parsed.getMinutes())
       }
     }
-  }, [value])
+  }, [normalizedValue])
 
   // Close calendar when clicking outside
   useEffect(() => {
@@ -388,10 +412,37 @@ const UniversalDatePicker = ({
   }
 
   const formatDateForDisplay = (val) => {
-    if (!val) return ''
+    const cleanVal = unwrapValue(val)
+    if (!cleanVal && cleanVal !== 0) return ''
+    if (cleanVal instanceof Date) {
+      if (isNaN(cleanVal.getTime())) return ''
+      const d = String(cleanVal.getDate()).padStart(2, '0')
+      const m = String(cleanVal.getMonth() + 1).padStart(2, '0')
+      const y = cleanVal.getFullYear()
+      if (type === 'datetime-local') {
+        let hr = cleanVal.getHours()
+        const min = String(cleanVal.getMinutes()).padStart(2, '0')
+        const ampm = hr >= 12 ? 'PM' : 'AM'
+        hr = hr % 12
+        hr = hr ? hr : 12
+        const formattedHour = String(hr).padStart(2, '0')
+        return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
+      }
+      return `${d}/${m}/${y}`
+    }
+
+    if (typeof cleanVal === 'number') {
+      const date = new Date(cleanVal)
+      if (isNaN(date.getTime())) return ''
+      return formatDateForDisplay(date)
+    }
+
+    const str = String(cleanVal).trim()
+    if (!str) return ''
+
     if (type === 'datetime-local') {
-      const date = new Date(val)
-      if (isNaN(date.getTime())) return val
+      const date = new Date(str)
+      if (isNaN(date.getTime())) return str
       const d = String(date.getDate()).padStart(2, '0')
       const m = String(date.getMonth() + 1).padStart(2, '0')
       const y = date.getFullYear()
@@ -403,10 +454,20 @@ const UniversalDatePicker = ({
       const formattedHour = String(hr).padStart(2, '0')
       return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
     } else {
-      const parts = val.split('-')
-      if (parts.length < 3) return val
-      const [y, m, d] = parts
-      return `${d}/${m}/${y}` // DD/MM/YYYY
+      const dateOnly = str.split('T')[0].split(' ')[0]
+      const parts = dateOnly.split('-')
+      if (parts.length === 3 && parts.every(p => p.trim() !== '' && !isNaN(Number(p)))) {
+        const [y, m, d] = parts
+        return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}` // DD/MM/YYYY
+      }
+      const parsed = new Date(str)
+      if (!isNaN(parsed.getTime())) {
+        const d = String(parsed.getDate()).padStart(2, '0')
+        const m = String(parsed.getMonth() + 1).padStart(2, '0')
+        const y = parsed.getFullYear()
+        return `${d}/${m}/${y}`
+      }
+      return str
     }
   }
 
@@ -449,8 +510,8 @@ const UniversalDatePicker = ({
         }}
       >
         <div className="flex-grow-1 text-truncate" style={{ minWidth: 0 }}>
-          {value ? (
-            <span style={{ color: 'inherit' }}>{formatDateForDisplay(value)}</span>
+          {normalizedValue ? (
+            <span style={{ color: 'inherit' }}>{formatDateForDisplay(normalizedValue)}</span>
           ) : (
             <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
           )}
@@ -460,7 +521,7 @@ const UniversalDatePicker = ({
             ref={inputRef}
             type="text"
             name={name}
-            value={value || ''}
+            value={normalizedValue || ''}
             readOnly
             required={required}
             onFocus={() => setIsFocused(true)}
@@ -471,7 +532,7 @@ const UniversalDatePicker = ({
         </div>
 
         <div className="d-flex align-items-center ms-auto flex-shrink-0">
-          {value && !disabled && (
+          {normalizedValue && !disabled && (
             <IconifyIcon
               icon="solar:close-circle-bold-duotone"
               className="cursor-pointer text-danger fs-18 me-1 date-clear-btn"

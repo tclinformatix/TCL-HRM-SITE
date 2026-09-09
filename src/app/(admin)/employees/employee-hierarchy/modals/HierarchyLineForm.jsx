@@ -106,7 +106,7 @@ const HierarchyLineForm = ({
           <Form.Label>Effective From</Form.Label>
           <UniversalDatePicker
             value={formData.effective_from}
-            onChange={(value) => set('effective_from', value)}
+            onChange={setFromEvent('effective_from')}
             placeholder="Select date"
           />
         </Col>
