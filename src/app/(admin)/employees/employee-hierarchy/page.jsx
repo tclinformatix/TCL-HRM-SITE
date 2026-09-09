@@ -426,11 +426,13 @@ const EmployeeHierarchyPage = () => {
                             utilsLoading={initLoading}
                         />
 
-                        <CardTabs
-                            tabs={tabs}
-                            activeKey={activeTab}
-                            onSelect={(key) => patchUrl({ tab: key === 'graph' ? undefined : key })}
-                        />
+                        <div className="my-3">
+                            <CardTabs
+                                tabs={tabs}
+                                activeKey={activeTab}
+                                onSelect={(key) => patchUrl({ tab: key === 'graph' ? undefined : key })}
+                            />
+                        </div>
 
                         {activeTab === 'graph' && (
                             <HierarchyGraphPanel
@@ -485,7 +487,7 @@ const EmployeeHierarchyPage = () => {
                         {activeTab === 'analytics' && (
                             <>
                                 <HierarchyAnalyticsCards analytics={analytics} loading={analyticsLoading} />
-                                <div className="mt-3">
+                                <div className="mt-4">
                                     <HierarchyIntegrityPanel
                                         integrity={integrity}
                                         loading={integrityLoading}
