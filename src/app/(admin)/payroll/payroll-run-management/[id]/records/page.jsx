@@ -2737,56 +2737,54 @@ const PayrollRunRecordsPage = () => {
                             a checkbox, and in a right-anchored row that width change
                             shoved every sibling — the "jumps with different selections"
                             symptom. Inside a fixed box the text changes and nothing
-                            moves; tabular figures stop the digits themselves jittering. */
-                            <RichActionDropdown
-                                label={selectedEmployeesForDisbursement.length > 0
-                                    ? `Disbursement (${selectedEmployeesForDisbursement.length})`
-                                    : 'Disbursement'}
-                                icon="solar:card-send-broken"
-                                variant={selectedEmployeesForDisbursement.length > 0
-                                    ? 'primary' : 'outline-primary'}
-                                loading={isDisbursing}
-                                disabled={isCalculating || !isApproved}
-                                className="responsive-action-btn"
-                                style={{ minWidth: 215, fontVariantNumeric: 'tabular-nums' }}
-                                items={[
-                                    {
-                                        label: 'Disburse Selected',
-                                        subtitle: selectedEmployeesForDisbursement.length > 0
-                                            ? `Pay ${selectedEmployeesForDisbursement.length} employee(s)`
-                                            : 'Select someone first',
-                                        icon: 'solar:card-send-broken',
-                                        iconVariant: 'primary',
-                                        onClick: handleDisbursementSave,
-                                        disabled: isDisbursing
-                                            || selectedEmployeesForDisbursement.length === 0,
-                                        disabledReason: 'Nobody is selected yet.',
-                                    },
-                                    {
-                                        label: selectedLocation
-                                            ? `Select All Unpaid in ${selectedLocation}`
-                                            : 'Select All Unpaid',
-                                        subtitle: 'Everyone in this run still awaiting payment',
-                                        icon: 'solar:check-square-broken',
-                                        iconVariant: 'success',
-                                        onClick: handleSelectAllUnpaidForDisbursement,
-                                        disabled: isDisbursing,
-                                    },
-                                    {
-                                        label: `Deselect All (${selectedEmployeesForDisbursement.length})`,
-                                        subtitle: 'Clear the current selection',
-                                        icon: 'solar:close-square-broken',
-                                        iconVariant: 'warning',
-                                        onClick: handleDeselectAllForDisbursement,
-                                        visible: selectedEmployeesForDisbursement.length > 0,
-                                        disabled: isDisbursing,
-                                    },
-                                ]}
-                            />
-                        )}
+                            moves; tabular figures stop the digits themselves jittering. */}
+                        <RichActionDropdown
+                            label={selectedEmployeesForDisbursement.length > 0
+                                ? `Disbursement (${selectedEmployeesForDisbursement.length})`
+                                : 'Disbursement'}
+                            icon="solar:card-send-broken"
+                            variant={selectedEmployeesForDisbursement.length > 0
+                                ? 'primary' : 'outline-primary'}
+                            loading={isDisbursing}
+                            disabled={isCalculating || !isApproved}
+                            className="responsive-action-btn"
+                            style={{ minWidth: 215, fontVariantNumeric: 'tabular-nums' }}
+                            items={[
+                                {
+                                    label: 'Disburse Selected',
+                                    subtitle: selectedEmployeesForDisbursement.length > 0
+                                        ? `Pay ${selectedEmployeesForDisbursement.length} employee(s)`
+                                        : 'Select someone first',
+                                    icon: 'solar:card-send-broken',
+                                    iconVariant: 'primary',
+                                    onClick: handleDisbursementSave,
+                                    disabled: isDisbursing
+                                        || selectedEmployeesForDisbursement.length === 0,
+                                    disabledReason: 'Nobody is selected yet.',
+                                },
+                                {
+                                    label: selectedLocation
+                                        ? `Select All Unpaid in ${selectedLocation}`
+                                        : 'Select All Unpaid',
+                                    subtitle: 'Everyone in this run still awaiting payment',
+                                    icon: 'solar:check-square-broken',
+                                    iconVariant: 'success',
+                                    onClick: handleSelectAllUnpaidForDisbursement,
+                                    disabled: isDisbursing,
+                                },
+                                {
+                                    label: `Deselect All (${selectedEmployeesForDisbursement.length})`,
+                                    subtitle: 'Clear the current selection',
+                                    icon: 'solar:close-square-broken',
+                                    iconVariant: 'warning',
+                                    onClick: handleDeselectAllForDisbursement,
+                                    visible: selectedEmployeesForDisbursement.length > 0,
+                                    disabled: isDisbursing,
+                                },
+                            ]}
+                        />
                     </div>
                 </div>
-            </div>
 
             <Card className="border shadow-sm animate__animated animate__fadeIn">
                 <CardBody className="p-0">
