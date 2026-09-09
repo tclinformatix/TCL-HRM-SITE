@@ -145,11 +145,6 @@ export const PayrollBreakdownView = ({
                         <div>
                             <div className="d-flex align-items-center gap-2 mb-1">
                                 <h6 className="mb-0 fw-bold text-dark fs-14">{title}</h6>
-                                {breakdown.payroll_record_id && (
-                                    <span className="badge bg-light text-secondary border fs-11 px-2 py-1">
-                                        Record #{breakdown.payroll_record_id}
-                                    </span>
-                                )}
                             </div>
                             <div className="text-muted fs-12">
                                 {payPeriodName ? `${payPeriodName} Pay Period` : 'Payroll Period'}
