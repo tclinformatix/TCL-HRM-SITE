@@ -11,6 +11,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import StatusBadge from '@/components/ui/StatusBadge';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { useModal } from '@/hooks/useModalView';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { showToast } from '@/utils/toast';
@@ -33,6 +34,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
         'update',
         'delete',
         'submit',
+        'mark-as-pay',
         'audit-view-model',
     ]);
 
@@ -40,6 +42,8 @@ const EmployeeEarlyPayoutDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [submittingWorkflow, setSubmittingWorkflow] = useState(false);
     const [submittingEdit, setSubmittingEdit] = useState(false);
+    const [submittingMarkAsPaid, setSubmittingMarkAsPaid] = useState(false);
+    const [showMarkAsPaidConfirm, setShowMarkAsPaidConfirm] = useState(false);
     const [apiError, setApiError] = useState(null);
 
     const editModal = useModal();
@@ -77,6 +81,21 @@ const EmployeeEarlyPayoutDetailsPage = () => {
         }
     };
 
+    const handleMarkAsPaid = async () => {
+        if (!details?.id) return;
+        setSubmittingMarkAsPaid(true);
+        try {
+            await earlyPayoutApi.markAsPaid(details.id);
+            showToast('Early payout marked as paid successfully.', 'success');
+            setShowMarkAsPaidConfirm(false);
+            await fetchRecord();
+        } catch (err) {
+            showToast(err.message || 'Failed to mark early payout as paid.', 'danger');
+        } finally {
+            setSubmittingMarkAsPaid(false);
+        }
+    };
+
     const handleDownloadPdf = async () => {
         if (!details?.id) return;
         try {
@@ -110,6 +129,16 @@ const EmployeeEarlyPayoutDetailsPage = () => {
 
     const customExtraActions = (
         <>
+            {details?.can_mark_as_paid && can.markAsPay && (
+                <AppButton
+                    variant="success"
+                    icon="solar:check-read-broken"
+                    loading={submittingMarkAsPaid}
+                    onClick={() => setShowMarkAsPaidConfirm(true)}
+                >
+                    Mark as Paid
+                </AppButton>
+            )}
             {details?.can_submit && (
                 <AppButton
                     variant="success"
@@ -361,6 +390,18 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                             onSubmit={handleEditSubmit}
                             record={details}
                             submitting={submittingEdit}
+                        />
+
+                        {/* Mark As Paid Confirmation Modal */}
+                        <ActionConfirmModal
+                            show={showMarkAsPaidConfirm}
+                            onHide={() => setShowMarkAsPaidConfirm(false)}
+                            onConfirm={handleMarkAsPaid}
+                            actionName="Mark as Paid"
+                            variant="success"
+                            icon="solar:check-read-broken"
+                            message={`Are you sure you want to mark this early payout of ${formatCurrency(details?.amount)} for ${details?.employee_name || details?.employee_id} as paid?`}
+                            submitting={submittingMarkAsPaid}
                         />
                     </>
                 )}

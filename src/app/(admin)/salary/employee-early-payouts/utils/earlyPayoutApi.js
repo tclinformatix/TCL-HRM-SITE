@@ -140,6 +140,21 @@ export const earlyPayoutApi = {
     },
 
     /**
+     * Mark early payout request as paid.
+     */
+    markAsPaid: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/payroll-payment-collection/${id}/mark-as-paid/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify({}),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Download application document as PDF.
      */
     downloadPdf: async (id, filename = `early_payout_${id}.pdf`) => {
