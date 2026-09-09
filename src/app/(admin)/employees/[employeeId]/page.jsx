@@ -762,7 +762,11 @@ const EmployeeDetailsPage = () => {
     };
 
     const handleBackToList = () => {
-        router.push('/employees/employee-list');
+        if (typeof window !== 'undefined' && window.history.length > 1) {
+            router.back();
+        } else {
+            router.push('/employees/employee-hierarchy');
+        }
     };
 
 
@@ -799,7 +803,7 @@ const EmployeeDetailsPage = () => {
             {permissionsLoading || loading || !employeeData ? (
                 error ? (
                     <>
-                        <DetailsPageHeader title="Employee Details" onBack={handleBackToList} />
+                        <DetailsPageHeader title="Employee Details" fallbackUrl="/employees/employee-hierarchy" />
                         <Row>
                             <Col xl={12}>
                                 <Card>
@@ -816,7 +820,7 @@ const EmployeeDetailsPage = () => {
                                             )}
                                             <AppButton variant="outline-secondary" onClick={handleBackToList}>
                                                 <IconifyIcon icon="solar:arrow-left-broken" className="me-1" />
-                                                Back to List
+                                                Back
                                             </AppButton>
                                         </div>
                                     </CardBody>
@@ -835,7 +839,7 @@ const EmployeeDetailsPage = () => {
                     modelName="Employee"
                     title={employeeData ? `${employeeData.contact_information?.employee_id_details?.employee_full_name || [employeeData.employee_first_name, employeeData.employee_middle_name, employeeData.employee_last_name].filter(Boolean).join(' ')}` : 'Employee Details'}
                     subTitle={employeeData ? `Employee ID: ${employeeData.employee_id}` : ''}
-                    onBack={handleBackToList}
+                    fallbackUrl="/employees/employee-hierarchy"
                     canDelete={uiPermissions.canDelete}
                     onDelete={handleHeaderDelete}
                     deleteMessage="Are you sure you want to permanently delete this employee?"
