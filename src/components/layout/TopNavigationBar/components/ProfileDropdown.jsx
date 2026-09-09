@@ -55,8 +55,6 @@ const ProfileDropdown = () => {
     return displayName || 'User';
   };
 
-  const hasPhoto = user?.profile_photo_url && !imageError;
-
   return (
     <Dropdown className="topbar-item" drop="down">
       <DropdownToggle
