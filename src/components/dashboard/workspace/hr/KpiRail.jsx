@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import DeltaBadge from '@/components/dashboard/DeltaBadge'
+import KpiDetailModal from '@/components/dashboard/KpiDetailModal'
 import StatTile from '@/components/dashboard/StatTile'
 import { fmtInt, useBreakpoint, useLastGood } from '@/components/dashboard/dashboardHelpers'
 import WidgetBoundary from '../WidgetBoundary'
-import DeltaBadge from './DeltaBadge'
-import KpiDetailModal from './KpiDetailModal'
 import { STATUS_COLORS } from './attendanceVisuals'
 import { delta } from './hrAnalytics'
 import {

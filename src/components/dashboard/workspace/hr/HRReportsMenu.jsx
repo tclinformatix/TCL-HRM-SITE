@@ -1,11 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Dropdown, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
-import { createReportApi } from '@/utils/reportApi'
-import { openPdfPreview } from '@/utils/openPdfPreview'
+import {
+  FORMAT_ICON,
+  FORMAT_LABEL,
+  ignoredFilters,
+  useReportDownload,
+} from '../reportDownload'
 import { filterLabel } from '../WidgetExports'
 
 /**
@@ -33,9 +36,6 @@ import { filterLabel } from '../WidgetExports'
  * paper over.
  */
 
-const FORMAT_LABEL = { pdf: 'PDF', excel: 'Excel' }
-const FORMAT_ICON = { pdf: 'solar:file-text-broken', excel: 'solar:file-download-broken' }
-
 /** Report path -> the group it reads best under. Derived from the URL, not guessed. */
 const groupOf = (path) => {
   if (path.includes('/service_attendance/')) return 'Attendance'
@@ -48,43 +48,8 @@ const groupOf = (path) => {
 
 const GROUP_ORDER = ['Employees', 'Attendance', 'Leave', 'Approvals', 'Payroll', 'Other']
 
-const splitPath = (path) => {
-  const trimmed = String(path || '').replace(/\/+$/, '')
-  const cut = trimmed.lastIndexOf('/')
-  return { basePath: trimmed.slice(0, cut), slug: trimmed.slice(cut + 1) }
-}
-
-const isSet = (value) => value !== undefined && value !== null && value !== ''
-
-/** Identical to `WidgetExports.mapParams`; a range expands into two parameters. */
-const mapParams = (filters, paramMap) =>
-  Object.entries(paramMap || {}).reduce((out, [dashboardName, reportName]) => {
-    const value = filters?.[dashboardName]
-    if (Array.isArray(reportName)) {
-      const parts = [value?.from, value?.to]
-      reportName.forEach((name, index) => {
-        if (isSet(parts[index])) out[name] = parts[index]
-      })
-      return out
-    }
-    if (isSet(value)) out[reportName] = value
-    return out
-  }, {})
-
-const saveBlob = (blob, filename) => {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
-}
-
 const HRReportsMenu = ({ tab, filters }) => {
-  const [busy, setBusy] = useState(null)
-  const [failure, setFailure] = useState(null)
+  const { run, busy, failure } = useReportDownload()
 
   const groups = useMemo(() => {
     const seen = new Map()
@@ -118,35 +83,7 @@ const HRReportsMenu = ({ tab, filters }) => {
   // disabled button would tell them a feature exists that they cannot use.
   if (!total) return null
 
-  const ignored = (entry) =>
-    (entry.dropped_filters || []).filter((name) => {
-      const value = filters?.[name]
-      if (value && typeof value === 'object') return isSet(value.from) || isSet(value.to)
-      return Boolean(value)
-    })
-
-  const run = async (entry, format) => {
-    const { basePath, slug } = splitPath(entry.path)
-    const params = mapParams(filters, entry.param_map)
-    const baseUrl = entry.service === 'erp' ? ERP_BASE_URL : BaseURL
-    setFailure(null)
-    setBusy(`${entry.path}:${format}`)
-    try {
-      if (format === 'pdf') {
-        openPdfPreview({ path: `${entry.path}pdf/`, query: params })
-      } else {
-        const api = createReportApi(basePath, { baseUrl })
-        const { blob, filename } = await api.downloadExcel(slug, params.company_id, {
-          ...params, company_id: undefined,
-        })
-        saveBlob(blob, filename)
-      }
-    } catch (error) {
-      setFailure(error?.message || 'The download could not be started.')
-    } finally {
-      setBusy(null)
-    }
-  }
+  const ignored = (entry) => ignoredFilters(entry, filters)
 
   return (
     <div className="d-flex flex-column align-items-end">
@@ -189,7 +126,7 @@ const HRReportsMenu = ({ tab, filters }) => {
                           className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1 py-0 px-2"
                           disabled={busy === `${entry.path}:${format}`}
                           style={{ fontSize: '0.7rem' }}
-                          onClick={() => run(entry, format)}>
+                          onClick={() => run(entry, format, filters)}>
                           <IconifyIcon icon={FORMAT_ICON[format] || 'solar:file-broken'} />
                           {FORMAT_LABEL[format] || format}
                         </button>
