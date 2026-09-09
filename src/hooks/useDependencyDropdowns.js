@@ -534,33 +534,35 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const rawItems = getRawItems(data);
                     const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
 
-                    if (newOpts.length > 0 && page > 1) {
-                        setDropdownOptions((prev) => {
-                            const currentList = prev[key] || [];
-                            const existingVals = new Set(currentList.map((o) => String(o.value)));
-                            const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
-                            return {
+                    if (!search) {
+                        if (newOpts.length > 0 && page > 1) {
+                            setDropdownOptions((prev) => {
+                                const currentList = prev[key] || [];
+                                const existingVals = new Set(currentList.map((o) => String(o.value)));
+                                const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                                return {
+                                    ...prev,
+                                    [key]: [...currentList, ...uniqueNewOpts],
+                                };
+                            });
+                        } else {
+                            setDropdownOptions((prev) => ({
                                 ...prev,
-                                [key]: [...currentList, ...uniqueNewOpts],
-                            };
-                        });
-                    } else {
-                        setDropdownOptions((prev) => ({
+                                [key]: newOpts,
+                            }));
+                        }
+
+                        const hasNextLink = Boolean(data?.next || res?.next);
+                        const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
+                        setHasMoreMap((prev) => ({
                             ...prev,
-                            [key]: newOpts,
+                            [key]: hasNextLink || hasMoreByCount,
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || res?.next || null,
                         }));
                     }
-
-                    const hasNextLink = Boolean(data?.next || res?.next);
-                    const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
-                    setHasMoreMap((prev) => ({
-                        ...prev,
-                        [key]: hasNextLink || hasMoreByCount,
-                    }));
-                    setNextUrlMap((prev) => ({
-                        ...prev,
-                        [key]: data?.next || res?.next || null,
-                    }));
 
                     return {
                         results: newOpts,
