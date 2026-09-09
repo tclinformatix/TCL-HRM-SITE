@@ -7,7 +7,6 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
 import { REQUISITION_STATUSES, PRIORITY_OPTIONS } from '../utils/helper'
 
 /**
@@ -149,22 +148,15 @@ const RequisitionFilters = ({
         </Col>
       </Row>
 
-      {/* Reset Button on bottom right of filter panel with default height */}
-      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-        <ResetButton
-          variant="outline-secondary"
-          onClick={onClearFilters}
-          disabled={activeFilterCount === 0}
-        />
-      </div>
-
       {/* Action Buttons Row */}
       <FilterActionButtons
         preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
         showCreate={canCreate}
         onCreate={onCreateRequisition}
         createLabel={createLabel}
-        showReset={false}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
       />

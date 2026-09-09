@@ -1,642 +1,453 @@
-// components/MyProfilePage.jsx (Enhanced with Edit Functionality)
+// components/MyProfilePage.jsx
 'use client';
 
-import React, { useState } from 'react';
-import Button from '@/components/ui/AppButton';
-import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Modal, Form } from 'react-bootstrap';
+import React, { useMemo, useState } from 'react';
+import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import Image from 'next/image';
+import Link from 'next/link';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
 
+// Fallback Initials Avatar Component
+const ProfileAvatar = ({ src, name, size = 96, className = '' }) => {
+  const [imgError, setImgError] = useState(false);
+
+  const initials = useMemo(() => {
+    if (!name) return 'U';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }, [name]);
+
+  const hasValidPhoto = Boolean(src && src !== 'null' && src !== 'undefined' && !imgError);
+
+  return (
+    <div
+      className={`position-relative rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center border ${className}`}
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        backgroundColor: '#f1f5f9',
+        borderColor: '#e2e8f0',
+        color: '#475569',
+      }}
+    >
+      {hasValidPhoto ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt={name || 'Profile'}
+          onError={() => setImgError(true)}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      ) : (
+        <span style={{ fontSize: `${Math.round(size * 0.36)}px`, fontWeight: 600, letterSpacing: '0.02em' }}>
+          {initials}
+        </span>
+      )}
+    </div>
+  );
+};
+
+// Clean Professional Key-Value Field with proper copy button and badges
+const InfoItem = ({ label, value, rawValue, subtext, href, isCopyable = false }) => {
+  const [copied, setCopied] = useState(false);
+
+  const copyTarget = rawValue !== undefined 
+    ? rawValue 
+    : (typeof value === 'string' || typeof value === 'number' ? value : '');
+
+  const handleCopy = (text) => {
+    if (!text) return;
+    navigator.clipboard.writeText(String(text));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const hasValue = value !== undefined && value !== null && value !== '';
+  const displayVal = hasValue ? value : '—';
+
+  return (
+    <div className="py-2.5 px-3 rounded-2 border border-transparent hover-border-subtle transition-all">
+      <div className="text-muted fs-11 fw-semibold text-uppercase tracking-wider mb-1">
+        {label}
+      </div>
+      <div className="d-flex align-items-center justify-content-between gap-2">
+        <div className="d-flex align-items-center flex-wrap gap-2 min-w-0">
+          {href && hasValue ? (
+            <a
+              href={href}
+              className="text-decoration-none text-dark-emphasis fw-semibold fs-14 text-truncate hover-primary"
+            >
+              {displayVal}
+            </a>
+          ) : React.isValidElement(displayVal) ? (
+            displayVal
+          ) : (
+            <span className={`fs-14 ${!hasValue ? 'text-muted fw-normal' : 'text-dark-emphasis fw-semibold'} text-truncate`}>
+              {displayVal}
+            </span>
+          )}
+          {subtext && <span className="text-muted fs-12 fw-normal">({subtext})</span>}
+        </div>
+
+        {isCopyable && hasValue && copyTarget && (
+          <button
+            type="button"
+            onClick={() => handleCopy(copyTarget)}
+            className="btn btn-sm btn-link p-1 text-muted border-0 opacity-75 hover-opacity-100 d-inline-flex align-items-center justify-content-center text-decoration-none"
+            title={copied ? 'Copied!' : 'Copy to clipboard'}
+            style={{ width: '28px', height: '28px', borderRadius: '6px' }}
+          >
+            {copied ? (
+              <IconifyIcon icon="solar:check-circle-bold" className="fs-16 text-success" />
+            ) : (
+              <IconifyIcon icon="solar:copy-linear" className="fs-16 text-secondary" />
+            )}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Section Card Header
+const SectionHeader = ({ title }) => (
+  <div className="pb-2 mb-3 border-bottom border-light-subtle">
+    <h5 className="fw-semibold text-dark-emphasis fs-15 mb-0">{title}</h5>
+  </div>
+);
+
 const MyProfilePage = () => {
-  const {
-    userData: profileData,
-    userLoading,
-    userError,
-    departmentDetails,
-    departmentLoading,
-    designationDetails,
-    designationLoading,
-    appointmentLocationDetails,
-    appointmentLocationLoading,
-    workingLocationDetails,
-    workingLocationLoading,
-    updateProfile,
-    changePassword,
-    loading,
-    hasError
-  } = useProfileDetails();
-
-  // Modal states
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-
-  // Loading states
-  const [updating, setUpdating] = useState(false);
-  const [changingPassword, setChangingPassword] = useState(false);
-
-  // Form data
-  const [editForm, setEditForm] = useState({
-    employee_first_name: '',
-    employee_middle_name: '',
-    employee_last_name: '',
-    employee_profile_picture: null
-  });
-
-  const [passwordForm, setPasswordForm] = useState({
-    current_password: '',
-    new_password: '',
-    confirm_password: ''
-  });
-
-  // Alerts
-  const [alert, setAlert] = useState({ show: false, type: '', message: '' });
+  const { profile, loading, error, hasError, refetch } = useProfileDetails();
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  const getStatusBadgeVariant = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'active':
-        return 'success';
-      case 'inactive':
-        return 'secondary';
-      case 'pending':
-        return 'warning';
-      case 'terminated':
-        return 'danger';
-      default:
-        return 'primary';
-    }
-  };
-
-  const showAlert = (type, message) => {
-    setAlert({ show: true, type, message });
-    setTimeout(() => setAlert({ show: false, type: '', message: '' }), 5000);
-  };
-
-  const handleEditProfile = () => {
-    setEditForm({
-      employee_first_name: profileData?.employee_first_name || '',
-      employee_middle_name: profileData?.employee_middle_name || '',
-      employee_last_name: profileData?.employee_last_name || '',
-      employee_profile_picture: null
-    });
-    setShowEditModal(true);
-  };
-
-  const handleUpdateProfile = async (e) => {
-    e.preventDefault();
-    setUpdating(true);
-
+    if (!dateString) return null;
     try {
-      const updateData = {
-        employee_id: profileData?.employee_id,
-        ...editForm
-      };
-
-      await updateProfile(updateData);
-      setShowEditModal(false);
-      showAlert('success', 'Profile updated successfully!');
-
-      // Refresh page after a short delay
-      setTimeout(() => window.location.reload(), 1500);
-
-    } catch (error) {
-      showAlert('danger', error.message || 'Failed to update profile');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    setChangingPassword(true);
-
-    try {
-      if (passwordForm.new_password !== passwordForm.confirm_password) {
-        throw new Error('New passwords do not match');
+      const [year, month, day] = dateString.split('-');
+      if (year && month && day) {
+        const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
+        return date.toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        });
       }
-
-      await changePassword(
-        passwordForm.current_password,
-        passwordForm.new_password,
-        passwordForm.confirm_password
-      );
-
-      setShowPasswordModal(false);
-      setPasswordForm({ current_password: '', new_password: '', confirm_password: '' });
-      showAlert('success', 'Password changed successfully!');
-
-    } catch (error) {
-      showAlert('danger', error.message || 'Failed to change password');
-    } finally {
-      setChangingPassword(false);
+      const d = new Date(dateString);
+      if (isNaN(d.getTime())) return dateString;
+      return d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    } catch {
+      return dateString;
     }
   };
 
-  if (loading) {
+  const calculateAge = (dateString) => {
+    if (!dateString) return null;
+    try {
+      const [year, month, day] = dateString.split('-');
+      const dob = year && month && day 
+        ? new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10))
+        : new Date(dateString);
+      const diffMs = Date.now() - dob.getTime();
+      const ageDate = new Date(diffMs);
+      const age = Math.abs(ageDate.getUTCFullYear() - 1970);
+      return isNaN(age) ? null : `${age} yrs`;
+    } catch {
+      return null;
+    }
+  };
+
+  const capitalize = (text) => {
+    if (!text) return null;
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  };
+
+  if (loading && !profile) {
     return (
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-        <Spinner animation="border" className="me-2" />
-        <span>Loading profile...</span>
+      <div className="d-flex flex-column justify-content-center align-items-center py-5" style={{ minHeight: '400px' }}>
+        <Spinner animation="border" variant="secondary" size="sm" className="mb-2" />
+        <span className="text-muted fs-13">Loading profile...</span>
       </div>
     );
   }
 
-  if (hasError) {
+  if (hasError && !profile) {
     return (
-      <Alert variant="danger" className="m-4">
-        <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
-        {userError || 'Error loading profile data'}
-      </Alert>
+      <div className="container-fluid py-4">
+        <Alert variant="danger" className="border-0 shadow-sm rounded-3">
+          <div className="d-flex align-items-center justify-content-between">
+            <div>
+              <h6 className="fw-semibold mb-1">Failed to load profile</h6>
+              <p className="mb-0 fs-13 text-muted">{error || 'An unexpected error occurred while fetching your profile.'}</p>
+            </div>
+            <Button variant="outline-danger" size="sm" onClick={refetch}>
+              Retry
+            </Button>
+          </div>
+        </Alert>
+      </div>
     );
   }
 
-  if (!profileData) {
-    return (
-      <Alert variant="warning" className="m-4">
-        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-        No profile data available
-      </Alert>
-    );
-  }
+  const contact = profile?.contact_information || {};
+  const company = profile?.company || {};
+  const department = profile?.department || {};
+  const designation = profile?.designation || {};
+  const workingLocation = profile?.working_location || {};
+  const age = calculateAge(profile?.date_of_birth);
+  const formattedDob = formatDate(profile?.date_of_birth);
 
   return (
-    <div className="container-fluid">
-      {/* Alert */}
-      {alert.show && (
-        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, type: '', message: '' })}>
-          {alert.message}
-        </Alert>
-      )}
-
-      <div className="row">
-        <div className="col-12">
-          <div className="page-title-box d-flex justify-content-between align-items-center">
-            <div>
-              <h4 className="page-title">My Profile</h4>
-              <ol className="breadcrumb">
-                <li className="breadcrumb-item"><a href="/dashboards/analytics">Dashboard</a></li>
-                <li className="breadcrumb-item active">My Profile</li>
-              </ol>
-            </div>
-            <div>
-              <Button
-                variant="outline-primary"
-                size="sm"
-                className="me-2"
-                onClick={handleEditProfile}
-              >
-                <IconifyIcon icon="solar:pen-2-broken" className="" />
-                Edit Profile
-              </Button>
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                onClick={() => setShowPasswordModal(true)}
-              >
-                <IconifyIcon icon="solar:lock-keyhole-broken" className="" />
-                Change Password
-              </Button>
-            </div>
-          </div>
+    <div className="container-fluid pb-4">
+      {/* Page Header Bar */}
+      <div className="mb-3 mt-2">
+        <h4 className="fw-bold text-dark-emphasis mb-1">My Profile</h4>
+        <div className="d-inline-flex align-items-center gap-1.5 fs-12 text-muted">
+          <Link
+            href="/dashboards/analytics"
+            className="text-decoration-none text-muted hover-primary transition-all"
+          >
+            Dashboard
+          </Link>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="fs-12 text-muted opacity-60" />
+          <span className="text-dark-emphasis fw-medium">My Profile</span>
         </div>
       </div>
 
-      <Row>
-        {/* Profile Header Card */}
-        <Col lg={4}>
-          <Card>
-            <CardBody className="text-center">
-              <div className="mb-3">
-                {profileData.employee_photo && profileData.employee_photo !== 'null' ? (
-                  <Image
-                    src={profileData.employee_photo}
-                    alt="Profile"
-                    width={120}
-                    height={120}
-                    className="rounded-circle border border-3 border-light shadow"
-                    style={{ objectFit: 'cover' }}
-                  />
-                ) : (
-                  <div
-                    className="rounded-circle border border-3 border-light shadow bg-primary d-flex align-items-center justify-content-center mx-auto"
-                    style={{ width: '120px', height: '120px' }}
-                  >
-                    <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '60px' }} />
+      {/* Profile Overview Hero Card */}
+      <Card className="border shadow-none rounded-3 mb-4 bg-white">
+        <CardBody className="p-4">
+          <div className="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
+            {/* Avatar */}
+            <div className="position-relative">
+              <ProfileAvatar
+                src={profile?.picture}
+                name={profile?.full_name}
+                size={90}
+              />
+            </div>
+
+            {/* Profile Info Summary */}
+            <div className="flex-grow-1 text-center text-md-start min-w-0">
+              <div className="d-flex flex-column flex-md-row align-items-center align-items-md-center justify-content-between gap-2 mb-1">
+                <div>
+                  <h3 className="fw-bold text-dark-emphasis fs-20 mb-1">
+                    {profile?.full_name || 'User Profile'}
+                  </h3>
+                  <div className="text-muted fs-14 fw-normal">
+                    {designation?.title ? designation.title : 'No Designation'}
+                    {department?.name && <span> • {department.name}</span>}
                   </div>
-                )}
+                </div>
               </div>
 
-              <h4 className="mb-1">{profileData.employee_full_name}</h4>
-              <p className="text-muted mb-2">
-                <IconifyIcon icon="solar:id-card-broken" className="" />
-                {profileData.employee_id}
-              </p>
+              {/* Status & Identity Chips */}
+              <div className="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 pt-2 mt-1">
+                {profile?.employee_id && (
+                  <span className="badge bg-light text-dark-emphasis border px-2.5 py-1.5 fw-medium fs-12 rounded-2">
+                    ID: {profile.employee_id}
+                  </span>
+                )}
 
-              {designationDetails && (
-                <p className="text-muted mb-3">
-                  <IconifyIcon icon="solar:case-minimalistic-broken" className="" />
-                  {designationLoading ? (
-                    <Spinner size="sm" />
-                  ) : (
-                    designationDetails.title
-                  )}
-                </p>
-              )}
+                {profile?.employee_status && (
+                  <span className="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 fw-medium fs-12 rounded-2">
+                    {profile.employee_status}
+                  </span>
+                )}
 
-              <Badge
-                bg={getStatusBadgeVariant(profileData.employee_status)}
-                className="fs-12 px-3 py-2"
-              >
-                {profileData.employee_status}
-              </Badge>
+                {workingLocation?.name && (
+                  <span className="badge bg-light text-secondary border px-2.5 py-1.5 fw-medium fs-12 rounded-2">
+                    {workingLocation.name}
+                  </span>
+                )}
+
+                {company?.name && (
+                  <span className="badge bg-light text-secondary border px-2.5 py-1.5 fw-medium fs-12 rounded-2">
+                    {company.short_name || company.name}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Information Cards Grid */}
+      <Row className="g-3">
+        {/* Card 1: Personal Details */}
+        <Col lg={6}>
+          <Card className="border shadow-none rounded-3 h-100 bg-white">
+            <CardBody className="p-4">
+              <SectionHeader title="Personal Information" />
+              <Row className="g-2">
+                <Col sm={6}>
+                  <InfoItem label="Full Name" value={profile?.full_name} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem label="Employee ID" value={profile?.employee_id} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem label="Gender" value={capitalize(profile?.gender)} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Date of Birth"
+                    value={formattedDob}
+                    subtext={age}
+                  />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Blood Group"
+                    value={
+                      profile?.blood_group ? (
+                        <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 fs-12 fw-semibold rounded-pill">
+                          {profile.blood_group}
+                        </span>
+                      ) : null
+                    }
+                    rawValue={profile?.blood_group}
+                  />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Account Status"
+                    value={
+                      <span className={`badge ${profile?.employee_status?.toLowerCase() === 'active' ? 'bg-success-subtle text-success border-success-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'} border px-2.5 py-1 fs-12 fw-semibold rounded-pill`}>
+                        {profile?.employee_status || 'Active'}
+                      </span>
+                    }
+                    rawValue={profile?.employee_status || 'Active'}
+                  />
+                </Col>
+              </Row>
             </CardBody>
           </Card>
         </Col>
 
-        {/* Basic Information */}
-        <Col lg={8}>
-          <Card>
-            <CardBody>
-              <h5 className="card-title mb-3">
-                <IconifyIcon icon="solar:user-id-broken" className="me-2" />
-                Basic Information
-              </h5>
+        {/* Card 2: Organizational Information */}
+        <Col lg={6}>
+          <Card className="border shadow-none rounded-3 h-100 bg-white">
+            <CardBody className="p-4">
+              <SectionHeader title="Employment & Organization" />
+              <Row className="g-2">
+                <Col sm={12}>
+                  <InfoItem
+                    label="Company"
+                    value={
+                      <div className="d-flex align-items-center gap-2 flex-wrap">
+                        <span className="text-dark-emphasis fw-semibold fs-14">{company?.name || '—'}</span>
+                        {company?.short_name && (
+                          <span className="badge bg-info-subtle text-info border border-info-subtle px-2 py-0.5 fs-11 fw-semibold rounded-2">
+                            {company.short_name}
+                          </span>
+                        )}
+                      </div>
+                    }
+                    rawValue={company?.name}
+                  />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem label="Department" value={department?.name} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem label="Designation" value={designation?.title} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem label="Working Location" value={workingLocation?.name} />
+                </Col>
+                <Col sm={6}>
+                  <InfoItem
+                    label="User Role"
+                    value={
+                      <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fs-12 fw-semibold rounded-pill">
+                        {profile?.is_superuser ? 'Superuser' : profile?.is_employee ? 'Employee' : 'User'}
+                      </span>
+                    }
+                    rawValue={profile?.is_superuser ? 'Superuser' : profile?.is_employee ? 'Employee' : 'User'}
+                  />
+                </Col>
+              </Row>
+            </CardBody>
+          </Card>
+        </Col>
 
-              <Row>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">First Name</label>
-                    <p className="form-control-plaintext">{profileData.employee_first_name || 'N/A'}</p>
-                  </div>
+        {/* Card 3: Contact Details */}
+        <Col lg={6}>
+          <Card className="border shadow-none rounded-3 h-100 bg-white">
+            <CardBody className="p-4">
+              <SectionHeader title="Contact Information" />
+              <Row className="g-2">
+                <Col sm={6}>
+                  <InfoItem
+                    label="Personal Email"
+                    value={contact?.personal_email}
+                    href={contact?.personal_email ? `mailto:${contact.personal_email}` : null}
+                    isCopyable
+                  />
                 </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Last Name</label>
-                    <p className="form-control-plaintext">{profileData.employee_last_name || 'N/A'}</p>
-                  </div>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Office Email"
+                    value={contact?.office_email}
+                    href={contact?.office_email ? `mailto:${contact.office_email}` : null}
+                    isCopyable={Boolean(contact?.office_email)}
+                  />
                 </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Middle Name</label>
-                    <p className="form-control-plaintext">{profileData.employee_middle_name || 'N/A'}</p>
-                  </div>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Personal Contact"
+                    value={contact?.personal_contact_no}
+                    isCopyable
+                  />
                 </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Gender</label>
-                    <p className="form-control-plaintext">{profileData.employee_gender || 'N/A'}</p>
-                  </div>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Office Contact"
+                    value={contact?.office_contact_no}
+                    isCopyable
+                  />
                 </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Date of Birth</label>
-                    <p className="form-control-plaintext">{formatDate(profileData.employee_date_of_birth)}</p>
-                  </div>
+                <Col sm={6}>
+                  <InfoItem
+                    label="Alternative Contact"
+                    value={contact?.alternative_contact_no}
+                    isCopyable
+                  />
                 </Col>
-                <Col md={6}>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Blood Group</label>
-                    <p className="form-control-plaintext">{profileData.employee_blood_group || 'N/A'}</p>
-                  </div>
+              </Row>
+            </CardBody>
+          </Card>
+        </Col>
+
+        {/* Card 4: Address Details */}
+        <Col lg={6}>
+          <Card className="border shadow-none rounded-3 h-100 bg-white">
+            <CardBody className="p-4">
+              <SectionHeader title="Address Information" />
+              <Row className="g-2">
+                <Col sm={12}>
+                  <InfoItem
+                    label="Present Address"
+                    value={contact?.present_address}
+                    isCopyable
+                  />
+                </Col>
+                <Col sm={12}>
+                  <InfoItem
+                    label="Permanent Address"
+                    value={contact?.permanent_address}
+                    isCopyable
+                  />
                 </Col>
               </Row>
             </CardBody>
           </Card>
         </Col>
       </Row>
-
-      <Row className="mt-3">
-        {/* Company Information */}
-        <Col lg={6}>
-          <Card>
-            <CardBody>
-              <h5 className="card-title mb-3">
-                <IconifyIcon icon="solar:buildings-broken" className="me-2" />
-                Company Information
-              </h5>
-
-              {profileData.employee_company_details && (
-                <>
-                  <div className="mb-3">
-                    <label className="form-label fw-semibold">Company</label>
-                    <p className="form-control-plaintext">{profileData.employee_company_details.name}</p>
-                  </div>
-
-                  {profileData.employee_company_details.short_name && (
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Short Name</label>
-                      <p className="form-control-plaintext">{profileData.employee_company_details.short_name}</p>
-                    </div>
-                  )}
-
-                  {departmentDetails && (
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Department</label>
-                      {departmentLoading ? (
-                        <div className="form-control-plaintext">
-                          <Spinner size="sm" className="me-2" />
-                          Loading...
-                        </div>
-                      ) : (
-                        <p className="form-control-plaintext">{departmentDetails.name}</p>
-                      )}
-                    </div>
-                  )}
-
-                  {designationDetails && (
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Designation</label>
-                      {designationLoading ? (
-                        <div className="form-control-plaintext">
-                          <Spinner size="sm" className="me-2" />
-                          Loading...
-                        </div>
-                      ) : (
-                        <div className="form-control-plaintext">
-                          <div>{designationDetails.title}</div>
-                          {designationDetails.description && (
-                            <small className="text-muted">{designationDetails.description}</small>
-                          )}
-                          <div className="mt-1">
-                            {designationDetails.is_management && (
-                              <Badge bg="info" size="sm" className="me-1">Management</Badge>
-                            )}
-                            {designationDetails.is_executive && (
-                              <Badge bg="success" size="sm">Executive</Badge>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {appointmentLocationDetails && (
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Appointment Location</label>
-                      {appointmentLocationLoading ? (
-                        <div className="form-control-plaintext">
-                          <Spinner size="sm" className="me-2" />
-                          Loading...
-                        </div>
-                      ) : (
-                        <div className="form-control-plaintext">
-                          <div>{appointmentLocationDetails.name}</div>
-                          <small className="text-muted">{appointmentLocationDetails.location_type}</small>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {workingLocationDetails && (
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Working Location</label>
-                      {workingLocationLoading ? (
-                        <div className="form-control-plaintext">
-                          <Spinner size="sm" className="me-2" />
-                          Loading...
-                        </div>
-                      ) : (
-                        <div className="form-control-plaintext">
-                          <div>{workingLocationDetails.name}</div>
-                          <small className="text-muted">
-                            {workingLocationDetails.address_line1}, {workingLocationDetails.city}
-                          </small>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-
-        {/* Employment Details */}
-        <Col lg={6}>
-          <Card>
-            <CardBody>
-              <h5 className="card-title mb-3">
-                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                Employment Details
-              </h5>
-
-              <div className="mb-3">
-                <label className="form-label fw-semibold">Hiring Date</label>
-                <p className="form-control-plaintext">{formatDate(profileData.employee_hiring_date)}</p>
-              </div>
-
-              <div className="mb-3">
-                <label className="form-label fw-semibold">Joining Date</label>
-                <p className="form-control-plaintext">{formatDate(profileData.employee_joining_date)}</p>
-              </div>
-
-              <div className="mb-3">
-                <label className="form-label fw-semibold">Employment Status</label>
-                <p className="form-control-plaintext">
-                  <Badge bg={getStatusBadgeVariant(profileData.employee_status)}>
-                    {profileData.employee_status}
-                  </Badge>
-                </p>
-              </div>
-
-              {profileData.employee_termination_date && (
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">Termination Date</label>
-                  <p className="form-control-plaintext">{formatDate(profileData.employee_termination_date)}</p>
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Contact Information - Keep existing implementation */}
-      {profileData.contact_information && (
-        <Row className="mt-3">
-          <Col lg={12}>
-            <Card>
-              <CardBody>
-                <h5 className="card-title mb-3">
-                  <IconifyIcon icon="solar:phone-broken" className="me-2" />
-                  Contact Information
-                </h5>
-
-                <Row>
-                  <Col md={6}>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Personal Email</label>
-                      <p className="form-control-plaintext">
-                        {profileData.contact_information.employee_personal_email || 'N/A'}
-                      </p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Office Email</label>
-                      <p className="form-control-plaintext">
-                        {profileData.contact_information.employee_office_email || 'N/A'}
-                      </p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Personal Phone</label>
-                      <p className="form-control-plaintext">
-                        {profileData.contact_information.employee_personal_phone || 'N/A'}
-                      </p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="mb-3">
-                      <label className="form-label fw-semibold">Office Phone</label>
-                      <p className="form-control-plaintext">
-                        {profileData.contact_information.employee_office_phone || 'N/A'}
-                      </p>
-                    </div>
-                  </Col>
-                </Row>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      )}
-
-      {/* Edit Profile Modal */}
-      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg">
-        <Form onSubmit={handleUpdateProfile}>
-          <Modal.Header closeButton>
-            <Modal.Title>Edit Profile</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Row>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>First Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={editForm.employee_first_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_first_name: e.target.value })}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Last Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={editForm.employee_last_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_last_name: e.target.value })}
-                    required
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={12}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Middle Name</Form.Label>
-                  <Form.Control
-                    type="text"
-                    value={editForm.employee_middle_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_middle_name: e.target.value })}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={12}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Profile Picture</Form.Label>
-                  <Form.Control
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setEditForm({ ...editForm, employee_profile_picture: e.target.files[0] })}
-                  />
-                  <Form.Text className="text-muted">
-                    Choose a new profile picture to update your current photo.
-                  </Form.Text>
-                </Form.Group>
-              </Col>
-            </Row>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={updating}>
-              {updating ? (
-                <>
-                  <Spinner size="sm" className="me-2" />
-                  Updating...
-                </>
-              ) : (
-                'Update Profile'
-              )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
-
-      {/* Change Password Modal */}
-      <Modal show={showPasswordModal} onHide={() => setShowPasswordModal(false)}>
-        <Form onSubmit={handleChangePassword}>
-          <Modal.Header closeButton>
-            <Modal.Title>Change Password</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <Form.Group className="mb-3">
-              <Form.Label>Current Password</Form.Label>
-              <Form.Control
-                type="password"
-                value={passwordForm.current_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>New Password</Form.Label>
-              <Form.Control
-                type="password"
-                value={passwordForm.new_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                required
-                minLength={8}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Confirm New Password</Form.Label>
-              <Form.Control
-                type="password"
-                value={passwordForm.confirm_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
-                required
-                minLength={8}
-              />
-            </Form.Group>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowPasswordModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={changingPassword}>
-              {changingPassword ? (
-                <>
-                  <Spinner size="sm" className="me-2" />
-                  Changing...
-                </>
-              ) : (
-                'Change Password'
-              )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
     </div>
   );
 };

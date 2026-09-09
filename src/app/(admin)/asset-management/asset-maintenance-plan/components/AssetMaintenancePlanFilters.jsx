@@ -6,7 +6,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
 
 const AssetMaintenancePlanFilters = ({
   companyOptions = [],
@@ -112,22 +111,15 @@ const AssetMaintenancePlanFilters = ({
         </Col>
       </Row>
 
-      {/* Reset Button on bottom right of filter panel with default height */}
-      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-        <ResetButton
-          variant="outline-secondary"
-          onClick={onResetFilter}
-          disabled={!canResetFilter}
-        />
-      </div>
-
       <FilterActionButtons
         preActions={preActions}
+        showReset
+        onReset={onResetFilter}
+        resetDisabled={!canResetFilter}
         showCreate={canCreate}
         onCreate={onCreatePlan}
         createLabel="Create Plan"
         createDisabled={!company}
-        showReset={false}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
       />

@@ -2316,23 +2316,10 @@ const PayrollRunRecordsPage = () => {
                             width: 100% !important;
                             max-width: 100% !important;
                         }
-                        /* The reserved widths exist to stop a wide row reflowing. Once the
-                           row is a stack there are no siblings to shove, and holding a
-                           215px floor would leave the buttons short of the full width
-                           everything else stretches to. */
-                        .responsive-action-slot {
-                            min-width: 0 !important;
-                            width: 100% !important;
-                        }
                     }
-                    @media (min-width: 992px) {
+                    @media (min-width: 768px) {
                         .responsive-search {
-                            width: 300px !important;
-                        }
-                    }
-                    @media (min-width: 1600px) {
-                        .responsive-search {
-                            width: 420px !important;
+                            width: 460px !important;
                         }
                     }
                     .excel-container::-webkit-scrollbar,
@@ -2438,6 +2425,16 @@ const PayrollRunRecordsPage = () => {
                     }
                     html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
                         background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    @media (max-width: 768px) {
+                        html[data-bs-theme='dark'] .sticky-td-2,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                            border-right: 2px solid var(--bs-excel-border) !important;
+                        }
+                        html[data-bs-theme='dark'] .sticky-td-3,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                            border-right: 1px solid var(--bs-excel-border) !important;
+                        }
                     }
                     html[data-bs-theme='dark'] .excel-input {
                         border: 1px solid var(--bs-excel-border); 
@@ -2673,65 +2670,22 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {/* Rendered whatever `uniqueLocations` holds. It derives from
-                            `excelData`, which arrives after first paint, so the old
-                            `length > 1` guard made this pop into existence and shove its
-                            neighbours sideways.
-                            The width lives on this wrapper, not on the dropdown: the
-                            component's own root is `w-100`, so inside a flex row it
-                            stretches to the whole line unless something bounds it. */}
-                        <div className="responsive-action-slot" style={{ width: 180 }}>
+                        {uniqueLocations.length > 1 && (
                             <UniversalSearchableDropdown
                                 name="location_filter"
                                 size="md"
                                 options={uniqueLocations}
                                 value={selectedLocation}
                                 onChange={(e) => setSelectedLocation(e.target.value)}
-                                disabled={isCalculating || uniqueLocations.length < 2}
+                                disabled={isCalculating}
                                 placeholder="All Locations"
                                 showIcon={false}
                                 isClearable
-                                style={{ minHeight: '31px' }}
+                                style={{ width: '180px', minHeight: '31px' }}
                             />
-                        </div>
+                        )}
 
-                        {/* Secondary slot: Bulk Update and Export are mutually exclusive
-                            on permissions that resolve async, so they share one reserved
-                            width instead of swapping two different ones. */}
-                        <div className="d-flex justify-content-end responsive-action-slot" style={{ minWidth: 150 }}>
-                            {runDetails?.can_edit && can.bulkUpload ? (
-                                <AppButton
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={() => setShowBulkModal(true)}
-                                    icon="solar:upload-broken"
-                                    disabled={isCalculating}
-                                    className="responsive-action-btn"
-                                >
-                                    Bulk Update
-                                </AppButton>
-                            ) : (
-                                can.export !== false && can.bulkUpload && (
-                                    <AppButton
-                                        variant="success"
-                                        size="sm"
-                                        onClick={handleExportExcel}
-                                        icon="solar:file-check-broken"
-                                        disabled={isCalculating}
-                                        className="responsive-action-btn"
-                                    >
-                                        Export to Excel
-                                    </AppButton>
-                                )
-                            )}
-                        </div>
-
-                        {/* Primary slot. "Add Employees" (DRAFT/CALCULATED) and
-                            "Disbursement" (APPROVED) can never be true at once, so one
-                            reserved width serves both rather than leaving a permanent gap
-                            for whichever is absent. */}
-                        <div className="d-flex justify-content-end responsive-action-slot" style={{ minWidth: 215 }}>
-                        {canAddEmployees ? (
+                        {canAddEmployees && (
                             <AppButton
                                 variant="outline-primary"
                                 size="sm"
@@ -2742,8 +2696,34 @@ const PayrollRunRecordsPage = () => {
                             >
                                 Add Employees
                             </AppButton>
+                        )}
+
+                        {runDetails?.can_edit && can.bulkUpload ? (
+                            <AppButton
+                                variant="primary"
+                                size="sm"
+                                onClick={() => setShowBulkModal(true)}
+                                icon="solar:upload-broken"
+                                disabled={isCalculating}
+                                className="responsive-action-btn"
+                            >
+                                Bulk Update
+                            </AppButton>
                         ) : (
-                        /* One control, not three.
+                            can.export !== false && can.bulkUpload && (
+                                <AppButton
+                                    variant="success"
+                                    size="sm"
+                                    onClick={handleExportExcel}
+                                    icon="solar:file-check-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Export to Excel
+                                </AppButton>
+                            )
+                        )}
+                        {/* One control, not three.
                             The old row put "Select All Unpaid in {selectedLocation}",
                             "Deselect All (n)" and "Disburse Selected" side by side, and
                             AppButton forces `text-nowrap` at a fixed 32px height — so a
@@ -2804,136 +2784,136 @@ const PayrollRunRecordsPage = () => {
                                 ]}
                             />
                         )}
-                        </div>
                     </div>
                 </div>
+            </div>
 
-                <Card className="border shadow-sm animate__animated animate__fadeIn">
-                    <CardBody className="p-0">
-                        <div className="excel-container">
-                            <table className="excel-table table-hover">
-                                <thead>
-                                    {/* Row 1: Merged Category Headers */}
-                                    <tr>
-                                        {categoryHeaders.map((grp, idx) => {
-                                            const stickyClass = grp.stickyClass || '';
-                                            return (
-                                                <th
-                                                    key={`cat-${idx}`}
-                                                    colSpan={grp.colSpan}
-                                                    rowSpan={grp.rowSpan}
-                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
-                                                    style={{
-                                                        borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
-                                                        borderRight: '1px solid #dee2e6',
-                                                        fontSize: '11px',
-                                                        textTransform: 'uppercase',
-                                                        letterSpacing: '0.05em',
-                                                        padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
-                                                        verticalAlign: 'middle'
-                                                    }}
-                                                >
-                                                    {grp.label}
-                                                </th>
-                                            );
-                                        })}
-                                    </tr>
-                                    {/* Row 2: Sub-column Header Names */}
-                                    <tr>
-                                        {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
-                                            const stickyClass = idx === 0
-                                                ? 'sticky-th-1'
-                                                : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
-                                            return (
-                                                <th
-                                                    key={col.key}
-                                                    className={`hdr-${col.category} ${stickyClass}`}
-                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                >
-                                                    {col.header}
-                                                </th>
-                                            );
-                                        })}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {(!isCalculating && filteredRecords.length > 0) ? (
-                                        filteredRecords.map((r, index) => {
-                                            const rowError = getRowValidationError(r);
-                                            const hasRowWarning = rowError !== null;
-                                            const rowNotice = rowError ? null : getRowWarning(r);
-                                            const empId = r.employee_id_display || r.employee;
-                                            const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
-                                            const isRowReadOnly = isReadOnly || isRowPaid;
+            <Card className="border shadow-sm animate__animated animate__fadeIn">
+                <CardBody className="p-0">
+                    <div className="excel-container">
+                        <table className="excel-table table-hover">
+                            <thead>
+                                {/* Row 1: Merged Category Headers */}
+                                <tr>
+                                    {categoryHeaders.map((grp, idx) => {
+                                        const stickyClass = grp.stickyClass || '';
+                                        return (
+                                            <th
+                                                key={`cat-${idx}`}
+                                                colSpan={grp.colSpan}
+                                                rowSpan={grp.rowSpan}
+                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                style={{
+                                                    borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
+                                                    borderRight: '1px solid #dee2e6',
+                                                    fontSize: '11px',
+                                                    textTransform: 'uppercase',
+                                                    letterSpacing: '0.05em',
+                                                    padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                    verticalAlign: 'middle'
+                                                }}
+                                            >
+                                                {grp.label}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
+                                {/* Row 2: Sub-column Header Names */}
+                                <tr>
+                                    {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
+                                        const stickyClass = idx === 0
+                                            ? 'sticky-th-1'
+                                            : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
+                                        return (
+                                            <th
+                                                key={col.key}
+                                                className={`hdr-${col.category} ${stickyClass}`}
+                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                            >
+                                                {col.header}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(!isCalculating && filteredRecords.length > 0) ? (
+                                    filteredRecords.map((r, index) => {
+                                        const rowError = getRowValidationError(r);
+                                        const hasRowWarning = rowError !== null;
+                                        const rowNotice = rowError ? null : getRowWarning(r);
+                                        const empId = r.employee_id_display || r.employee;
+                                        const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+                                        const isRowReadOnly = isReadOnly || isRowPaid;
 
-                                            return (
-                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || rowNotice || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
-                                                    {columns.map((col, colIdx) => {
-                                                        const stickyTdClass = colIdx === 0
-                                                            ? 'sticky-td-1'
-                                                            : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
+                                        return (
+                                            <tr key={r.id} id={`row-${r.id}`} title={rowError || rowNotice || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
+                                                {columns.map((col, colIdx) => {
+                                                    const stickyTdClass = colIdx === 0
+                                                        ? 'sticky-td-1'
+                                                        : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
 
-                                                        if (col.isStatic) {
-                                                            return (
-                                                                <td
-                                                                    key={col.key}
-                                                                    className={`${col.alignClass || ''} ${stickyTdClass}`}
-                                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                                    data-record-id={r.id}
-                                                                    data-field={col.field}
-                                                                    data-subkey={col.subkey || ''}
-                                                                >
-                                                                    {col.renderCell
-                                                                        ? col.renderCell(r, {
-                                                                            hasRowWarning,
-                                                                            rowError,
-                                                                            rowNotice,
-                                                                            index,
-                                                                            formatOvertimeHours,
-                                                                            handleShowOutstandingItems,
-                                                                            handleShowLineItems,
-                                                                            employeeDisbursementStatus,
-                                                                            selectedEmployeesForDisbursement,
-                                                                            handleDisbursementCheckbox,
-                                                                            isDisbursing
-                                                                        })
-                                                                        : col.valueGetter(r)
-                                                                    }
-                                                                </td>
-                                                            );
-                                                        }
-
-                                                        // Editable cell bounds validation
-                                                        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
-                                                        const isInvalid = isInputInvalid(r, col.field);
-                                                        const isFieldInvalid = col.isDayField && isInvalid;
-
-                                                        const isNested = !!col.subkey;
-                                                        const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
-                                                        const formattedVal = col.inputType === 'number'
-                                                            ? (col.isDayField
-                                                                ? (value === undefined || value === null || value === '' ? 0 : parseFloat(value))
-                                                                : formatInputValue(value))
-                                                            : (value || '');
-
-                                                        const isEdited = pendingChanges.some(c =>
-                                                            c.recordId === r.id &&
-                                                            c.field === col.field &&
-                                                            c.subkey === col.subkey
+                                                    if (col.isStatic) {
+                                                        return (
+                                                            <td
+                                                                key={col.key}
+                                                                className={`${col.alignClass || ''} ${stickyTdClass}`}
+                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                data-record-id={r.id}
+                                                                data-field={col.field}
+                                                                data-subkey={col.subkey || ''}
+                                                            >
+                                                                {col.renderCell
+                                                                    ? col.renderCell(r, {
+                                                                        hasRowWarning,
+                                                                        rowError,
+                                                                        rowNotice,
+                                                                        index,
+                                                                        formatOvertimeHours,
+                                                                        handleShowOutstandingItems,
+                                                                        handleShowLineItems,
+                                                                        employeeDisbursementStatus,
+                                                                        selectedEmployeesForDisbursement,
+                                                                        handleDisbursementCheckbox,
+                                                                        isDisbursing
+                                                                    })
+                                                                    : col.valueGetter(r)
+                                                                }
+                                                            </td>
                                                         );
-                                                        const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+                                                    }
 
-                                                        const cellTitle = col.isDayField
-                                                            ? (isInvalid
-                                                                ? `Invalid: Input cannot exceed total days (${totalDays})`
-                                                                : getDaysStatusTooltip(r))
-                                                            : '';
+                                                    // Editable cell bounds validation
+                                                    const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+                                                    const isInvalid = isInputInvalid(r, col.field);
+                                                    const isFieldInvalid = col.isDayField && isInvalid;
 
-                                                        const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
-                                                        const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
-                                                        const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+                                                    const isNested = !!col.subkey;
+                                                    const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
+                                                    const formattedVal = col.inputType === 'number'
+                                                        ? (col.isDayField
+                                                            ? (value === undefined || value === null || value === '' ? 0 : parseFloat(value))
+                                                            : formatInputValue(value))
+                                                        : (value || '');
 
-                                                        const cellClass = `
+                                                    const isEdited = pendingChanges.some(c =>
+                                                        c.recordId === r.id &&
+                                                        c.field === col.field &&
+                                                        c.subkey === col.subkey
+                                                    );
+                                                    const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+
+                                                    const cellTitle = col.isDayField
+                                                        ? (isInvalid
+                                                            ? `Invalid: Input cannot exceed total days (${totalDays})`
+                                                            : getDaysStatusTooltip(r))
+                                                        : '';
+
+                                                    const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                    const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
+                                                    const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+
+                                                    const cellClass = `
                                                             ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
                                                             ${stickyTdClass}
                                                             position-relative
@@ -2943,275 +2923,275 @@ const PayrollRunRecordsPage = () => {
                                                             ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
                                                         `.replace(/\s+/g, ' ').trim();
 
-                                                        const numericVal = parseFloat(value);
-                                                        const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
+                                                    const numericVal = parseFloat(value);
+                                                    const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
 
-                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
-                                                        const colorClass = isZero
-                                                            ? 'grid-cell-zero'
-                                                            : `${baseColorClass} fw-semibold`;
+                                                    const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
+                                                    const colorClass = isZero
+                                                        ? 'grid-cell-zero'
+                                                        : `${baseColorClass} fw-semibold`;
 
-                                                        return (
-                                                            <td
-                                                                key={col.key}
-                                                                className={cellClass}
-                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                                title={cellTitle}
-                                                                data-record-id={r.id}
-                                                                data-field={col.field}
-                                                                data-subkey={col.subkey || ''}
-                                                            >
-                                                                {isEditing ? (
-                                                                    <input
-                                                                        type={col.inputType}
-                                                                        className={inputClass}
-                                                                        value={value === undefined || value === null || value === '' ? '' : value}
-                                                                        disabled={isRowReadOnly}
-                                                                        autoFocus
-                                                                        onBlur={() => {
+                                                    return (
+                                                        <td
+                                                            key={col.key}
+                                                            className={cellClass}
+                                                            style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                            title={cellTitle}
+                                                            data-record-id={r.id}
+                                                            data-field={col.field}
+                                                            data-subkey={col.subkey || ''}
+                                                        >
+                                                            {isEditing ? (
+                                                                <input
+                                                                    type={col.inputType}
+                                                                    className={inputClass}
+                                                                    value={value === undefined || value === null || value === '' ? '' : value}
+                                                                    disabled={isRowReadOnly}
+                                                                    autoFocus
+                                                                    onBlur={() => {
+                                                                        setEditingCell(null);
+                                                                        activeCellRef.current = null;
+                                                                    }}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter') {
                                                                             setEditingCell(null);
-                                                                            activeCellRef.current = null;
-                                                                        }}
-                                                                        onKeyDown={(e) => {
-                                                                            if (e.key === 'Enter') {
-                                                                                setEditingCell(null);
-                                                                                const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
-                                                                                if (nextRow) {
-                                                                                    setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
-                                                                                }
+                                                                            const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
+                                                                            if (nextRow) {
+                                                                                setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
                                                                             }
-                                                                        }}
-                                                                        onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
-                                                                        title={cellTitle}
-                                                                    />
-                                                                ) : (
-                                                                    <div
-                                                                        className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
-                                                                        style={{
-                                                                            minHeight: '32px',
-                                                                            cursor: isRowReadOnly ? 'default' : 'cell',
-                                                                            userSelect: 'none',
-                                                                            justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
-                                                                        }}
-                                                                        onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                        onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                    >
-                                                                        {formattedVal}
-                                                                    </div>
-                                                                )}
-                                                                {!isRowReadOnly && isSelected && (
-                                                                    <div
-                                                                        className="fill-handle"
-                                                                        onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
-                                                                        title="Drag down to fill values"
-                                                                    />
-                                                                )}
-                                                            </td>
-                                                        );
-                                                    })}
-                                                </tr>
-                                            );
-                                        })
-                                    ) : (
-                                        <tr style={{ height: '250px' }}>
-                                            <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
-                                                {isCalculating ? (
-                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                                                        <Spinner animation="border" size="md" variant="warning" className="mb-2" />
-                                                        <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
-                                                        <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
-                                                        <span className="fw-semibold">No records found</span>
-                                                        <span className="text-muted fs-12">There are no records matching your query.</span>
-                                                    </div>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardBody>
-                </Card>
+                                                                        }
+                                                                    }}
+                                                                    onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                    title={cellTitle}
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
+                                                                    style={{
+                                                                        minHeight: '32px',
+                                                                        cursor: isRowReadOnly ? 'default' : 'cell',
+                                                                        userSelect: 'none',
+                                                                        justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
+                                                                    }}
+                                                                    onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                    onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                >
+                                                                    {formattedVal}
+                                                                </div>
+                                                            )}
+                                                            {!isRowReadOnly && isSelected && (
+                                                                <div
+                                                                    className="fill-handle"
+                                                                    onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
+                                                                    title="Drag down to fill values"
+                                                                />
+                                                            )}
+                                                        </td>
+                                                    );
+                                                })}
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr style={{ height: '250px' }}>
+                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                            {isCalculating ? (
+                                                <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                    <Spinner animation="border" size="md" variant="warning" className="mb-2" />
+                                                    <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
+                                                    <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
+                                                </div>
+                                            ) : (
+                                                <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                    <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
+                                                    <span className="fw-semibold">No records found</span>
+                                                    <span className="text-muted fs-12">There are no records matching your query.</span>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </CardBody>
+            </Card>
 
-                {/* Summary panel */}
-                <PayrollSummaryMetrics
-                    summaryTotals={summaryTotals}
-                    formatCurrency={formatCurrency}
-                    onViewBreakdown={breakdownModal.show}
-                    isCalculating={isCalculating}
-                    isSyncing={saving}
-                    hasChanges={pendingChanges.length > 0}
-                />
+            {/* Summary panel */}
+            <PayrollSummaryMetrics
+                summaryTotals={summaryTotals}
+                formatCurrency={formatCurrency}
+                onViewBreakdown={breakdownModal.show}
+                isCalculating={isCalculating}
+                isSyncing={saving}
+                hasChanges={pendingChanges.length > 0}
+            />
 
-                {/* What those totals are made of — derived from the records on screen, so
+            {/* What those totals are made of — derived from the records on screen, so
                     it follows the location filter the same way the tiles above it do. */}
-                <PayrollSummaryBreakdown
-                    breakdown={summaryBreakdown}
-                    formatCurrency={formatCurrency}
-                    scopeLabel={selectedLocation || null}
-                />
+            <PayrollSummaryBreakdown
+                breakdown={summaryBreakdown}
+                formatCurrency={formatCurrency}
+                scopeLabel={selectedLocation || null}
+            />
 
-                {/* Add employees to an already-calculated run — only the new people are
+            {/* Add employees to an already-calculated run — only the new people are
                     calculated, so the sheet's manual edits survive. */}
-                <AddEmployeesModal
-                    show={addEmployeesModal.open}
-                    onHide={addEmployeesModal.hide}
-                    payrollRunId={requestId}
-                    locations={runDetails?.locations || []}
-                    onAdded={loadData}
-                />
+            <AddEmployeesModal
+                show={addEmployeesModal.open}
+                onHide={addEmployeesModal.hide}
+                payrollRunId={requestId}
+                locations={runDetails?.locations || []}
+                onAdded={loadData}
+            />
 
-                {/* Breakdown dialog portal */}
-                <BreakdownModal
-                    show={breakdownModal.open}
-                    onHide={breakdownModal.hide}
-                    records={isCalculating ? [] : filteredRecords}
-                    dynamicKeys={dynamicKeys}
-                />
+            {/* Breakdown dialog portal */}
+            <BreakdownModal
+                show={breakdownModal.open}
+                onHide={breakdownModal.hide}
+                records={isCalculating ? [] : filteredRecords}
+                dynamicKeys={dynamicKeys}
+            />
 
-                {/* Unsaved Changes Confirmation Modal */}
-                <AppModal
-                    show={discardModal.open}
-                    onHide={discardModal.hide}
-                    title="Unsaved Changes"
-                    showFooter={true}
-                    submitLabel="Discard & Leave"
-                    submitVariant="danger"
-                    onSubmit={() => {
-                        discardModal.hide();
-                        setEditedRecords(new Set()); // Clear to allow route navigation
-                        router.push(fallbackUrl);
-                    }}
-                    cancelLabel="Keep Editing"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
-                            <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
-                        </p>
+            {/* Unsaved Changes Confirmation Modal */}
+            <AppModal
+                show={discardModal.open}
+                onHide={discardModal.hide}
+                title="Unsaved Changes"
+                showFooter={true}
+                submitLabel="Discard & Leave"
+                submitVariant="danger"
+                onSubmit={() => {
+                    discardModal.hide();
+                    setEditedRecords(new Set()); // Clear to allow route navigation
+                    router.push(fallbackUrl);
+                }}
+                cancelLabel="Keep Editing"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                        <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
                     </div>
-                </AppModal>
+                    <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Recalculate Confirmation Modal */}
-                <AppModal
-                    show={recalculateConfirmModal.open}
-                    onHide={recalculateConfirmModal.hide}
-                    title="Recalculate Payroll Record"
-                    showFooter={true}
-                    submitLabel={recalculatingRecord ? "Recalculating..." : "Recalculate"}
-                    submitVariant="primary"
-                    onSubmit={handleConfirmRecalculate}
-                    cancelLabel="Cancel"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                    disabled={recalculatingRecord}
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
-                            <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
-                        </p>
+            {/* Recalculate Confirmation Modal */}
+            <AppModal
+                show={recalculateConfirmModal.open}
+                onHide={recalculateConfirmModal.hide}
+                title="Recalculate Payroll Record"
+                showFooter={true}
+                submitLabel={recalculatingRecord ? "Recalculating..." : "Recalculate"}
+                submitVariant="primary"
+                onSubmit={handleConfirmRecalculate}
+                cancelLabel="Cancel"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+                disabled={recalculatingRecord}
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
+                        <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
                     </div>
-                </AppModal>
+                    <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Delete Confirmation Modal */}
-                <AppModal
-                    show={deleteConfirmModal.open}
-                    onHide={deleteConfirmModal.hide}
-                    title="Delete Payroll Record"
-                    showFooter={true}
-                    submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
-                    submitVariant="danger"
-                    onSubmit={handleConfirmDelete}
-                    cancelLabel="Cancel"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                    disabled={deletingRecord}
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
-                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
-                        </p>
+            {/* Delete Confirmation Modal */}
+            <AppModal
+                show={deleteConfirmModal.open}
+                onHide={deleteConfirmModal.hide}
+                title="Delete Payroll Record"
+                showFooter={true}
+                submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
+                submitVariant="danger"
+                onSubmit={handleConfirmDelete}
+                cancelLabel="Cancel"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+                disabled={deletingRecord}
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
                     </div>
-                </AppModal>
+                    <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Outstanding Items Modal */}
-                <OutstandingItemsModal
-                    show={showOutstandingModal}
-                    onHide={() => {
-                        setShowOutstandingModal(false);
-                        setSelectedOutstandingItems([]);
-                        setSelectedEmployeeForOutstanding('');
-                    }}
-                    employeeName={selectedEmployeeForOutstanding}
-                    outstandingItems={selectedOutstandingItems}
-                    formatCurrency={formatCurrency}
-                />
+            {/* Outstanding Items Modal */}
+            <OutstandingItemsModal
+                show={showOutstandingModal}
+                onHide={() => {
+                    setShowOutstandingModal(false);
+                    setSelectedOutstandingItems([]);
+                    setSelectedEmployeeForOutstanding('');
+                }}
+                employeeName={selectedEmployeeForOutstanding}
+                outstandingItems={selectedOutstandingItems}
+                formatCurrency={formatCurrency}
+            />
 
-                {/* Line Items Modal */}
-                <LineItemsModal
-                    show={showLineItemsModal}
-                    onHide={() => {
-                        setShowLineItemsModal(false);
-                        setSelectedRecordLineItems(null);
-                        setSelectedEmployeeName('');
-                    }}
-                    employeeName={selectedEmployeeName}
-                    lineItems={selectedRecordLineItems}
-                    formatCurrency={formatCurrency}
-                    parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
-                />
+            {/* Line Items Modal */}
+            <LineItemsModal
+                show={showLineItemsModal}
+                onHide={() => {
+                    setShowLineItemsModal(false);
+                    setSelectedRecordLineItems(null);
+                    setSelectedEmployeeName('');
+                }}
+                employeeName={selectedEmployeeName}
+                lineItems={selectedRecordLineItems}
+                formatCurrency={formatCurrency}
+                parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
+            />
 
-                {/* The same stepped modal the run page uses. Disbursing from the record
+            {/* The same stepped modal the run page uses. Disbursing from the record
                     sheet used to be an "are you sure?" that posted with no method, so which
                     account the money left from depended on where you happened to press the
                     button. One modal, one set of choices, either way in. */}
-                <PayrollDisbursementModal
-                    show={showDisbursementModal}
-                    onHide={() => setShowDisbursementModal(false)}
-                    onSubmit={confirmDisbursement}
-                    employees={disbursementCandidates}
-                    roster={disbursementRoster}
-                    companyId={companyId}
-                    settings={disbursementSettings}
-                    advices={advices}
-                    submitting={isDisbursing}
-                />
+            <PayrollDisbursementModal
+                show={showDisbursementModal}
+                onHide={() => setShowDisbursementModal(false)}
+                onSubmit={confirmDisbursement}
+                employees={disbursementCandidates}
+                roster={disbursementRoster}
+                companyId={companyId}
+                settings={disbursementSettings}
+                advices={advices}
+                submitting={isDisbursing}
+            />
 
-                {/* Bulk Update Modal */}
-                <BulkUploadModal
-                    show={showBulkModal}
-                    onHide={() => setShowBulkModal(false)}
-                    title="Bulk Update Payroll Records"
-                    step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
-                    onDownloadTemplate={handleDownloadTemplate}
-                    onUpload={handleBulkUpload}
-                    submitting={submittingBulk}
-                    downloading={downloadingTemplate}
-                    error={modalError}
-                />
+            {/* Bulk Update Modal */}
+            <BulkUploadModal
+                show={showBulkModal}
+                onHide={() => setShowBulkModal(false)}
+                title="Bulk Update Payroll Records"
+                step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
+                onDownloadTemplate={handleDownloadTemplate}
+                onUpload={handleBulkUpload}
+                submitting={submittingBulk}
+                downloading={downloadingTemplate}
+                error={modalError}
+            />
 
-            </>
-        </PageAccessGuard>
+        </>
+        </PageAccessGuard >
     );
 };
 

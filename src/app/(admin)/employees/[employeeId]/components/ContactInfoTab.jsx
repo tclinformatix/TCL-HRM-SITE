@@ -558,25 +558,25 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                 {
                                     label: 'Personal Contact',
                                     custom: employee.contact_information.employee_personal_contact_no ? (
-                                        <a href={`tel:${employee.contact_information.employee_personal_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+                                        <span style={{ color: isDark ? '#f8fafc' : '#1e293b', fontWeight: 700 }}>
                                             {employee.contact_information.employee_personal_contact_no}
-                                        </a>
+                                        </span>
                                     ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
                                 },
                                 {
                                     label: 'Alternative Contact',
                                     custom: employee.contact_information.employee_alternative_contact_no ? (
-                                        <a href={`tel:${employee.contact_information.employee_alternative_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+                                        <span style={{ color: isDark ? '#f8fafc' : '#1e293b', fontWeight: 700 }}>
                                             {employee.contact_information.employee_alternative_contact_no}
-                                        </a>
+                                        </span>
                                     ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
                                 },
                                 {
                                     label: 'Office Contact',
                                     custom: employee.contact_information.employee_office_contact_no ? (
-                                        <a href={`tel:${employee.contact_information.employee_office_contact_no}`} style={{ color: isDark ? '#60a5fa' : '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+                                        <span style={{ color: isDark ? '#f8fafc' : '#1e293b', fontWeight: 700 }}>
                                             {employee.contact_information.employee_office_contact_no}
-                                        </a>
+                                        </span>
                                     ) : <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>
                                 },
                                 {
@@ -796,12 +796,9 @@ const ContactInfoTab = ({ employee, onRefresh }) => {
                                                 <IconifyIcon icon="solar:phone-calling-broken" className="fs-15 text-muted flex-shrink-0" />
                                                 <span className="text-muted fs-12 fw-medium">Contact No:</span>
                                                 {contact.employee_emergency_contact_no ? (
-                                                    <a 
-                                                        href={`tel:${contact.employee_emergency_contact_no}`} 
-                                                        className="fw-semibold text-primary fs-12 text-decoration-none"
-                                                    >
+                                                    <span className="fw-semibold text-dark fs-12">
                                                         {contact.employee_emergency_contact_no}
-                                                    </a>
+                                                    </span>
                                                 ) : (
                                                     <span className="text-muted fs-12">—</span>
                                                 )}

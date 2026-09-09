@@ -204,10 +204,6 @@ const RichActionDropdown = memo(({
             <Dropdown.Item
               key={idx}
               onClick={(e) => {
-                // No `clearCloseTimeout()` here: this component has no close timer, and
-                // the call left over from an earlier version threw a ReferenceError
-                // before `onClick` was ever reached — so every item in every one of
-                // these dropdowns looked clickable and did nothing.
                 setIsOpen(false)
                 if (isItemDisabled) {
                   e.stopPropagation()

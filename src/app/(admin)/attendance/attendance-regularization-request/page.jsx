@@ -9,6 +9,7 @@ import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import { useSearchParams, useRouter } from 'next/navigation';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
@@ -79,7 +80,7 @@ const AttendanceRegularizationPage = () => {
     const [searchTerm, setSearchTerm] = useState('');
 
     // View States
-    const [activeTab, setActiveTab] = useState('');
+    const [activeTab, setActiveTab] = useTabState('tab', '');
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage] = useState(10);
 

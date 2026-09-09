@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { utilsApi } from '../utils/voucherTypeApi';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -10,7 +12,7 @@ const EMPTY_FORM = {
     company: '',
     name: '',
     code: '',
-    type: 'General',
+    type: '',
     default_currency: '',
     default_currency_name: '',
     sequence_prefix: '',
@@ -19,6 +21,12 @@ const EMPTY_FORM = {
 };
 
 const EMPTY_FIELD = { name: '', type: 'string', value: '' };
+
+const FIELD_TYPES = [
+    { value: 'string', label: 'Text' },
+    { value: 'int',    label: 'Integer Number' },
+    { value: 'float',  label: 'Decimal Number' },
+];
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -38,9 +46,16 @@ const JournalModal = ({
 }) => {
     const [formData,           setFormData]           = useState(EMPTY_FORM);
     const [currencies,         setCurrencies]         = useState([]);
+    const [categories,         setCategories]         = useState(journalCategories.length > 0 ? journalCategories : ['General', 'Sales', 'Purchase', 'Cash', 'Bank', 'Payroll']);
     const [loadingCurrencies,  setLoadingCurrencies]  = useState(false);
     const [requiredFields,     setRequiredFields]     = useState([]);
     const [requiredFieldError, setRequiredFieldError] = useState('');
+
+    useEffect(() => {
+        if (journalCategories && journalCategories.length > 0) {
+            setCategories(journalCategories);
+        }
+    }, [journalCategories]);
 
     // ── Seed form on open ─────────────────────────────────────────────────────
     useEffect(() => {
@@ -50,7 +65,7 @@ const JournalModal = ({
             // Normalise category to Title Case (API returns UPPERCASE)
             const categoryTitleCase = journal.category
                 ? journal.category.charAt(0) + journal.category.slice(1).toLowerCase()
-                : 'General';
+                : '';
 
             setFormData({
                 company:                journal.company                || '',
@@ -93,9 +108,13 @@ const JournalModal = ({
             const list = data.company_currency || data.currencies || [];
             setCurrencies(list);
 
+            if (data.journal_categories && Array.isArray(data.journal_categories) && data.journal_categories.length > 0) {
+                setCategories(data.journal_categories);
+            }
+
             // Auto-select currency in edit mode
             if (defaultCurrencyId && list.length > 0) {
-                const match = list.find(c => c.id === defaultCurrencyId);
+                const match = list.find(c => String(c.id) === String(defaultCurrencyId));
                 if (match) setFormData(prev => ({ ...prev, default_currency: match.id, default_currency_name: match.name }));
             }
         } catch (err) {
@@ -111,7 +130,7 @@ const JournalModal = ({
         // const { name, value } = e.target;
 
         if (name === 'default_currency') {
-            const selected = currencies.find(c => c.id === parseInt(value));
+            const selected = currencies.find(c => String(c.id) === String(value));
             setFormData(prev => ({
                 ...prev,
                 default_currency:      value,
@@ -178,7 +197,7 @@ const JournalModal = ({
         const submitData = {
             company:                formData.company,
             name:                   formData.name,
-            category:               formData.type.toUpperCase(),
+            category:               (formData.type || '').toUpperCase(),
             default_currency:       formData.default_currency,
             required_fields:        fieldPayload.required_fields,
             required_fields_values: fieldPayload.required_fields_values,
@@ -239,25 +258,31 @@ const JournalModal = ({
                         </Alert>
                     )}
 
-                    <Row>
+                    <Row className="g-3">
                         {/* Company */}
                         <Col md={12}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
-                                    name="company" value={formData.company} onChange={(e) => handleChange(e.target.name, e.target.value)}
-                                    required disabled={isReadOnly || mode === 'edit'}
-                                >
-                                    <option value="">Select Company</option>
-                                    {companies.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
-                                </Form.Select>
-                                <Form.Text className="text-muted">Company cannot be changed after creation</Form.Text>
-                            </Form.Group>
+                            <div>
+                                <CompanyFilter
+                                    name="company"
+                                    options={companies}
+                                    value={formData.company}
+                                    onChange={(e) => handleChange('company', e.target.value)}
+                                    disabled={isReadOnly || mode === 'edit'}
+                                    required
+                                    isClearable={false}
+                                    showIcon={false}
+                                    className="w-100"
+                                />
+                                <Form.Text className="text-warning d-flex align-items-center gap-1 mt-1 fs-12">
+                                    <IconifyIcon icon="solar:danger-triangle-broken" />
+                                    Company cannot be changed after creation
+                                </Form.Text>
+                            </div>
                         </Col>
 
                         {/* Name */}
                         <Col md={mode === 'view' ? 6 : 12}>
-                            <Form.Group className="mb-3">
+                            <Form.Group>
                                 <Form.Label>Voucher Type Name <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
                                     name="name" value={formData.name} onChange={(e) => handleChange(e.target.name, e.target.value)}
@@ -270,7 +295,7 @@ const JournalModal = ({
                         {/* Code (view only) */}
                         {mode === 'view' && (
                             <Col md={6}>
-                                <Form.Group className="mb-3">
+                                <Form.Group>
                                     <Form.Label>Voucher Type Code</Form.Label>
                                     <Form.Control value={formData.code || 'Auto-generated'} disabled />
                                     <Form.Text className="text-muted">Auto-generated by system</Form.Text>
@@ -280,44 +305,62 @@ const JournalModal = ({
 
                         {/* Type */}
                         <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Type <span className="text-danger">*</span></Form.Label>
-                                <Form.Select name="type" value={formData.type} onChange={(e) => handleChange(e.target.name, e.target.value)} required disabled={isReadOnly}>
-                                    {journalCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                                </Form.Select>
-                            </Form.Group>
+                            <UniversalSearchableDropdown
+                                label="Type"
+                                name="type"
+                                required
+                                disabled={isReadOnly}
+                                options={categories}
+                                value={formData.type}
+                                placeholder="Select Type"
+                                onChange={(e) => handleChange('type', e.target.value)}
+                                isClearable={false}
+                                showIcon={false}
+                            />
                         </Col>
 
                         {/* Currency */}
                         <Col md={6}>
-                            <Form.Group className="mb-3">
-                                <Form.Label>Default Currency <span className="text-danger">*</span></Form.Label>
-                                {mode === 'view' ? (
+                            {mode === 'view' ? (
+                                <Form.Group>
+                                    <Form.Label>Default Currency <span className="text-danger">*</span></Form.Label>
                                     <Form.Control value={formData.default_currency_name || 'N/A'} disabled />
-                                ) : (
-                                    <Form.Select
-                                        name="default_currency" value={formData.default_currency}
-                                        onChange={(e) => handleChange(e.target.name, e.target.value)} required disabled={isCurrencyDisabled}
-                                    >
-                                        <option value="">
-                                            {!formData.company ? 'Select company first'
-                                                : loadingCurrencies ? 'Loading currencies…'
-                                                : 'Select Currency'}
-                                        </option>
-                                        {currencies.map(c => <option key={c.id} value={c.id}>{c.code} – {c.name}</option>)}
-                                    </Form.Select>
-                                )}
-                                <Form.Text className="text-muted">
-                                    {!formData.company && mode !== 'view' && 'Select a company to load currencies'}
-                                    {formData.company && !loadingCurrencies && currencies.length === 0 && mode !== 'view' && 'No currencies found for this company'}
-                                </Form.Text>
-                            </Form.Group>
+                                </Form.Group>
+                            ) : (
+                                <div>
+                                    <UniversalSearchableDropdown
+                                        label="Default Currency"
+                                        name="default_currency"
+                                        required
+                                        disabled={isCurrencyDisabled}
+                                        loading={loadingCurrencies}
+                                        options={currencies}
+                                        value={formData.default_currency}
+                                        valueKey="id"
+                                        labelKey={(c) => `${c.code} – ${c.name}`}
+                                        placeholder={
+                                            !formData.company
+                                                ? 'Select company first'
+                                                : loadingCurrencies
+                                                ? 'Loading currencies…'
+                                                : 'Select Currency'
+                                        }
+                                        onChange={(e) => handleChange('default_currency', e.target.value)}
+                                        isClearable={false}
+                                        showIcon={false}
+                                    />
+                                    <Form.Text className="text-muted d-block mt-1">
+                                        {!formData.company && 'Select a company to load currencies'}
+                                        {formData.company && !loadingCurrencies && currencies.length === 0 && 'No currencies found for this company'}
+                                    </Form.Text>
+                                </div>
+                            )}
                         </Col>
 
                         {/* Sequence prefix (view only, if set) */}
                         {mode === 'view' && formData.sequence_prefix && (
                             <Col md={12}>
-                                <Form.Group className="mb-3">
+                                <Form.Group>
                                     <Form.Label>Sequence Prefix</Form.Label>
                                     <Form.Control value={formData.sequence_prefix} disabled />
                                     <Form.Text className="text-muted">Used for document number generation</Form.Text>
@@ -326,8 +369,8 @@ const JournalModal = ({
                         )}
 
                         {/* Additional / Required Fields */}
-                        <Col>
-                            <Form.Group className="mb-3">
+                        <Col md={12}>
+                            <Form.Group>
                                 <div className="d-flex align-items-center justify-content-between mb-2">
                                     <Form.Label className={requiredFieldError ? 'mb-0' : 'mb-2'}>
                                         <div>
@@ -351,20 +394,22 @@ const JournalModal = ({
                                             : 'No fields added. Click "Add Field" to define custom data fields.'}
                                     </div>
                                 ) : requiredFields.map((field, i) => (
-                                    <div key={i} className="d-flex gap-1 align-items-start mb-2">
+                                    <div key={i} className="d-flex gap-2 align-items-center mb-2">
                                         <Form.Control
                                             placeholder="Field name *" value={field.name}
                                             onChange={e => updateField(i, 'name', e.target.value)}
                                             disabled={isReadOnly} style={{ flex: 2 }}
                                         />
-                                        <Form.Select
-                                            value={field.type} onChange={e => updateField(i, 'type', e.target.value)}
-                                            disabled={isReadOnly} style={{ flex: 2 }}
-                                        >
-                                            <option value="string">Text</option>
-                                            <option value="int">Integer Number</option>
-                                            <option value="float">Decimal Number</option>
-                                        </Form.Select>
+                                        <div style={{ flex: 2 }}>
+                                            <UniversalSearchableDropdown
+                                                value={field.type}
+                                                options={FIELD_TYPES}
+                                                onChange={e => updateField(i, 'type', e.target.value)}
+                                                disabled={isReadOnly}
+                                                isClearable={false}
+                                                showIcon={false}
+                                            />
+                                        </div>
                                         <Form.Control
                                             type={field.type === 'string' ? 'text' : 'number'}
                                             step={field.type === 'float' ? 'any' : undefined}

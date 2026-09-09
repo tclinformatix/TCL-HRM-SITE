@@ -206,6 +206,23 @@ export const useMenuPermissions = () => {
                 },
             });
 
+            // Fetch protected view permissions list concurrently
+            let protectedPermsMap = {};
+            try {
+                const viewPermsResponse = await fetch(`${API_BASE_URL}/api/system_manager/common-properties/view-permissions/`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`,
+                    },
+                });
+                if (viewPermsResponse.ok) {
+                    protectedPermsMap = await viewPermsResponse.json();
+                }
+            } catch (err) {
+                // non-blocking
+            }
+
             // Auto-refresh token on 401 and retry once
             if (response.status === 401) {
                 const refreshed = await refreshAccessToken();

@@ -86,7 +86,7 @@ window.Apex.legend.onItemHover = { highlightDataSeries: false };`}
             priority
           />
         </div>
-        <NextTopLoader color="#604ae3" showSpinner={false} />
+        <NextTopLoader color="#604ae3" showSpinner={false} crawlSpeed={200} height={3} />
         <div id="__next_splash">
           <AppProvidersWrapper>
             <DynamicFaviconLoader />

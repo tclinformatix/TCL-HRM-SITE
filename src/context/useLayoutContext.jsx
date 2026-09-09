@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { toggleDocumentAttribute } from '@/utils/layout';
 import useQueryParams from '@/hooks/useQueryParams';
 import useLocalStorage from '@/hooks/useLocalStorage';
@@ -52,6 +52,7 @@ const LayoutProvider = ({ children }) => {
 
   // Update theme mode
   const changeTheme = useCallback((newTheme) => {
+    toggleDocumentAttribute('data-bs-theme', newTheme);
     updateSettings({ theme: newTheme });
   }, [updateSettings]);
 
@@ -88,13 +89,6 @@ const LayoutProvider = ({ children }) => {
     toggleDocumentAttribute('data-topbar-color', settings.topbarTheme);
     toggleDocumentAttribute('data-menu-color', settings.menu.theme);
     toggleDocumentAttribute('data-menu-size', activeMenuSize);
-
-    return () => {
-      toggleDocumentAttribute('data-bs-theme', settings.theme, true);
-      toggleDocumentAttribute('data-topbar-color', settings.topbarTheme, true);
-      toggleDocumentAttribute('data-menu-color', settings.menu.theme, true);
-      toggleDocumentAttribute('data-menu-size', activeMenuSize, true);
-    };
   }, [settings, activeMenuSize]);
 
   // Reset settings to initial state

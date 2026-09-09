@@ -135,32 +135,6 @@ export default function DetailsActionsRenderer({
   const [exportingExcel, setExportingExcel] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const closeTimeoutRef = useRef(null)
-
-  const clearCloseTimeout = useCallback(() => {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current)
-      closeTimeoutRef.current = null
-    }
-  }, [])
-
-  const handleMouseEnter = useCallback(() => {
-    clearCloseTimeout()
-    setDropdownOpen(true)
-  }, [clearCloseTimeout])
-
-  const handleMouseLeave = useCallback(() => {
-    clearCloseTimeout()
-    closeTimeoutRef.current = setTimeout(() => {
-      setDropdownOpen(false)
-    }, 220)
-  }, [clearCloseTimeout])
-
-  useEffect(() => {
-    return () => {
-      clearCloseTimeout()
-    }
-  }, [clearCloseTimeout])
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -216,14 +190,14 @@ export default function DetailsActionsRenderer({
   const resolvedCanReverseDetail = record ? !!record.can_reverse : false
 
   // Signatory Resolvers
+  const resolvedIsHrm = isHrm || record?.is_hrm || false
   const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
   const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
-  const resolvedSignatoryObjectId = signatoryObjectId || resolvedSignatoryDetails?.task_object_id || targetId
-  const resolvedSignatoryTaskId = signatoryTaskId || resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id || null
-  const resolvedSignatoryModelName = (signatoryModelName || modelName || '').toLowerCase()
+  const resolvedSignatoryObjectId = signatoryObjectId || (resolvedIsHrm ? resolvedSignatoryDetails?.task_object_id : null) || record?.boq_budget_latest_version_pk || targetId
+  const resolvedSignatoryTaskId = signatoryTaskId || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id) : null) || null
+  const resolvedSignatoryModelName = signatoryModelName || modelName || ''
   const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
-  const resolvedIsHrm = isHrm || record?.is_hrm || false
-  const resolvedTaskType = taskType || resolvedSignatoryDetails?.task_type || record?.task_type
+  const resolvedTaskType = taskType || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_type || record?.task_type) : undefined)
   const resolvedOnSignatorySuccess = onSignatorySuccess || onWorkflowSuccess
   const hasSignatories = showSignatory && hasSignatoryData(resolvedSignatoryDetails)
 
@@ -1001,11 +975,8 @@ export default function DetailsActionsRenderer({
             className={`d-inline-block ${className}`}
             show={dropdownOpen}
             onToggle={(isOpen) => {
-              clearCloseTimeout()
               setDropdownOpen(isOpen)
             }}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
           >
             <Dropdown.Toggle
               as={AppButton}
@@ -1043,18 +1014,6 @@ export default function DetailsActionsRenderer({
                   : '0 20px 45px -4px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05)',
               }}
             >
-              {/* Invisible safe hover bridge between button and menu */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '-10px',
-                  left: 0,
-                  right: 0,
-                  height: '10px',
-                  pointerEvents: 'auto',
-                }}
-              />
-
               {dropdownSections.map((group, groupIdx) => (
                 <React.Fragment key={groupIdx}>
                   {groupIdx > 0 && (
@@ -1084,7 +1043,6 @@ export default function DetailsActionsRenderer({
                       <Dropdown.Item
                         key={itemId}
                         onClick={(e) => {
-                          clearCloseTimeout()
                           setDropdownOpen(false)
                           item.onClick?.(e)
                         }}

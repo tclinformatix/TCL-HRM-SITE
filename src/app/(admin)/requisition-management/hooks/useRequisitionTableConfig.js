@@ -73,9 +73,9 @@ export const useRequisitionTableConfig = ({ onView, onSubmit, onDelete, onHistor
         label: 'Items',
         align: 'center',
         render: (v) => (
-          <Badge bg="light" text="dark" className="border">
+          <span className="badge badge-soft-secondary border border-secondary border-opacity-25 font-monospace px-2 py-0.5 rounded fw-semibold">
             {v ?? 0}
-          </Badge>
+          </span>
         ),
       },
       {
@@ -87,11 +87,14 @@ export const useRequisitionTableConfig = ({ onView, onSubmit, onDelete, onHistor
       {
         key: 'priority_display',
         label: 'Priority',
-        render: (v, r) => (
-          <Badge bg={PRIORITY_COLORS[r.priority] ?? 'secondary'}>
-            {v || '—'}
-          </Badge>
-        ),
+        render: (v, r) => {
+          const color = PRIORITY_COLORS[r.priority] ?? 'secondary'
+          return (
+            <span className={`badge badge-soft-${color} border border-${color} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
+              {v || r.priority || '—'}
+            </span>
+          )
+        },
       },
       {
         key: 'status_display',

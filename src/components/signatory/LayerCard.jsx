@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Badge, Collapse } from 'react-bootstrap'
+import { Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeRow, { getStatus } from '@/components/signatory/EmployeeRow'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const normalizeEmployeeGroup = (group) => {
   if (Array.isArray(group)) return group.filter(Boolean)
@@ -28,22 +29,22 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
   const employeeList = normalizeEmployeeGroup(employees)
   const layerStatus = employeeList[0]?.layer_final_status || employeeList[0]?.status || 'Pending'
 
-  const { bg, text, icon } = getStatus(layerStatus)
+  const { bg } = getStatus(layerStatus)
+  const variant = bg === 'success' ? 'success' : bg === 'danger' ? 'danger' : bg === 'warning' ? 'warning' : 'secondary'
 
   return (
-    <div className="border rounded-3 overflow-hidden">
+    <div className="border border-secondary-subtle rounded-3 overflow-hidden">
       <div
-        className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-${bg} bg-opacity-10 user-select-none ${expanded ? 'border-bottom' : ''}`}
+        className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 bg-body-secondary bg-opacity-50 user-select-none ${expanded ? 'border-bottom border-secondary-subtle' : ''}`}
         style={{ cursor: 'pointer' }}
         onClick={() => setExpanded((prev) => !prev)}>
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13, minWidth: 0 }}>
           <span
-            className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
+            className={`rounded-circle badge-soft-${variant} text-${variant} border border-${variant} border-opacity-25 d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
             style={{ 
               width: 22, 
               height: 22, 
-              fontSize: 11,
-              color: text === 'dark' ? '#0f172a' : '#ffffff'
+              fontSize: 11
             }}>
             {seq}
           </span>
@@ -53,9 +54,7 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
           </span>
         </span>
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-            <IconifyIcon icon={icon} /> {layerStatus}
-          </Badge>
+          <StatusBadge value={layerStatus} style={{ fontSize: 10, padding: '2px 6px' }} />
           <IconifyIcon
             icon="solar:alt-arrow-down-broken"
             className="text-muted fs-16"

@@ -65,15 +65,15 @@ const TotalValueCard = ({
                   {/* Left Side: Status Badge, flex-grow, min-w-0 */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
                     <span className="d-flex align-items-center gap-2 min-w-0">
-                      <Badge bg={badgeBg} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '55px', fontSize: '9px' }}>
+                      <span className={`badge badge-soft-${badgeBg} border border-${badgeBg} border-opacity-25 px-2 py-0.5 text-uppercase fw-semibold flex-shrink-0`} style={{ minWidth: '58px', fontSize: '9px' }}>
                         {item.label || key}
-                      </Badge>
+                      </span>
                       <span className="text-muted fs-10 flex-shrink-0 ms-1">({sCount})</span>
                     </span>
                   </div>
                   {/* Right Side: Currency, no wrap, no shrink */}
                   <div className="text-end flex-shrink-0">
-                    <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+                    <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                       {formatVal(sAmount)}
                     </span>
                   </div>

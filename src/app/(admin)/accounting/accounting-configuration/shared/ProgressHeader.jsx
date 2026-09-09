@@ -1,135 +1,125 @@
-import { Card, CardBody } from 'react-bootstrap';
+import { Card, Row, Col, Badge, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 /**
- * Modern setup-progress header: an animated SVG progress ring + a single
- * continuous "water-fill" progress track. Self-contained (no extra deps,
- * no global CSS file).
+ * Professional, readable setup-progress header with balanced breathing space and clean alignment.
  */
-const ProgressHeader = ({ done = 0, total = 0, loading = false }) => {
+const ProgressHeader = ({ done = 0, total = 0, loading = false, activeFilter = 'all', onFilterChange }) => {
     const pct = total ? Math.round((done / total) * 100) : 0;
-    const complete = pct === 100 && total > 0;
-    const inProgress = done < total ? 1 : 0;
-    const pending = Math.max(total - done - inProgress, 0);
-
-    // ring geometry
-    const size = 104;
-    const stroke = 10;
-    const r = (size - stroke) / 2;
-    const circ = 2 * Math.PI * r;
-    const offset = circ * (1 - (loading ? 0 : pct) / 100);
-
-    const accent = complete ? '#16a34a' : '#0d6efd';
-    const accentFrom = complete ? '#22c55e' : '#4f8cff';
-
-    // Proportional zones: green (done) → blue (in progress) → light red (pending)
-    const donePct = total ? (done / total) * 100 : 0;
-    const activeEnd = total ? ((done + inProgress) / total) * 100 : 0;
-    const trackGradient = complete
-        ? 'linear-gradient(90deg, #16a34a, #22c55e)'
-        : `linear-gradient(90deg,
-            #16a34a 0%, #22c55e ${donePct}%,
-            #3b82f6 ${donePct}%, #60a5fa ${activeEnd}%,
-            #f87171 ${activeEnd}%, #fecaca 100%)`;
+    const isComplete = pct === 100 && total > 0;
+    const remaining = Math.max(total - done, 0);
 
     return (
-        <Card className="mb-3 shadow-sm border-light overflow-hidden">
-            <div
-                style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: '5px',
-                    background: `linear-gradient(180deg, ${accentFrom}, ${accent})`,
-                }}
-            />
-            <CardBody>
-                <div className="d-flex align-items-center gap-4 flex-wrap flex-md-nowrap">
-                    {/* Progress ring */}
-                    <div className="position-relative flex-shrink-0" style={{ width: size, height: size }}>
-                        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-                            <defs>
-                                <linearGradient id="setupRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stopColor={accentFrom} />
-                                    <stop offset="100%" stopColor={accent} />
-                                </linearGradient>
-                            </defs>
-                            <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-                                stroke="var(--bs-secondary-bg, #e9ecef)" strokeWidth={stroke} />
-                            <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-                                stroke="url(#setupRingGrad)" strokeWidth={stroke} strokeLinecap="round"
-                                strokeDasharray={circ} strokeDashoffset={offset}
-                                style={{ transition: 'stroke-dashoffset .7s cubic-bezier(.4,0,.2,1)' }} />
-                        </svg>
-                        <div className="position-absolute top-50 start-50 translate-middle text-center lh-1">
-                            {complete ? (
-                                <IconifyIcon icon="solar:verified-check-bold" className="text-success" style={{ fontSize: 34 }} />
-                            ) : (
-                                <>
-                                    <div className="fw-bold" style={{ fontSize: 26, color: accent }}>
-                                        {pct}<span style={{ fontSize: 14 }}>%</span>
+        <Card className="mb-3 border border-light-subtle shadow-sm overflow-hidden">
+            <Card.Body className="p-4">
+                <Row className="g-4 align-items-center justify-content-between">
+                    {/* Left: Setup Title, Subtitle, and Progress Bar */}
+                    <Col lg={7} xl={7}>
+                        <div className="d-flex align-items-start gap-3">
+                            <div
+                                className="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 mt-0.5 border"
+                                style={{
+                                    width: 40,
+                                    height: 40,
+                                    background: isComplete ? 'var(--bs-success-bg-subtle)' : 'var(--bs-primary-bg-subtle)',
+                                    borderColor: isComplete ? 'rgba(var(--bs-success-rgb), 0.3)' : 'rgba(var(--bs-primary-rgb), 0.3)',
+                                    color: isComplete ? 'var(--bs-success)' : 'var(--bs-primary)',
+                                }}
+                            >
+                                <IconifyIcon icon={isComplete ? "solar:verified-check-bold" : "solar:checklist-minimalistic-broken"} className="fs-20" />
+                            </div>
+
+                            <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                                <div className="d-flex align-items-center gap-2 mb-1.5 flex-wrap">
+                                    <h5 className="mb-0 fw-bold text-body">Accounting Setup Checklist</h5>
+                                    {isComplete ? (
+                                        <Badge bg="success" className="badge-soft-success border border-success border-opacity-25 px-2.5 py-1 fs-11 fw-semibold">
+                                            <IconifyIcon icon="solar:check-circle-bold" className="me-1" />
+                                            Ready to Transact
+                                        </Badge>
+                                    ) : (
+                                        <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 px-2.5 py-1 fs-11 fw-semibold">
+                                            {remaining} {remaining === 1 ? 'step' : 'steps'} remaining
+                                        </Badge>
+                                    )}
+                                </div>
+
+                                <p className="text-muted fs-13 mb-3" style={{ lineHeight: '1.5', maxWidth: '640px' }}>
+                                    {isComplete
+                                        ? 'All core accounting configurations are completed. Financial modules and transaction posting are fully active.'
+                                        : 'Configure your base currency, fiscal calendar, chart of accounts, and sub-ledger rules in sequence to enable accounting transactions.'}
+                                </p>
+
+                                <div style={{ maxWidth: '640px' }}>
+                                    <div className="d-flex align-items-center justify-content-between mb-1.5 fs-12">
+                                        <span className="text-muted fw-medium">Setup Completion</span>
+                                        <span className="fw-bold font-monospace text-primary">{pct}%</span>
                                     </div>
-                                    <div className="text-muted" style={{ fontSize: 11 }}>{done}/{total}</div>
-                                </>
+                                    <ProgressBar
+                                        now={pct}
+                                        variant={isComplete ? 'success' : 'primary'}
+                                        style={{ height: '8px', borderRadius: '50rem' }}
+                                        className="bg-light-subtle border border-light-subtle"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </Col>
+
+                    {/* Right: Clean Metric KPI Cards & Quick Filters */}
+                    <Col lg={5} xl={4}>
+                        <div className="d-flex flex-column gap-3">
+                            <Row className="g-2">
+                                <Col xs={6}>
+                                    <div className="p-3 rounded-3 border border-light-subtle bg-light-subtle d-flex flex-column justify-content-center">
+                                        <span className="text-body-secondary fs-11 fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>Completed</span>
+                                        <div className="d-flex align-items-baseline gap-1 mt-1">
+                                            <span className="fs-22 fw-bold text-success font-monospace">{done}</span>
+                                            <span className="text-muted fs-12 font-monospace">/ {total}</span>
+                                        </div>
+                                    </div>
+                                </Col>
+                                <Col xs={6}>
+                                    <div className="p-3 rounded-3 border border-light-subtle bg-light-subtle d-flex flex-column justify-content-center">
+                                        <span className="text-body-secondary fs-11 fw-bold text-uppercase" style={{ letterSpacing: '0.5px' }}>Remaining</span>
+                                        <div className="d-flex align-items-baseline gap-1 mt-1">
+                                            <span className={`fs-22 fw-bold font-monospace ${remaining > 0 ? 'text-primary' : 'text-muted'}`}>{remaining}</span>
+                                            <span className="text-muted fs-12 font-monospace">steps</span>
+                                        </div>
+                                    </div>
+                                </Col>
+                            </Row>
+
+                            {/* Quick Filter Pill Buttons */}
+                            {onFilterChange && (
+                                <div className="d-flex align-items-center gap-2 flex-wrap">
+                                    {[
+                                        { key: 'all', label: `All (${total})` },
+                                        { key: 'pending', label: `Pending (${remaining})` },
+                                        { key: 'completed', label: `Configured (${done})` },
+                                    ].map((tab) => (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            onClick={() => onFilterChange(tab.key)}
+                                            className={`btn btn-sm py-1 px-3 fs-11 rounded-pill fw-semibold transition-all ${
+                                                activeFilter === tab.key
+                                                    ? 'btn-primary shadow-sm'
+                                                    : 'btn-light border border-light-subtle text-body-secondary'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
                             )}
                         </div>
-                    </div>
-
-                    {/* Text + water-fill track */}
-                    <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <div className="d-flex align-items-center gap-2 mb-1">
-                            <h5 className="mb-0 fw-bold">Accounting Setup</h5>
-                            {complete ? (
-                                <span className="badge rounded-pill bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1">
-                                    <IconifyIcon icon="solar:check-circle-bold" /> Ready to transact
-                                </span>
-                            ) : (
-                                <span className="badge rounded-pill bg-primary-subtle text-primary">
-                                    {total - done} step{total - done === 1 ? '' : 's'} left
-                                </span>
-                            )}
-                        </div>
-                        <p className="text-muted mb-3" style={{ fontSize: 13 }}>
-                            {complete
-                                ? 'All required configuration is complete — your accounting modules are ready.'
-                                : 'Complete each step in order to enable accounting transactions.'}
-                        </p>
-
-                        {/* Proportional gradient track: done / in-progress / pending */}
-                        <div className="setup-track" style={{ background: trackGradient }} />
-
-                        {/* Legend */}
-                        <div className="d-flex flex-wrap gap-3 mt-2" style={{ fontSize: 12 }}>
-                            <span className="d-inline-flex align-items-center gap-1 text-muted">
-                                <span className="setup-dot setup-dot--done" /> Done ({done})
-                            </span>
-                            <span className="d-inline-flex align-items-center gap-1 text-muted">
-                                <span className="setup-dot setup-dot--active" /> In progress ({inProgress})
-                            </span>
-                            <span className="d-inline-flex align-items-center gap-1 text-muted">
-                                <span className="setup-dot setup-dot--pending" /> Pending ({pending})
-                            </span>
-                        </div>
-
-                        <style>{`
-                            .setup-track {
-                                height: 10px;
-                                border-radius: 999px;
-                                background: var(--bs-secondary-bg, #e9ecef);
-                                overflow: hidden;
-                                transition: background .5s ease;
-                            }
-                            .setup-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-                            .setup-dot--done { background: #16a34a; }
-                            .setup-dot--active { background: #3b82f6; }
-                            .setup-dot--pending { background: #f87171; }
-                        `}</style>
-                    </div>
-                </div>
-            </CardBody>
+                    </Col>
+                </Row>
+            </Card.Body>
         </Card>
     );
 };
 
 export default ProgressHeader;
+

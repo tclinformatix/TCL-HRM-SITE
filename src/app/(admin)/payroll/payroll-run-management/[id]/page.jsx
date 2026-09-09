@@ -62,6 +62,7 @@ const PayrollRunDetailsPage = () => {
         'export',
         'excel_export',
         'export-system-generated',
+        'mark-as-pay',
     ]);
 
     const [details, setDetails] = useState(null);
@@ -401,7 +402,7 @@ const PayrollRunDetailsPage = () => {
     const handleGenerateAdvice = () => bankAdviceModal.show();
 
     const extraActions = (
-        <div className="d-flex flex-wrap gap-2">
+        <>
             {details?.can_view_payroll_records && (
                 <AppButton
                     variant="soft-secondary"
@@ -414,7 +415,6 @@ const PayrollRunDetailsPage = () => {
                     Payroll Record
                 </AppButton>
             )}
-
 
             {details?.can_calculate && (
                 <AppButton
@@ -458,7 +458,7 @@ const PayrollRunDetailsPage = () => {
                     Finalize
                 </AppButton>
             )}
-        </div>
+        </>
     );
 
     /**
@@ -482,7 +482,7 @@ const PayrollRunDetailsPage = () => {
      * where loan and advance already put theirs. Sitting among Calculate and Finalize
      * put the irreversible button next to the repeatable ones.
      */
-    const postActions = details?.can_mark_as_paid ? (
+    const postActions = details?.can_mark_as_paid && can.markAsPay ? (
         <AppButton
             variant="primary"
             size="sm"

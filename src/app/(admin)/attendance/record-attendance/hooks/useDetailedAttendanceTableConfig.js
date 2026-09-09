@@ -24,13 +24,27 @@ export const useDetailedAttendanceTableConfig = ({ onNotesView }) => {
         key: 'clock_in',
         label: 'Check In',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.clock_in}</span>,
+        render: (val, record) => (
+          <div>
+            <span className="text-dark">{record.clock_in}</span>
+            {record.check_in_location && record.check_in_location !== 'N/A' && (
+              <div className="fs-12 text-muted">{record.check_in_location}</div>
+            )}
+          </div>
+        ),
       },
       {
         key: 'clock_out',
         label: 'Check Out',
         align: 'center',
-        render: (val, record) => <span className="text-dark">{record.clock_out}</span>,
+        render: (val, record) => (
+          <div>
+            <span className="text-dark">{record.clock_out}</span>
+            {record.check_out_location && record.check_out_location !== 'N/A' && (
+              <div className="fs-12 text-muted">{record.check_out_location}</div>
+            )}
+          </div>
+        ),
       },
       {
         key: 'total_worked_hours',
