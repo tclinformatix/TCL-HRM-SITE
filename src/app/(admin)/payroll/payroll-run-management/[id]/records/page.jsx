@@ -2316,10 +2316,16 @@ const PayrollRunRecordsPage = () => {
                             width: 100% !important;
                             max-width: 100% !important;
                         }
+                        .location-filter-wrapper {
+                            width: 100% !important;
+                        }
                     }
                     @media (min-width: 768px) {
                         .responsive-search {
-                            width: 460px !important;
+                            width: 240px !important;
+                        }
+                        .location-filter-wrapper {
+                            width: 190px !important;
                         }
                     }
                     .excel-container::-webkit-scrollbar,
@@ -2671,18 +2677,20 @@ const PayrollRunRecordsPage = () => {
                         />
 
                         {uniqueLocations.length > 1 && (
-                            <UniversalSearchableDropdown
-                                name="location_filter"
-                                size="md"
-                                options={uniqueLocations}
-                                value={selectedLocation}
-                                onChange={(e) => setSelectedLocation(e.target.value)}
-                                disabled={isCalculating}
-                                placeholder="All Locations"
-                                showIcon={false}
-                                isClearable
-                                style={{ width: '180px', minHeight: '31px' }}
-                            />
+                            <div className="location-filter-wrapper flex-shrink-0">
+                                <UniversalSearchableDropdown
+                                    name="location_filter"
+                                    size="sm"
+                                    options={uniqueLocations}
+                                    value={selectedLocation}
+                                    onChange={(e) => setSelectedLocation(e.target.value)}
+                                    disabled={isCalculating}
+                                    placeholder="All Locations"
+                                    showIcon={false}
+                                    isClearable
+                                    style={{ minHeight: '32px' }}
+                                />
+                            </div>
                         )}
 
                         {canAddEmployees && (

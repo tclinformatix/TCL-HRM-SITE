@@ -271,7 +271,7 @@ const DetailsPageHeader = ({
 
   return (
     <>
-      <Row className="mb-3">
+      <Row className="pt-3 mb-3">
         <Col xl={12}>
           <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
             {/* Left section: Back navigation & Title area */}
