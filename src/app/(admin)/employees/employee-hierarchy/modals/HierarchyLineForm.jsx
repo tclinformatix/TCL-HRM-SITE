@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Alert, Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
@@ -21,6 +22,7 @@ const HierarchyLineForm = ({
   employeeField,
   managerField,
   lockEmployee = false,
+  record = null,
 }) => {
   const set = (key, value) => onChange({ ...formData, [key]: value })
 
@@ -29,6 +31,30 @@ const HierarchyLineForm = ({
   // <select> gives. Unwrapping here rather than at each call site keeps the two
   // dropdowns below from drifting apart.
   const setFromEvent = (key) => (event) => set(key, event?.target?.value ?? '')
+
+  const employeeInitialOption = useMemo(() => {
+    if (!record?.employee) return null
+    const name = record.employee_full_name || record.employee
+    const label = record.employee_full_name
+      ? `${record.employee_full_name} (${record.employee})${record.employee_designation ? ` — ${record.employee_designation}` : ''}`
+      : String(record.employee)
+    return {
+      value: String(record.employee),
+      label,
+    }
+  }, [record])
+
+  const managerInitialOption = useMemo(() => {
+    if (!record?.manager) return null
+    const name = record.manager_full_name || record.manager
+    const label = record.manager_full_name
+      ? `${record.manager_full_name} (${record.manager})${record.manager_designation ? ` — ${record.manager_designation}` : ''}`
+      : String(record.manager)
+    return {
+      value: String(record.manager),
+      label,
+    }
+  }, [record])
 
   return (
     <>
@@ -60,6 +86,8 @@ const HierarchyLineForm = ({
             fetchOptions={employeeField?.fetchOptions}
             hasMore={employeeField?.hasMore}
             nextUrl={employeeField?.nextUrl}
+            initialOption={employeeInitialOption}
+            initialLabel={employeeInitialOption?.label}
           />
           {errors.employee && <div className="text-danger mt-1 small fw-semibold">{errors.employee}</div>}
         </Col>
@@ -79,6 +107,8 @@ const HierarchyLineForm = ({
             fetchOptions={managerField?.fetchOptions}
             hasMore={managerField?.hasMore}
             nextUrl={managerField?.nextUrl}
+            initialOption={managerInitialOption}
+            initialLabel={managerInitialOption?.label}
           />
           {errors.manager && <div className="text-danger mt-1 small fw-semibold">{errors.manager}</div>}
           <Form.Text className="text-muted fs-12">
