@@ -11,6 +11,7 @@ import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import StatusBadge from '@/components/ui/StatusBadge';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { useModal } from '@/hooks/useModalView';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { showToast } from '@/utils/toast';
@@ -19,6 +20,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 
 import { earlyPayoutApi } from '../utils/earlyPayoutApi';
 import EditEarlyPayoutModal from '../modals/EditEarlyPayoutModal';
+import PayrollBreakdownView from '@/components/payroll/PayrollBreakdownView';
 
 const FEATURE_NAME = 'employee-payroll-payment-collection-request';
 
@@ -33,6 +35,7 @@ const EmployeeEarlyPayoutDetailsPage = () => {
         'update',
         'delete',
         'submit',
+        'mark-as-pay',
         'audit-view-model',
     ]);
 
@@ -40,6 +43,8 @@ const EmployeeEarlyPayoutDetailsPage = () => {
     const [loading, setLoading] = useState(true);
     const [submittingWorkflow, setSubmittingWorkflow] = useState(false);
     const [submittingEdit, setSubmittingEdit] = useState(false);
+    const [submittingMarkAsPaid, setSubmittingMarkAsPaid] = useState(false);
+    const [showMarkAsPaidConfirm, setShowMarkAsPaidConfirm] = useState(false);
     const [apiError, setApiError] = useState(null);
 
     const editModal = useModal();
@@ -77,6 +82,21 @@ const EmployeeEarlyPayoutDetailsPage = () => {
         }
     };
 
+    const handleMarkAsPaid = async () => {
+        if (!details?.id) return;
+        setSubmittingMarkAsPaid(true);
+        try {
+            await earlyPayoutApi.markAsPaid(details.id);
+            showToast('Early payout marked as paid successfully.', 'success');
+            setShowMarkAsPaidConfirm(false);
+            await fetchRecord();
+        } catch (err) {
+            showToast(err.message || 'Failed to mark early payout as paid.', 'danger');
+        } finally {
+            setSubmittingMarkAsPaid(false);
+        }
+    };
+
     const handleDownloadPdf = async () => {
         if (!details?.id) return;
         try {
@@ -106,10 +126,19 @@ const EmployeeEarlyPayoutDetailsPage = () => {
     };
 
     const employeeDetails = details?.employee_details || {};
-    const breakdown = details?.payroll_breakdown || {};
 
     const customExtraActions = (
         <>
+            {details?.can_mark_as_paid && can.markAsPay && (
+                <AppButton
+                    variant="success"
+                    icon="solar:check-read-broken"
+                    loading={submittingMarkAsPaid}
+                    onClick={() => setShowMarkAsPaidConfirm(true)}
+                >
+                    Mark as Paid
+                </AppButton>
+            )}
             {details?.can_submit && (
                 <AppButton
                     variant="success"
@@ -220,7 +249,9 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                         <DetailsField
                                             label="Payroll Run Status"
                                             value={details?.payroll_run_status}
-                                        />
+                                        >
+                                            <StatusBadge value={details?.payroll_run_status} />
+                                        </DetailsField>
 
                                         <DetailsField
                                             label="Payout Amount"
@@ -260,95 +291,14 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                                 </DetailsCard>
                             </Col>
 
-                            {/* 2. Payroll Snapshot & Breakdown Card */}
+                            {/* 2. Premium Payroll Snapshot & Breakdown View */}
                             <Col xl={12}>
-                                <DetailsCard title="Approved Payroll Snapshot & Breakdown">
-                                    <Row className="g-3">
-                                        <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-light">
-                                                <div className="fs-12 text-muted fw-semibold mb-1">
-                                                    BASE SALARY
-                                                </div>
-                                                <div className="fs-18 fw-bold text-dark font-monospace">
-                                                    {formatCurrency(breakdown.base_salary)}
-                                                </div>
-                                                <div className="mt-2 text-muted fs-12">
-                                                    Gross Salary:{' '}
-                                                    <span className="fw-semibold text-dark">
-                                                        {formatCurrency(breakdown.gross_salary)}
-                                                    </span>
-                                                </div>
-                                                <div className="text-muted fs-12">
-                                                    Total Allowances:{' '}
-                                                    <span className="fw-semibold text-success">
-                                                        +{formatCurrency(breakdown.total_allowances)}
-                                                    </span>
-                                                </div>
-                                                <div className="text-muted fs-12">
-                                                    Overtime Hours:{' '}
-                                                    <span className="fw-semibold text-dark">
-                                                        {breakdown.overtime_hours || 0} hrs
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </Col>
-
-                                        <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-light">
-                                                <div className="fs-12 text-muted fw-semibold mb-1">
-                                                    TOTAL DEDUCTIONS & TAX
-                                                </div>
-                                                <div className="fs-18 fw-bold text-danger font-monospace">
-                                                    -{formatCurrency(breakdown.total_deductions)}
-                                                </div>
-                                                <div className="mt-2 text-muted fs-12">
-                                                    Monthly Tax:{' '}
-                                                    <span className="fw-semibold text-danger">
-                                                        -{formatCurrency(breakdown.total_tax)}
-                                                    </span>
-                                                </div>
-                                                <div className="text-muted fs-12">
-                                                    Outstanding Deductions:{' '}
-                                                    <span className="fw-semibold text-dark">
-                                                        {formatCurrency(breakdown.outstanding_total)}
-                                                    </span>
-                                                </div>
-                                                <div className="text-muted fs-12">
-                                                    Deducted this period:{' '}
-                                                    <span className="fw-semibold text-dark">
-                                                        {formatCurrency(
-                                                            breakdown.outstanding_deducted_this_period
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </Col>
-
-                                        <Col md={4}>
-                                            <div className="border rounded p-3 h-100 bg-primary-subtle border-primary">
-                                                <div className="fs-12 text-primary fw-bold mb-1">
-                                                    NET PAYABLE SALARY
-                                                </div>
-                                                <div className="fs-22 fw-bold text-primary font-monospace">
-                                                    {formatCurrency(breakdown.net_salary)}
-                                                </div>
-                                                <div className="mt-2 fs-12 text-body d-flex align-items-center gap-1">
-                                                    <span>Payment Status:</span>
-                                                    <StatusBadge
-                                                        value={breakdown.is_paid ? 'paid' : 'to_be_paid'}
-                                                        status_display={breakdown.is_paid ? 'Paid' : 'Unpaid'}
-                                                    />
-                                                </div>
-                                                <div className="text-muted fs-12 mt-1">
-                                                    Disbursement Date:{' '}
-                                                    <span className="fw-semibold text-dark">
-                                                        {formatDate(breakdown.payment_date, 'Pending')}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                    </Row>
-                                </DetailsCard>
+                                <PayrollBreakdownView
+                                    breakdown={details?.payroll_breakdown}
+                                    payrollRunName={details?.payroll_run_name || (details?.payroll_run ? `Run #${details.payroll_run}` : '')}
+                                    payPeriodName={details?.pay_period_name}
+                                    amount={details?.amount}
+                                />
                             </Col>
                         </Row>
 
@@ -359,6 +309,18 @@ const EmployeeEarlyPayoutDetailsPage = () => {
                             onSubmit={handleEditSubmit}
                             record={details}
                             submitting={submittingEdit}
+                        />
+
+                        {/* Mark As Paid Confirmation Modal */}
+                        <ActionConfirmModal
+                            show={showMarkAsPaidConfirm}
+                            onHide={() => setShowMarkAsPaidConfirm(false)}
+                            onConfirm={handleMarkAsPaid}
+                            actionName="Mark as Paid"
+                            variant="success"
+                            icon="solar:check-read-broken"
+                            message={`Are you sure you want to mark this early payout of ${formatCurrency(details?.amount)} for ${details?.employee_name || details?.employee_id} as paid?`}
+                            submitting={submittingMarkAsPaid}
                         />
                     </>
                 )}
