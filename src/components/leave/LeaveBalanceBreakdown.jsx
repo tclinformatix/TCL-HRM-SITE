@@ -109,12 +109,6 @@ const LeaveBalanceBreakdown = ({
         <div className="d-flex flex-column gap-2">
             {/* Ledger headline: quota, and how much of it is still bookable */}
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div className="d-flex align-items-baseline gap-2">
-                    <span className="fs-22 fw-bold text-dark lh-1">{ledger.usable}</span>
-                    <span className="text-muted fs-12">
-                        of {ledger.quota} {dayLabel(ledger.quota).toLowerCase()} bookable
-                    </span>
-                </div>
                 {/* Carry-over gets its own figure in the strip below, so the header
                     only needs to say which balance year these numbers belong to. */}
                 {ledger.year && (

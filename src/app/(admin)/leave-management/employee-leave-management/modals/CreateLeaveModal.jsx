@@ -9,6 +9,8 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
+import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
+import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
@@ -36,8 +38,6 @@ const CreateLeaveModal = ({
     const [previewDoc, setPreviewDoc] = useState(null);
     const [eligiblePolicies, setEligiblePolicies] = useState([]);
     const [loadingPolicies, setLoadingPolicies] = useState(false);
-    const [breakdown, setBreakdown] = useState(null);
-    const [loadingBreakdown, setLoadingBreakdown] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
     // Cascading Dropdown Schema for modal
@@ -88,7 +88,6 @@ const CreateLeaveModal = ({
             });
             setDocuments([]);
             setEligiblePolicies([]);
-            setBreakdown(null);
             setShowTerms(false);
         }
     }, [show, preselectedCompany, companies]);
@@ -120,51 +119,28 @@ const CreateLeaveModal = ({
             fetchEligiblePolicies(formData.employee, formData.company || preselectedCompany);
         } else {
             setEligiblePolicies([]);
-            setBreakdown(null);
         }
     }, [show, formData.employee, formData.company, preselectedCompany, fetchEligiblePolicies]);
 
-    // Fetch leave policy breakdown when policy and employee are selected
-    const fetchBreakdown = useCallback(async (policyId, employeeId, companyId, year) => {
-        if (!policyId || !employeeId) {
-            setBreakdown(null);
-            return;
-        }
-        setLoadingBreakdown(true);
-        try {
-            const res = await leaveManagementApi.getLeavePolicyBreakdown({
-                leave_policy_id: policyId,
-                employee_id: employeeId,
-                company_id: companyId || undefined,
-                year: year || undefined,
-            });
-            setBreakdown(res || null);
-        } catch (err) {
-            console.error('Failed to load leave policy breakdown:', err);
-            setBreakdown(null);
-        } finally {
-            setLoadingBreakdown(false);
-        }
-    }, []);
-
-    // Balances are per year, so re-read the breakdown when the request moves into
-    // a different one.
-    const requestYear = formData.leave_start_date
-        ? String(formData.leave_start_date).slice(0, 4)
-        : '';
-
-    useEffect(() => {
-        if (show && formData.leave_policy && formData.employee) {
-            fetchBreakdown(
-                formData.leave_policy,
-                formData.employee,
-                formData.company || preselectedCompany,
-                requestYear
-            );
-        } else {
-            setBreakdown(null);
-        }
-    }, [show, formData.leave_policy, formData.employee, formData.company, preselectedCompany, requestYear, fetchBreakdown]);
+    // Balance figures for what is currently selected: the policy's own breakdown
+    // until both dates exist, then the per-year preview for that exact range.
+    const {
+        breakdown,
+        preview,
+        loading: loadingBreakdown,
+        hasZeroUsable,
+        canSubmit: previewAllowsSubmit,
+        leaveDays: previewLeaveDays,
+    } = useLeaveRequestPreview({
+        show,
+        api: leaveManagementApi,
+        policyId: formData.leave_policy,
+        employeeId: formData.employee,
+        startDate: formData.leave_start_date,
+        endDate: formData.leave_end_date,
+        companyId: formData.company || preselectedCompany,
+        requiresEmployee: true,
+    });
 
     // Options for leave policy dropdown
     const policyOptions = useMemo(() => {
@@ -181,21 +157,19 @@ const CreateLeaveModal = ({
         return eligiblePolicies.find((p) => String(p.id) === String(formData.leave_policy)) || null;
     }, [eligiblePolicies, formData.leave_policy]);
 
-    // Calculate duration in days
+    // Working days from the server once a range exists; a calendar diff until then.
     const calculatedDays = useMemo(() => {
+        if (previewLeaveDays !== null) return previewLeaveDays;
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
         const start = new Date(formData.leave_start_date);
         const end = new Date(formData.leave_end_date);
         if (end < start) return 0;
         const diffTime = Math.abs(end - start);
         return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    }, [formData.leave_start_date, formData.leave_end_date]);
+    }, [previewLeaveDays, formData.leave_start_date, formData.leave_end_date]);
 
-    // Usable balance validation calculations
-    const usableDays = breakdown?.usable_leave_days;
-    const hasUsableLimit = typeof usableDays === 'number';
-    const isExceedingUsable = hasUsableLimit && calculatedDays > usableDays;
-    const hasZeroUsable = hasUsableLimit && usableDays <= 0;
+    // Server verdict, covering every year a cross-year request touches.
+    const isExceedingUsable = !previewAllowsSubmit;
 
     // Validate past dates constraint
     const isPastDateInvalid =
@@ -328,7 +302,6 @@ const CreateLeaveModal = ({
                                     leave_end_date: '',
                                 }));
                                 setDocuments([]);
-                                setBreakdown(null);
                             }}
                             placeholder="Search & Select Employee"
                             disabled={!formData.company || employeeField?.disabled || submitting}
@@ -390,13 +363,21 @@ const CreateLeaveModal = ({
                     <Col md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
-                                {/* Leave Balance Breakdown */}
-                                <LeaveBalanceBreakdown
-                                    breakdown={breakdown}
-                                    loading={loadingBreakdown}
-                                    loadingText="Fetching employee leave balance breakdown..."
-                                    requestedDays={calculatedDays}
-                                />
+                                {/* Balance for the dates chosen, per year they fall in */}
+                                {preview ? (
+                                    <LeaveRequestPreview
+                                        preview={preview}
+                                        loading={loadingBreakdown}
+                                        loadingText="Checking the employee's leave balance for these dates..."
+                                        subjectLabel="This employee"
+                                    />
+                                ) : (
+                                    <LeaveBalanceBreakdown
+                                        breakdown={breakdown}
+                                        loading={loadingBreakdown}
+                                        loadingText="Fetching employee leave balance breakdown..."
+                                    />
+                                )}
 
                                 {/* Optional Policy Terms Toggle */}
                                 {selectedPolicy.terms_and_conditions && (
@@ -492,40 +473,30 @@ const CreateLeaveModal = ({
                     )}
                 </Col>
 
-                {/* Calculated Duration Indicator */}
+                {/* Calculated Duration Indicator. The per-year ledger above already
+                    explains any shortfall, including which year is short. */}
                 {calculatedDays > 0 && (
                     <Col md={12}>
-                        {isExceedingUsable ? (
-                            <div className="p-3 rounded bg-danger-subtle border border-danger-subtle text-danger">
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fs-13 fw-semibold d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:danger-triangle-bold" className="fs-16" />
-                                        Requested Duration Exceeds Usable Balance:
-                                    </span>
-                                    <span className="fs-14 fw-bold">
-                                        {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
-                                    </span>
-                                </div>
-                                <div className="fs-12 mt-1">
-                                    The employee can request at most <strong>{usableDays} {usableDays === 1 ? 'day' : 'days'}</strong> for this leave type ({breakdown?.pending_leave_days || 0} days currently pending approval).
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="d-flex align-items-center justify-content-between p-2 px-3 rounded bg-primary-subtle border border-primary-subtle text-primary">
-                                <span className="fs-13 fw-medium d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:calendar-broken" className="fs-16" />
-                                    Requested Duration:
-                                    {hasUsableLimit && (
-                                        <span className="text-muted fs-12 ms-1">
-                                            (Remaining after request: {usableDays - calculatedDays} {usableDays - calculatedDays === 1 ? 'day' : 'days'})
-                                        </span>
-                                    )}
-                                </span>
-                                <span className="fs-14 fw-bold">
-                                    {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
-                                </span>
-                            </div>
-                        )}
+                        <div
+                            className={`d-flex align-items-center justify-content-between p-2 px-3 rounded border ${isExceedingUsable
+                                ? 'bg-danger-subtle border-danger-subtle text-danger'
+                                : 'bg-primary-subtle border-primary-subtle text-primary'
+                                }`}
+                        >
+                            <span className="fs-13 fw-medium d-flex align-items-center gap-2">
+                                <IconifyIcon
+                                    icon={isExceedingUsable ? 'solar:danger-triangle-bold' : 'solar:calendar-broken'}
+                                    className="fs-16"
+                                />
+                                {isExceedingUsable ? 'Requested duration cannot be booked' : 'Requested duration'}
+                                {previewLeaveDays !== null && (
+                                    <span className="fs-12 ms-1 opacity-75">(working days)</span>
+                                )}
+                            </span>
+                            <span className="fs-14 fw-bold">
+                                {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
+                            </span>
+                        </div>
                     </Col>
                 )}
 

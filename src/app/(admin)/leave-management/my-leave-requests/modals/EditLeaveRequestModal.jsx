@@ -6,6 +6,8 @@ import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
 import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
+import LeaveRequestPreview from '@/components/leave/LeaveRequestPreview';
+import { useLeaveRequestPreview } from '@/hooks/useLeaveRequestPreview';
 import myLeaveRequestApi from '../utils/myLeaveRequestApi';
 
 const EditLeaveRequestModal = ({
@@ -35,9 +37,6 @@ const EditLeaveRequestModal = ({
     const [initialLoading, setInitialLoading] = useState(false);
     const [showTerms, setShowTerms] = useState(false);
 
-    // Leave policy balance breakdown
-    const [breakdown, setBreakdown] = useState(null);
-    const [loadingBreakdown, setLoadingBreakdown] = useState(false);
 
     // Fetch policies on open
     const fetchPolicies = useCallback(async () => {
@@ -75,40 +74,24 @@ const EditLeaveRequestModal = ({
         }
     }, [show, record, fetchPolicies]);
 
-    // Fetch breakdown when policy changes
-    const fetchBreakdown = useCallback(async (policyId, year) => {
-        if (!policyId) {
-            setBreakdown(null);
-            return;
-        }
-        setLoadingBreakdown(true);                                         
-        try {
-            const res = await myLeaveRequestApi.getLeavePolicyBreakdown({
-                leave_policy_id: policyId,
-                year: year || undefined,
-            });
-            setBreakdown(res || null);
-        } catch (err) {
-            console.error('Failed to load leave policy breakdown:', err);
-            setBreakdown(null);
-        } finally {
-            setLoadingBreakdown(false);
-        }
-    }, []);
-
-    // Balances are per year, so re-read the breakdown when the request moves into
-    // a different one.
-    const requestYear = formData.leave_start_date
-        ? String(formData.leave_start_date).slice(0, 4)
-        : '';
-
-    useEffect(() => {
-        if (show && formData.leave_policy) {
-            fetchBreakdown(formData.leave_policy, requestYear);
-        } else {
-            setBreakdown(null);
-        }
-    }, [show, formData.leave_policy, requestYear, fetchBreakdown]);
+    // Passing the request's own id lets the server drop its days from the pending
+    // totals, so an edit is not blocked by the very request being edited. That
+    // replaces the old client-side add-back, which could only guess at one year.
+    const {
+        breakdown,
+        preview,
+        loading: loadingBreakdown,
+        hasZeroUsable,
+        canSubmit: previewAllowsSubmit,
+        leaveDays: previewLeaveDays,
+    } = useLeaveRequestPreview({
+        show,
+        api: myLeaveRequestApi,
+        policyId: formData.leave_policy,
+        startDate: formData.leave_start_date,
+        endDate: formData.leave_end_date,
+        leaveRequestId: record?.id,
+    });
 
     // Options for UniversalSearchableDropdown
     const policyOptions = useMemo(() => {
@@ -125,27 +108,19 @@ const EditLeaveRequestModal = ({
         return policies.find((p) => String(p.id) === String(formData.leave_policy)) || record?.leave_policy || null;
     }, [policies, formData.leave_policy, record?.leave_policy]);
 
-    // Calculated days for currently selected dates
+    // Working days from the server once a range exists; a calendar diff until then.
     const calculatedDays = useMemo(() => {
+        if (previewLeaveDays !== null) return previewLeaveDays;
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
         const start = new Date(formData.leave_start_date);
         const end = new Date(formData.leave_end_date);
         if (end < start) return 0;
         const diffTime = Math.abs(end - start);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-        return diffDays;
-    }, [formData.leave_start_date, formData.leave_end_date]);
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    }, [previewLeaveDays, formData.leave_start_date, formData.leave_end_date]);
 
-    // Adjusted usable days: If updating same policy, add back the days from current request
-    const isSamePolicyAsOriginal = String(record?.leave_policy?.id || record?.leave_policy) === String(formData.leave_policy);
-    const originalRequestDays = isSamePolicyAsOriginal ? (Number(record?.leave_days) || 0) : 0;
-    const usableDays = typeof breakdown?.usable_leave_days === 'number'
-        ? breakdown.usable_leave_days + originalRequestDays
-        : undefined;
-
-    const hasUsableLimit = typeof usableDays === 'number';
-    const isExceedingUsable = hasUsableLimit && calculatedDays > usableDays;
-    const hasZeroUsable = hasUsableLimit && usableDays <= 0;
+    // Server verdict, covering every year a cross-year request touches.
+    const isExceedingUsable = !previewAllowsSubmit;
 
     // Past date constraint validation
     const isPastDateInvalid =
@@ -307,14 +282,20 @@ const EditLeaveRequestModal = ({
                     <Col md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
-                                {/* Leave Balance Breakdown */}
-                                <LeaveBalanceBreakdown
-                                    breakdown={breakdown}
-                                    loading={loadingBreakdown}
-                                    loadingText="Fetching your leave balance breakdown..."
-                                    extraUsableDays={originalRequestDays}
-                                    requestedDays={calculatedDays}
-                                />
+                                {/* Balance for the dates chosen, per year they fall in */}
+                                {preview ? (
+                                    <LeaveRequestPreview
+                                        preview={preview}
+                                        loading={loadingBreakdown}
+                                        loadingText="Checking your leave balance for these dates..."
+                                    />
+                                ) : (
+                                    <LeaveBalanceBreakdown
+                                        breakdown={breakdown}
+                                        loading={loadingBreakdown}
+                                        loadingText="Fetching your leave balance breakdown..."
+                                    />
+                                )}
 
                                 {/* Optional Policy Terms Toggle */}
                                 {selectedPolicy.terms_and_conditions && (
@@ -408,40 +389,30 @@ const EditLeaveRequestModal = ({
                     )}
                 </Col>
 
-                {/* Live Duration Metric */}
+                {/* Live Duration Metric. The per-year ledger above already explains
+                    any shortfall, including which year is short. */}
                 {calculatedDays > 0 && (
                     <Col md={12}>
-                        {isExceedingUsable ? (
-                            <div className="p-3 rounded bg-danger-subtle border border-danger-subtle text-danger">
-                                <div className="d-flex align-items-center justify-content-between">
-                                    <span className="fs-13 fw-semibold d-flex align-items-center gap-2">
-                                        <IconifyIcon icon="solar:danger-triangle-bold" className="fs-16" />
-                                        Requested Duration Exceeds Usable Balance:
-                                    </span>
-                                    <span className="fs-14 fw-bold">
-                                        {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
-                                    </span>
-                                </div>
-                                <div className="fs-12 mt-1">
-                                    You can request at most <strong>{usableDays} {usableDays === 1 ? 'day' : 'days'}</strong> for this leave type ({breakdown?.pending_leave_days || 0} days currently pending approval).
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="d-flex align-items-center justify-content-between p-2 px-3 rounded bg-primary-subtle border border-primary-subtle text-primary">
-                                <span className="fs-13 fw-medium d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:calendar-broken" className="fs-16" />
-                                    Requested Duration:
-                                    {hasUsableLimit && (
-                                        <span className="text-muted fs-12 ms-1">
-                                            (Remaining after request: {usableDays - calculatedDays} {usableDays - calculatedDays === 1 ? 'day' : 'days'})
-                                        </span>
-                                    )}
-                                </span>
-                                <span className="fs-14 fw-bold">
-                                    {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
-                                </span>
-                            </div>
-                        )}
+                        <div
+                            className={`d-flex align-items-center justify-content-between p-2 px-3 rounded border ${isExceedingUsable
+                                ? 'bg-danger-subtle border-danger-subtle text-danger'
+                                : 'bg-primary-subtle border-primary-subtle text-primary'
+                                }`}
+                        >
+                            <span className="fs-13 fw-medium d-flex align-items-center gap-2">
+                                <IconifyIcon
+                                    icon={isExceedingUsable ? 'solar:danger-triangle-bold' : 'solar:calendar-broken'}
+                                    className="fs-16"
+                                />
+                                {isExceedingUsable ? 'Requested duration cannot be booked' : 'Requested duration'}
+                                {previewLeaveDays !== null && (
+                                    <span className="fs-12 ms-1 opacity-75">(working days)</span>
+                                )}
+                            </span>
+                            <span className="fs-14 fw-bold">
+                                {calculatedDays} {calculatedDays === 1 ? 'Day' : 'Days'}
+                            </span>
+                        </div>
                     </Col>
                 )}
 
