@@ -64,11 +64,9 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
 
     const [balances, setBalances] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [animateProgress, setAnimateProgress] = useState(false);
 
     const fetchBalances = useCallback(async () => {
         setLoading(true);
-        setAnimateProgress(false);
         try {
             const data = await myLeaveRequestApi.getLeaveBalance({
                 year: selectedYear,
@@ -87,40 +85,60 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
         fetchBalances();
     }, [fetchBalances]);
 
-    // Trigger smooth progress bar growth after data loads
-    useEffect(() => {
-        if (!loading && balances.length > 0) {
-            setAnimateProgress(false);
-            const timer = setTimeout(() => {
-                setAnimateProgress(true);
-            }, 80);
-            return () => clearTimeout(timer);
-        }
-    }, [loading, balances]);
+    // Normalize each row to the figures the API now reports, so entitlement,
+    // pending and usable days come from the server instead of being inferred.
+    const rows = useMemo(() => balances.map((item) => {
+        const entitlement = Number(item.annual_leave_entitlement) || 0;
+        const carry = Number(item.carry_forward_balance) || 0;
+        const used = Number(item.total_used_days) || 0;
+        const balance = Number(item.leave_balance) || 0;
+        const pending = Number(item.pending_leave_days) || 0;
+        const usable = Number(item.usable_leave_days) || 0;
+        // Quota is the bar's denominator; keep it consistent with the parts so a
+        // carried-over or adjusted balance never overflows the meter.
+        const quota = Math.max(entitlement + carry, used + balance, 1);
+
+        return {
+            ...item,
+            entitlement,
+            carry,
+            used,
+            balance,
+            pending,
+            usable,
+            quota,
+            usedPct: (used / quota) * 100,
+            pendingPct: (Math.min(pending, balance) / quota) * 100,
+            usablePct: (Math.max(0, balance - pending) / quota) * 100,
+        };
+    }), [balances]);
 
     // Aggregate statistics
     const stats = useMemo(() => {
-        let totalAvailable = 0;
-        let totalUsed = 0;
-        let totalCarry = 0;
-
-        balances.forEach((item) => {
-            totalAvailable += Number(item.leave_balance) || 0;
-            totalUsed += Number(item.total_used_days) || 0;
-            totalCarry += Number(item.carry_forward_balance) || 0;
+        const totals = rows.reduce((acc, row) => {
+            acc.totalAvailable += row.balance;
+            acc.totalUsed += row.used;
+            acc.totalCarry += row.carry;
+            acc.totalPending += row.pending;
+            acc.totalUsable += row.usable;
+            acc.totalQuota += row.quota;
+            return acc;
+        }, {
+            totalAvailable: 0,
+            totalUsed: 0,
+            totalCarry: 0,
+            totalPending: 0,
+            totalUsable: 0,
+            totalQuota: 0,
         });
 
-        const totalEntitlement = totalAvailable + totalUsed;
-        const utilizationRate = totalEntitlement > 0 ? ((totalUsed / totalEntitlement) * 100).toFixed(1) : 0;
-
         return {
-            totalAvailable,
-            totalUsed,
-            totalCarry,
-            totalEntitlement,
-            utilizationRate,
+            ...totals,
+            utilizationRate: totals.totalQuota > 0
+                ? ((totals.totalUsed / totals.totalQuota) * 100).toFixed(1)
+                : 0,
         };
-    }, [balances]);
+    }, [rows]);
 
     return (
         <div className="d-flex flex-column gap-3 mt-3 leave-animate-container">
@@ -174,10 +192,6 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                     transform: scale(1.18) rotate(6deg) !important;
                 }
 
-                .leave-progress-animated .progress-bar {
-                    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-                }
-
                 .leave-matrix-row {
                     transition: background-color 0.2s ease, transform 0.2s ease !important;
                 }
@@ -228,16 +242,18 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 <Col xs={6} lg={3}>
                     <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Available Leaves</span>
+                            <span className="text-muted fs-12 fw-medium text-uppercase">Usable Now</span>
                             <div className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                                 <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
                             </div>
                         </div>
                         <div>
                             <h4 className="fw-bold text-success mb-1">
-                                {loading ? '—' : `${stats.totalAvailable} Days`}
+                                {loading ? '—' : `${stats.totalUsable} Days`}
                             </h4>
-                            <small className="text-muted fs-11">Total usable across all types</small>
+                            <small className="text-muted fs-11">
+                                {stats.totalAvailable} days balance, {stats.totalPending} held by pending requests
+                            </small>
                         </div>
                     </div>
                 </Col>
@@ -262,16 +278,18 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 <Col xs={6} lg={3}>
                     <div className="leave-kpi-card p-3 rounded-3 border bg-white shadow-none h-100 d-flex flex-column justify-content-between">
                         <div className="d-flex align-items-center justify-content-between mb-2">
-                            <span className="text-muted fs-12 fw-medium text-uppercase">Carried Forward</span>
+                            <span className="text-muted fs-12 fw-medium text-uppercase">Pending Approval</span>
                             <div className="avatar-xs rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                <IconifyIcon icon="solar:history-broken" className="fs-16" />
+                                <IconifyIcon icon="solar:hourglass-line-broken" className="fs-16" />
                             </div>
                         </div>
                         <div>
                             <h4 className="fw-bold text-info mb-1">
-                                {loading ? '—' : `${stats.totalCarry} Days`}
+                                {loading ? '—' : `${stats.totalPending} Days`}
                             </h4>
-                            <small className="text-muted fs-11">From previous period</small>
+                            <small className="text-muted fs-11">
+                                Reserved until approved{stats.totalCarry > 0 ? ` · ${stats.totalCarry} carried forward` : ''}
+                            </small>
                         </div>
                     </div>
                 </Col>
@@ -321,14 +339,10 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                 <>
                     {/* Visual Policy Balance Cards */}
                     <Row className="g-3 leave-anim-3">
-                        {balances.map((item, idx) => {
+                        {rows.map((item) => {
                             const theme = getPolicyTheme(item.policy_name);
-                            const balance = Number(item.leave_balance) || 0;
-                            const used = Number(item.total_used_days) || 0;
-                            const carry = Number(item.carry_forward_balance) || 0;
-                            const total = balance + used;
-                            const usedPercent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
-                            const remainingPercent = 100 - usedPercent;
+                            const { balance, used, carry, pending, usable, entitlement, quota } = item;
+                            const usablePercent = (usable / quota) * 100;
 
                             return (
                                 <Col xs={12} md={6} xl={6} key={item.id}>
@@ -358,45 +372,50 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                         </Badge>
                                                     )}
                                                     <Badge bg="light" text="dark" className="px-2 py-1 fs-11 border">
-                                                        Quota: {total} {total === 1 ? 'Day' : 'Days'}
+                                                        Quota: {quota} {quota === 1 ? 'Day' : 'Days'}
                                                     </Badge>
                                                 </div>
                                             </div>
 
-                                            {/* Big Available Days Number */}
+                                            {/* Headline: what can actually be booked right now */}
                                             <div className="d-flex align-items-baseline justify-content-between my-2">
                                                 <div>
-                                                    <div className="text-muted fs-11 text-uppercase fw-semibold">Remaining Balance</div>
+                                                    <div className="text-muted fs-11 text-uppercase fw-semibold">Usable Now</div>
                                                     <div className="d-flex align-items-baseline gap-1 mt-0.5">
-                                                        <span className="fs-28 fw-bold text-dark lh-1">{balance}</span>
-                                                        <span className="text-muted fs-13">/ {total} Days</span>
+                                                        <span className="fs-28 fw-bold text-dark lh-1">{usable}</span>
+                                                        <span className="text-muted fs-13">/ {quota} Days</span>
                                                     </div>
                                                 </div>
                                                 <div className="text-end">
                                                     <Badge
-                                                        bg={balance > 0 ? 'success-subtle' : 'danger-subtle'}
-                                                        text={balance > 0 ? 'success' : 'danger'}
+                                                        bg={usable > 0 ? 'success-subtle' : 'danger-subtle'}
+                                                        text={usable > 0 ? 'success' : 'danger'}
                                                         className="px-2.5 py-1 fs-12 fw-semibold"
                                                     >
-                                                        {remainingPercent.toFixed(0)}% Available
+                                                        {usablePercent.toFixed(0)}% Bookable
                                                     </Badge>
                                                 </div>
                                             </div>
 
-                                            {/* Progress Bar with Dual Text */}
+                                            {/* Taken / pending / usable, all against the same quota */}
                                             <div className="my-3">
                                                 <ProgressBar
-                                                    now={animateProgress ? usedPercent : 0}
-                                                    variant={theme.progressVariant}
                                                     style={{ height: '7px', borderRadius: '4px' }}
-                                                    className="bg-light leave-progress-animated"
-                                                />
-                                                <div className="d-flex justify-content-between text-muted fs-11 mt-1.5">
+                                                    className="bg-light"
+                                                >
+                                                    <ProgressBar now={item.usedPct} variant="warning" key="used" />
+                                                    <ProgressBar now={item.pendingPct} variant="info" key="pending" />
+                                                    <ProgressBar now={item.usablePct} variant="success" key="usable" />
+                                                </ProgressBar>
+                                                <div className="d-flex flex-wrap justify-content-between gap-2 text-muted fs-11 mt-1.5">
                                                     <span>
-                                                        <strong className="text-dark">{used}</strong> {used === 1 ? 'day' : 'days'} utilized ({usedPercent.toFixed(0)}%)
+                                                        <strong className="text-dark">{used}</strong> taken
                                                     </span>
                                                     <span>
-                                                        <strong className="text-dark">{balance}</strong> {balance === 1 ? 'day' : 'days'} left
+                                                        <strong className="text-dark">{pending}</strong> pending
+                                                    </span>
+                                                    <span>
+                                                        <strong className="text-dark">{usable}</strong> usable
                                                     </span>
                                                 </div>
                                             </div>
@@ -405,22 +424,28 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                         {/* Micro Metrics Strip */}
                                         <div className="pt-2 border-top">
                                             <Row className="g-2 text-center fs-11">
-                                                <Col xs={4}>
+                                                <Col xs={3}>
                                                     <div className="p-1.5 rounded bg-light border">
-                                                        <div className="text-muted">Total Quota</div>
-                                                        <div className="fw-bold text-dark mt-0.5">{total} Days</div>
+                                                        <div className="text-muted">Entitlement</div>
+                                                        <div className="fw-bold text-dark mt-0.5">{entitlement} Days</div>
                                                     </div>
                                                 </Col>
-                                                <Col xs={4}>
+                                                <Col xs={3}>
+                                                    <div className="p-1.5 rounded bg-light border">
+                                                        <div className="text-muted">Carry Fwd</div>
+                                                        <div className="fw-bold text-info mt-0.5">{carry} Days</div>
+                                                    </div>
+                                                </Col>
+                                                <Col xs={3}>
                                                     <div className="p-1.5 rounded bg-light border">
                                                         <div className="text-muted">Taken</div>
                                                         <div className="fw-bold text-warning mt-0.5">{used} Days</div>
                                                     </div>
                                                 </Col>
-                                                <Col xs={4}>
+                                                <Col xs={3}>
                                                     <div className="p-1.5 rounded bg-light border">
-                                                        <div className="text-muted">Carry Forward</div>
-                                                        <div className="fw-bold text-info mt-0.5">{carry} Days</div>
+                                                        <div className="text-muted">Balance</div>
+                                                        <div className="fw-bold text-primary mt-0.5">{balance} Days</div>
                                                     </div>
                                                 </Col>
                                             </Row>
@@ -448,21 +473,19 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                             <th className="ps-3" style={{ width: '40px' }}>#</th>
                                             <th>Leave Policy</th>
                                             <th className="text-center">Year</th>
-                                            <th className="text-center">Total Entitlement</th>
+                                            <th className="text-center">Entitlement</th>
                                             <th className="text-center">Carried Over</th>
                                             <th className="text-center">Days Taken</th>
-                                            <th className="text-center">Available Balance</th>
+                                            <th className="text-center">Pending</th>
+                                            <th className="text-center">Balance</th>
+                                            <th className="text-center">Usable Now</th>
                                             <th className="pe-3" style={{ minWidth: '160px' }}>Utilization Meter</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {balances.map((row, idx) => {
+                                        {rows.map((row, idx) => {
                                             const theme = getPolicyTheme(row.policy_name);
-                                            const bal = Number(row.leave_balance) || 0;
-                                            const used = Number(row.total_used_days) || 0;
-                                            const carry = Number(row.carry_forward_balance) || 0;
-                                            const total = bal + used;
-                                            const usedPct = total > 0 ? (used / total) * 100 : 0;
+                                            const { balance: bal, used, carry, pending, usable, entitlement } = row;
 
                                             return (
                                                 <tr
@@ -482,28 +505,26 @@ const LeaveBalanceTab = ({ company = '', year: propYear, onYearChange: propOnYea
                                                         </div>
                                                     </td>
                                                     <td className="text-center text-muted font-monospace">{row.year}</td>
-                                                    <td className="text-center fw-medium text-dark">{total} Days</td>
+                                                    <td className="text-center fw-medium text-dark">{entitlement} Days</td>
                                                     <td className="text-center text-info">{carry > 0 ? `+${carry}` : '0'}</td>
                                                     <td className="text-center fw-semibold text-warning">{used} Days</td>
-                                                    <td className="text-center">
-                                                        <Badge
-                                                            bg={bal > 0 ? 'success-subtle' : 'danger-subtle'}
-                                                            text={bal > 0 ? 'success' : 'danger'}
-                                                            className="px-2 py-1 fs-12 fw-bold border"
-                                                        >
-                                                            {bal} {bal === 1 ? 'Day' : 'Days'}
-                                                        </Badge>
+                                                    <td className="text-center text-info">{pending} Days</td>
+                                                    <td className="text-center fw-semibold text-primary">{bal} Days</td>
+                                                    <td className="text-center fw-semibold text-success">
+                                                        {usable} {usable === 1 ? 'Day' : 'Days'}
                                                     </td>
                                                     <td className="pe-3">
                                                         <div className="d-flex align-items-center gap-2">
                                                             <ProgressBar
-                                                                now={animateProgress ? usedPct : 0}
-                                                                variant={theme.progressVariant}
                                                                 style={{ height: '6px', flex: 1 }}
-                                                                className="bg-light leave-progress-animated"
-                                                            />
+                                                                className="bg-light"
+                                                            >
+                                                                <ProgressBar now={row.usedPct} variant="warning" key="used" />
+                                                                <ProgressBar now={row.pendingPct} variant="info" key="pending" />
+                                                                <ProgressBar now={row.usablePct} variant="success" key="usable" />
+                                                            </ProgressBar>
                                                             <span className="text-muted fs-11 font-monospace text-nowrap" style={{ minWidth: '40px' }}>
-                                                                {usedPct.toFixed(0)}%
+                                                                {row.usedPct.toFixed(0)}%
                                                             </span>
                                                         </div>
                                                     </td>

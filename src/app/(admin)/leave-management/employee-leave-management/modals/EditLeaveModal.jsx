@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
+import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
 const EditLeaveModal = ({
@@ -35,7 +36,7 @@ const EditLeaveModal = ({
     const employee = record?.employee || {};
 
     // Fetch breakdown for employee & policy
-    const fetchBreakdown = useCallback(async (policyId, employeeId) => {
+    const fetchBreakdown = useCallback(async (policyId, employeeId, year) => {
         if (!policyId || !employeeId) {
             setBreakdown(null);
             return;
@@ -45,6 +46,7 @@ const EditLeaveModal = ({
             const res = await leaveManagementApi.getLeavePolicyBreakdown({
                 leave_policy_id: policyId,
                 employee_id: employeeId,
+                year: year || undefined,
             });
             setBreakdown(res || null);
         } catch (err) {
@@ -66,13 +68,22 @@ const EditLeaveModal = ({
             setRemovedDocs([]);
             setNewDocs([]);
 
-            const policyId = policy.id || record.leave_policy_id || (typeof record.leave_policy === 'number' ? record.leave_policy : null);
-            const employeeId = employee.employee_id || record.employee_id || (typeof record.employee === 'string' ? record.employee : null);
-            if (policyId && employeeId) {
-                fetchBreakdown(policyId, employeeId);
-            }
         }
-    }, [show, record, policy.id, employee.employee_id, fetchBreakdown]);
+    }, [show, record]);
+
+    const policyId = policy.id || record?.leave_policy_id || (typeof record?.leave_policy === 'number' ? record.leave_policy : null);
+    const employeeId = employee.employee_id || record?.employee_id || (typeof record?.employee === 'string' ? record.employee : null);
+    // Balances are per year, so re-read the breakdown when the request moves into
+    // a different one.
+    const requestYear = formData.leave_start_date
+        ? String(formData.leave_start_date).slice(0, 4)
+        : '';
+
+    useEffect(() => {
+        if (show && policyId && employeeId) {
+            fetchBreakdown(policyId, employeeId, requestYear);
+        }
+    }, [show, policyId, employeeId, requestYear, fetchBreakdown]);
 
     const calculatedDays = useMemo(() => {
         if (!formData.leave_start_date || !formData.leave_end_date) return 0;
@@ -216,42 +227,18 @@ const EditLeaveModal = ({
                                 </div>
                             </div>
 
-                            {/* Leave Balance Breakdown Grid */}
-                            {loadingBreakdown ? (
-                                <div className="d-flex align-items-center gap-2 py-2 text-muted fs-12 border-top pt-2">
-                                    <span className="spinner-border spinner-border-sm" role="status" />
-                                    <span>Fetching leave balance breakdown...</span>
-                                </div>
-                            ) : breakdown ? (
-                                <div className="border-top pt-2 mt-2">
-                                    <Row className="g-2">
-                                        <Col xs={12} sm={4}>
-                                            <div className="p-2 rounded bg-white border text-center">
-                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Current Balance</div>
-                                                <div className="fs-15 fw-bold text-primary mt-0.5">
-                                                    {breakdown.current_leave_balance ?? '—'} <span className="fs-11 fw-normal text-muted">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                        <Col xs={12} sm={4}>
-                                            <div className="p-2 rounded bg-white border text-center">
-                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Pending Approval</div>
-                                                <div className="fs-15 fw-bold text-warning mt-0.5">
-                                                    {breakdown.pending_leave_days ?? '0'} <span className="fs-11 fw-normal text-muted">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                        <Col xs={12} sm={4}>
-                                            <div className={`p-2 rounded border text-center ${usableDays > 0 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger'}`}>
-                                                <div className="fs-11 text-uppercase fw-bold">Usable Balance</div>
-                                                <div className="fs-15 fw-bold mt-0.5">
-                                                    {usableDays ?? '0'} <span className="fs-11 fw-normal">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                    </Row>
-                                </div>
-                            ) : null}
+                            {/* Leave Balance Breakdown */}
+                            {(loadingBreakdown || breakdown) && (
+                            <div className="border-top pt-2 mt-2">
+                                <LeaveBalanceBreakdown
+                                    breakdown={breakdown}
+                                    loading={loadingBreakdown}
+                                    loadingText="Fetching leave balance breakdown..."
+                                    extraUsableDays={originalRequestDays}
+                                    requestedDays={calculatedDays}
+                                />
+                            </div>
+                            )}
 
                             {hasZeroUsable && !loadingBreakdown && (
                                 <Alert variant="danger" className="py-2 px-3 mt-2 mb-0 fs-12 border-0 bg-danger-subtle text-danger d-flex align-items-center gap-2">

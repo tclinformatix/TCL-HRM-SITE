@@ -215,19 +215,22 @@ const LeaveBalanceDetailsPage = () => {
                         {/* 2. Leave Balance Summary & Metrics Card */}
                         <Col xl={12}>
                             <DetailsCard title="Leave Balance Metrics">
-                                <DetailsField label="Total Allocated Balance" xl={3} lg={3} md={6} sm={12}>
+                                {/* This year's allocation, not the remaining balance:
+                                    `leave_balance` is the stored remainder, so showing it
+                                    here made "allocated" and "available" the same number. */}
+                                <DetailsField label="Annual Entitlement" xl={3} lg={3} md={6} sm={12}>
                                     <span className="font-monospace fs-13 fw-semibold text-primary">
-                                        {details.leave_balance ?? details?.leave_policy?.leave_days_per_year ?? 0} Days
+                                        {details?.leave_policy?.leave_days_per_year ?? 0} Days
+                                    </span>
+                                </DetailsField>
+                                <DetailsField label="Carried Over From Previous Year" xl={3} lg={3} md={6} sm={12}>
+                                    <span className="font-monospace fs-13 fw-medium text-info">
+                                        {details.carry_forward_balance ?? 0} Days
                                     </span>
                                 </DetailsField>
                                 <DetailsField label="Total Used Days" xl={3} lg={3} md={6} sm={12}>
                                     <span className="font-monospace fs-13 fw-semibold text-danger">
                                         {details.total_used_days ?? 0} Days
-                                    </span>
-                                </DetailsField>
-                                <DetailsField label="Carry Forward Balance" xl={3} lg={3} md={6} sm={12}>
-                                    <span className="font-monospace fs-13 fw-medium text-secondary">
-                                        {details.carry_forward_balance ?? 0} Days
                                     </span>
                                 </DetailsField>
                                 <DetailsField label="Available Balance" xl={3} lg={3} md={6} sm={12}>

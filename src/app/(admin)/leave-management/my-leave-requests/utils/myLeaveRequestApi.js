@@ -140,7 +140,7 @@ export const myLeaveRequestApi = {
     /**
      * Fetch leave policy breakdown for the employee
      */
-    getLeavePolicyBreakdown: async ({ leave_policy_id, company_id, leave_policy } = {}) => {
+    getLeavePolicyBreakdown: async ({ leave_policy_id, company_id, leave_policy, year } = {}) => {
         const queryParams = new URLSearchParams();
         const policyId = leave_policy_id || leave_policy;
         if (policyId) {
@@ -148,6 +148,9 @@ export const myLeaveRequestApi = {
             queryParams.append('leave_policy', policyId);
         }
         if (company_id) queryParams.append('company_id', company_id);
+        // The balance is kept per year; ask for the year the request falls in so
+        // the figures shown match what the create/update API validates against.
+        if (year) queryParams.append('year', year);
 
         const response = await fetch(
             `${API_BASE_URL}/api/service_leave_management/employee-leave-request/leave-policy-breakdown/?${queryParams.toString()}`,

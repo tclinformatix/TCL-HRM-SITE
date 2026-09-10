@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import FileAttachmentList, { FilePreviewModal } from '@/components/ui/FileAttachmentList';
+import LeaveBalanceBreakdown from '@/components/leave/LeaveBalanceBreakdown';
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns';
 import { leaveManagementApi } from '../utils/leaveManagementApi';
 
@@ -124,7 +125,7 @@ const CreateLeaveModal = ({
     }, [show, formData.employee, formData.company, preselectedCompany, fetchEligiblePolicies]);
 
     // Fetch leave policy breakdown when policy and employee are selected
-    const fetchBreakdown = useCallback(async (policyId, employeeId, companyId) => {
+    const fetchBreakdown = useCallback(async (policyId, employeeId, companyId, year) => {
         if (!policyId || !employeeId) {
             setBreakdown(null);
             return;
@@ -135,6 +136,7 @@ const CreateLeaveModal = ({
                 leave_policy_id: policyId,
                 employee_id: employeeId,
                 company_id: companyId || undefined,
+                year: year || undefined,
             });
             setBreakdown(res || null);
         } catch (err) {
@@ -145,17 +147,24 @@ const CreateLeaveModal = ({
         }
     }, []);
 
+    // Balances are per year, so re-read the breakdown when the request moves into
+    // a different one.
+    const requestYear = formData.leave_start_date
+        ? String(formData.leave_start_date).slice(0, 4)
+        : '';
+
     useEffect(() => {
         if (show && formData.leave_policy && formData.employee) {
             fetchBreakdown(
                 formData.leave_policy,
                 formData.employee,
-                formData.company || preselectedCompany
+                formData.company || preselectedCompany,
+                requestYear
             );
         } else {
             setBreakdown(null);
         }
-    }, [show, formData.leave_policy, formData.employee, formData.company, preselectedCompany, fetchBreakdown]);
+    }, [show, formData.leave_policy, formData.employee, formData.company, preselectedCompany, requestYear, fetchBreakdown]);
 
     // Options for leave policy dropdown
     const policyOptions = useMemo(() => {
@@ -381,40 +390,13 @@ const CreateLeaveModal = ({
                     <Col md={12}>
                         <Card className="border bg-light mb-0 shadow-none">
                             <Card.Body className="p-3">
-                                {/* Leave Balance Breakdown Grid */}
-                                {loadingBreakdown ? (
-                                    <div className="d-flex align-items-center gap-2 py-2 text-muted fs-12">
-                                        <span className="spinner-border spinner-border-sm" role="status" />
-                                        <span>Fetching employee leave balance breakdown...</span>
-                                    </div>
-                                ) : breakdown ? (
-                                    <Row className="g-2">
-                                        <Col xs={12} sm={4}>
-                                            <div className="p-2 rounded bg-white border text-center">
-                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Current Balance</div>
-                                                <div className="fs-15 fw-bold text-primary mt-0.5">
-                                                    {breakdown.current_leave_balance ?? '—'} <span className="fs-11 fw-normal text-muted">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                        <Col xs={12} sm={4}>
-                                            <div className="p-2 rounded bg-white border text-center">
-                                                <div className="text-muted fs-11 text-uppercase fw-semibold">Pending Approval</div>
-                                                <div className="fs-15 fw-bold text-warning mt-0.5">
-                                                    {breakdown.pending_leave_days ?? '0'} <span className="fs-11 fw-normal text-muted">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                        <Col xs={12} sm={4}>
-                                            <div className={`p-2 rounded border text-center ${breakdown.usable_leave_days > 0 ? 'bg-success-subtle border-success-subtle text-success' : 'bg-danger-subtle border-danger-subtle text-danger'}`}>
-                                                <div className="fs-11 text-uppercase fw-bold">Usable Balance</div>
-                                                <div className="fs-15 fw-bold mt-0.5">
-                                                    {breakdown.usable_leave_days ?? '0'} <span className="fs-11 fw-normal">Days</span>
-                                                </div>
-                                            </div>
-                                        </Col>
-                                    </Row>
-                                ) : null}
+                                {/* Leave Balance Breakdown */}
+                                <LeaveBalanceBreakdown
+                                    breakdown={breakdown}
+                                    loading={loadingBreakdown}
+                                    loadingText="Fetching employee leave balance breakdown..."
+                                    requestedDays={calculatedDays}
+                                />
 
                                 {/* Optional Policy Terms Toggle */}
                                 {selectedPolicy.terms_and_conditions && (
