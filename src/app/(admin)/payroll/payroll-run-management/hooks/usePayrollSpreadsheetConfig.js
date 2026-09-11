@@ -512,6 +512,48 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.total_income)
         });
 
+        // Arrears already owed when the period opened (read-only, rowSpan: 1)
+        //
+        // Sits between Total Income and the deductions so the row reads "you owed this much
+        // coming in, here is what we could take". Until this existed the debt was invisible
+        // in the month it was owed: the columns on the far right are what *this* month
+        // carried out, and "Paid Outstanding …" is only what was actually collected — so an
+        // employee whose salary was already spent showed a 555,555 advance nowhere at all.
+        //
+        // A balance, not a deduction: it is deliberately outside the group the Total column
+        // sums, and it is never editable.
+        if (dynamicKeys.arrearsOwed && Array.isArray(dynamicKeys.arrearsOwed)) {
+            dynamicKeys.arrearsOwed.forEach(k => {
+                columns.push({
+                    key: `arrears_owed_${k}`,
+                    header: k,
+                    category: 'arrears_owed',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
+                    minWidth: 120,
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(r.arrears_owed_at_period_start?.[k])
+                });
+            });
+
+            if (dynamicKeys.arrearsOwed.length > 0) {
+                columns.push({
+                    key: 'total_arrears_owed',
+                    header: 'Total Owed (৳)',
+                    category: 'arrears_owed',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+                    minWidth: 120,
+                    rowSpan: 1,
+                    renderCell: (r) => {
+                        const total = Object.values(r.arrears_owed_at_period_start || {})
+                            .reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        return formatCellNumber(total);
+                    }
+                });
+            }
+        }
+
         // Dynamic Regular Deductions (Writable, rowSpan: 1)
         if (dynamicKeys.regularDeductions && Array.isArray(dynamicKeys.regularDeductions)) {
             dynamicKeys.regularDeductions.forEach(k => {
@@ -609,16 +651,25 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             }
         });
 
-        // Total Deductions (rowSpan: 2)
+        // Total (rowSpan: 2)
+        //
+        // The deductions taken *after* Total Income — which is what this position means and
+        // what the PDF and Excel sheets have always called "Total". It used to render
+        // `total_deductions`, which is gross-based: it counts the attendance deductions the
+        // Total Income column to the left has already netted off. On a 150,000 salary with
+        // 130,000 of unrecorded days it read 150,000 beside deduction columns summing to
+        // 20,000. `total_income - total === net_salary`, exactly as
+        // `gross_salary - total_deductions === net_salary`; the two totals are different
+        // numbers and this column wants the first one.
         columns.push({
             key: 'total_deductions',
-            header: 'Total Deductions (৳)',
+            header: 'Total (৳)',
             category: 'total_deductions',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCellNumber(r.total_deductions)
+            renderCell: (r) => formatCellNumber(r.total)
         });
 
         // Net Wages (rowSpan: 2)
@@ -633,12 +684,17 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.net_salary)
         });
 
-        // Dynamic Outstanding This Month (Read-only static cells, rowSpan: 1)
+        // What this month could not collect and is handing to the next one (read-only).
+        //
+        // The header drops the "Outstanding " prefix because with the group label above it
+        // that read as a debt owed *now*, in the very month the shortfall arose — the
+        // opposite of what it is. What is owed coming in is the Outstanding Brought Forward
+        // group, further left.
         if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
             dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
                 columns.push({
                     key: `outstanding_current_${k}`,
-                    header: k,
+                    header: k.replace(/^Outstanding /, ''),
                     category: 'outstanding_this_month',
                     isStatic: true,
                     alignClass: 'excel-num-cell-calc static-cell',
@@ -652,7 +708,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // Total Outstanding Current Month (rowSpan: 1)
         columns.push({
             key: 'total_outstanding_current_month',
-            header: 'Total Outstanding (৳)',
+            header: 'Total Carried Forward (৳)',
             category: 'outstanding_this_month',
             isStatic: true,
             alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',

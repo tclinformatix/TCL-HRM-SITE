@@ -81,6 +81,11 @@ export const buildSummaryBreakdown = (records = []) => {
         // the sheet's "Total" column. The per-family subtotals above must reconcile to
         // this, which is the entire point of showing them.
         deductionsTotal: sumField(records, 'total_deductions'),
+        // The sheet's "Total" column: the same deductions minus attendance, because the
+        // Total Income figure below has already taken those off. This is what the
+        // Income/Deductions/Net trio has to use, or it reports attendance twice and the
+        // three numbers do not tie.
+        afterIncomeTotal: sumField(records, 'total'),
         carriedForward,
         carriedForwardTotal: carriedForward.reduce((sum, row) => sum + row.amount, 0),
         grossPay: sumField(records, 'gross_salary'),

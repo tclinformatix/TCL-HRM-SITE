@@ -42,6 +42,9 @@ export const PayrollBreakdownView = ({
     const otherDeductionsSec = getSection('other_deductions');
     const netWageSec = getSection('net_wage');
     const outstandingSec = getSection('outstanding_this_month');
+    // What was already owed when the period opened. Distinct from the section above:
+    // that one is what this period could not collect and is handing forward.
+    const arrearsOwedSec = getSection('arrears_owed');
 
     // Values with robust fallback
     const grossSalary = Number(grossSalarySec.amount ?? totals.gross_salary ?? breakdown.base_salary ?? 0);
@@ -52,11 +55,13 @@ export const PayrollBreakdownView = ({
     const totalDeductions = attendanceDeduction + otherDeductionsTotal;
     const netWage = Number(netWageSec.amount ?? totals.net_wage ?? totals.recorded_net_salary ?? 0);
     const totalOutstanding = Number(outstandingSec.total ?? totals.total_outstanding_this_month ?? 0);
+    const totalArrearsOwed = Number(arrearsOwedSec.total ?? 0);
 
     const benefitItems = Array.isArray(benefitsSec.items) ? benefitsSec.items : [];
     const attendanceItems = Array.isArray(attendanceSec.items) ? attendanceSec.items : [];
     const otherDeductionItems = Array.isArray(otherDeductionsSec.items) ? otherDeductionsSec.items : [];
     const outstandingItems = Array.isArray(outstandingSec.items) ? outstandingSec.items : [];
+    const arrearsOwedItems = Array.isArray(arrearsOwedSec.items) ? arrearsOwedSec.items : [];
 
     const isPaid = payment.is_paid !== undefined ? payment.is_paid : Boolean(breakdown.is_paid);
     const paymentDate = payment.payment_date ?? breakdown.payment_date;
@@ -320,7 +325,55 @@ export const PayrollBreakdownView = ({
             </Card>
 
             {/* ========================================================================= */}
-            {/* CARD 2: OUTSTANDING SHORTFALLS (DEDICATED SECTION)                         */}
+            {/* CARD 2: ARREARS OWED COMING IN                                             */}
+            {/* ========================================================================= */}
+            {/* Shown whenever anything is owed, including when none of it could be        */}
+            {/* collected - which is the case this exists for. Before it, a debt the       */}
+            {/* salary could not reach appeared on no payslip at all.                      */}
+            {arrearsOwedItems.length > 0 && (
+                <Card className="border shadow-sm rounded-3 overflow-hidden mb-3">
+                    <CardHeader className="bg-white border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <h6 className="mb-0 fw-bold text-dark fs-13 text-uppercase">
+                                Outstanding Brought Forward
+                            </h6>
+                            <div className="text-muted fs-12 mt-0.5">
+                                {arrearsOwedSec.description || 'Shortfalls from earlier periods that were still owed when this one began.'}
+                            </div>
+                        </div>
+
+                        <span className="badge fs-12 px-3 py-1.5 bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-bold" style={numStyle}>
+                            Total Owed: {formatCurrency(totalArrearsOwed)}
+                        </span>
+                    </CardHeader>
+
+                    <CardBody className="p-3 bg-white">
+                        <Table responsive hover size="sm" className="mb-0 align-middle fs-13 border rounded">
+                            <thead className="bg-light">
+                                <tr>
+                                    <th className="ps-3 pe-3 py-2.5 text-muted fw-semibold" style={{ width: '40px' }}>#</th>
+                                    <th className="py-2.5 text-muted fw-semibold">Owed From Earlier Periods</th>
+                                    <th className="text-end pe-3 py-2.5 text-muted fw-semibold" style={{ width: '180px' }}>Amount Owed</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {arrearsOwedItems.map((item, idx) => (
+                                    <tr key={idx}>
+                                        <td className="ps-3 text-muted">{idx + 1}</td>
+                                        <td className="fw-semibold text-dark">{item.label || item.key}</td>
+                                        <td className="text-end pe-3 text-danger-emphasis fw-bold" style={numStyle}>
+                                            {formatCurrency(item.amount)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </Table>
+                    </CardBody>
+                </Card>
+            )}
+
+            {/* ========================================================================= */}
+            {/* CARD 3: OUTSTANDING SHORTFALLS (DEDICATED SECTION)                         */}
             {/* ========================================================================= */}
             <Card className="border shadow-sm rounded-3 overflow-hidden mb-0">
                 <CardHeader className="bg-white border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">

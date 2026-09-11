@@ -18,7 +18,7 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
     if (!breakdown) return null;
 
     const {
-        earnings, earningsTotal, deductionGroups, deductionsTotal,
+        earnings, earningsTotal, deductionGroups, deductionsTotal, afterIncomeTotal,
         carriedForward, carriedForwardTotal, totalIncome, netWages, employeeCount,
     } = breakdown;
 
@@ -122,8 +122,12 @@ export const PayrollSummaryBreakdown = ({ breakdown, formatCurrency, scopeLabel 
                     </div>
                     <div>
                         <div className="text-muted fs-11">Total Deductions</div>
+                        {/* After Total Income, which already has attendance removed —
+                            so these three tie: Total Income − Total Deductions = Net
+                            Wages. `deductionsTotal` is gross-based and belongs only to
+                            the family reconciliation above. */}
                         <div className="fw-bold font-monospace fs-13 text-danger">
-                            {formatCurrency(deductionsTotal)}
+                            {formatCurrency(afterIncomeTotal)}
                         </div>
                     </div>
                     <div>
