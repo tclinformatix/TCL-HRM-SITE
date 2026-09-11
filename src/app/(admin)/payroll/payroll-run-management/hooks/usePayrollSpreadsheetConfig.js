@@ -246,12 +246,21 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 rowSpan: 1,
                 renderCell: (r) => {
                     const total = parseFloat(r.days_unrecorded) || 0;
+                    // Whether these days cost anything is a company policy — the
+                    // 'unrecorded' attendance pay rule, which is at full pay unless
+                    // somebody changed it — so the tooltip reports what this row actually
+                    // shows rather than promising the salary is unaffected.
+                    const deducted = parseFloat(r.attendance_deductions?.['Unrecorded Deduction']) || 0;
                     return total === 0 ? (
                         <span className="text-muted opacity-40">0</span>
                     ) : (
                         <span
-                            className="text-warning fw-medium"
-                            title="Working days with no attendance record at all. Not counted as present or absent, and no attendance rule prices them — the salary is unaffected. Record the attendance for this period to clear it."
+                            className={deducted > 0 ? 'text-danger fw-medium' : 'text-warning fw-medium'}
+                            title={
+                                deducted > 0
+                                    ? `Working days with no attendance record at all. Your company's Unrecorded attendance pay rule deducts for them — ${formatCellNumber(deducted)} on this row. Record the attendance for this period to clear it.`
+                                    : "Working days with no attendance record at all. Not counted as present or absent, and your company's Unrecorded attendance pay rule leaves them at full pay, so the salary is unaffected. Record the attendance for this period to clear it."
+                            }
                         >
                             {total}
                         </span>

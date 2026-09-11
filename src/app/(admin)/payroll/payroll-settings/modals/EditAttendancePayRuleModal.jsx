@@ -11,6 +11,11 @@ import { showToast } from '@/utils/toast'
 const MODE_PER_OCCURRENCE = 'PER_OCCURRENCE'
 const MODE_THRESHOLD = 'THRESHOLD'
 
+// See the note in CreateAttendancePayRuleModal: a working day with no attendance record is
+// not a day somebody was marked absent, and this is the one status whose count can be a
+// whole month at once.
+const STATUS_UNRECORDED = 'unrecorded'
+
 const EditAttendancePayRuleModal = ({
   show,
   onHide,
@@ -89,6 +94,14 @@ const EditAttendancePayRuleModal = ({
     if (paid >= 100) return `${label} is paid in full — this rule costs the employee nothing.`
     return `Each day of ${label.toLowerCase()} is paid at ${paid}% of the daily wage (${(100 - paid).toFixed(2)}% deducted).`
   }, [formData, isThreshold, statusOptions, record])
+
+  // Only warn once the rule would actually take money: at full pay it behaves exactly as
+  // the bucket did before it was priceable, which is nothing to warn about.
+  const unrecordedDeducts = useMemo(() => {
+    if (formData.status !== STATUS_UNRECORDED) return false
+    if (isThreshold) return Number(formData.penalty_percentage || 0) > 0
+    return Number(formData.pay_percentage) < 100
+  }, [formData, isThreshold])
 
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault()
@@ -359,6 +372,18 @@ const EditAttendancePayRuleModal = ({
           <Col md={12}>
             <InfoAlert className="mb-0" icon="solar:calculator-broken">
               {preview}
+            </InfoAlert>
+          </Col>
+        )}
+
+        {unrecordedDeducts && (
+          <Col md={12}>
+            <InfoAlert className="mb-0" variant="warning" icon="solar:danger-triangle-broken" alignStart>
+              <strong>Unrecorded days have no attendance record at all</strong> — they are not
+              days somebody was marked absent. Below full pay, every working day the
+              attendance sync has not covered is deducted, so a pay period with no attendance
+              imported yet can deduct a whole month&apos;s salary. Recording the attendance
+              clears those days and the deduction with them.
             </InfoAlert>
           </Col>
         )}

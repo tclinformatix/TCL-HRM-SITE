@@ -48,7 +48,6 @@ const CreatePayrollRunModal = ({
     const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
     const [debouncedEmployeeSearchTerm, setDebouncedEmployeeSearchTerm] = useState('');
     const [excludedTotalCount, setExcludedTotalCount] = useState(0);
-    const [excludedReason, setExcludedReason] = useState('');
 
     // Drag-over hover states
     const [isDragOverIncluded, setIsDragOverIncluded] = useState(false);
@@ -209,6 +208,7 @@ const CreatePayrollRunModal = ({
                 designation: emp.designation || '',
                 department: emp.department || '',
                 working_location: emp.working_location || '',
+                excluded_reason: emp.excluded_reason || '',
             }));
 
             if (isLoadMore) {
@@ -221,7 +221,6 @@ const CreatePayrollRunModal = ({
                 setExcludedEmployees(mappedResults);
             }
             setExcludedTotalCount(res?.count || 0);
-            setExcludedReason(res?.excluded_reason || '');
             setHasMore(!!res?.next);
             setExcludedPage(pageNum);
         } catch (err) {
@@ -302,7 +301,12 @@ const CreatePayrollRunModal = ({
     const visibleExcludedEmployees = useMemo(() => {
         const defaultIncluded = verificationResult?.included_employees || [];
         const excludedDefaultSet = new Set(manuallyExcludedEmployeeIds.map(String));
-        const manuallyExcludedObjects = defaultIncluded.filter(emp => excludedDefaultSet.has(String(emp.employee_id)));
+        // These were eligible and the operator took them out by hand, so they carry no
+        // reason from the server. Saying so beats leaving the column blank next to rows
+        // that explain themselves.
+        const manuallyExcludedObjects = defaultIncluded
+            .filter(emp => excludedDefaultSet.has(String(emp.employee_id)))
+            .map(emp => ({ ...emp, excluded_reason: 'Removed from this run by you' }));
 
         const combined = [...excludedEmployees, ...manuallyExcludedObjects];
         const includedIds = new Set(allIncludedEmployees.map(emp => String(emp.employee_id)));
@@ -865,11 +869,6 @@ const CreatePayrollRunModal = ({
                             <div className="d-flex justify-content-between align-items-center mb-2">
                                 <h6 className="fw-bold mb-0 text-dark">
                                     Excluded Employees ({visibleExcludedCount})
-                                    {excludedReason && (
-                                        <span className="ms-2 fw-normal text-muted fs-12">
-                                            — {excludedReason}
-                                        </span>
-                                    )}
                                 </h6>
                                 <div className="position-relative" style={{ width: '220px' }}>
                                     <Form.Control
@@ -920,6 +919,7 @@ const CreatePayrollRunModal = ({
                                                     <th style={tableHeaderStyle}>Employee</th>
                                                     <th style={tableHeaderStyle}>Role & Department</th>
                                                     <th style={tableHeaderStyle}>Location</th>
+                                                    <th style={tableHeaderStyle}>Why Excluded</th>
                                                     <th className="sticky-action-header" style={{ ...tableHeaderStyle, width: '100px', textAlign: 'center' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -953,6 +953,9 @@ const CreatePayrollRunModal = ({
                                                         <td className="py-2">
                                                             <span className="fs-13">{emp.working_location || '—'}</span>
                                                         </td>
+                                                        <td className="py-2">
+                                                            <span className="fs-12 text-muted">{emp.excluded_reason || '—'}</span>
+                                                        </td>
                                                         <td className="py-2 text-center sticky-action-col">
                                                             <button
                                                                 type="button"
@@ -968,7 +971,7 @@ const CreatePayrollRunModal = ({
                                                 ))}
                                                 {hasMore && (
                                                     <tr>
-                                                        <td colSpan={4} className="text-center py-2 border-0">
+                                                        <td colSpan={5} className="text-center py-2 border-0">
                                                             <button
                                                                 type="button"
                                                                 className="btn btn-sm btn-link text-primary text-decoration-none"

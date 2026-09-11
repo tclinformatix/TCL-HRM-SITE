@@ -471,7 +471,22 @@ const PayrollRunRecordsPage = () => {
             }
         }
 
+        // Only these two are modelled here, and the rest of the dict has to survive.
+        //
+        // This used to *replace* the dict with exactly these two keys, which silently
+        // dropped every other attendance deduction the server had computed — 'Half Day
+        // Deduction', 'Unpaid Leave Deduction', 'Unpaid Days (Not Employed)',
+        // 'Unrecorded Deduction' — the moment an operator touched any cell on the row. The
+        // optimistic net then disagreed with the server's by exactly the amount erased,
+        // and the row showed the wrong figure until the save round-tripped.
+        //
+        // Those descriptions are priced by configurable AttendancePayrollRule rows, so
+        // reimplementing them here would be a second source of truth for the same policy.
+        // Carrying the server's values through unchanged is the honest thing to do: absent
+        // and late are the only two counts editable on this sheet, so they are the only two
+        // an edit can move.
         updated.attendance_deductions = {
+            ...(updated.attendance_deductions || {}),
             'Absent Deduction': absentDeduction,
             'Late Deduction': lateDeduction
         };
@@ -484,8 +499,11 @@ const PayrollRunRecordsPage = () => {
         const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
-        const attDeductions = (parseFloat(updated.attendance_deductions?.['Absent Deduction']) || 0) +
-            (parseFloat(updated.attendance_deductions?.['Late Deduction']) || 0);
+        // Every attendance key, not just the two modelled above — the server's
+        // `calculate_total_deductions` sums the whole dict, and summing a subset here is
+        // what made the net on screen differ from the net that was saved.
+        const attDeductions = Object.values(updated.attendance_deductions || {})
+            .reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
