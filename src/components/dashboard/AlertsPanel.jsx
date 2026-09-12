@@ -104,8 +104,13 @@ const AlertsPanel = ({
   emptyIcon = 'solar:check-circle-broken',
   emptyText = 'Nothing needs attention.',
   maxRowsHeight = 240,
+  // Passthrough, as every other chart in the kit already takes. A caller that
+  // puts this in a flex column needs `mb-0`: the theme gives `.card` a 24px
+  // bottom margin, and inside a flex container that margin comes out of the
+  // card's own height, leaving it short of the card in the column beside it.
+  className = '',
 }) => (
-  <Card className="border shadow-none rounded-4 h-100">
+  <Card className={`border shadow-none rounded-4 h-100 ${className}`}>
     <CardBody className="p-3 p-md-4 d-flex flex-column">
       {title && (
         <div className="d-flex align-items-center justify-content-between mb-3">

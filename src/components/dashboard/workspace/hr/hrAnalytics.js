@@ -1,5 +1,7 @@
 'use client'
 
+import { fitTrend, forecast, withForecast } from '@/components/dashboard/forecasting'
+
 /**
  * Derived HR knowledge: comparison, trend, forecast and the sentences they
  * produce.
@@ -31,12 +33,6 @@
  * `hr.headcount_series` now supplies exactly that history — and it says so.
  */
 
-/** Below this r², a fitted slope says nothing and no projection is offered. */
-const MIN_FIT = 0.3
-
-/** Fewer points than this and there is no trend to fit. */
-const MIN_POINTS = 4
-
 /**
  * Smallest group the "worst performing" finding will name.
  *
@@ -61,99 +57,19 @@ export { delta, formatDelta, previousRange } from '@/components/dashboard/compar
 
 // ---------------------------------------------------------------------------
 // trend and forecast
-
-/**
- * Least-squares fit over a series, with the goodness of fit reported.
- *
- * `r2` is returned rather than kept private because it is what decides whether
- * anything downstream is allowed to speak. A slope without it is a number that
- * looks equally confident whether the points lie on a line or scatter across the
- * card.
- *
- * @param {number[]} values  in order; nulls are skipped, not treated as zero —
- *                           a bucket with no data is not a bucket with none of
- *                           the thing being measured.
- */
-export function fitTrend(values) {
-  const points = (values || [])
-    .map((value, index) => ({ x: index, y: value }))
-    .filter((point) => isNumber(point.y))
-
-  if (points.length < MIN_POINTS) {
-    return { ok: false, reason: 'not-enough-points', points: points.length }
-  }
-
-  const n = points.length
-  const meanX = points.reduce((sum, p) => sum + p.x, 0) / n
-  const meanY = points.reduce((sum, p) => sum + p.y, 0) / n
-
-  let covariance = 0
-  let varianceX = 0
-  points.forEach((p) => {
-    covariance += (p.x - meanX) * (p.y - meanY)
-    varianceX += (p.x - meanX) ** 2
-  })
-
-  if (varianceX === 0) return { ok: false, reason: 'no-variance', points: n }
-
-  const slope = covariance / varianceX
-  const intercept = meanY - slope * meanX
-
-  let residual = 0
-  let total = 0
-  points.forEach((p) => {
-    residual += (p.y - (intercept + slope * p.x)) ** 2
-    total += (p.y - meanY) ** 2
-  })
-  const r2 = total === 0 ? 1 : 1 - residual / total
-
-  return {
-    ok: true,
-    slope,
-    intercept,
-    r2,
-    points: n,
-    lastX: points[points.length - 1].x,
-    predict: (x) => intercept + slope * x,
-    confidence: r2 >= 0.7 ? 'strong' : r2 >= MIN_FIT ? 'moderate' : 'weak',
-  }
-}
-
-/**
- * Continue a series `steps` buckets past its end.
- *
- * Returns `null` when the fit is too poor to project from, so the caller draws
- * no dashed tail rather than a confident-looking line through noise.
- *
- * `floor` and `ceiling` clamp the result into the range the quantity can
- * actually take — a headcount cannot go negative and an attendance rate cannot
- * exceed 100, and an unclamped linear extrapolation happily produces both.
- */
-export function forecast(values, steps = 3, { floor = null, ceiling = null } = {}) {
-  const trend = fitTrend(values)
-  if (!trend.ok || trend.r2 < MIN_FIT) return null
-
-  const clamp = (value) => {
-    let out = value
-    if (isNumber(floor)) out = Math.max(out, floor)
-    if (isNumber(ceiling)) out = Math.min(out, ceiling)
-    return out
-  }
-
-  const projected = []
-  for (let step = 1; step <= steps; step += 1) {
-    projected.push(clamp(trend.predict(trend.lastX + step)))
-  }
-
-  return {
-    projected,
-    slope: trend.slope,
-    r2: trend.r2,
-    confidence: trend.confidence,
-    perBucket: trend.slope,
-    method: `Least-squares trend over ${trend.points} points (r²=${trend.r2.toFixed(2)}).`,
-  }
-}
+//
+// Moved to `components/dashboard/forecasting.js` when the Finance page needed
+// the same two functions, for the same reason `delta` moved to `comparison.js`:
+// nothing in a least-squares fit is about a workforce, and a second copy would
+// be a second place for the "never present a projection as a measurement" rule
+// to drift. Re-exported rather than relocated at every call site, because
+// `forecast` reads as part of this module's vocabulary to the bands using it.
+//
+// Re-exported from the top-level import rather than with `export ... from`,
+// because that form creates no LOCAL binding and `buildInsights` calls
+// `forecast()` directly -- which would be a runtime ReferenceError no bundler
+// catches.
+export { fitTrend, forecast, withForecast }
 
 /**
  * Annualised attrition, from the headcount series.
