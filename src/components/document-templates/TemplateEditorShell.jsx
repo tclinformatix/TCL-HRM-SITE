@@ -84,6 +84,7 @@ const TemplateEditorShell = ({
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [nameError, setNameError] = useState('')
 
   const previewToken = useRef(0)
 
@@ -106,11 +107,15 @@ const TemplateEditorShell = ({
     }
     setOpenBlock(null)
     setDirty(false)
+    setNameError('')
   }, [template, catalogue, emptyMeta])
 
   const setField = (key, value) => {
     setMeta((current) => ({ ...current, [key]: value }))
     setDirty(true)
+    if (key === 'name' && String(value || '').trim()) {
+      setNameError('')
+    }
   }
 
   const usedSingletons = useMemo(() => {
@@ -178,9 +183,11 @@ const TemplateEditorShell = ({
   // ── save ──────────────────────────────────────────────────────────────────
   const save = async () => {
     if (!String(meta.name || '').trim()) {
-      showToast('Give the template a name.', 'warning')
+      setNameError('Template name is required.')
+      showToast('Template name is required.', 'warning')
       return
     }
+    setNameError('')
     setSaving(true)
     try {
       const payload = buildPayload({ ...meta, name: meta.name.trim() }, blocks)
@@ -256,14 +263,20 @@ const TemplateEditorShell = ({
             <CardBody className="p-3">
               <h6 className="fw-bold mb-3">Template</h6>
               <Form.Group className="mb-2">
-                <Form.Label className="fs-13 fw-semibold">Name</Form.Label>
+                <Form.Label className="fs-13 fw-semibold">
+                  Name <span className="text-danger">*</span>
+                </Form.Label>
                 <Form.Control
                   size="sm"
                   className="fs-13"
                   value={meta.name}
                   placeholder={`e.g. Standard ${noun}`}
+                  isInvalid={Boolean(nameError)}
                   onChange={(event) => setField('name', event.target.value)}
                 />
+                <Form.Control.Feedback type="invalid" className="fs-12">
+                  {nameError}
+                </Form.Control.Feedback>
               </Form.Group>
               <Form.Group className="mb-3">
                 <Form.Label className="fs-13 fw-semibold">Description</Form.Label>

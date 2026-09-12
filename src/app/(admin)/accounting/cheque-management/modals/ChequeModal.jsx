@@ -1,14 +1,13 @@
-
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import { useState, useEffect } from 'react'
-import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
+import { Form, Row, Col, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { chequeApi } from '../utils/chequeApi'
 import { toArray, flattenAccounts } from '../utils/helper'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
 
 const emptyForm = (bankAccount = '') => ({
   bank_account: bankAccount || '',
@@ -231,302 +230,308 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const subsidiaryOpts = useOpt(lookups.subsidiaries, 'id', (s) => s.display_name || s.code || s.id)
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon={issued ? 'solar:arrow-right-up-broken' : 'solar:arrow-left-down-broken'} className="me-2" />
-          {isEdit ? 'Edit' : 'New'} {issued ? 'Issued' : 'Received'} Cheque
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body style={{ minHeight: '220px' }}>
-          {loadingLookups && isFirstLoad ? (
-            <div className="d-flex flex-column align-items-center justify-content-center py-5">
-              <Spinner animation="border" variant="primary" className="mb-2" />
-              <span className="text-muted small">Loading form data…</span>
-            </div>
-          ) : (
-            <>
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Bank Account"
-                      required
-                      options={bankAccountOpts}
-                      value={form.bank_account}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setForm((p) => ({
-                          ...p,
-                          bank_account: val,
-                          cheque_book: '',
-                          cheque_number: '',
-                        }))
-                        if (errors.bank_account) {
-                          setErrors((p) => {
-                            const n = { ...p }
-                            delete n.bank_account
-                            return n
-                          })
-                        }
-                      }}
-                      placeholder="Select bank account..."
-                      showIcon={false}
-                      isInvalid={!!errors.bank_account}
-                    />
-                    {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
-                  </Form.Group>
-                </Col>
-                {issued && (
-                  <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <UniversalSearchableDropdown
-                        label="Cheque Book"
-                        required
-                        options={bookOpts}
-                        value={form.cheque_book}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          change('cheque_book', val)
-                          if (!val) {
-                            change('cheque_number', '')
-                          }
-                        }}
-                        placeholder="Select cheque book..."
-                        showIcon={false}
-                        disabled={!form.bank_account}
-                        loading={loadingLookups}
-                        isInvalid={!!errors.cheque_book}
-                      />
-                      {errors.cheque_book && <div className="text-danger small mt-1">{errors.cheque_book}</div>}
-                      <Form.Text className="text-muted">Picking a book auto-draws the next available leaf.</Form.Text>
-                    </Form.Group>
-                  </Col>
-                )}
-              </Row>
+    <AppModal
+      show={show}
+      onHide={onHide}
+      size="xl"
+      title={
+        <span className="d-flex align-items-center gap-2">
+          <IconifyIcon icon={issued ? 'solar:arrow-right-up-broken' : 'solar:arrow-left-down-broken'} className={issued ? 'text-primary' : 'text-info'} />
+          <span>{isEdit ? 'Edit' : 'New'} {issued ? 'Issued' : 'Received'} Cheque</span>
+        </span>
+      }
+      onSubmit={submit}
+      submitLabel={isEdit ? 'Update' : 'Create'}
+      submitIcon={<IconifyIcon icon="solar:check-circle-broken" className="me-1" />}
+      submitting={submitting}
+      submitDisabled={submitting || loadingLookups}
+      loading={loadingLookups && isFirstLoad}
+      loadingMessage="Loading form data…"
+      bodyClassName="px-4 py-3 custom-scrollbar"
+      scrollable={true}
+    >
+      <div className="d-flex flex-column gap-4 py-2">
+        {/* Section 1: Cheque Details */}
+        <div className="mb-2">
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <IconifyIcon icon="solar:card-broken" className="text-primary fs-18" />
+            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
+              Cheque & Payment Details
+            </span>
+          </div>
+          <Row className="g-4 mb-4">
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                required
+                options={bankAccountOpts}
+                value={form.bank_account}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setForm((p) => ({
+                    ...p,
+                    bank_account: val,
+                    cheque_book: '',
+                    cheque_number: '',
+                  }))
+                  if (errors.bank_account) {
+                    setErrors((p) => {
+                      const n = { ...p }
+                      delete n.bank_account
+                      return n
+                    })
+                  }
+                }}
+                placeholder="Select Bank Account..."
+                showIcon={false}
+                isInvalid={!!errors.bank_account}
+              />
+              {errors.bank_account && <div className="text-danger small mt-1">{errors.bank_account}</div>}
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Cheque Book"
+                required={issued}
+                options={bookOpts}
+                value={form.cheque_book}
+                onChange={(e) => {
+                  const val = e.target.value
+                  change('cheque_book', val)
+                  setForm((p) => ({ ...p, cheque_number: '' }))
+                }}
+                placeholder="Select Cheque Book..."
+                showIcon={false}
+                disabled={!form.bank_account || isEdit}
+                isInvalid={!!errors.cheque_book}
+              />
+              {errors.cheque_book && <div className="text-danger small mt-1">{errors.cheque_book}</div>}
+            </Col>
+          </Row>
 
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    {issued ? (
-                      <UniversalSearchableDropdown
-                        label="Cheque Number"
-                        required
-                        options={leafOpts}
-                        value={form.cheque_number}
-                        onChange={(e) => change('cheque_number', e.target.value)}
-                        placeholder="Select cheque leaf..."
-                        showIcon={false}
-                        isInvalid={!!errors.cheque_number}
-                        disabled={!form.cheque_book || loadingLeaves}
-                        loading={loadingLeaves}
-                      />
-                    ) : (
-                      <>
-                        <Form.Label>
-                          Cheque Number <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          type="number"
-                          value={form.cheque_number}
-                          onChange={(e) => change('cheque_number', e.target.value)}
-                          isInvalid={!!errors.cheque_number}
-                          placeholder={!form.bank_account ? 'Select bank account first' : 'e.g., 000123'}
-                          disabled={!form.bank_account}
-                        />
-                      </>
-                    )}
-                    {errors.cheque_number && <div className="text-danger small mt-1">{errors.cheque_number}</div>}
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>
-                      Amount <span className="text-danger">*</span>
-                    </Form.Label>
-                    <Form.Control
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={form.amount}
-                      onChange={(e) => change('amount', e.target.value)}
-                      isInvalid={!!errors.amount}
-                    />
-                    <Form.Control.Feedback type="invalid">{errors.amount}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>{issued ? 'Payee Name' : 'Drawer Name'}</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={1}
-                      value={issued ? form.payee_name : form.drawer_name}
-                      onChange={(e) => change(issued ? 'payee_name' : 'drawer_name', e.target.value)}
-                      placeholder={issued ? 'Pay to…' : 'Received from…'}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>
-                      Cheque Date <span className="text-danger">*</span>
-                    </Form.Label>
-                    <UniversalDatePicker
-                      type="date"
-                      value={form.cheque_date}
-                      onChange={(e) => change('cheque_date', e.target.value)}
-                      isInvalid={!!errors.cheque_date}
-                    />
-                    <Form.Control.Feedback type="invalid">{errors.cheque_date}</Form.Control.Feedback>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>{issued ? 'Issued Date' : 'Received Date'}</Form.Label>
-                    <UniversalDatePicker
-                      type="date"
-                      value={form.received_or_issued_date}
-                      onChange={(e) => change('received_or_issued_date', e.target.value)}
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Clearing Date</Form.Label>
-                    <UniversalDatePicker type="date" value={form.clearing_date} onChange={(e) => change('clearing_date', e.target.value)} />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Account Head"
-                      required
-                      options={accountOpts}
-                      value={form.account}
-                      onChange={(e) => change('account', e.target.value)}
-                      placeholder="Select GL account..."
-                      showIcon={false}
-                      isInvalid={!!errors.account}
-                      loading={loadingLookups}
-                    />
-                    {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Journal"
-                      required
-                      options={journalOpts}
-                      value={form.journal_type}
-                      onChange={(e) => change('journal_type', e.target.value)}
-                      placeholder="Select journal..."
-                      showIcon={false}
-                      isInvalid={!!errors.journal_type}
-                      loading={loadingLookups}
-                    />
-                    {errors.journal_type && <div className="text-danger small mt-1">{errors.journal_type}</div>}
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Cost Center"
-                      required
-                      options={costCenterOpts}
-                      value={form.cost_center}
-                      onChange={(e) => change('cost_center', e.target.value)}
-                      placeholder="Select cost center..."
-                      showIcon={false}
-                      isInvalid={!!errors.cost_center}
-                      loading={loadingLookups}
-                    />
-                    {errors.cost_center && <div className="text-danger small mt-1">{errors.cost_center}</div>}
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Project"
-                      required
-                      options={projectOpts}
-                      value={form.project}
-                      onChange={(e) => change('project', e.target.value)}
-                      placeholder="Select project..."
-                      showIcon={false}
-                      isInvalid={!!errors.project}
-                      loading={loadingLookups}
-                    />
-                    {errors.project && <div className="text-danger small mt-1">{errors.project}</div>}
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <UniversalSearchableDropdown
-                      label="Subsidiary (subledger)"
-                      options={subsidiaryOpts}
-                      value={form.subsidiary_entity}
-                      onChange={(e) => change('subsidiary_entity', e.target.value)}
-                      placeholder="-- None --"
-                      showIcon={false}
-                      loading={loadingLookups}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row className="align-items-center">
-                <Col md={8}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Remarks</Form.Label>
-                    <Form.Control as="textarea" rows={1} value={form.remarks} onChange={(e) => change('remarks', e.target.value)} />
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Check
-                    type="switch"
-                    id="cheque-pdc-switch"
-                    className="mt-2"
-                    label="Post-dated cheque (PDC)"
-                    checked={form.is_post_dated}
-                    onChange={(e) => change('is_post_dated', e.target.checked)}
+          <Row className="g-4">
+            <Col md={4}>
+              {issued ? (
+                <>
+                  <UniversalSearchableDropdown
+                    label="Cheque Number"
+                    required
+                    options={leafOpts}
+                    value={form.cheque_number}
+                    onChange={(e) => change('cheque_number', e.target.value)}
+                    placeholder={loadingLeaves ? 'Loading cheque leaves…' : 'Select Cheque Leaf...'}
+                    showIcon={false}
+                    disabled={!form.cheque_book || loadingLeaves || isEdit}
+                    isInvalid={!!errors.cheque_number}
+                    loading={loadingLeaves}
                   />
-                </Col>
-              </Row>
-            </>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <AppButton variant="outline-secondary" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting || loadingLookups}>
-            {submitting ? (
-              <>
-                <Spinner animation="border" size="sm" className="" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:check-circle-broken" className="" />
-                {isEdit ? 'Update' : 'Create'}
-              </>
-            )}
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
+                  {errors.cheque_number && <div className="text-danger small mt-1">{errors.cheque_number}</div>}
+                </>
+              ) : (
+                <>
+                  <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
+                    Cheque Number <span className="text-danger">*</span>
+                  </Form.Label>
+                  <Form.Control
+                    type="text"
+                    value={form.cheque_number}
+                    onChange={(e) => change('cheque_number', e.target.value)}
+                    placeholder="Enter Cheque Number..."
+                    isInvalid={!!errors.cheque_number}
+                  />
+                  {errors.cheque_number && <Form.Control.Feedback type="invalid">{errors.cheque_number}</Form.Control.Feedback>}
+                </>
+              )}
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
+                Amount <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                type="number"
+                step="0.01"
+                min="0"
+                value={form.amount}
+                onChange={(e) => change('amount', e.target.value)}
+                placeholder="0.00"
+                isInvalid={!!errors.amount}
+              />
+              {errors.amount && <Form.Control.Feedback type="invalid">{errors.amount}</Form.Control.Feedback>}
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
+                {issued ? 'Payee Name' : 'Drawer / Payer Name'}
+                {issued && <span className="text-danger"> *</span>}
+              </Form.Label>
+              <Form.Control
+                type="text"
+                value={issued ? form.payee_name : form.drawer_name}
+                onChange={(e) => change(issued ? 'payee_name' : 'drawer_name', e.target.value)}
+                placeholder={issued ? 'Pay To...' : 'Received From...'}
+                isInvalid={!!(issued ? errors.payee_name : errors.drawer_name)}
+              />
+              {(issued ? errors.payee_name : errors.drawer_name) && (
+                <Form.Control.Feedback type="invalid">
+                  {issued ? errors.payee_name : errors.drawer_name}
+                </Form.Control.Feedback>
+              )}
+            </Col>
+          </Row>
+        </div>
+
+        {/* Section 2: Dates & Timeline */}
+        <div className="mb-2">
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-18" />
+            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
+              Dates & Clearing Timeline
+            </span>
+          </div>
+          <Row className="g-4">
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
+                Cheque Date <span className="text-danger">*</span>
+              </Form.Label>
+              <UniversalDatePicker
+                type="date"
+                value={form.cheque_date}
+                onChange={(v) => change('cheque_date', v)}
+                placeholder="dd/mm/yyyy"
+                isInvalid={!!errors.cheque_date}
+              />
+              {errors.cheque_date && <div className="text-danger small mt-1">{errors.cheque_date}</div>}
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">
+                {issued ? 'Issued Date' : 'Received Date'}
+              </Form.Label>
+              <UniversalDatePicker
+                type="date"
+                value={form.received_or_issued_date}
+                onChange={(v) => change('received_or_issued_date', v)}
+                placeholder="dd/mm/yyyy"
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">Clearing Date</Form.Label>
+              <UniversalDatePicker
+                type="date"
+                value={form.clearing_date}
+                onChange={(v) => change('clearing_date', v)}
+                placeholder="dd/mm/yyyy"
+              />
+            </Col>
+          </Row>
+        </div>
+
+        {/* Section 3: GL Accounts & Cost Allocation */}
+        <div className="mb-2">
+          <div className="d-flex align-items-center gap-2 mb-3">
+            <IconifyIcon icon="solar:layers-minimalistic-broken" className="text-primary fs-18" />
+            <span className="fw-semibold text-body fs-12 text-uppercase" style={{ letterSpacing: '0.5px' }}>
+              GL Accounts & Cost Allocation
+            </span>
+          </div>
+          <Row className="g-4 mb-4">
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Account Head"
+                required
+                options={accountOpts}
+                value={form.account}
+                onChange={(e) => change('account', e.target.value)}
+                placeholder="Select GL Account..."
+                showIcon={false}
+                isInvalid={!!errors.account}
+                loading={loadingLookups}
+              />
+              {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                label="Journal"
+                required
+                options={journalOpts}
+                value={form.journal_type}
+                onChange={(e) => change('journal_type', e.target.value)}
+                placeholder="Select Journal..."
+                showIcon={false}
+                isInvalid={!!errors.journal_type}
+                loading={loadingLookups}
+              />
+              {errors.journal_type && <div className="text-danger small mt-1">{errors.journal_type}</div>}
+            </Col>
+          </Row>
+
+          <Row className="g-4">
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Cost Center"
+                options={costCenterOpts}
+                value={form.cost_center}
+                onChange={(e) => change('cost_center', e.target.value)}
+                placeholder="-- None --"
+                showIcon={false}
+                loading={loadingLookups}
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Project"
+                options={projectOpts}
+                value={form.project}
+                onChange={(e) => change('project', e.target.value)}
+                placeholder="Select project..."
+                showIcon={false}
+                isInvalid={!!errors.project}
+                loading={loadingLookups}
+              />
+              {errors.project && <div className="text-danger small mt-1">{errors.project}</div>}
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Subsidiary (subledger)"
+                options={subsidiaryOpts}
+                value={form.subsidiary_entity}
+                onChange={(e) => change('subsidiary_entity', e.target.value)}
+                placeholder="-- None --"
+                showIcon={false}
+                loading={loadingLookups}
+              />
+            </Col>
+          </Row>
+        </div>
+
+        {/* Section 4: Remarks & Settings */}
+        <div className="pt-2">
+          <Row className="g-4 align-items-center">
+            <Col md={7}>
+              <Form.Label className="fs-12 fw-semibold text-body mb-1.5">Remarks</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.remarks}
+                onChange={(e) => change('remarks', e.target.value)}
+                placeholder="Optional notes or cheque reference details…"
+              />
+            </Col>
+            <Col md={5}>
+              <div className="pt-3 d-flex flex-column justify-content-center">
+                <Form.Check
+                  type="switch"
+                  id="cheque-pdc-switch"
+                  label={<span className="fw-semibold text-body fs-13">Post-dated cheque (PDC)</span>}
+                  checked={form.is_post_dated}
+                  onChange={(e) => change('is_post_dated', e.target.checked)}
+                />
+                <span className="text-muted fs-11 ms-4 ps-1 mt-0.5">
+                  Hold in PDC register until clearance
+                </span>
+              </div>
+            </Col>
+          </Row>
+        </div>
+      </div>
+    </AppModal>
   )
 }
 

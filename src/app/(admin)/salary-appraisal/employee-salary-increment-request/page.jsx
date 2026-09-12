@@ -6,6 +6,7 @@ import AppButton from '@/components/ui/AppButton';
 
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -37,7 +38,7 @@ const EmployeeSalaryIncrementPage = () => {
     const [hasActiveSalaryAssignment, setHasActiveSalaryAssignment] = useState(false);
 
     // State Management
-    const [activeTab, setActiveTab] = useState('requests');
+    const [activeTab, setActiveTab] = useTabState('tab', 'requests');
     const [incrementRequests, setIncrementRequests] = useState([]);
     const [filteredRequests, setFilteredRequests] = useState([]);
     const [currentSalaryInfo, setCurrentSalaryInfo] = useState(null);

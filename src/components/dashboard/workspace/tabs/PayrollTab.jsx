@@ -1,610 +1,150 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Badge, Card, CardBody, Col, Form, Row, Table } from 'react-bootstrap'
+import { useCallback, useMemo, useState } from 'react'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AlertsPanel from '@/components/dashboard/AlertsPanel'
-import RankedBarChart from '@/components/dashboard/RankedBarChart'
-import StatTile from '@/components/dashboard/StatTile'
-import TrendChart from '@/components/dashboard/TrendChart'
-import { fmtAmount, fmtCompact, fmtInt } from '@/components/dashboard/dashboardHelpers'
-import useDashboardQuery from '@/hooks/useDashboardQuery'
-import WidgetBoundary from '../WidgetBoundary'
-import WidgetExports from '../WidgetExports'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { invalidateDashboard } from '@/hooks/useDashboardQuery'
+import { SHARED_DROPDOWN } from '../payroll/payrollFilters'
+import ApprovalBand from '../payroll/ApprovalBand'
+import ComparisonBand from '../payroll/ComparisonBand'
+import CostRail from '../payroll/CostRail'
+import DeductionBand from '../payroll/DeductionBand'
+import DisbursementBand from '../payroll/DisbursementBand'
+import ExceptionsBand from '../payroll/ExceptionsBand'
+import ForecastBand from '../payroll/ForecastBand'
+import PayrollHeaderBar from '../payroll/PayrollHeaderBar'
+import PayrollInsightPanel from '../payroll/PayrollInsightPanel'
+import TrendBand from '../payroll/TrendBand'
+import usePayrollData, { useWidgetMap } from '../payroll/usePayrollData'
 
 /**
- * Payroll: where the period stands, what it cost, what is broken, what is next.
+ * Payroll Analytics — what payroll costs, where it went, and what is still owed.
  *
- * Two things here are unlike the other tabs, and both come from the data rather
- * than from taste.
+ * An orchestrator and nothing else, in the shape `HRAnalyticsTab` established. It
+ * resolves which widgets the manifest granted, owns the two period selections,
+ * fetches the shared bundle and lays the bands out; every figure, chart and
+ * projection is built inside the band that shows it.
  *
- * **The company prompt.** A pay period belongs to a company, and two companies'
- * "June 2026" are different periods that share a name. When the reader holds
- * several companies and has picked none, every provider returns `needs_company`
- * and this tab renders one prompt instead of five zeroes. Summing them would
- * produce a total for a period that does not exist.
+ * ## The order, which is the design
  *
- * **The deduction list is not sorted by size.** It is in the order payroll
- * applies the families, because the family that runs last is the one that goes
- * short when a salary cannot cover everything. Re-sorting it by magnitude would
- * make a prettier chart that answers a different question, which is why this is
- * a list with a share bar rather than a ranked chart.
+ *   1. `PayrollHeaderBar`  — who you are, which period, what it cost, every report
+ *                             you may download, where to go
+ *   2. `PayrollInsightPanel` — what the figures below mean
+ *   3. `CostRail`          — twelve numbers in three groups, every one a link or a
+ *                             drill-down
+ *   4. `DisbursementBand`  — run by run, what is still to be paid, and the screen
+ *                             that pays it (only for somebody who may)
+ *   5. `ApprovalBand`      — what is blocked on you, and the module's own queues
+ *   6. `ComparisonBand`    — two periods, and the people who account for the
+ *                             difference
+ *   7. `DeductionBand`, `ExceptionsBand`, `ForecastBand`, `TrendBand`
+ *
+ * Disbursement and approvals hold the two positions under the rail because they
+ * are what this page is opened for on a payment day. The comparison sits above the
+ * deduction detail because "why is this month different" is the monthly question,
+ * and the history is last because it is the reference the others are read against
+ * rather than a thing to act on.
+ *
+ * ## The two period selections, and why they live here
+ *
+ * `payPeriod` is the period the whole page answers for; `comparePeriod` is what
+ * the comparison band measures it against. Both are this tab's own state rather
+ * than the shell's, for two reasons: no other tab has a pay period, and the list
+ * of periods depends on the company chosen in the shell. They are threaded
+ * explicitly into `usePayrollData` rather than hidden in a context, because they
+ * change what almost every query returns.
+ *
+ * `payPeriod` is set in the header, beside the period's name and status, so the
+ * page's subject is legible without scrolling. `comparePeriod` is set in the
+ * comparison band and, additionally, by clicking a row of the history table — the
+ * question "why is July more than March" should not require finding a dropdown.
+ *
+ * ## Permissions
+ *
+ * Every band renders only if the manifest named its widget. There is no permission
+ * check in this file, or in any band, that could disagree with the one the server
+ * already made — a widget the caller may not see is not in `tab.widgets` at all,
+ * so its query never runs and its band never mounts.
+ *
+ * Disbursement is the case that matters. `payroll.disbursement` requires
+ * `payroll-run-management:mark-as-pay`, the grant the disburse action itself
+ * enforces, so a payroll analyst gets no band, no query and no button — and the
+ * endpoint would refuse them anyway. `PayrollQuickLinks` is the one component here
+ * that checks anything, and it checks other modules' MENU features, which the
+ * manifest knows nothing about.
+ *
+ * ## Refreshing
+ *
+ * Nothing here polls. Each query asks `useDashboardQuery` to, at the interval the
+ * manifest supplies for its widget, and a background refresh swaps values in place
+ * rather than blanking a band — every band holds its last good answer through a
+ * filter change.
  */
+const PayrollTab = ({ tab, filters, queryParams, scope, user, approvals }) => {
+  const widgets = useWidgetMap(tab)
 
-const money = (value) => fmtAmount(Number(value || 0))
-const compact = (value) => fmtCompact(Number(value || 0))
-const percent = (value) =>
-  value === null || value === undefined ? 'N/A' : `${Number(value).toFixed(1)}%`
-
-const rateVariant = (rate) => {
-  if (rate === null || rate === undefined) return 'secondary'
-  if (rate >= 99) return 'success'
-  if (rate >= 80) return 'warning'
-  return 'danger'
-}
-
-const SEVERITY_ICON = {
-  danger: 'solar:danger-triangle-broken',
-  warning: 'solar:clock-circle-broken',
-}
-
-/** The shared "pick a company" state, rendered identically by every widget. */
-const CompanyPrompt = ({ data }) => (
-  <Card className="mb-3 border-warning-subtle bg-warning-subtle">
-    <CardBody className="d-flex align-items-start gap-2 py-3">
-      <IconifyIcon icon="solar:buildings-3-broken" className="text-warning-emphasis fs-20 flex-shrink-0" />
-      <div>
-        <div className="fw-semibold text-warning-emphasis" style={{ fontSize: '0.85rem' }}>
-          Choose a company to see payroll
-        </div>
-        <div className="text-body-secondary mt-1" style={{ fontSize: '0.78rem' }}>
-          {data?.reason}
-        </div>
-      </div>
-    </CardBody>
-  </Card>
-)
-
-// ---------------------------------------------------------------------------
-
-const PeriodSummary = ({ widget, filters }) => {
-  const { data, status, error, refetch } = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/summary/',
-    params: filters,
-    refreshSeconds: widget?.refresh_seconds || 120,
-    refreshOnFocus: true,
-  })
-
-  if (data?.needs_company) return <CompanyPrompt data={data} />
-
-  const totals = data?.totals || {}
-  const disbursement = data?.disbursement || {}
-  const coverage = data?.coverage || {}
-  const period = data?.period
-
-  // "Current period" is an empty filter that the provider resolves server-side,
-  // but the payroll reports require an explicit `pay_period_id`. Handing the
-  // export the period the response actually described is what stops the default
-  // selection from producing a 400 on click.
-  const exportFilters = { ...filters, pay_period: filters.pay_period || period?.id || '' }
-
-  return (
-    <Card className="mb-3">
-      <CardBody>
-        <div className="d-flex align-items-start justify-content-between gap-2 mb-3 flex-wrap">
-          <div className="d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-20" />
-            <div>
-              <div className="fw-semibold" style={{ fontSize: '0.92rem' }}>
-                {period?.name || 'Pay period'}
-              </div>
-              {period && (
-                <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                  {period.start_date} to {period.end_date} · paid {period.payment_date}
-                </div>
-              )}
-            </div>
-            {period && (
-              <Badge bg={`${period.status_variant}-subtle`} text={`${period.status_variant}-emphasis`}>
-                {period.status}
-              </Badge>
-            )}
-          </div>
-          <WidgetExports widget={widget} filters={exportFilters} />
-        </div>
-
-        <WidgetBoundary
-          bare
-          minHeight={120}
-          status={status}
-          error={error}
-          onRetry={refetch}
-          isEmpty={status === 'ready' && data?.periods_exist === false}
-          emptyMessage="No pay periods yet"
-          emptyHint="Payroll analytics appear once a pay period exists for this company.">
-          <>
-            <Row className="g-2">
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Gross cost"
-                  value={compact(totals.gross)}
-                  sub={`${fmtInt(totals.employees || 0)} employees`}
-                  icon="solar:banknote-2-broken"
-                  variant="primary"
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Deductions"
-                  value={compact(totals.deductions)}
-                  sub={`${money(totals.allowances)} allowances`}
-                  icon="solar:minus-circle-broken"
-                  variant="warning"
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Net pay"
-                  value={compact(totals.net)}
-                  sub="What leaves the account"
-                  icon="solar:hand-money-broken"
-                  variant="success"
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Disbursed"
-                  value={percent(disbursement.rate)}
-                  sub={`${fmtInt(disbursement.paid_count || 0)} paid · ${fmtInt(
-                    disbursement.unpaid_count || 0,
-                  )} not`}
-                  icon="solar:check-circle-broken"
-                  variant={rateVariant(disbursement.rate)}
-                />
-              </Col>
-            </Row>
-
-            {/* The number no existing screen shows: a payroll that ran for 340
-                of 347 people looks finished from every other angle. */}
-            {coverage.missing > 0 && (
-              <div className="d-flex gap-2 mt-3 p-2 rounded-3 border border-warning-subtle bg-warning-subtle">
-                <IconifyIcon icon="solar:user-cross-broken" className="text-warning-emphasis fs-18 flex-shrink-0" />
-                <div style={{ fontSize: '0.76rem', lineHeight: 1.5 }}>
-                  <span className="fw-semibold">
-                    {fmtInt(coverage.missing)} of {fmtInt(coverage.expected)} employees have no
-                    payroll record in this period.
-                  </span>{' '}
-                  {coverage.sample?.length > 0 && (
-                    <span className="text-body-secondary">
-                      {coverage.sample.slice(0, 4).map((row) => row.name).join(', ')}
-                      {coverage.missing > 4 ? ` and ${coverage.missing - 4} more` : ''}.
-                    </span>
-                  )}
-                  {/* On a historical period this number can be large and
-                      surprising -- a company that has grown will show most of
-                      its current staff as absent from an old month. The rule it
-                      was counted by is what makes that readable rather than
-                      alarming, so it is printed, not left in the API. */}
-                  {coverage.basis && (
-                    <div className="text-body-secondary mt-1" style={{ fontSize: '0.7rem' }}>
-                      {coverage.basis}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
-        </WidgetBoundary>
-      </CardBody>
-    </Card>
-  )
-}
-
-// ---------------------------------------------------------------------------
-
-const PayrollExceptions = ({ widget, filters }) => {
-  const [selected, setSelected] = useState(null)
-  const { data, status, error, refetch } = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/exceptions/',
-    params: filters,
-    refreshSeconds: widget?.refresh_seconds || 120,
-  })
-
-  if (data?.needs_company) return null
-
-  const groups = data?.groups || []
-  // The chips select rather than navigate, which is what `AlertsPanel` was
-  // built for. Merging every group's rows into one flat list was the obvious
-  // first version and it was unreadable: a rejected ledger posting and an
-  // employee with no record sat next to each other with nothing saying which
-  // was which. The groups already arrive worst-first, so the default selection
-  // is the most severe one.
-  const active = groups.find((group) => group.key === selected) || groups[0]
-
-  const chips = groups.map((group) => ({
-    key: group.key,
-    icon: SEVERITY_ICON[group.severity] || 'solar:info-circle-broken',
-    label: group.label,
-    value: fmtInt(group.count),
-    variant: group.severity || 'warning',
-    title: group.why,
-    active: active?.key === group.key,
-    onClick: () => setSelected(group.key),
-  }))
-
-  const rows = (active?.rows || []).map((row, index) => ({
-    key: `${active.key}-${row.id ?? index}`,
-    title: row.title,
-    subtitle: row.subtitle,
-    badge: row.amount ? money(row.amount) : undefined,
-    badgeVariant: active.severity,
-    note: row.note,
-    noteVariant: active.severity === 'danger' ? 'danger' : 'warning',
-  }))
-
-  return (
-    <WidgetBoundary status={status} error={error} minHeight={200} onRetry={refetch}>
-      <AlertsPanel
-        title="Payroll exceptions"
-        icon="solar:shield-warning-broken"
-        chips={chips}
-        rows={rows}
-        rowsLabel={active ? active.label : 'Needs a decision'}
-        note={active?.why || null}
-        emptyText="Nothing outstanding: every posting landed and every approved salary is paid."
-      />
-    </WidgetBoundary>
-  )
-}
-
-// ---------------------------------------------------------------------------
-
-const PeriodHistory = ({ widget, filters }) => {
-  const { data, status, error, refetch } = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/periods/',
-    params: filters,
-    refreshSeconds: widget?.refresh_seconds || 600,
-  })
-
-  if (data?.needs_company) return null
-
-  const periods = data?.periods || []
-  const categories = periods.map((row) => row.name)
-
-  return (
-    <Card className="mb-3">
-      <CardBody>
-        <WidgetBoundary
-          bare
-          minHeight={260}
-          status={status}
-          error={error}
-          onRetry={refetch}
-          isEmpty={status === 'ready' && !periods.length}
-          emptyMessage="No payroll history"
-          emptyHint="A trend appears once this company has run payroll for a period.">
-          <>
-            <TrendChart
-              title="Cost over time"
-              icon="solar:chart-2-broken"
-              categories={categories}
-              series={[
-                { name: 'Gross', data: periods.map((row) => row.gross), color: '#6366f1' },
-                { name: 'Net paid out', data: periods.map((row) => row.paid_amount), color: '#22c55e' },
-              ]}
-              height={260}
-              maxXLabels={6}
-            />
-            <div className="text-muted mt-2 mb-2" style={{ fontSize: '0.7rem' }}>
-              {data?.basis}
-            </div>
-            <div className="table-responsive">
-              <Table size="sm" hover className="mb-0 align-middle" style={{ fontSize: '0.78rem' }}>
-                <thead>
-                  <tr className="text-muted">
-                    <th>Period</th>
-                    <th className="text-end">People</th>
-                    <th className="text-end">Gross</th>
-                    <th className="text-end">Deductions</th>
-                    <th className="text-end">Net</th>
-                    <th className="text-end">Disbursed</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* Newest first in the table, oldest first in the chart: a
-                      trend reads forwards, a list reads most-recent-first. */}
-                  {[...periods].reverse().map((row) => (
-                    <tr key={row.id} className={row.is_selected ? 'table-active' : undefined}>
-                      <td className="fw-semibold">{row.name}</td>
-                      <td className="text-end">{fmtInt(row.employees)}</td>
-                      <td className="text-end">{money(row.gross)}</td>
-                      <td className="text-end text-warning-emphasis">{money(row.deductions)}</td>
-                      <td className="text-end">{money(row.net)}</td>
-                      <td className={`text-end text-${rateVariant(row.disbursement_rate)}`}>
-                        {percent(row.disbursement_rate)}
-                      </td>
-                      <td>
-                        <Badge bg={`${row.status_variant}-subtle`} text={`${row.status_variant}-emphasis`}>
-                          {row.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          </>
-        </WidgetBoundary>
-      </CardBody>
-    </Card>
-  )
-}
-
-// ---------------------------------------------------------------------------
-
-const DeductionWaterfall = ({ widget, filters }) => {
-  const [open, setOpen] = useState(null)
-  const { data, status, error, refetch } = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/deductions/',
-    params: filters,
-    refreshSeconds: widget?.refresh_seconds || 900,
-  })
-
-  if (data?.needs_company) return null
-
-  const families = data?.families || []
-  const exportFilters = {
-    ...filters, pay_period: filters.pay_period || data?.period?.id || '',
-  }
-  const largest = families.reduce(
-    (max, row) => Math.max(max, Number(row.total || 0)), 0,
-  )
-
-  return (
-    <Row className="g-3 mb-3">
-      <Col lg={7}>
-        <Card className="h-100">
-          <CardBody>
-            <div className="d-flex align-items-start justify-content-between gap-2 mb-3">
-              <div className="d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:sort-vertical-broken" className="text-primary fs-20" />
-                <div>
-                  <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>Where the money went</div>
-                  <div className="text-muted" style={{ fontSize: '0.7rem' }}>
-                    {data?.ordering_note}
-                  </div>
-                </div>
-              </div>
-              <WidgetExports widget={widget} filters={exportFilters} />
-            </div>
-
-            <WidgetBoundary
-              bare
-              minHeight={220}
-              status={status}
-              error={error}
-              onRetry={refetch}
-              isEmpty={status === 'ready' && !families.length}
-              emptyMessage="Nothing was deducted"
-              emptyHint="This period's records carry no deductions of any family.">
-              <div className="d-flex flex-column gap-2">
-                {families.map((family, index) => {
-                  const share = largest ? (Number(family.total) / largest) * 100 : 0
-                  const expanded = open === family.family
-                  return (
-                    <div key={family.family}>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(expanded ? null : family.family)}
-                        aria-expanded={expanded}
-                        className="btn btn-link text-decoration-none w-100 p-0 text-start">
-                        <div className="d-flex align-items-center justify-content-between">
-                          <span className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem' }}>
-                            <span className="text-muted font-monospace" style={{ fontSize: '0.68rem' }}>
-                              {index + 1}
-                            </span>
-                            <span className="fw-semibold text-body">{family.label}</span>
-                          </span>
-                          <span className="fw-semibold text-body" style={{ fontSize: '0.8rem' }}>
-                            {money(family.total)}
-                          </span>
-                        </div>
-                        <div className="progress mt-1" style={{ height: 6 }}>
-                          <div
-                            className="progress-bar bg-warning"
-                            style={{ width: `${share}%` }}
-                            role="presentation"
-                          />
-                        </div>
-                      </button>
-                      {expanded && (
-                        <div className="ps-3 pt-2 d-flex flex-column gap-1">
-                          {family.items.map((item) => (
-                            <div
-                              key={item.label}
-                              className="d-flex justify-content-between text-body-secondary"
-                              style={{ fontSize: '0.74rem' }}>
-                              <span className="text-truncate">{item.label}</span>
-                              <span className="font-monospace ms-2">{money(item.value)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </WidgetBoundary>
-          </CardBody>
-        </Card>
-      </Col>
-      <Col lg={5}>
-        {/* This one genuinely is a ranking, so it gets the ranked chart. */}
-        <RankedBarChart
-          title="Net pay by department"
-          icon="solar:buildings-2-broken"
-          data={(data?.by_department || []).map((row) => ({
-            label: row.label,
-            value: Number(row.value || 0),
-          }))}
-          color="#22c55e"
-          height={300}
-          emptyText="No departmental split for this period."
-        />
-      </Col>
-    </Row>
-  )
-}
-
-// ---------------------------------------------------------------------------
-
-const Forecast = ({ widget, filters }) => {
-  const { data, status, error, refetch } = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/forecast/',
-    params: filters,
-    refreshSeconds: widget?.refresh_seconds || 900,
-  })
-
-  if (data?.needs_company) return null
-
-  const estimate = data?.estimate
-  const recovery = data?.committed_recovery || {}
-
-  return (
-    <Card className="mb-3">
-      <CardBody>
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <IconifyIcon icon="solar:graph-new-broken" className="text-primary fs-20" />
-          <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
-            {data?.next_period?.name ? `Next: ${data.next_period.name}` : 'Next period'}
-          </div>
-          <Badge bg="secondary-subtle" text="secondary-emphasis">Estimated</Badge>
-        </div>
-
-        <WidgetBoundary
-          bare
-          minHeight={140}
-          status={status}
-          error={error}
-          onRetry={refetch}
-          isEmpty={status === 'ready' && !estimate}
-          emptyMessage="Nothing settled to forecast from"
-          emptyHint={data?.reason}>
-          <>
-            <Row className="g-2">
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Base period"
-                  value={compact(data?.base?.gross)}
-                  sub={data?.base_period?.name || ''}
-                  icon="solar:history-broken"
-                  variant="secondary"
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Estimated gross"
-                  value={compact(estimate?.gross)}
-                  sub={`${Number(estimate?.change) >= 0 ? '+' : ''}${money(estimate?.change)} vs base`}
-                  icon="solar:banknote-2-broken"
-                  variant={Number(estimate?.change) >= 0 ? 'warning' : 'success'}
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Change"
-                  value={percent(estimate?.change_percent)}
-                  sub="On the base period"
-                  icon="solar:transfer-horizontal-broken"
-                  variant="info"
-                />
-              </Col>
-              <Col xs={6} lg={3}>
-                <StatTile
-                  label="Committed recovery"
-                  value={compact(recovery.total)}
-                  sub="Loan and advance installments due"
-                  icon="solar:card-recive-broken"
-                  variant="primary"
-                />
-              </Col>
-            </Row>
-
-            <div className="table-responsive mt-3">
-              <Table size="sm" className="mb-0 align-middle" style={{ fontSize: '0.78rem' }}>
-                <tbody>
-                  {(data?.adjustments || []).map((row) => (
-                    <tr key={row.key}>
-                      <td className="fw-semibold">{row.label}</td>
-                      <td className="text-muted" style={{ fontSize: '0.72rem' }}>{row.basis}</td>
-                      <td className="text-end">{fmtInt(row.count)}</td>
-                      <td className={`text-end text-${row.direction === 'up' ? 'warning' : 'success'}-emphasis`}>
-                        {row.direction === 'up' ? '+' : '-'}{money(row.amount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-
-            {/* Shown, not buried. A forecast whose omissions are invisible gets
-                read as complete, which is the failure this guards against. */}
-            {data?.not_modelled?.length > 0 && (
-              <div
-                className="d-flex gap-2 mt-3 p-2 rounded-3 border border-secondary-subtle bg-secondary-subtle"
-                style={{ fontSize: '0.72rem', lineHeight: 1.5 }}>
-                <IconifyIcon icon="solar:info-circle-broken" className="text-secondary fs-16 flex-shrink-0" />
-                <div>
-                  <span className="fw-semibold">This estimate does not model: </span>
-                  <ul className="mb-0 ps-3">
-                    {data.not_modelled.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-          </>
-        </WidgetBoundary>
-      </CardBody>
-    </Card>
-  )
-}
-
-// ---------------------------------------------------------------------------
-
-const PayrollTab = ({ tab, filters, scope }) => {
-  const widgets = useMemo(
-    () => Object.fromEntries((tab?.widgets || []).map((widget) => [widget.key, widget])),
-    [tab],
-  )
-
-  // Period and department are this tab's own filters rather than the shell's:
-  // no other tab has a pay period, and the department list depends on the
-  // company chosen in the shell.
   const [payPeriod, setPayPeriod] = useState('')
+  const [comparePeriod, setComparePeriod] = useState('')
   const [department, setDepartment] = useState('')
 
+  // Three parameter shapes, because three sets of questions are being asked and
+  // conflating them is how a selector ends up refetching the list that populates
+  // it. `queryParams` carries the shell's company/location scope in the wire's
+  // vocabulary; `department` is this tab's own, for the same reason the period is.
   const scoped = useMemo(
-    () => ({ ...filters, department, pay_period: payPeriod }),
-    [filters, department, payPeriod],
+    () => ({ ...queryParams, department: department || queryParams.department, pay_period: payPeriod }),
+    [queryParams, department, payPeriod],
   )
-  // The history is the same answer whichever period is selected, so it is
-  // fetched without one -- otherwise changing the selector would refetch the
-  // list that populates the selector.
-  const history = useMemo(() => ({ ...filters, department }), [filters, department])
+  const history = useMemo(
+    () => ({ ...queryParams, department: department || queryParams.department }),
+    [queryParams, department],
+  )
+  const compare = useMemo(
+    () => ({ ...scoped, compare_period: comparePeriod }),
+    [scoped, comparePeriod],
+  )
 
-  // The same endpoint `PeriodHistory` reads, with the same params, so
-  // `useDashboardQuery` serves both from one request and one cache entry. The
-  // selector and the table cannot disagree about which periods exist.
-  const periodOptions = useDashboardQuery({
-    endpoint: '/api/dashboard/payroll/periods/',
-    params: history,
-    refreshSeconds: 600,
-  })
+  const payroll = usePayrollData(widgets, { scoped, history, compare })
 
-  const departments = useMemo(() => {
+  // The filters the EXPORTS speak, in the manifest's vocabulary. `pay_period` is
+  // resolved to whatever the response actually described, because "current period"
+  // is an empty filter here and an explicit `pay_period_id` on every payroll
+  // report — sending nothing produces a 400 on click.
+  const exportFilters = useMemo(
+    () => ({
+      ...filters,
+      department: department || filters.department,
+      pay_period: payPeriod || payroll.summary.data?.period?.id || '',
+    }),
+    [filters, department, payPeriod, payroll.summary.data?.period?.id],
+  )
+
+  // The button, not the poll: `refresh=true` asks each provider to bypass its own
+  // server-side cache and recompute. Dropping the client cache alone would
+  // re-fetch the same cached answer and look like nothing happened. This is the
+  // one place a hard `invalidateDashboard` is right — the reader has explicitly
+  // asked for every figure to be recomputed, so showing them the stale ones while
+  // it happens would answer a different question than the one they pressed.
+  const refreshAll = useCallback(() => {
+    invalidateDashboard('/api/dashboard/payroll/')
+    Object.values(payroll).forEach((query) => query.refresh?.())
+  }, [payroll])
+
+  const anyRefreshing = Object.values(payroll).some((query) => query.isRefreshing)
+
+  const periods = payroll.periods.data?.periods || []
+  const summaryData = payroll.summary.data
+
+  // Every provider on this tab returns `needs_company` rather than summing pay
+  // periods that do not correspond, so the whole page becomes one prompt. Read
+  // from the summary because it is the query that always runs.
+  const needsCompany = summaryData?.needs_company
+
+  // `{id, name}`, which is the vocabulary every searchable dropdown in the app
+  // normalises through — the same shape `ScopeBar` builds for its own department
+  // control, and for the same reason its comment gives.
+  const departmentOptions = useMemo(() => {
     let all = scope?.departments || []
     if (filters?.company) {
       all = all.filter((row) => String(row.company_id) === String(filters.company))
@@ -612,9 +152,8 @@ const PayrollTab = ({ tab, filters, scope }) => {
     if (filters?.location) {
       all = all.filter((row) => String(row.location_id) === String(filters.location))
     }
-    // Same reasoning as the hierarchy board: a `CompanyDepartment` row exists
-    // per location, so names repeat and de-duplicating by name would silently
-    // pick one department's id.
+    // A `CompanyDepartment` row exists per location, so names repeat and
+    // de-duplicating by name would silently pick one department's id.
     const counts = all.reduce((totals, row) => {
       totals[row.name] = (totals[row.name] || 0) + 1
       return totals
@@ -623,82 +162,158 @@ const PayrollTab = ({ tab, filters, scope }) => {
       (scope?.locations || []).find((row) => String(row.id) === String(id))?.name
     return all
       .map((row) => ({
-        ...row,
-        label: counts[row.name] > 1 && locationName(row.location_id)
+        id: String(row.id),
+        name: counts[row.name] > 1 && locationName(row.location_id)
           ? `${row.name} — ${locationName(row.location_id)}`
           : row.name,
       }))
-      .sort((a, b) => a.label.localeCompare(b.label))
+      .sort((a, b) => a.name.localeCompare(b.name))
   }, [scope, filters?.company, filters?.location])
 
-  const periods = periodOptions.data?.periods || []
+  if (needsCompany) {
+    return (
+      <Card className="mb-3 border-warning-subtle bg-warning-subtle">
+        <CardBody className="d-flex align-items-start gap-2 py-3">
+          <IconifyIcon icon="solar:buildings-3-broken"
+                       className="text-warning-emphasis fs-20 flex-shrink-0" />
+          <div>
+            <div className="fw-semibold text-warning-emphasis" style={{ fontSize: '0.85rem' }}>
+              Choose a company to see payroll
+            </div>
+            <div className="text-body-secondary mt-1" style={{ fontSize: '0.78rem' }}>
+              {summaryData.reason}
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+    )
+  }
 
   return (
-    <div>
-      {(periods.length > 0 || departments.length > 1) && (
-        <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
-          {periods.length > 0 && (
-            <Form.Group className="d-flex align-items-center gap-2">
-              <Form.Label className="mb-0 text-muted" style={{ fontSize: '0.74rem' }}>
-                Pay period
-              </Form.Label>
-              <Form.Select
-                size="sm"
-                style={{ width: 220 }}
-                value={payPeriod}
-                onChange={(event) => setPayPeriod(event.target.value)}>
-                <option value="">Current period</option>
-                {[...periods].reverse().map((row) => (
-                  <option key={row.id} value={row.id}>{row.name}</option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          )}
-          {departments.length > 1 && (
-            <Form.Group className="d-flex align-items-center gap-2">
-              <Form.Label className="mb-0 text-muted" style={{ fontSize: '0.74rem' }}>
+    <>
+      <PayrollHeaderBar
+        tab={tab}
+        filters={exportFilters}
+        user={user}
+        period={summaryData?.period}
+        gross={summaryData?.totals?.gross}
+        employees={summaryData?.totals?.employees}
+        periods={periods}
+        payPeriod={payPeriod}
+        onPayPeriodChange={setPayPeriod}
+        refreshing={anyRefreshing}
+        onRefresh={refreshAll}
+      />
+
+      {/* The department filter, when there is more than one to choose between.
+          Its own row rather than the header, because it narrows the POPULATION
+          while everything in the header names the period — two different kinds of
+          control, and mixing them made the header read as a settings panel. */}
+      {departmentOptions.length > 1 && (
+        <Card className="mb-3">
+          <CardBody className="py-2">
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <span className="text-muted text-nowrap" style={{ fontSize: '0.74rem' }}>
                 Department
-              </Form.Label>
-              <Form.Select
-                size="sm"
-                style={{ width: 220 }}
-                value={department}
-                onChange={(event) => setDepartment(event.target.value)}>
-                <option value="">All departments</option>
-                {departments.map((row) => (
-                  <option key={row.id} value={row.id}>{row.label}</option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          )}
-        </div>
+              </span>
+              {/* The app's searchable dropdown, like every other filter in NEXORA
+                  and like the scope bar directly above this card. It matters here:
+                  a `CompanyDepartment` row exists per location, so this deployment
+                  carries sixty-odd rows with names repeating fifteen times, and a
+                  native select over that is unusable. */}
+              <div style={{ minWidth: 200, maxWidth: 280 }}>
+                <UniversalSearchableDropdown
+                  {...SHARED_DROPDOWN}
+                  name="department"
+                  options={departmentOptions}
+                  value={department}
+                  placeholder="All departments"
+                  emptyPlaceholder="No departments in scope"
+                  onChange={(event) => setDepartment(event.target.value)}
+                />
+              </div>
+              <span className="text-muted d-none d-md-inline" style={{ fontSize: '0.68rem' }}>
+                narrows every figure on this page, and the reports that accept it
+              </span>
+            </div>
+          </CardBody>
+        </Card>
       )}
 
-      {widgets['payroll.summary'] && (
-        <PeriodSummary widget={widgets['payroll.summary']} filters={scoped} />
+      <PayrollInsightPanel payroll={payroll} />
+
+      <CostRail
+        summary={payroll.summary}
+        deductions={payroll.deductions}
+        comparison={payroll.comparison}
+        disbursement={payroll.disbursement}
+        filters={filters}
+        payPeriod={payPeriod || summaryData?.period?.id}
+      />
+
+      {/* Only for a reader holding `mark-as-pay`. The manifest withholds the
+          widget from everybody else, so this is absent rather than read-only. */}
+      {widgets['payroll.disbursement'] && (
+        <DisbursementBand
+          widget={widgets['payroll.disbursement']}
+          disbursement={payroll.disbursement}
+          filters={exportFilters}
+        />
       )}
 
+      <ApprovalBand
+        approvals={approvals}
+        filters={filters}
+        summary={payroll.summary}
+        period={summaryData?.period}
+      />
+
+      {widgets['payroll.comparison'] && (
+        <ComparisonBand
+          widget={widgets['payroll.comparison']}
+          comparison={payroll.comparison}
+          periods={periods}
+          payPeriod={payPeriod || summaryData?.period?.id}
+          comparePeriod={comparePeriod}
+          onComparePeriodChange={setComparePeriod}
+          filters={exportFilters}
+        />
+      )}
+
+      {widgets['payroll.deductions'] && (
+        <DeductionBand
+          widget={widgets['payroll.deductions']}
+          deductions={payroll.deductions}
+          filters={filters}
+          payPeriod={payPeriod}
+        />
+      )}
+
+      {/* Exceptions and the forecast side by side. Both are short, neither is a
+          chart, and each is a list of things to go and do rather than analysis —
+          so they read as one closing band instead of two full-width rows. */}
       <Row className="g-3 mb-3">
         {widgets['payroll.exceptions'] && (
-          <Col lg={6}>
-            <PayrollExceptions widget={widgets['payroll.exceptions']} filters={scoped} />
+          <Col xs={12} xl={6}>
+            <ExceptionsBand exceptions={payroll.exceptions} />
           </Col>
         )}
         {widgets['payroll.forecast'] && (
-          <Col lg={6}>
-            <Forecast widget={widgets['payroll.forecast']} filters={history} />
+          <Col xs={12} xl={6}>
+            <ForecastBand forecast={payroll.forecast} />
           </Col>
         )}
       </Row>
 
-      {widgets['payroll.deductions'] && (
-        <DeductionWaterfall widget={widgets['payroll.deductions']} filters={scoped} />
-      )}
-
       {widgets['payroll.periods'] && (
-        <PeriodHistory widget={widgets['payroll.periods']} filters={history} />
+        <TrendBand
+          periods={payroll.periods}
+          payPeriod={payPeriod}
+          comparePeriod={comparePeriod}
+          onCompare={setComparePeriod}
+        />
       )}
-    </div>
+    </>
   )
 }
 

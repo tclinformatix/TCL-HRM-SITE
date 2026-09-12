@@ -62,6 +62,7 @@ const PayrollRunDetailsPage = () => {
         'export',
         'excel_export',
         'export-system-generated',
+        'mark-as-pay',
     ]);
 
     const [details, setDetails] = useState(null);
@@ -69,6 +70,7 @@ const PayrollRunDetailsPage = () => {
     const [actionLoading, setActionLoading] = useState(false);
     const [isRecalculate, setIsRecalculate] = useState(false);
     const [calculationWarnings, setCalculationWarnings] = useState([]);
+    const [calculationNotices, setCalculationNotices] = useState([]);
 
     const [finalizeLoading, setFinalizeLoading] = useState(false);
     const [markPaidLoading, setMarkPaidLoading] = useState(false);
@@ -292,11 +294,19 @@ const PayrollRunDetailsPage = () => {
             // Employees can be skipped (not employed during the pay period, or
             // no salary structure covering it). Surface that instead of
             // navigating away from it.
-            const skipped = res?.calculation_errors || res?.errors || [];
-            if (skipped.length > 0) {
+            const skipped = res?.calculation_errors || [];
+            // Run-level warnings — a mess fooding sheet still unfinalized, say. Nobody was
+            // skipped, so these must not be counted as people, but they do change what the
+            // run pays and are worth stopping on before approval.
+            const notices = res?.calculation_warnings || [];
+            if (skipped.length > 0 || notices.length > 0) {
                 setCalculationWarnings(skipped);
+                setCalculationNotices(notices);
+                const parts = [];
+                if (skipped.length > 0) parts.push(`${skipped.length} employee(s) were skipped`);
+                if (notices.length > 0) parts.push(`${notices.length} thing(s) need a look`);
                 showToast(
-                    `${isRecalculate ? 'Recalculation' : 'Calculation'} completed, but ${skipped.length} employee(s) were skipped.`,
+                    `${isRecalculate ? 'Recalculation' : 'Calculation'} completed, but ${parts.join(' and ')}.`,
                     'warning'
                 );
                 calculateModal.hide();
@@ -304,6 +314,7 @@ const PayrollRunDetailsPage = () => {
             }
 
             setCalculationWarnings([]);
+            setCalculationNotices([]);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
             calculateModal.hide();
             router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`);
@@ -401,7 +412,7 @@ const PayrollRunDetailsPage = () => {
     const handleGenerateAdvice = () => bankAdviceModal.show();
 
     const extraActions = (
-        <div className="d-flex flex-wrap gap-2">
+        <>
             {details?.can_view_payroll_records && (
                 <AppButton
                     variant="soft-secondary"
@@ -414,7 +425,6 @@ const PayrollRunDetailsPage = () => {
                     Payroll Record
                 </AppButton>
             )}
-
 
             {details?.can_calculate && (
                 <AppButton
@@ -458,7 +468,7 @@ const PayrollRunDetailsPage = () => {
                     Finalize
                 </AppButton>
             )}
-        </div>
+        </>
     );
 
     /**
@@ -482,7 +492,7 @@ const PayrollRunDetailsPage = () => {
      * where loan and advance already put theirs. Sitting among Calculate and Finalize
      * put the irreversible button next to the repeatable ones.
      */
-    const postActions = details?.can_mark_as_paid ? (
+    const postActions = details?.can_mark_as_paid && can.markAsPay ? (
         <AppButton
             variant="primary"
             size="sm"
@@ -727,6 +737,32 @@ const PayrollRunDetailsPage = () => {
                                 size="sm"
                                 variant="outline-secondary"
                                 onClick={() => setCalculationWarnings([])}
+                            >
+                                Dismiss
+                            </AppButton>
+                        </div>
+                    </div>
+                )}
+
+                {/* Run-level conditions, kept apart from the skipped-employee list above:
+                    these cost money without skipping anybody, so counting them as people
+                    misreports both the number and what went wrong. */}
+                {calculationNotices.length > 0 && (
+                    <div className="alert alert-warning d-flex align-items-start gap-2 mb-3" role="alert">
+                        <IconifyIcon icon="mdi:information-outline" className="fs-4 flex-shrink-0" />
+                        <div className="flex-grow-1">
+                            <div className="fw-semibold mb-1">
+                                Everyone was calculated, but check this before you approve
+                            </div>
+                            <ul className="mb-2 ps-3 small">
+                                {calculationNotices.map((notice, index) => (
+                                    <li key={index}>{notice}</li>
+                                ))}
+                            </ul>
+                            <AppButton
+                                size="sm"
+                                variant="outline-secondary"
+                                onClick={() => setCalculationNotices([])}
                             >
                                 Dismiss
                             </AppButton>

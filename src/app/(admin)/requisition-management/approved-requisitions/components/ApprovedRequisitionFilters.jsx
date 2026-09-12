@@ -6,7 +6,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
-import ResetButton from '@/components/ui/buttons/ResetButton'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
@@ -173,19 +172,12 @@ const ApprovedRequisitionFilters = ({
         </Col>
       </Row>
 
-      {/* Reset Button on bottom right of filter panel with default height */}
-      <div className="d-flex justify-content-end align-items-center mt-2 pt-1">
-        <ResetButton
-          variant="outline-secondary"
-          onClick={onClearFilters}
-          disabled={activeFilterCount === 0}
-        />
-      </div>
-
       {/* Action Buttons Row */}
       <FilterActionButtons
         preActions={preActions}
-        showReset={false}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
         showHistory={canAuditViewModel}
         onHistory={onOpenHistory}
       />

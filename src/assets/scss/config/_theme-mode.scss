@@ -92,22 +92,4 @@ html[data-bs-theme="dark"][data-topbar-color="light"] {
     --#{$prefix}topbar-item-color: #afb9cf;
     --#{$prefix}topbar-search-bg: #303943;
 }
-
-/* Smooth Global Theme Transitions */
-html,
-body,
-header,
-.topbar,
-.main-nav,
-.page-content,
-.card,
-.dropdown-menu,
-.form-control,
-.form-select,
-.modal-content,
-.table {
-    transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
+

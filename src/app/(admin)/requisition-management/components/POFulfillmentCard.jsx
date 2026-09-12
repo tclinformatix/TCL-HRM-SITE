@@ -46,15 +46,15 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
               <span className="d-flex align-items-center gap-2 min-w-0">
-                <Badge bg="success" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
+                <span className="badge badge-soft-success border border-success border-opacity-25 px-2 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
                   PO Raised
-                </Badge>
+                </span>
                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({raisedCount} reqs)</span>
               </span>
             </div>
             {/* Right Side: Currency, no wrap, no shrink */}
             <div className="text-end flex-shrink-0">
-              <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+              <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                 {formatVal(raisedAmount)}
               </span>
             </div>
@@ -87,15 +87,15 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
               <span className="d-flex align-items-center gap-2 min-w-0">
-                <Badge bg="warning" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
+                <span className="badge badge-soft-warning border border-warning border-opacity-25 px-2 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
                   Pending PO
-                </Badge>
+                </span>
                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({notRaisedCount} reqs)</span>
               </span>
             </div>
             {/* Right Side: Currency, no wrap, no shrink */}
             <div className="text-end flex-shrink-0">
-              <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+              <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                 {formatVal(notRaisedAmount)}
               </span>
             </div>

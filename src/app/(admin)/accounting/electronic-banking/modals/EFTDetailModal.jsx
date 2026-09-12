@@ -43,7 +43,9 @@ const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
                 variant={EFT_STATUS_COLORS[eft.status] || 'secondary'}
                 status_display={EFT_STATUS_DISPLAY[eft.status] || eft.status}
               />
-              <Badge bg="light" text="dark">{eft.channel} · {eft.file_format}</Badge>
+              <span className="badge badge-soft-secondary border border-secondary border-opacity-25 px-2 py-1 rounded fw-medium">
+                {eft.channel} · {eft.file_format}
+              </span>
               <span className="ms-auto h5 mb-0">{formatAmount(eft.total_amount)}</span>
             </div>
             <Row className="mb-2">

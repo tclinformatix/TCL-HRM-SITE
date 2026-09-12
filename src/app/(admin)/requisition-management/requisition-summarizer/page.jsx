@@ -169,15 +169,15 @@ const RequisitionSummarizerPage = () => {
     <PageAccessGuard featureName="top-sheet" requiredAction="view">
       <div className="container-fluid px-0 requisition-summarizer-page">
         <PageTitle title="Requisition Summarizer" />
-        {/* --- Default Company + Date Filter Card --- */}
-        <Card className="rs-card mb-4">
-          <Card.Body className="py-2">
-            <Row className="align-items-end g-2">
-              <Col xs={12} md={4}>
+        {/* --- Top Filter Control Bar --- */}
+        <Card className="rs-card mb-3">
+          <Card.Body className="p-3">
+            <Row className="align-items-end g-3">
+              <Col xs={12} md={5} lg={4}>
                 {loadingLookups ? (
-                  <div className="d-flex align-items-center gap-2 py-4">
-                    <Spinner animation="border" size="sm" />
-                    <small className="text-muted">Loading...</small>
+                  <div className="d-flex align-items-center gap-2 py-2">
+                    <Spinner animation="border" size="sm" variant="primary" />
+                    <small className="text-muted">Loading companies...</small>
                   </div>
                 ) : (
                   <CompanyFilter
@@ -189,9 +189,9 @@ const RequisitionSummarizerPage = () => {
                 )}
               </Col>
 
-              <Col xs={12} md={3}>
+              <Col xs={12} md={4} lg={3}>
                 <UniversalDatePicker
-                  label="Date"
+                  label="Requisition Date"
                   value={selectedDate}
                   onChange={(e) => patchUrl({ date: e.target.value })}
                   max="9999-12-31"
@@ -203,18 +203,30 @@ const RequisitionSummarizerPage = () => {
 
         {/* --- DUAL TABBED INTERFACE --- */}
         <div className="summarizer-tabs">
-          <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'top-sheet')} className="mb-4 custom-nav-tabs border-0 gap-2 rs-tabs">
+          <Tabs
+            activeKey={activeTab}
+            onSelect={(k) => setActiveTab(k || 'top-sheet')}
+            className="rs-tabs custom-nav-tabs border-0"
+          >
             {/* Top Sheet Tab */}
             {tsPermissions.canView && (
               <Tab
                 eventKey="top-sheet"
                 title={
-                  <div className="d-flex align-items-center gap-2 px-2 py-1">
-                    <IconifyIcon icon="solar:document-text-broken" className="fs-18" />
-                    <span className="fw-semibold">Top Sheet</span>
+                  <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-18" />
+                    <span>Top Sheet Summary</span>
                   </div>
-                }>
-                <TopSheetTab companyId={selectedCompanyId} date={formattedDate} permissions={tsPermissions} showAlert={showAlert} />
+                }
+              >
+                <div className="pt-2">
+                  <TopSheetTab
+                    companyId={selectedCompanyId}
+                    date={formattedDate}
+                    permissions={tsPermissions}
+                    showAlert={showAlert}
+                  />
+                </div>
               </Tab>
             )}
 
@@ -223,12 +235,20 @@ const RequisitionSummarizerPage = () => {
               <Tab
                 eventKey="daily-site-requisitions"
                 title={
-                  <div className="d-flex align-items-center gap-2 px-2 py-1">
-                    <IconifyIcon icon="solar:buildings-broken" className="fs-18" />
-                    <span className="fw-semibold">Daily Site Requisitions</span>
+                  <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:buildings-bold-duotone" className="fs-18" />
+                    <span>Daily Site Requisitions</span>
                   </div>
-                }>
-                <DailySiteRequisitionsTab companyId={selectedCompanyId} date={formattedDate} permissions={dsPermissions} showAlert={showAlert} />
+                }
+              >
+                <div className="pt-2">
+                  <DailySiteRequisitionsTab
+                    companyId={selectedCompanyId}
+                    date={formattedDate}
+                    permissions={dsPermissions}
+                    showAlert={showAlert}
+                  />
+                </div>
               </Tab>
             )}
           </Tabs>

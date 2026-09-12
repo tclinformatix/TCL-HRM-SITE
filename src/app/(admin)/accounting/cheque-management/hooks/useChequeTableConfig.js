@@ -27,15 +27,13 @@ export const useChequeTableConfig = ({
         key: 'direction',
         label: 'Direction',
         align: 'center',
-        render: (v, r) => {
-          const baseLabel = r.direction_display || r.direction || '';
-          const formatted = baseLabel.charAt(0).toUpperCase() + baseLabel.slice(1).toLowerCase();
-          return (
-            <Badge bg={r.direction === 'ISSUED' ? 'primary' : 'info'} className="fw-semibold">
-              {formatted}
-            </Badge>
-          );
-        }
+        render: (v, r) => (
+          <StatusBadge
+            value={r.direction}
+            status_display={r.direction_display || (r.direction === 'ISSUED' ? 'Issued' : r.direction === 'RECEIVED' ? 'Received' : r.direction)}
+            variant={r.direction === 'ISSUED' ? 'primary' : 'info'}
+          />
+        )
       },
       {
         key: 'bank_account_number',
@@ -79,7 +77,7 @@ export const useChequeTableConfig = ({
         label: 'Status',
         align: 'center',
         render: (v, r) => (
-          <div className="d-flex align-items-center justify-content-center gap-1.5">
+          <div className="d-inline-flex align-items-center justify-content-center gap-2">
             <StatusBadge value={v} status_display={r.status_display} />
             {r.is_post_dated && (
               <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle px-1.5 py-1">

@@ -95,7 +95,14 @@ const ReconciliationManagement = ({ uiPermissions }) => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const bankOptions = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
 
-  const onCompany = useCallback((v) => patchUrl({ company: v, bank: '', page: '1' }), [patchUrl])
+  const onCompany = useCallback(
+    (v) => patchUrl({ company: v, bank: '' }, ['page', 'page_size', 'search', 'status', 'from_date', 'to_date', 'pending_only']),
+    [patchUrl]
+  )
+  const onBank = useCallback(
+    (v) => patchUrl({ bank: v }, ['page', 'page_size', 'search', 'status', 'from_date', 'to_date', 'pending_only']),
+    [patchUrl]
+  )
 
   if (initLoading) return <LoadingComponent subName="Accounting" title="Bank Reconciliation" message="Loading companies…" />
 
@@ -108,39 +115,23 @@ const ReconciliationManagement = ({ uiPermissions }) => {
     )
   }
 
-  const shared = { companyId, bankAccount, bankAccounts, bankStatementStatuses, uiPermissions }
+  const shared = {
+    companyId,
+    companyOptions,
+    onCompany,
+    bankAccount,
+    bankAccounts,
+    bankAccountOptions: bankOptions,
+    onBank,
+    bankStatementStatuses,
+    uiPermissions,
+    showAlert: showToast,
+  }
 
   return (
     <div>
-      <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2 align-items-end">
-          <Col md={4} className="d-flex flex-column">
-            <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={(e) => onCompany(e.target.value)}
-              placeholder="Select Company"
-              compact
-              label={null}
-            />
-          </Col>
-          <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Bank Account</Form.Label>
-            <UniversalSearchableDropdown
-              options={bankOptions}
-              value={bankAccount}
-              onChange={(e) => patchUrl({ bank: e.target.value, page: '1' })}
-              placeholder="All Bank Accounts"
-              showIcon={false}
-              compact
-            />
-          </Col>
-        </Row>
-      </div>
-
-      <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'manual')}>
-        <Nav variant="tabs" className="px-3 pt-2">
+      <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || defaultTab)}>
+        <Nav variant="tabs" className="px-3 pt-3 mb-0">
           {reconcileEntry.view && (
             <Nav.Item>
               <Nav.Link eventKey="manual" className="d-inline-flex align-items-center gap-1">

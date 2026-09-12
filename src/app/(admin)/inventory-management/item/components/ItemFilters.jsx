@@ -26,6 +26,7 @@ const ItemFilters = ({
   onBulkUpload,
   onBulkHistory,
   canExport = false,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
@@ -180,6 +181,7 @@ const ItemFilters = ({
       <Row className="mt-2 align-items-center">
         <Col xs={12}>
           <FilterActionButtons
+            preActions={preActions}
             showReset
             onReset={onClearFilters}
             resetDisabled={activeFilterCount === 0}

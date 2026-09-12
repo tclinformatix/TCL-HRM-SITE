@@ -10,6 +10,7 @@ import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import Select from 'react-select';
@@ -71,7 +72,7 @@ const HRSalaryAppraisalPage = () => {
     const [companies, setCompanies] = useState([]);
 
     // Tab Management
-    const [activeTab, setActiveTab] = useState('requests'); // 'requests' or 'appraisals'
+    const [activeTab, setActiveTab] = useTabState('tab', 'requests'); // 'requests' or 'appraisals'
 
     // State Management
     const [allRequests, setAllRequests] = useState([]);

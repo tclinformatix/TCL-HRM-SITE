@@ -7,7 +7,9 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useModal } from '@/hooks/useModalView';
+import { StepHeaderActions } from '../../shared/ConfigPanel';
 import TaxCodeModal from './TaxCodeModal';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { taxCodeApi } from '../../utils/taxCodeApi';
 import { toArray } from '../../shared/normalize';
 
@@ -127,33 +129,63 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     };
 
     const columns = [
-        { key: 'code', label: 'Code', render: (_, r) => <Badge bg="primary">{r.code}</Badge> },
-        { key: 'name', label: 'Name' },
+        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-primary fw-semibold">{r.code}</span> },
+        { key: 'name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.name}</span> },
         {
             key: 'tax_type',
             label: 'Type',
-            render: (_, r) => <Badge bg={TYPE_BADGE[r.tax_type] || 'secondary'}>{r.tax_type_display || r.tax_type}</Badge>,
+            render: (_, r) => {
+                const bg = TYPE_BADGE[r.tax_type] || 'secondary';
+                return (
+                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
+                        {r.tax_type_display || r.tax_type}
+                    </Badge>
+                );
+            },
         },
-        { key: 'rate', label: 'Rate', render: (_, r) => `${r.rate}%` },
+        { key: 'rate', label: 'Rate', render: (_, r) => <span className="font-monospace">{r.rate}%</span> },
         {
             key: 'gl_account',
             label: 'GL Account',
-            render: (_, r) => r.gl_account_code ? `${r.gl_account_code} — ${r.gl_account_name || ''}` : (r.gl_account_name || '—'),
+            render: (_, r) => r.gl_account_code ? (
+                <span><span className="font-monospace text-secondary">{r.gl_account_code}</span> — {r.gl_account_name || ''}</span>
+            ) : (r.gl_account_name || '—'),
         },
         {
             key: 'is_active',
             label: 'Status',
-            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
         },
     ];
 
     const actions = [
-        { key: 'edit', onClick: openEdit },
-        { key: 'delete', onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); } },
+        {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            onClick: openEdit,
+        },
+        {
+            key: 'delete',
+            label: 'Delete',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
+            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
+        },
     ];
 
     return (
         <>
+            <StepHeaderActions>
+                <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} pill size="sm" />
+                {uiPermissions.canCreate && (
+                    <AppButton variant="soft-primary" size="sm" pill onClick={openCreate}>
+                        <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Tax Code
+                    </AppButton>
+                )}
+            </StepHeaderActions>
+
             <SmartTableSection
                 label="Tax Codes"
                 titleIcon="solar:tag-price-broken"
@@ -171,16 +203,6 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
                 emptyText="No tax codes yet. Create VAT and withholding (AIT) codes mapped to GL accounts."
-                headerActions={
-                    <div className="d-flex gap-2">
-                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
-                        {uiPermissions.canCreate && (
-                            <AppButton variant="primary" size="sm" onClick={openCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Tax Code
-                            </AppButton>
-                        )}
-                    </div>
-                }
             />
 
             <TaxCodeModal

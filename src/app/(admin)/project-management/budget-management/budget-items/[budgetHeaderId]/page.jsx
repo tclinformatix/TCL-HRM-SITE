@@ -207,6 +207,8 @@ const BudgetItemsPage = () => {
                                 name: data?.title,
                                 code: data?.boq_header_code,
                              }}
+                            signatoryObjectId={data?.boq_budget_latest_version_pk}
+                            signatoryModelName="boqbudgetversion"
                             can={canBudgetManagement}
                             api={{
                                 ...boqBudgetingApi,

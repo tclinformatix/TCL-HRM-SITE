@@ -86,7 +86,7 @@ const HierarchyAnalyticsCards = ({ analytics, loading }) => {
 
   return (
     <>
-      <Row className="row-cols-2 row-cols-md-3 row-cols-xl-6 g-2 mb-3">
+      <Row className="row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
         {tiles.map((tile) => (
           <Col key={tile.label}>
             <KpiTile {...tile} />

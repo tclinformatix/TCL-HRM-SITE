@@ -21,8 +21,15 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  */
 
 const STATUS_META = {
+  // Raised in ERP and balanced, but not yet in the ledger — finance posts payroll vouchers
+  // deliberately, so this is where one rests for most of its life. It had no entry here and
+  // fell through to POSTED's, which told the reader the money was in the ledger when it was
+  // not; the two facts are exactly what these badges exist to tell apart.
+  SUBMITTED: { variant: 'warning', icon: 'solar:clock-circle-bold', label: 'Awaiting posting' },
   POSTED: { variant: 'success', icon: 'solar:check-circle-bold', label: 'Posted' },
   REVERSED: { variant: 'secondary', icon: 'solar:undo-left-round-bold', label: 'Reversed' },
+  // Undone before it was ever posted: archived in ERP, no mirror voucher, no GL effect.
+  CANCELLED: { variant: 'secondary', icon: 'solar:close-circle-bold', label: 'Cancelled' },
   FAILED: { variant: 'danger', icon: 'solar:danger-triangle-bold', label: 'Failed' },
 }
 

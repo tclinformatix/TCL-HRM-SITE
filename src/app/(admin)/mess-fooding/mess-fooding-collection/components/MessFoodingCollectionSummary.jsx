@@ -31,33 +31,55 @@ const SummaryCard = ({ title, value, icon, color, onClick }) => (
   </Card>
 )
 
-const MessFoodingCollectionSummary = ({ credited = 0, debited = 0, onShowDisbursementSummary }) => {
+/**
+ * "Collectable" and "collected" are different numbers, and this used to show only the first.
+ *
+ * The debited total is what the sheet charged. What payroll actually withheld is smaller
+ * whenever a salary could not cover the deduction — and it is the withheld figure the
+ * accrual voucher credits, so it is the one that ties to accounting. Showing them side by
+ * side is the whole point: the gap is money still owed, and it was invisible before.
+ */
+const MessFoodingCollectionSummary = ({
+  credited = 0, debited = 0, collected = 0, onShowDisbursementSummary,
+}) => {
   const remaining = Number(credited) - Number(debited)
+  const outstanding = Number(debited) - Number(collected)
 
   return (
     <Row className="mb-3 g-2">
-      <Col md={4}>
-        <SummaryCard 
-          title="Total Disbursed" 
-          value={credited} 
-          icon="solar:wallet-money-broken" 
-          color="danger" 
+      <Col md={3}>
+        <SummaryCard
+          title="Total Disbursed"
+          value={credited}
+          icon="solar:wallet-money-broken"
+          color="danger"
           onClick={onShowDisbursementSummary}
         />
       </Col>
-      <Col md={4}>
-        <SummaryCard 
-          title="Total Collectable From Payroll Deduction" 
-          value={debited} 
-          icon="solar:card-transfer-broken" 
-          color="success" 
+      <Col md={3}>
+        <SummaryCard
+          title="Total Collectable From Payroll Deduction"
+          value={debited}
+          icon="solar:card-transfer-broken"
+          color="success"
         />
       </Col>
-      <Col md={4}>
-        <SummaryCard 
-          title="Net Balance" 
-          value={remaining} 
-          icon="solar:safe-2-broken" 
+      <Col md={3}>
+        <SummaryCard
+          // Warning rather than success while anything is still uncollected: an approved
+          // payroll that could not take the full charge is exactly what this card exists to
+          // surface, and a green figure would read as "all of it came in".
+          title="Actually Collected By Payroll"
+          value={collected}
+          icon="solar:check-circle-broken"
+          color={outstanding > 0 ? 'warning' : 'success'}
+        />
+      </Col>
+      <Col md={3}>
+        <SummaryCard
+          title="Net Balance"
+          value={remaining}
+          icon="solar:safe-2-broken"
           color="primary"
         />
       </Col>

@@ -63,7 +63,7 @@ const getRawItems = (data) => {
  * @param {number} [options.defaultPageSize=10] - Default table page size.
  */
 export function useDependencyDropdowns(apiFn, config, options = {}) {
-    const { defaultPageSize = 10, syncUrl = true } = options;
+    const { defaultPageSize = 10, syncUrl = true, debounceMs = 500 } = options;
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
@@ -93,11 +93,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // 1. Manage search input state initialized from URL with local debounce
     const [searchText, setSearchText] = useState(() => (syncUrl ? searchParams.get('search') || '' : ''));
+    const lastPatchedSearchRef = useRef(syncUrl ? searchParams.get('search') || '' : '');
 
     const urlSearch = syncUrl ? searchParams.get('search') || '' : '';
     useEffect(() => {
         if (syncUrl) {
-            setSearchText(urlSearch);
+            if (urlSearch !== lastPatchedSearchRef.current) {
+                lastPatchedSearchRef.current = urlSearch;
+                setSearchText(urlSearch);
+            }
         }
     }, [urlSearch, syncUrl]);
 
@@ -106,14 +110,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const handler = setTimeout(() => {
             const currentSearch = searchParams.get('search') || '';
             if (searchText !== currentSearch) {
+                lastPatchedSearchRef.current = searchText;
                 patchUrl({
                     search: searchText,
                     page: '1',
                 });
             }
-        }, 500);
+        }, debounceMs);
         return () => clearTimeout(handler);
-    }, [searchText, patchUrl, searchParams, syncUrl]);
+    }, [searchText, patchUrl, searchParams, syncUrl, debounceMs]);
 
     // 2. Parse pagination from URL
     const pageNo = useMemo(() => {
@@ -529,33 +534,35 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const rawItems = getRawItems(data);
                     const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
 
-                    if (newOpts.length > 0 && page > 1) {
-                        setDropdownOptions((prev) => {
-                            const currentList = prev[key] || [];
-                            const existingVals = new Set(currentList.map((o) => String(o.value)));
-                            const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
-                            return {
+                    if (!search) {
+                        if (newOpts.length > 0 && page > 1) {
+                            setDropdownOptions((prev) => {
+                                const currentList = prev[key] || [];
+                                const existingVals = new Set(currentList.map((o) => String(o.value)));
+                                const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                                return {
+                                    ...prev,
+                                    [key]: [...currentList, ...uniqueNewOpts],
+                                };
+                            });
+                        } else {
+                            setDropdownOptions((prev) => ({
                                 ...prev,
-                                [key]: [...currentList, ...uniqueNewOpts],
-                            };
-                        });
-                    } else {
-                        setDropdownOptions((prev) => ({
+                                [key]: newOpts,
+                            }));
+                        }
+
+                        const hasNextLink = Boolean(data?.next || res?.next);
+                        const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
+                        setHasMoreMap((prev) => ({
                             ...prev,
-                            [key]: newOpts,
+                            [key]: hasNextLink || hasMoreByCount,
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || res?.next || null,
                         }));
                     }
-
-                    const hasNextLink = Boolean(data?.next || res?.next);
-                    const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
-                    setHasMoreMap((prev) => ({
-                        ...prev,
-                        [key]: hasNextLink || hasMoreByCount,
-                    }));
-                    setNextUrlMap((prev) => ({
-                        ...prev,
-                        [key]: data?.next || res?.next || null,
-                    }));
 
                     return {
                         results: newOpts,
@@ -713,6 +720,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     // Clear all filters except root company context
     const handleClearFilters = useCallback(() => {
         setSearchText('');
+        lastPatchedSearchRef.current = '';
         if (!syncUrl) return;
 
         const keysToReset = ['search', 'page'];

@@ -185,10 +185,15 @@ const ApprovedRequisitionStats = ({
 
       /* Border custom styling */
       .bg-purple-subtle {
-        background-color: rgba(139, 92, 246, 0.1) !important;
+        background-color: rgba(139, 92, 246, 0.12) !important;
       }
       .text-purple {
-        color: #8b5cf6 !important;
+        color: #a78bfa !important;
+      }
+      .badge-soft-purple {
+        color: #a78bfa !important;
+        background-color: rgba(139, 92, 246, 0.18) !important;
+        border-color: rgba(139, 92, 246, 0.3) !important;
       }
 
       /* Divider inside cards */
@@ -288,7 +293,7 @@ const ApprovedRequisitionStats = ({
       {/* ── Header Toggle ───────────────────────────────────────────────── */}
       <div className="d-flex justify-content-between align-items-center mb-2">
         {isOpen ? (
-          <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
+          <h5 className="mb-0 fs-16 fw-semibold text-body-emphasis d-flex align-items-center gap-2">
             <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
             Requisition Analytics Summary
           </h5>

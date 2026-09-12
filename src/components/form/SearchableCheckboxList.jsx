@@ -52,6 +52,7 @@ const SearchableCheckboxList = ({
   const loading = propLoading || isLoading || false
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
+  const searchInputRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const triggerRef = useRef(null)
@@ -100,6 +101,14 @@ const SearchableCheckboxList = ({
     })
   }, [])
 
+  const toggleDropdown = useCallback(() => {
+    if (disabled) return
+    if (!isOpen) {
+      calculatePosition()
+    }
+    setIsOpen((prev) => !prev)
+  }, [disabled, isOpen, calculatePosition])
+
   useEffect(() => {
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
@@ -111,6 +120,10 @@ const SearchableCheckboxList = ({
 
     calculatePosition()
 
+    const focusTimer = setTimeout(() => {
+      searchInputRef.current?.focus({ preventScroll: true })
+    }, 50)
+
     const handleScrollOrResize = (e) => {
       if (menuRef.current && e?.target instanceof Node && menuRef.current.contains(e.target)) return
       calculatePosition()
@@ -120,6 +133,7 @@ const SearchableCheckboxList = ({
     window.addEventListener('scroll', handleScrollOrResize, true)
 
     return () => {
+      clearTimeout(focusTimer)
       window.removeEventListener('resize', handleScrollOrResize)
       window.removeEventListener('scroll', handleScrollOrResize, true)
     }
@@ -313,6 +327,7 @@ const SearchableCheckboxList = ({
             <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
           )}
           <Form.Control
+            ref={searchInputRef}
             className="search-box-input"
             placeholder={placeholder}
             value={search}
@@ -327,7 +342,6 @@ const SearchableCheckboxList = ({
               }
             }}
             onKeyDown={(e) => e.stopPropagation()}
-            autoFocus={dropdown && isOpen}
             disabled={disabled}
           />
           {search && (
@@ -496,7 +510,7 @@ const SearchableCheckboxList = ({
             className={`form-control d-flex align-items-center justify-content-between cursor-pointer flex-wrap gap-2 ${
               disabled ? 'bg-light text-muted' : ''
             }`}
-            onClick={() => !disabled && setIsOpen(!isOpen)}
+            onClick={toggleDropdown}
             style={{
               minHeight: '42px',
               padding: '8px 40px 8px 12px',

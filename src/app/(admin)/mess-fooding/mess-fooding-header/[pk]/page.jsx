@@ -15,6 +15,7 @@ import { usePagePermissions } from '@/hooks/usePermissions'
 import useTimedState from '@/hooks/useTimedState'
 
 import { messFoodingHeaderApi } from '../utils/messFoodingHeaderApi'
+import PayrollCollectionCard from '../components/PayrollCollectionCard'
 
 const EMPTY_EDIT_FORM = {
   mess_fooding: '',
@@ -340,6 +341,16 @@ function MessFoodingHeaderDetailsPage() {
                   </div>
                 </CardBody>
               </Card>
+            </Col>
+
+            {/* What payroll withheld against this header, and the voucher it landed on.
+                This header is one location, which is one ERP cost centre — so this is the
+                cost-centre (and therefore project) view of the money payroll collected. */}
+            <Col lg={12}>
+              <PayrollCollectionCard
+                collections={record?.payroll_collections || []}
+                companyId={payPeriodInfo.company}
+              />
             </Col>
           </Row>
         )}

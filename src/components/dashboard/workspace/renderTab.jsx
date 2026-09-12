@@ -29,13 +29,30 @@ const TAB_COMPONENTS = {
   requisition: RequisitionTab,
 }
 
-const renderTab = ({ tab, filters, scope, approvals }) => {
+const renderTab = ({ tab, filters, queryParams, tabs, scope, user, approvals }) => {
   const Component = TAB_COMPONENTS[tab.key]
   // `approvals` is null unless the page asked to place the panel itself, so a
   // tab that ignores the prop simply never renders it and the shell's copy at
   // the top stays the only one.
+  //
+  // `queryParams` and `tabs` are passed to every tab and read by the ones that
+  // want them: `queryParams` carries the scope bar's period and department in
+  // the vocabulary an endpoint takes, and `tabs` lets a tab notice that the
+  // caller was ALSO granted another area — which is how the HR page decides
+  // whether to show a payroll strip without making a second permission check
+  // that could disagree with the manifest.
   if (Component) {
-    return <Component tab={tab} filters={filters} scope={scope} approvals={approvals} />
+    return (
+      <Component
+        tab={tab}
+        filters={filters}
+        queryParams={queryParams}
+        tabs={tabs}
+        scope={scope}
+        user={user}
+        approvals={approvals}
+      />
+    )
   }
 
   return (

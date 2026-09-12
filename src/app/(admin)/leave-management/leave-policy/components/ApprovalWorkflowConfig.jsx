@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Card, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
@@ -15,6 +15,7 @@ const ApprovalWorkflowConfig = ({
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
+    const cardRef = useRef(null);
     const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
 
     const isLineManagerActive = Boolean(formData.is_line_manager_first_signatory);
@@ -33,12 +34,23 @@ const ApprovalWorkflowConfig = ({
         });
     };
 
+    const handleEntered = () => {
+        if (cardRef.current) {
+            cardRef.current.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            });
+        }
+    };
+
     return (
         <Card
+            ref={cardRef}
             className={`approval-workflow-wrapper border shadow-none mb-3 overflow-hidden ${className}`}
             style={{
                 backgroundColor: isDark ? '#141c2e' : '#ffffff',
                 borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#e2e8f0',
+                scrollMarginTop: '85px',
             }}
         >
             {/* Direct Cursor Styling for native checkbox/switch elements */}
@@ -129,7 +141,7 @@ const ApprovalWorkflowConfig = ({
             </div>
 
             {/* ---------------- Collapsible Card Body ---------------- */}
-            <Collapse in={!isCollapsed}>
+            <Collapse in={!isCollapsed} onEntered={handleEntered}>
                 <div>
                     <div style={{ padding: '26px 24px' }}>
                         <div className="position-relative">

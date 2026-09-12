@@ -19,7 +19,7 @@ const StatTile = ({ label, value, bg, icon }) => (
     </Col>
 );
 
-const WorkTypeStatsStrip = ({ companyId, projectCode, isOpen = true, onClose }) => {
+const WorkTypeStatsStrip = ({ companyId, projectCode, isOpen = true, onClose, refreshTrigger }) => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(false);
 
@@ -44,7 +44,7 @@ const WorkTypeStatsStrip = ({ companyId, projectCode, isOpen = true, onClose }) 
         return () => {
             cancelled = true;
         };
-    }, [companyId, projectCode]);
+    }, [companyId, projectCode, refreshTrigger]);
 
     if (!companyId || (!loading && !stats)) return null;
 

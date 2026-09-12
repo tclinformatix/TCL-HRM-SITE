@@ -32,8 +32,11 @@ const RequisitionListPage = () => {
   const router = useRouter()
 
   // 1. Permissions
+  // Only the actions the ERP decorators declare for this feature. `approve` and `reject`
+  // were asked for here and no requisition endpoint is guarded by either, so they could
+  // never be granted to anybody and always read as false.
   const { loading: permissionsLoading, can: reqPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'
   ])
   const { loading: raisePermLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 

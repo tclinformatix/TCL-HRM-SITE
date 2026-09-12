@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Col, Row } from 'react-bootstrap'
-import useDashboardQuery, { invalidateDashboard } from '@/hooks/useDashboardQuery'
+import useDashboardQuery, { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
@@ -24,7 +24,7 @@ import MyRequestsSection from '../me/MyRequestsSection'
 import PaySection from '../me/PaySection'
 import ReportingLineCard from '../me/ReportingLineCard'
 import WelcomeCard from '../me/WelcomeCard'
-import useRangeFilter from '../me/useRangeFilter'
+import useRangeFilter from '../useRangeFilter'
 
 /**
  * My Workspace — the employee's own page.
@@ -51,8 +51,12 @@ import useRangeFilter from '../me/useRangeFilter'
  * interval the manifest supplies for its widget. A background refresh swaps
  * values in place and shows a small spinner in the section header — it never
  * blanks content, because `isLoading` is only true on the very first paint.
- * After a form is submitted the affected caches are dropped explicitly, so the
- * calendar and the requests list correct themselves without a reload.
+ * After a form is submitted the affected caches are REVALIDATED rather than
+ * dropped, so the calendar and the requests list correct themselves in place:
+ * they keep their current content, show the refresh hint, and swap in the new
+ * answer when it lands. Dropping them -- which is what this used to do -- blanked
+ * every section sharing the prefix and rebuilt it from a spinner, which is why
+ * submitting one form felt like reloading the page.
  */
 
 const LEAVE_FEATURE = 'my-leave-requests'
@@ -119,9 +123,12 @@ const MyWorkspaceTab = ({ tab, filters, approvals }) => {
       showToast('Leave request submitted.', 'success')
       leaveModal.hide()
       // The new request changes three things on this page at once: the balance
-      // section, the calendar's month and the outstanding-requests list. Drop
-      // all three rather than reloading the route.
-      invalidateDashboard('/api/dashboard/me/')
+      // section, the calendar's month and the outstanding-requests list.
+      // REVALIDATE rather than invalidate: dropping the entries made all three
+      // lose their data in the same tick and fall back to spinners, so
+      // submitting one leave request rebuilt most of the page. This refetches
+      // them in the background with their current content still on screen.
+      revalidateDashboard('/api/dashboard/me/')
       const id = response?.id || response?.data?.id || response?.leave_request_id || response?.pk
       if (id) router.push(`/leave-management/my-leave-requests/${id}`)
     } catch (error) {
@@ -145,7 +152,7 @@ const MyWorkspaceTab = ({ tab, filters, approvals }) => {
       const response = await myRegularizationRequestApi.create(payload)
       showToast('Regularization request submitted.', 'success')
       regularizationModal.hide()
-      invalidateDashboard('/api/dashboard/me/')
+      revalidateDashboard('/api/dashboard/me/')
       if (response?.id) router.push(`/attendance/my-regularization-request/${response.id}`)
     } catch (error) {
       showToast(error?.message || 'The request could not be submitted.', 'danger')

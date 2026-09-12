@@ -3,6 +3,7 @@ import LeftSideBarToggle from './components/LeftSideBarToggle';
 import ProfileDropdown from './components/ProfileDropdown';
 import Notifications from './components/Notifications';
 import ThemeModeToggle from './components/ThemeModeToggle';
+import PageSearch from './components/PageSearch';
 import Link from 'next/link';
 import { Container } from 'react-bootstrap';
 
@@ -26,6 +27,7 @@ const page = () => {
               <LeftSideBarToggle />
             </div>
             <div className="d-flex align-items-center gap-1">
+              <PageSearch />
               <ThemeModeToggle />
               <Notifications />
               <SettingsLink />

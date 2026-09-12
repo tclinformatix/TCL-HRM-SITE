@@ -67,7 +67,7 @@ const AlertRow = ({ row }) => {
   const body = (
     <div className="d-flex align-items-center justify-content-between p-2 rounded-3 border">
       <div className="min-w-0">
-        <div className="fw-semibold text-truncate text-dark" style={{ fontSize: '0.8rem' }}>{row.title}</div>
+        <div className="fw-semibold text-truncate text-body" style={{ fontSize: '0.8rem' }}>{row.title}</div>
         {row.subtitle && (
           <div className="text-muted font-monospace text-truncate" style={{ fontSize: '0.7rem' }}>
             {row.subtitle}
@@ -107,13 +107,15 @@ const AlertsPanel = ({
 }) => (
   <Card className="border shadow-none rounded-4 h-100">
     <CardBody className="p-3 p-md-4 d-flex flex-column">
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <h5
-          className="card-title fw-bold text-dark mb-0 d-flex align-items-center gap-2"
-          style={{ fontFamily: 'Outfit, sans-serif' }}>
-          <IconifyIcon icon={icon} className={`text-${iconVariant} fs-20`} /> {title}
-        </h5>
-      </div>
+      {title && (
+        <div className="d-flex align-items-center justify-content-between mb-3">
+          <h5
+            className="card-title fw-bold text-dark mb-0 d-flex align-items-center gap-2"
+            style={{ fontFamily: 'Outfit, sans-serif' }}>
+            <IconifyIcon icon={icon} className={`text-${iconVariant} fs-20`} /> {title}
+          </h5>
+        </div>
+      )}
 
       {chips.length > 0 && (
         <div className="row g-2 mb-3">

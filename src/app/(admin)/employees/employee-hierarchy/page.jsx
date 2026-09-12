@@ -35,7 +35,7 @@ const EmployeeHierarchyPage = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    const [activeTab, setActiveTab] = useState('graph');
+    const activeTab = searchParams.get('tab') || 'graph';
     const [focusEmployeeId, setFocusEmployeeId] = useState(searchParams.get('employee') || '');
     const [direction, setDirection] = useState('both');
     const [depth, setDepth] = useState('');
@@ -426,7 +426,13 @@ const EmployeeHierarchyPage = () => {
                             utilsLoading={initLoading}
                         />
 
-                        <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
+                        <div className="my-3">
+                            <CardTabs
+                                tabs={tabs}
+                                activeKey={activeTab}
+                                onSelect={(key) => patchUrl({ tab: key === 'graph' ? undefined : key })}
+                            />
+                        </div>
 
                         {activeTab === 'graph' && (
                             <HierarchyGraphPanel
@@ -467,6 +473,7 @@ const EmployeeHierarchyPage = () => {
                                 onPageChange={(p) => patchUrl({ page: String(p) })}
                                 company={company}
                                 requireCompany
+                                onRowClick={(row) => openEmployeeProfile(row?.employee)}
                                 emptyText="No reporting lines found for this company."
                                 selectCompanyText="Select a company to load reporting lines."
                                 emptyAction={can.create ? {
@@ -480,7 +487,7 @@ const EmployeeHierarchyPage = () => {
                         {activeTab === 'analytics' && (
                             <>
                                 <HierarchyAnalyticsCards analytics={analytics} loading={analyticsLoading} />
-                                <div className="mt-3">
+                                <div className="mt-4">
                                     <HierarchyIntegrityPanel
                                         integrity={integrity}
                                         loading={integrityLoading}

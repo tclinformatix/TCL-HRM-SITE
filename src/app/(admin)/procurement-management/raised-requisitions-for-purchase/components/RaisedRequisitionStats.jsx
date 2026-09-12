@@ -76,7 +76,7 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick 
         <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
           <div className="d-flex align-items-center gap-2">
             <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
-            <h5 className="mb-0 fs-15 fw-semibold text-dark">
+            <h5 className="mb-0 fs-15 fw-semibold text-body-emphasis">
               Requisition Analytics Summary
             </h5>
           </div>
@@ -132,14 +132,14 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onClose, onStatusClick 
                           <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                             <div className="text-truncate flex-grow-1 min-w-0 me-2">
                               <span className="d-flex align-items-center gap-2 min-w-0">
-                                <Badge bg={badgeBg} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '55px', fontSize: '9px' }}>
+                                <span className={`badge badge-soft-${badgeBg} border border-${badgeBg} border-opacity-25 px-2 py-0.5 text-uppercase fw-semibold flex-shrink-0`} style={{ minWidth: '58px', fontSize: '9px' }}>
                                   {item.label || key}
-                                </Badge>
+                                </span>
                                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({sCount})</span>
                               </span>
                             </div>
                             <div className="text-end flex-shrink-0">
-                              <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+                              <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap">
                                 {sCount} item{sCount !== 1 ? 's' : ''}
                               </span>
                             </div>

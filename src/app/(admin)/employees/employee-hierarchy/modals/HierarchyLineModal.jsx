@@ -103,6 +103,7 @@ const HierarchyLineModal = ({
         employeeField={employeeField}
         managerField={managerField}
         lockEmployee={isEdit}
+        record={record}
       />
     </AppModal>
   )

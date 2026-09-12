@@ -28,6 +28,7 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import ItemSummarySection from './components/ItemSummarySection'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 
 const ItemsPage = () => {
   const router = useRouter()
@@ -414,19 +415,15 @@ const ItemsPage = () => {
               onBulkUpload={bulkUploadModal.show}
               onBulkHistory={bulkHistoryModal.show}
               canExport={Boolean(reportsCan?.export)}
+              preActions={
+                company ? (
+                  <AnalyticsButton
+                    show={showSummary}
+                    onClick={() => setShowSummary((prev) => !prev)}
+                  />
+                ) : null
+              }
             />
-
-            {company && (
-              <div className="d-flex justify-content-end mb-3">
-                <button
-                  type="button"
-                  onClick={() => setShowSummary(!showSummary)}
-                  className="btn btn-link text-decoration-none d-inline-flex align-items-center gap-1.5 text-primary p-0 fs-13 fw-semibold shadow-none border-0 gap-1">
-                  <IconifyIcon icon={showSummary ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                  {showSummary ? 'Hide Analytics' : 'Show Analytics'}
-                </button>
-              </div>
-            )}
 
             {showSummary && (
               <ItemSummarySection companyId={company} onCategorySelect={(categoryId) => handleFilterChange('category_id', categoryId)} />
