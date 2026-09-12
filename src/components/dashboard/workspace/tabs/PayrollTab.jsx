@@ -3,9 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { invalidateDashboard } from '@/hooks/useDashboardQuery'
-import { SHARED_DROPDOWN } from '../payroll/payrollFilters'
 import ApprovalBand from '../payroll/ApprovalBand'
 import ComparisonBand from '../payroll/ComparisonBand'
 import CostRail from '../payroll/CostRail'
@@ -81,25 +79,22 @@ import usePayrollData, { useWidgetMap } from '../payroll/usePayrollData'
  * rather than blanking a band — every band holds its last good answer through a
  * filter change.
  */
-const PayrollTab = ({ tab, filters, queryParams, scope, user, approvals }) => {
+const PayrollTab = ({ tab, filters, queryParams, user, approvals }) => {
   const widgets = useWidgetMap(tab)
 
   const [payPeriod, setPayPeriod] = useState('')
   const [comparePeriod, setComparePeriod] = useState('')
-  const [department, setDepartment] = useState('')
 
   // Three parameter shapes, because three sets of questions are being asked and
   // conflating them is how a selector ends up refetching the list that populates
-  // it. `queryParams` carries the shell's company/location scope in the wire's
-  // vocabulary; `department` is this tab's own, for the same reason the period is.
+  // it. `queryParams` carries the shell's company/location/department scope in the
+  // wire's vocabulary; the pay period is this tab's own, because no other tab has
+  // one and the list of periods depends on the company chosen in the shell.
   const scoped = useMemo(
-    () => ({ ...queryParams, department: department || queryParams.department, pay_period: payPeriod }),
-    [queryParams, department, payPeriod],
+    () => ({ ...queryParams, pay_period: payPeriod }),
+    [queryParams, payPeriod],
   )
-  const history = useMemo(
-    () => ({ ...queryParams, department: department || queryParams.department }),
-    [queryParams, department],
-  )
+  const history = queryParams
   const compare = useMemo(
     () => ({ ...scoped, compare_period: comparePeriod }),
     [scoped, comparePeriod],
@@ -114,10 +109,9 @@ const PayrollTab = ({ tab, filters, queryParams, scope, user, approvals }) => {
   const exportFilters = useMemo(
     () => ({
       ...filters,
-      department: department || filters.department,
       pay_period: payPeriod || payroll.summary.data?.period?.id || '',
     }),
-    [filters, department, payPeriod, payroll.summary.data?.period?.id],
+    [filters, payPeriod, payroll.summary.data?.period?.id],
   )
 
   // The button, not the poll: `refresh=true` asks each provider to bypass its own
@@ -140,35 +134,6 @@ const PayrollTab = ({ tab, filters, queryParams, scope, user, approvals }) => {
   // periods that do not correspond, so the whole page becomes one prompt. Read
   // from the summary because it is the query that always runs.
   const needsCompany = summaryData?.needs_company
-
-  // `{id, name}`, which is the vocabulary every searchable dropdown in the app
-  // normalises through — the same shape `ScopeBar` builds for its own department
-  // control, and for the same reason its comment gives.
-  const departmentOptions = useMemo(() => {
-    let all = scope?.departments || []
-    if (filters?.company) {
-      all = all.filter((row) => String(row.company_id) === String(filters.company))
-    }
-    if (filters?.location) {
-      all = all.filter((row) => String(row.location_id) === String(filters.location))
-    }
-    // A `CompanyDepartment` row exists per location, so names repeat and
-    // de-duplicating by name would silently pick one department's id.
-    const counts = all.reduce((totals, row) => {
-      totals[row.name] = (totals[row.name] || 0) + 1
-      return totals
-    }, {})
-    const locationName = (id) =>
-      (scope?.locations || []).find((row) => String(row.id) === String(id))?.name
-    return all
-      .map((row) => ({
-        id: String(row.id),
-        name: counts[row.name] > 1 && locationName(row.location_id)
-          ? `${row.name} — ${locationName(row.location_id)}`
-          : row.name,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [scope, filters?.company, filters?.location])
 
   if (needsCompany) {
     return (
@@ -204,41 +169,6 @@ const PayrollTab = ({ tab, filters, queryParams, scope, user, approvals }) => {
         refreshing={anyRefreshing}
         onRefresh={refreshAll}
       />
-
-      {/* The department filter, when there is more than one to choose between.
-          Its own row rather than the header, because it narrows the POPULATION
-          while everything in the header names the period — two different kinds of
-          control, and mixing them made the header read as a settings panel. */}
-      {departmentOptions.length > 1 && (
-        <Card className="mb-3">
-          <CardBody className="py-2">
-            <div className="d-flex align-items-center gap-2 flex-wrap">
-              <span className="text-muted text-nowrap" style={{ fontSize: '0.74rem' }}>
-                Department
-              </span>
-              {/* The app's searchable dropdown, like every other filter in NEXORA
-                  and like the scope bar directly above this card. It matters here:
-                  a `CompanyDepartment` row exists per location, so this deployment
-                  carries sixty-odd rows with names repeating fifteen times, and a
-                  native select over that is unusable. */}
-              <div style={{ minWidth: 200, maxWidth: 280 }}>
-                <UniversalSearchableDropdown
-                  {...SHARED_DROPDOWN}
-                  name="department"
-                  options={departmentOptions}
-                  value={department}
-                  placeholder="All departments"
-                  emptyPlaceholder="No departments in scope"
-                  onChange={(event) => setDepartment(event.target.value)}
-                />
-              </div>
-              <span className="text-muted d-none d-md-inline" style={{ fontSize: '0.68rem' }}>
-                narrows every figure on this page, and the reports that accept it
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      )}
 
       <PayrollInsightPanel payroll={payroll} />
 
