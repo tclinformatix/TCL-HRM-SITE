@@ -54,10 +54,16 @@ const EffectiveAccessPanel = ({ userId, companyId, onJumpToHistory }) => {
       if (sourceFilter === 'direct' && entry.source !== 'direct_grant') return false
       if (sourceFilter === 'role' && entry.source !== 'role') return false
       if (!term) return true
+      // A match on a parent feature counts too, as in the permission grid:
+      // searching "dashboard" lists everything that sits under it.
       return (
         entry.feature.toLowerCase().includes(term) ||
         entry.feature_label?.toLowerCase().includes(term) ||
-        entry.action.toLowerCase().includes(term)
+        entry.action.toLowerCase().includes(term) ||
+        (entry.feature_path || []).some(
+          (ancestor) =>
+            ancestor.name?.toLowerCase().includes(term) || ancestor.label?.toLowerCase().includes(term),
+        )
       )
     })
 

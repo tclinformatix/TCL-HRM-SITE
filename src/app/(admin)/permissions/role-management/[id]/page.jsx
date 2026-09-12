@@ -20,6 +20,7 @@ import PermissionMatrix from '../../components/PermissionMatrix'
 import RecordHistoryPanel from '../../components/RecordHistoryPanel'
 import RoleMembersTab from '../components/RoleMembersTab'
 import RoleScopeTab from '../components/RoleScopeTab'
+import BulkAccessModal from '../../components/BulkAccessModal'
 import usePermissionMatrix from '../../hooks/usePermissionMatrix'
 
 const FEATURE_NAME = 'role-permissions'
@@ -43,10 +44,15 @@ const RoleDetailPage = () => {
     'audit-view',
   ])
 
-  const [role, setRole] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { can: bulkCan } = useModulePermissions(FEATURE_NAME, ['grant-all', 'revoke-all'])
+
+  const [role, setRole] = useState(
+    () => (roleApi.peekAll() ?? []).find((r) => String(r.id) === String(roleId)) ?? null,
+  )
+  const [loading, setLoading] = useState(() => !roleApi.peekAll())
   const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
+  const [bulkMode, setBulkMode] = useState(null)
 
   // useActiveTab returns a tuple and takes (paramName, defaultTab).
   const [activeTab, setActiveTab] = useActiveTab('tab', 'permissions')
@@ -58,7 +64,6 @@ const RoleDetailPage = () => {
 
   const fetchRole = useCallback(async () => {
     if (!roleId) return
-    setLoading(true)
     try {
       const roles = await roleApi.getAll()
       const list = Array.isArray(roles) ? roles : (roles?.results ?? [])
@@ -101,7 +106,7 @@ const RoleDetailPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || loading}
+        initLoading={permissionsLoading || (loading && !role)}
         subName="Access Control"
         title="Role Detail">
         <PageTitle title={role?.name || 'Role'} subName="Access Control" />
@@ -131,16 +136,36 @@ const RoleDetailPage = () => {
                 </div>
               </div>
 
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                icon="solar:refresh-broken"
-                onClick={() => {
-                  fetchRole()
-                  matrixController.reload()
-                }}>
-                Refresh
-              </AppButton>
+              <div className="d-flex align-items-center gap-2">
+                {bulkCan?.grantAll && (
+                  <AppButton
+                    variant="soft-success"
+                    size="sm"
+                    icon="solar:shield-check-broken"
+                    onClick={() => setBulkMode('grant')}>
+                    Grant all
+                  </AppButton>
+                )}
+                {bulkCan?.revokeAll && (
+                  <AppButton
+                    variant="soft-danger"
+                    size="sm"
+                    icon="solar:shield-cross-broken"
+                    onClick={() => setBulkMode('revoke')}>
+                    Revoke all
+                  </AppButton>
+                )}
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  icon="solar:refresh-broken"
+                  onClick={() => {
+                    fetchRole()
+                    matrixController.reload()
+                  }}>
+                  Refresh
+                </AppButton>
+              </div>
             </div>
           </CardBody>
         </Card>
@@ -169,7 +194,7 @@ const RoleDetailPage = () => {
             )}
 
             {activeTab === 'members' && (
-              <RoleMembersTab roleId={roleId} roleName={role?.name} can={can} onChanged={fetchRole} />
+              <RoleMembersTab roleId={roleId} roleName={role?.name} onChanged={fetchRole} />
             )}
 
             {activeTab === 'scope' && <RoleScopeTab roleId={roleId} can={can} />}
@@ -182,6 +207,22 @@ const RoleDetailPage = () => {
             )}
           </Col>
         </Row>
+
+        <BulkAccessModal
+          show={Boolean(bulkMode)}
+          onHide={() => setBulkMode(null)}
+          targetType="role"
+          initialMode={bulkMode ?? 'grant'}
+          selectedIds={roleId ? [roleId] : []}
+          selectedNames={role?.name ? [role.name] : []}
+          allowAll={false}
+          canGrant={Boolean(bulkCan?.grantAll)}
+          canRevoke={Boolean(bulkCan?.revokeAll)}
+          onDone={() => {
+            fetchRole()
+            matrixController.reload()
+          }}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

@@ -15,22 +15,24 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 
-import { directoryApi, userPermissionApi, userRoleApi } from '../utils/permissionApi'
+import { directoryApi, userPermissionApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
+import BulkAccessModal from '../components/BulkAccessModal'
+import BulkOperationsLog from '../components/BulkOperationsLog'
 import EmployeeAccessFilters from './components/EmployeeAccessFilters'
 import BulkAssignModal from './modals/BulkAssignModal'
 
 const FEATURE_NAME = 'employee-permissions'
 const PAGE_SIZE = 25
+const NO_ROWS = []
 
 /**
  * Employee access list.
  *
- * The old page fetched every employee, department, location, feature, action
- * and permission in one Promise.all and filtered in the browser. This paginates
- * and filters the employee list locally over a single directory fetch, and
- * defers all permission data to the detail page — so opening this screen no
- * longer pulls the entire permission graph.
+ * Reads one light permission directory (names, placement, roles, direct grant
+ * counts and filter options) instead of the employee and user-role endpoints,
+ * which took ~15s together. A revisit paints the last directory immediately and
+ * refreshes behind it.
  */
 const EmployeePermissionsPage = () => {
   const router = useRouter()
@@ -42,29 +44,27 @@ const EmployeePermissionsPage = () => {
     'location-permission',
     'audit-view',
     'audit-view-model',
+    'grant-all',
+    'revoke-all',
   ])
+  // "Bulk assign" posts to user-role/bulk-assign, which is guarded by
+  // employee-role-assign:create — not by this page's own feature.
+  const { can: roleAssignCan } = useModulePermissions('employee-role-assign', ['create'])
 
-  const [employees, setEmployees] = useState([])
-  const [roleRows, setRoleRows] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [directory, setDirectory] = useState(() => directoryApi.peekPermissionDirectory() ?? null)
+  const [loading, setLoading] = useState(() => !directoryApi.peekPermissionDirectory())
   const [apiError, setApiError] = useState(null)
   const [searchText, setSearchText] = useState('')
   const [filters, setFilters] = useState({ company: '', location: '', department: '' })
   const [page, setPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState([])
   const [bulkOpen, setBulkOpen] = useState(false)
+  const [bulkAccess, setBulkAccess] = useState(null)
+  const [operationsKey, setOperationsKey] = useState(0)
 
   const load = useCallback(async () => {
-    setLoading(true)
     try {
-      const [employeeData, roleData] = await Promise.all([
-        directoryApi.getEmployees(),
-        userRoleApi.getAll(),
-      ])
-      setEmployees(
-        Array.isArray(employeeData) ? employeeData : (employeeData?.results ?? employeeData?.data ?? []),
-      )
-      setRoleRows(Array.isArray(roleData) ? roleData : (roleData?.results ?? []))
+      setDirectory(await directoryApi.getPermissionDirectory())
     } catch (err) {
       showToast(err.message || 'Failed to load employees.', 'danger')
     } finally {
@@ -76,42 +76,10 @@ const EmployeePermissionsPage = () => {
     load()
   }, [load])
 
-  // `UserRole.user` is the HRMUser UUID, which the employee payload does not
-  // carry — but `HRMUser.username` is the employee id, and the serializer
-  // exposes it. That is the only key the two sides share.
-  const rolesByUser = useMemo(() => {
-    const map = {}
-    roleRows.forEach((row) => {
-      const key = row.username ?? row.user
-      if (key) map[String(key)] = (row.roles_detail || []).map((role) => role.name)
-    })
-    return map
-  }, [roleRows])
-
-  const rows = useMemo(
-    () =>
-      employees.map((employee) => {
-        // Every permission endpoint resolves username / employee id / pk, so the
-        // employee id is a valid route param and API identifier throughout.
-        const userId = String(employee.employee_id ?? employee.id)
-        return {
-          id: userId,
-          employee_id: employee.employee_id,
-          name:
-            employee.employee_full_name ||
-            `${employee.employee_first_name ?? ''} ${employee.employee_last_name ?? ''}`.trim() ||
-            employee.employee_id,
-          department: employee.employee_department_name || employee.department_name || '',
-          location: employee.employee_working_location_name || employee.location_name || '',
-          company: employee.employee_company_name || employee.company_name || '',
-          company_id: employee.employee_company ?? employee.company,
-          location_id: employee.employee_working_location ?? employee.location,
-          department_id: employee.employee_department ?? employee.department,
-          roles: rolesByUser[userId] || [],
-        }
-      }),
-    [employees, rolesByUser],
-  )
+  // Every permission endpoint resolves username / employee id / pk, so the
+  // row id (the HRM username, equal to the employee id) is a valid route param
+  // and API identifier throughout.
+  const rows = directory?.employees ?? NO_ROWS
 
   const filtered = useMemo(() => {
     const term = searchText.trim().toLowerCase()
@@ -226,21 +194,32 @@ const EmployeePermissionsPage = () => {
         key: 'roles',
         label: 'Access summary',
         width: '26%',
-        render: (value) =>
-          value.length ? (
-            <div className="d-flex flex-wrap gap-1">
-              {value.slice(0, 3).map((role) => (
-                <Badge key={role} bg="primary" className="bg-opacity-10 text-primary fw-normal fs-11">
-                  {role}
-                </Badge>
-              ))}
-              {value.length > 3 && (
-                <span className="text-muted fs-11 align-self-center">+{value.length - 3}</span>
-              )}
-            </div>
-          ) : (
-            <span className="text-muted fs-12">No roles</span>
-          ),
+        render: (value, record) => (
+          <div className="d-flex flex-wrap gap-1 align-items-center">
+            {value.length ? (
+              <>
+                {value.slice(0, 3).map((role) => (
+                  <Badge key={role} bg="primary" className="bg-opacity-10 text-primary fw-normal fs-11">
+                    {role}
+                  </Badge>
+                ))}
+                {value.length > 3 && <span className="text-muted fs-11">+{value.length - 3}</span>}
+              </>
+            ) : (
+              <span className="text-muted fs-12">No roles</span>
+            )}
+            {record.direct_grants > 0 && (
+              <Badge bg="success" className="bg-opacity-10 text-success fw-normal fs-11" title="Direct grants">
+                +{record.direct_grants} direct
+              </Badge>
+            )}
+            {record.direct_denies > 0 && (
+              <Badge bg="danger" className="bg-opacity-10 text-danger fw-normal fs-11" title="Explicit denies">
+                {record.direct_denies} denied
+              </Badge>
+            )}
+          </div>
+        ),
       },
     ],
     [allPagedSelected, paged, selectedIds, toggleSelection],
@@ -275,6 +254,18 @@ const EmployeePermissionsPage = () => {
     [rows, filtered.length],
   )
 
+  const canBulkAccess = Boolean(can?.grantAll || can?.revokeAll)
+  const selectedNames = useMemo(
+    () => rows.filter((r) => selectedIds.includes(r.id)).map((r) => r.name),
+    [rows, selectedIds],
+  )
+
+  const afterBulkChange = () => {
+    setSelectedIds([])
+    setOperationsKey((key) => key + 1)
+    load()
+  }
+
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <ModuleStateGuard
@@ -291,6 +282,7 @@ const EmployeePermissionsPage = () => {
 
             <EmployeeAccessFilters
               filters={filters}
+              options={directory?.filters}
               onChange={(next) => {
                 setFilters(next)
                 setPage(1)
@@ -320,17 +312,35 @@ const EmployeePermissionsPage = () => {
               emptyText="No employees match these filters."
               bulkActionsSection={
                 selectedIds.length > 0 ? (
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
                     <Badge bg="primary" className="bg-opacity-10 text-primary fs-12">
                       {selectedIds.length} selected
                     </Badge>
-                    {can?.create && (
+                    {roleAssignCan?.create && (
                       <AppButton
                         variant="primary"
                         size="sm"
                         icon="solar:users-group-two-rounded-broken"
                         onClick={() => setBulkOpen(true)}>
                         Bulk assign
+                      </AppButton>
+                    )}
+                    {can?.grantAll && (
+                      <AppButton
+                        variant="soft-success"
+                        size="sm"
+                        icon="solar:shield-check-broken"
+                        onClick={() => setBulkAccess({ mode: 'grant', targetAll: false })}>
+                        Grant all
+                      </AppButton>
+                    )}
+                    {can?.revokeAll && (
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        icon="solar:shield-cross-broken"
+                        onClick={() => setBulkAccess({ mode: 'revoke', targetAll: false })}>
+                        Revoke all
                       </AppButton>
                     )}
                     <AppButton variant="soft-secondary" size="sm" onClick={() => setSelectedIds([])}>
@@ -340,12 +350,42 @@ const EmployeePermissionsPage = () => {
                 ) : null
               }
               headerActions={
-                <ModelHistoryButton
-                  show={Boolean(can?.auditViewModel)}
-                  onClick={recordActions.modelHistoryModal.show}
-                />
+                <>
+                  <ModelHistoryButton
+                    show={Boolean(can?.auditViewModel)}
+                    onClick={recordActions.modelHistoryModal.show}
+                  />
+                  {can?.grantAll && (
+                    <AppButton
+                      variant="soft-success"
+                      size="sm"
+                      icon="solar:shield-check-broken"
+                      onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
+                      Grant all
+                    </AppButton>
+                  )}
+                  {can?.revokeAll && (
+                    <AppButton
+                      variant="soft-danger"
+                      size="sm"
+                      icon="solar:shield-cross-broken"
+                      onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
+                      Revoke all
+                    </AppButton>
+                  )}
+                </>
               }
             />
+
+            {canBulkAccess && (
+              <BulkOperationsLog
+                targetType="USER"
+                title="Employee bulk access operations"
+                refreshKey={operationsKey}
+                canUndo
+                onUndone={load}
+              />
+            )}
           </Col>
         </Row>
 
@@ -353,11 +393,24 @@ const EmployeePermissionsPage = () => {
           show={bulkOpen}
           onHide={() => setBulkOpen(false)}
           userIds={selectedIds}
-          employeeNames={rows.filter((r) => selectedIds.includes(r.id)).map((r) => r.name)}
+          employeeNames={selectedNames}
           onDone={() => {
             setSelectedIds([])
             load()
           }}
+        />
+
+        <BulkAccessModal
+          show={Boolean(bulkAccess)}
+          onHide={() => setBulkAccess(null)}
+          targetType="user"
+          initialMode={bulkAccess?.mode}
+          initialTargetAll={bulkAccess?.targetAll}
+          selectedIds={selectedIds}
+          selectedNames={selectedNames}
+          canGrant={Boolean(can?.grantAll)}
+          canRevoke={Boolean(can?.revokeAll)}
+          onDone={afterBulkChange}
         />
 
         <ModuleActionModals recordActions={recordActions} />

@@ -17,7 +17,8 @@ VALID_ACTIONS = {
     'lock_unlock_attendance', 'create_hrm_user', 'location-permission', 'audit-view', 
     'account_code_edit', 'audit-view-model', 'submit', 'resubmit', 'remove', 'cancel', 
     'publish', 're-draft', 'revise', 'freeze', 'baseline', 'sync-actuals', 'simulate', 
-    'close', 'run', 'verify', 'post', 'release', 'allocate', 'reschedule'
+    'close', 'run', 'verify', 'post', 'release', 'allocate', 'reschedule',
+    'grant-all', 'revoke-all'
 }
 
 # Resolve paths relative to the script location
