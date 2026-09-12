@@ -18,7 +18,7 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
-import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward } from '../../utils/deductionOrder';
+import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
@@ -984,7 +984,10 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
             Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
             Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            // Everything handed to the next period, which includes arrears brought in and
+            // only part-paid. Keyed off the stored field alone, a month that billed nothing
+            // new and cleared part of an arrear produced no carry-forward column at all.
+            Object.keys(carriedToNextPeriod(r)).forEach(k => outstandingKeys.add(k));
             Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
             Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
             Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
@@ -1872,7 +1875,7 @@ const PayrollRunRecordsPage = () => {
             // now read with the keys it is actually keyed by.
             ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions?.[k]) || 0),
             ...dynamicKeys.arrearsOwed.map(k => parseFloat(r.arrears_owed_at_period_start?.[k]) || 0),
-            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => parseFloat(r.outstanding_deductions_for_current_month?.[k]) || 0),
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => parseFloat(carriedToNextPeriod(r)[k]) || 0),
             parseFloat(r.gross_salary) || 0,
             parseFloat(r.total_income) || 0,
             parseFloat(r.total_deductions) || 0,

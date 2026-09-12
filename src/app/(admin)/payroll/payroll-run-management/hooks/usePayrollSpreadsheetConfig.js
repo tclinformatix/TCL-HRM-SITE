@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
+import { carriedToNextPeriod } from '../utils/deductionOrder';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -686,6 +687,12 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
 
         // What this month could not collect and is handing to the next one (read-only).
         //
+        // Both halves of it: this month's own shortfall *and* the part of the brought-forward
+        // balance the salary could not clear. The record only stores the first, so a month
+        // that billed nothing new - because the recovery was already in arrears and correctly
+        // not re-billed - read 0 here while still owing the remainder. See
+        // `carriedToNextPeriod`.
+        //
         // The header drops the "Outstanding " prefix because with the group label above it
         // that read as a debt owed *now*, in the very month the shortfall arose — the
         // opposite of what it is. What is owed coming in is the Outstanding Brought Forward
@@ -700,7 +707,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     alignClass: 'excel-num-cell-calc static-cell',
                     minWidth: 110,
                     rowSpan: 1,
-                    renderCell: (r) => formatCellNumber(r.outstanding_deductions_for_current_month?.[k])
+                    renderCell: (r) => formatCellNumber(carriedToNextPeriod(r)[k])
                 });
             });
         }
@@ -715,7 +722,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {
-                const total = Object.values(r.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                const total = Object.values(carriedToNextPeriod(r)).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
                 return formatCellNumber(total);
             }
         });
