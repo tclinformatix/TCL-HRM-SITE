@@ -85,6 +85,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
       <Collapse in={open}>
         <div>
           <ul className={clsx(subMenuClassName)}>
+            <li className="menu-flyout-title d-none">{item.label}</li>
             {(item.children || []).map((child, idx) => {
               return (
                 <Fragment key={child.key + idx}>
