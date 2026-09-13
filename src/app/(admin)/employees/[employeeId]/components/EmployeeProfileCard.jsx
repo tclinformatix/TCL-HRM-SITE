@@ -56,7 +56,7 @@ const EmployeeProfileCard = ({
         employeeApi.getUtils,
         {
             company: {
-                value: employee?.employee_company ? 'true' : '',
+                value: employee?.employee_company ? employee.employee_company.toString() : '',
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -64,7 +64,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             location: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -72,7 +71,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             designation: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -80,7 +78,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'title',
             },
             department: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',

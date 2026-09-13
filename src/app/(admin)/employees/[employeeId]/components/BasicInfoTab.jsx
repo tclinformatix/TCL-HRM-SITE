@@ -77,6 +77,8 @@ const BasicInfoTab = ({
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
+    const currentCompanyId = isEditingBasic ? basicForm.employee_company : (employee?.employee_company?.toString() || '');
+
     const {
         options: dropdownOptions,
         hasMoreMap,
@@ -86,7 +88,7 @@ const BasicInfoTab = ({
         employeeApi.getUtils,
         {
             company: {
-                value: basicForm.employee_company,
+                value: currentCompanyId,
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -94,7 +96,6 @@ const BasicInfoTab = ({
                 labelKey: 'name',
             },
             location: {
-                value: basicForm.employee_company ? 'true' : '', // To trigger fetch when company exists
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -102,7 +103,6 @@ const BasicInfoTab = ({
                 labelKey: 'name',
             },
             designation: {
-                value: basicForm.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -110,7 +110,6 @@ const BasicInfoTab = ({
                 labelKey: 'title',
             },
             department: {
-                value: basicForm.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',

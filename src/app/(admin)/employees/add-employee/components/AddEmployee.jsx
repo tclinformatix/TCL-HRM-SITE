@@ -1119,7 +1119,6 @@ const AddEmployee = ({
         labelKey: 'name',
       },
       location: {
-        value: selectedCompany ? 'true' : '',
         dependsOn: 'company',
         apiKey: 'location',
         responseKey: 'locations',
@@ -1129,7 +1128,6 @@ const AddEmployee = ({
         labelKey: (loc) => loc.location_code ? `${loc.name} - ${loc.location_code}` : (loc.name || loc.label || loc.display || ''),
       },
       department: {
-        value: selectedCompany ? 'true' : '',
         dependsOn: 'company',
         optionalDependsOn: 'working_location',
         apiKey: 'department',
@@ -1140,7 +1138,6 @@ const AddEmployee = ({
         labelKey: 'name',
       },
       designation: {
-        value: selectedCompany ? 'true' : '',
         dependsOn: 'company',
         apiKey: 'designation',
         responseKey: 'designations',

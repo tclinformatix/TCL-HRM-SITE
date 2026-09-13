@@ -108,7 +108,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'name',
             },
             location: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -116,7 +115,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'name',
             },
             designation: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -124,7 +122,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'title',
             },
             department: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',
