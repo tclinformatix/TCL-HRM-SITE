@@ -50,32 +50,52 @@ import Link from 'next/link'
 
 const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, toggleMenu }) => {
   const [open, setOpen] = useState(activeMenuItems.includes(item.key))
-  const [isHovered, setIsHovered] = useState(false)
+  const [isFlyoutOpen, setIsFlyoutOpen] = useState(false)
   const [flyoutStyle, setFlyoutStyle] = useState(null)
   const itemRef = useRef(null)
   const flyoutRef = useRef(null)
+  const pathname = usePathname()
+
+  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
 
   useEffect(() => {
     setOpen(activeMenuItems.includes(item.key))
   }, [activeMenuItems, item.key])
 
-  const toggleMenuItem = (e) => {
-    e.preventDefault()
-    const status = !open
-    setOpen(status)
-    if (toggleMenu) toggleMenu(item, status)
-    return false
-  }
+  // Automatically close flyout on route navigation
+  useEffect(() => {
+    setIsFlyoutOpen(false)
+  }, [pathname])
+
+  // Close flyout when clicking outside
+  useEffect(() => {
+    if (!isCondensed || !isFlyoutOpen) return
+
+    const handleOutsideClick = (e) => {
+      if (
+        itemRef.current &&
+        !itemRef.current.contains(e.target) &&
+        flyoutRef.current &&
+        !flyoutRef.current.contains(e.target)
+      ) {
+        setIsFlyoutOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+    }
+  }, [isCondensed, isFlyoutOpen])
 
   const updateFlyoutPosition = () => {
     if (!itemRef.current) return
-    const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
-    if (!isCondensed) {
-      setFlyoutStyle(null)
-      return
-    }
 
     const rect = itemRef.current.getBoundingClientRect()
+    const navEl = itemRef.current.closest('.main-nav')
+    const navRect = navEl ? navEl.getBoundingClientRect() : null
+    const leftPos = navRect ? navRect.right : rect.right
+
     const PADDING = 12
     const itemCount = item.children?.length || 1
     const estimatedHeight = itemCount * 38 + 52
@@ -90,7 +110,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
 
     setFlyoutStyle({
       position: 'fixed',
-      left: `${rect.right + 6}px`,
+      left: `${leftPos + 2}px`,
       top: `${topPos}px`,
       maxHeight: `${availableHeight}px`,
       zIndex: 9999,
@@ -101,34 +121,22 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
     })
   }
 
-  const handleMouseEnter = () => {
-    setIsHovered(true)
-    updateFlyoutPosition()
-  }
-
-  const handleMouseLeave = (e) => {
-    // Safely check if moving into the portal flyout
-    if (
-      flyoutRef.current &&
-      e.relatedTarget &&
-      e.relatedTarget instanceof Node &&
-      flyoutRef.current.contains(e.relatedTarget)
-    ) {
-      return
+  const toggleMenuItem = (e) => {
+    e.preventDefault()
+    if (isCondensed) {
+      if (!isFlyoutOpen) {
+        updateFlyoutPosition()
+        setIsFlyoutOpen(true)
+      } else {
+        setIsFlyoutOpen(false)
+      }
+      return false
     }
-    setIsHovered(false)
-  }
 
-  const handleFlyoutMouseLeave = (e) => {
-    if (
-      itemRef.current &&
-      e.relatedTarget &&
-      e.relatedTarget instanceof Node &&
-      itemRef.current.contains(e.relatedTarget)
-    ) {
-      return
-    }
-    setIsHovered(false)
+    const status = !open
+    setOpen(status)
+    if (toggleMenu) toggleMenu(item, status)
+    return false
   }
 
   const getActiveClass = useCallback(
@@ -138,14 +146,10 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
     [activeMenuItems],
   )
 
-  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
-
   return (
     <li
       ref={itemRef}
-      className={className}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      className={clsx(className, { 'flyout-active': isCondensed && isFlyoutOpen })}
     >
       <div onClick={toggleMenuItem} aria-expanded={open} role="button" className={clsx(linkClassName)} title={item.label}>
         {item.icon && (
@@ -190,16 +194,15 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
         </Collapse>
       )}
 
-      {/* Portal-rendered Flyout for condensed sidebar (completely immune to scroll clipping) */}
-      {isCondensed && isHovered && flyoutStyle && typeof document !== 'undefined' && ReactDOM.createPortal(
+      {/* Portal-rendered Flyout for condensed sidebar (onClick triggered) */}
+      {isCondensed && isFlyoutOpen && flyoutStyle && typeof document !== 'undefined' && ReactDOM.createPortal(
         <div
           ref={flyoutRef}
           style={flyoutStyle}
           className="condensed-flyout-portal"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={handleFlyoutMouseLeave}
+          onClick={() => setIsFlyoutOpen(false)}
         >
-          <ul className={clsx(subMenuClassName, 'condensed-flyout-menu flex-column')}>
+          <ul className={clsx(subMenuClassName, 'condensed-flyout-menu flex-column')} onClick={(e) => e.stopPropagation()}>
             <li className="menu-flyout-title">{item.label}</li>
             {(item.children || []).map((child, idx) => {
               return (

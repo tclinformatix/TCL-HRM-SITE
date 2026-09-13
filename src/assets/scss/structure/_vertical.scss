@@ -597,6 +597,13 @@ html[data-menu-size='condensed'] {
 html[data-bs-theme='dark'][data-menu-size='condensed'] {
   .main-nav {
     .navbar-nav {
+      .nav-item.flyout-active > .nav-link,
+      .nav-item.flyout-active > div[role='button'] {
+        color: var(--#{$prefix}primary, #4f46e5) !important;
+        background-color: rgba(var(--#{$prefix}primary-rgb, 79, 70, 229), 0.12) !important;
+        border-radius: 6px;
+      }
+
       .nav-item {
         &:hover > .collapse,
         &:hover > .collapsing {
@@ -635,6 +642,8 @@ html[data-bs-theme='dark'][data-menu-size='condensed'] {
 // Condensed Flyout Portal Styling (Renders to body for zero scroll clipping)
 .condensed-flyout-portal {
   pointer-events: auto;
+  padding-left: 10px;
+  margin-left: -10px;
 
   .condensed-flyout-menu {
     position: relative;
