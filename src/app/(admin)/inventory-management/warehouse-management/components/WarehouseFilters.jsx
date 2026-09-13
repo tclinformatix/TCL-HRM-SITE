@@ -23,6 +23,7 @@ const WarehouseFilters = ({
   canAuditViewModel = false,
   onOpenHistory = () => {},
   canExport = false,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
@@ -122,23 +123,20 @@ const WarehouseFilters = ({
       </Row>
 
       {/* Action Buttons in a separate row */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showReset
-            onReset={onClearFilters}
-            resetDisabled={activeFilterCount === 0}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-            showCreate={canCreate}
-            onCreate={onCreateClick}
-            createLabel="Create Warehouse"
-            createDisabled={!company}
-          >
-            <ExportButtons slug="warehouse" companyId={company} canExport={canExport} disabled={!company} />
-          </FilterActionButtons>
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Create Warehouse"
+        createDisabled={!company}
+      >
+        <ExportButtons slug="warehouse" companyId={company} canExport={canExport} disabled={!company} />
+      </FilterActionButtons>
     </FilterContainer>
   )
 }

@@ -1,6 +1,7 @@
-'use client'
+'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Form, Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -14,11 +15,15 @@ const SearchableCheckboxList = ({
   // Array of { id, name, subtitle, badgeText?, badgeTitle?, badgeVariant?, pills? }
   //   pills: [{ text, title?, variant? }] — small tags shown on the meta row
   items = [],
-  selectedIds = [], // Array of string IDs
-  onToggle, // Callback function (id) => void
+  selectedIds: propSelectedIds = [], // Array of string IDs
+  selectedItems = [],
+  onToggle: propOnToggle, // Callback function (id) => void
+  onItemToggle,
   onSelectAll, // Callback function (ids, select) => void
-  onSearchChange = null, // Optional callback function (searchText) => void
-  placeholder = 'Search...',
+  onSearchChange: propOnSearchChange = null, // Optional callback function (searchText) => void
+  onSearch = null,
+  placeholder: propPlaceholder = 'Search...',
+  searchPlaceholder,
   maxHeight = '280px',
   disabled = false,
   label = '',
@@ -32,14 +37,77 @@ const SearchableCheckboxList = ({
   gridMinWidth = '260px',
   hasMore = false,
   onLoadMore = null,
-  loadMoreLoading = false,
+  loadMoreLoading: propLoadMoreLoading = false,
+  loadingMore = false,
+  loading: propLoading = false,
+  isLoading = false,
   dropdown = true,
   className = '',
 }) => {
+  const onToggle = propOnToggle || onItemToggle || (() => {})
+  const selectedIds = (propSelectedIds && propSelectedIds.length > 0) ? propSelectedIds : (selectedItems || [])
+  const onSearchChange = propOnSearchChange || onSearch || null
+  const placeholder = searchPlaceholder || propPlaceholder || 'Search...'
+  const loadMoreLoading = propLoadMoreLoading || loadingMore || false
+  const loading = propLoading || isLoading || false
   const [search, setSearch] = useState('')
   const searchTimerRef = useRef(null)
+  const searchInputRef = useRef(null)
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
+  const triggerRef = useRef(null)
+  const menuRef = useRef(null)
+  const [menuStyle, setMenuStyle] = useState({})
+  const [openUpward, setOpenUpward] = useState(false)
+  const [portalTarget, setPortalTarget] = useState(null)
+
+  useEffect(() => {
+    if (!dropdown || !isOpen || typeof document === 'undefined') return
+    setPortalTarget(document.body)
+  }, [dropdown, isOpen])
+
+  const calculatePosition = useCallback(() => {
+    if (!triggerRef.current) return
+
+    const rect = triggerRef.current.getBoundingClientRect()
+    const viewportPadding = 8
+    const preferredMenuHeight = 320
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
+    const spaceAbove = rect.top - viewportPadding
+    const shouldOpenUpward = spaceBelow < preferredMenuHeight && spaceAbove > spaceBelow
+    setOpenUpward(shouldOpenUpward)
+
+    const maxAvailableHeight = Math.max(120, shouldOpenUpward ? spaceAbove : spaceBelow)
+    const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
+
+    const clientWidth = document.documentElement.clientWidth
+    const menuWidth = Math.max(rect.width, 280)
+    const wouldOverflowRight = rect.left + menuWidth > clientWidth - viewportPadding
+    const horizontalStyle = wouldOverflowRight
+      ? { right: `${clientWidth - rect.right}px` }
+      : { left: `${Math.max(rect.left, viewportPadding)}px` }
+
+    setMenuStyle({
+      position: 'fixed',
+      top: shouldOpenUpward ? 'auto' : `${rect.bottom + 4}px`,
+      bottom: shouldOpenUpward ? `${window.innerHeight - rect.top + 4}px` : 'auto',
+      ...horizontalStyle,
+      width: `${Math.min(rect.width, clientWidth - 2 * viewportPadding)}px`,
+      minWidth: `${Math.min(280, clientWidth - 2 * viewportPadding)}px`,
+      maxWidth: 'min(500px, 95vw)',
+      zIndex: 99999,
+      maxHeight: `${Math.floor(computedMaxHeight)}px`,
+      overflowY: 'auto',
+    })
+  }, [])
+
+  const toggleDropdown = useCallback(() => {
+    if (disabled) return
+    if (!isOpen) {
+      calculatePosition()
+    }
+    setIsOpen((prev) => !prev)
+  }, [disabled, isOpen, calculatePosition])
 
   useEffect(() => {
     return () => {
@@ -48,19 +116,52 @@ const SearchableCheckboxList = ({
   }, [])
 
   useEffect(() => {
-    if (!dropdown) return
+    if (!isOpen || !dropdown) return
+
+    calculatePosition()
+
+    const focusTimer = setTimeout(() => {
+      searchInputRef.current?.focus({ preventScroll: true })
+    }, 50)
+
+    const handleScrollOrResize = (e) => {
+      if (menuRef.current && e?.target instanceof Node && menuRef.current.contains(e.target)) return
+      calculatePosition()
+    }
+
+    window.addEventListener('resize', handleScrollOrResize)
+    window.addEventListener('scroll', handleScrollOrResize, true)
+
+    return () => {
+      clearTimeout(focusTimer)
+      window.removeEventListener('resize', handleScrollOrResize)
+      window.removeEventListener('scroll', handleScrollOrResize, true)
+    }
+  }, [isOpen, dropdown, calculatePosition])
+
+  useEffect(() => {
+    if (!dropdown || !isOpen) return
     const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      const targetNode = event?.target instanceof Node ? event.target : null
+      if (!targetNode) return
+      if (
+        triggerRef.current && !triggerRef.current.contains(targetNode) &&
+        menuRef.current && !menuRef.current.contains(targetNode)
+      ) {
         setIsOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [dropdown])
+  }, [dropdown, isOpen])
+
+  const selectedIdsSet = useMemo(() => {
+    return new Set((selectedIds || []).map((id) => String(id)))
+  }, [selectedIds])
 
   const allSelectedList = useMemo(() => {
-    return items.filter((item) => selectedIds.includes(String(item.id)))
-  }, [items, selectedIds])
+    return items.filter((item) => selectedIdsSet.has(String(item.id)))
+  }, [items, selectedIdsSet])
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase()
@@ -81,29 +182,29 @@ const SearchableCheckboxList = ({
   )
 
   const selectedList = useMemo(() => {
-    return filteredItems.filter((item) => selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    return filteredItems.filter((item) => selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet])
 
   const unselectedList = useMemo(() => {
-    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds])
+    return filteredItems.filter((item) => !selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet])
 
   const dropdownOptions = useMemo(() => {
     if (!dropdown) return filteredItems
-    return filteredItems.filter((item) => !selectedIds.includes(String(item.id)))
-  }, [filteredItems, selectedIds, dropdown])
+    return filteredItems.filter((item) => !selectedIdsSet.has(String(item.id)))
+  }, [filteredItems, selectedIdsSet, dropdown])
 
   const showGroups = !dropdown && selectedIds.length > 0 && !search
 
   const allFilteredSelected = useMemo(() => {
     const listToCheck = dropdown ? dropdownOptions : filteredItems
-    return listToCheck.length > 0 && listToCheck.every((item) => selectedIds.includes(String(item.id)))
-  }, [dropdown, dropdownOptions, filteredItems, selectedIds])
+    return listToCheck.length > 0 && listToCheck.every((item) => selectedIdsSet.has(String(item.id)))
+  }, [dropdown, dropdownOptions, filteredItems, selectedIdsSet])
 
   const noneFilteredSelected = useMemo(() => {
     const listToCheck = dropdown ? allSelectedList : filteredItems
-    return listToCheck.every((item) => !selectedIds.includes(String(item.id)))
-  }, [dropdown, allSelectedList, filteredItems, selectedIds])
+    return listToCheck.every((item) => !selectedIdsSet.has(String(item.id)))
+  }, [dropdown, allSelectedList, filteredItems, selectedIdsSet])
 
   const showSelectAll = useMemo(() => {
     return dropdown ? dropdownOptions.length > 0 : !allFilteredSelected
@@ -127,23 +228,23 @@ const SearchableCheckboxList = ({
   const handleBulkSelect = (select) => {
     if (disabled) return
     if (select) {
-      const targetIds = dropdown ? dropdownOptions.map((item) => String(item.id)) : filteredItems.map((item) => String(item.id))
+      const targetIds = dropdown ? dropdownOptions.map((item) => item.id) : filteredItems.map((item) => item.id)
       if (onSelectAll) {
         onSelectAll(targetIds, true)
       } else {
         targetIds.forEach((id) => {
-          if (!selectedIds.includes(id)) {
+          if (!selectedIdsSet.has(String(id))) {
             onToggle(id)
           }
         })
       }
     } else {
-      const targetIds = dropdown ? selectedIds : filteredItems.filter((item) => selectedIds.includes(String(item.id))).map((item) => String(item.id))
+      const targetIds = dropdown ? selectedIds : filteredItems.filter((item) => selectedIdsSet.has(String(item.id))).map((item) => item.id)
       if (onSelectAll) {
         onSelectAll(targetIds, false)
       } else {
         targetIds.forEach((id) => {
-          if (selectedIds.includes(id)) {
+          if (selectedIdsSet.has(String(id))) {
             onToggle(id)
           }
         })
@@ -214,8 +315,19 @@ const SearchableCheckboxList = ({
       <>
         {/* Search Input Box */}
         <div className="search-box-wrapper mb-2">
-          <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
+          {loading ? (
+            <Spinner
+              animation="border"
+              size="sm"
+              variant="primary"
+              className="search-box-icon"
+              style={{ width: '15px', height: '15px', borderWidth: '2px' }}
+            />
+          ) : (
+            <IconifyIcon icon="solar:magnifer-broken" className="search-box-icon text-muted" />
+          )}
           <Form.Control
+            ref={searchInputRef}
             className="search-box-input"
             placeholder={placeholder}
             value={search}
@@ -229,6 +341,7 @@ const SearchableCheckboxList = ({
                 }, 300)
               }
             }}
+            onKeyDown={(e) => e.stopPropagation()}
             disabled={disabled}
           />
           {search && (
@@ -319,15 +432,24 @@ const SearchableCheckboxList = ({
               </>
             ) : (
               <div className="checkbox-list-grid" style={gridStyle}>
-                {dropdownOptions.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
+                {dropdownOptions.map((item) => renderItem(item, selectedIdsSet.has(String(item.id))))}
               </div>
             )
           ) : (
             <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
-              <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
-              <span className="fs-12 fw-medium">
-                {hasMore ? "All loaded options are selected" : emptyText}
-              </span>
+              {loading ? (
+                <>
+                  <Spinner animation="border" size="sm" variant="primary" className="mb-2" />
+                  <span className="fs-12 fw-medium">Loading options...</span>
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
+                  <span className="fs-12 fw-medium">
+                    {hasMore ? "All loaded options are selected" : emptyText}
+                  </span>
+                </>
+              )}
             </div>
           )}
 
@@ -384,10 +506,11 @@ const SearchableCheckboxList = ({
         <div className="searchable-checkbox-dropdown-wrapper">
           {/* Combined Trigger Box with inline pills */}
           <div
+            ref={triggerRef}
             className={`form-control d-flex align-items-center justify-content-between cursor-pointer flex-wrap gap-2 ${
               disabled ? 'bg-light text-muted' : ''
             }`}
-            onClick={() => !disabled && setIsOpen(!isOpen)}
+            onClick={toggleDropdown}
             style={{
               minHeight: '42px',
               padding: '8px 40px 8px 12px',
@@ -444,22 +567,41 @@ const SearchableCheckboxList = ({
               <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} className="text-muted fs-16" />
             </div>
           </div>
-          {/* Dropdown Menu Container */}
+          {/* Dropdown Menu Container rendered in Portal to prevent clipping in modals */}
           {isOpen && (
-            <div
-              className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                width: '100%',
-                maxWidth: 'min(480px, 100vw)',
-                zIndex: 1050,
-                marginTop: '4px',
-              }}
-            >
-              {renderInnerContent()}
-            </div>
+            typeof document !== 'undefined'
+              ? createPortal(
+                  <div
+                    ref={menuRef}
+                    className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
+                    style={{
+                      ...menuStyle,
+                      backgroundColor: 'var(--bs-card-bg, #fff)',
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {renderInnerContent()}
+                  </div>,
+                  portalTarget || document.body
+                )
+              : (
+                  <div
+                    ref={menuRef}
+                    className="dropdown-menu-box border rounded-3 p-2 shadow-lg animate-fade-in"
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      width: '100%',
+                      maxWidth: 'min(480px, 100vw)',
+                      zIndex: 1050,
+                      marginTop: '4px',
+                      backgroundColor: 'var(--bs-card-bg, #fff)',
+                    }}
+                  >
+                    {renderInnerContent()}
+                  </div>
+                )
           )}
         </div>
       ) : (
@@ -972,6 +1114,18 @@ const SearchableCheckboxList = ({
         html[data-bs-theme='dark'] .searchable-checkbox-dropdown-wrapper .list-item-interactive.item-selected {
           background-color: rgba(96, 75, 235, 0.25) !important;
           border-left-color: #b8aeff !important;
+        }
+
+        /* ── Dropdown Menu Box Styling ── */
+        .dropdown-menu-box {
+          background-color: var(--bs-card-bg, #ffffff) !important;
+          border: 1px solid var(--bs-border-color, #e2e8f0) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        }
+        html[data-bs-theme='dark'] .dropdown-menu-box {
+          background-color: var(--bs-card-bg, #1e2227) !important;
+          border-color: var(--bs-border-color, #2e343b) !important;
+          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
         }
 
         /* ── Selection Pills Scrollable Container ── */

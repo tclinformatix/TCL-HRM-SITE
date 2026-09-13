@@ -22,6 +22,7 @@ import RaisedRequisitionEditModal from './modals/RaisedRequisitionEditModal'
 import RaiseRequisitionModal from './modals/RaiseRequisitionModal'
 import { useRaisedRequisitionTableConfig } from './hooks/useRaisedRequisitionTableConfig'
 import RaisedRequisitionStats from './components/RaisedRequisitionStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 
 const FEATURE_NAME = 'raised-requisitions-for-purchase'
 
@@ -235,12 +236,19 @@ const RaisedRequisitionsPage = () => {
               onCreateClick={raiseModal.show}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
             />
 
             <RaisedRequisitionStats
               stats={statistics}
               show={showStats}
               onToggle={() => setShowStats(!showStats)}
+              onClose={() => setShowStats(false)}
               onStatusClick={(statusKey) => handleFilterChange('status', statusKey)}
             />
 

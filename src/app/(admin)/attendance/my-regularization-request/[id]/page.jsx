@@ -7,7 +7,6 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import AppButton from '@/components/ui/AppButton';
@@ -97,6 +96,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 can={can}
                 api={myRegularizationRequestApi}
                 modelName="My Regularization Request"
+                isHrm={true}
                 setIsEditing={editModal.show}
                 fallbackUrl={fallbackUrl}
                 onDeleteSuccess={handleBack}
@@ -164,20 +164,7 @@ const MyRegularizationRequestDetailsPage = () => {
                             xl={3} lg={4} sm={6} xs={12}
                         />
 
-                        <Col xs={12}>
-                            <hr className="my-2" />
-                            <div className="d-flex justify-content-end">
-                                <SignatoryApprovalButton
-                                    signatory_details={details?.signatory_details || {}}
-                                    signatory_history={details?.signatory_history || {}}
-                                    objectId={details?.id}
-                                    modelName="myregularizationrequest"
-                                    status={reg.status || details?.status}
-                                    onActionSuccess={loadRequestDetails}
-                                    isHrm={true}
-                                />
-                            </div>
-                        </Col>
+
                     </DetailsCard>
                 </Col>
 

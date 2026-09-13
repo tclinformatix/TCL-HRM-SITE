@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, canUpdate }) => {
   const columns = useMemo(
@@ -35,6 +36,12 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
         key: 'status',
         label: 'Status',
         align: 'center',
+        render: (v, record) => (
+          <StatusBadge
+            value={v}
+            status_display={record?.status_display || record?.status_label}
+          />
+        ),
       },
     ],
     [openEdit],

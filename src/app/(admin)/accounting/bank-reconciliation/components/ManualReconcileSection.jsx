@@ -1,12 +1,14 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { Row, Col, Form, Alert } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
@@ -37,7 +39,16 @@ const StatCard = ({ label, value, variant }) => (
  * hitting a bank account in a date window and mark which ones have passed the bank,
  * stamping a bank-pass date.
  */
-const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
+const ManualReconcileSection = ({
+  companyId,
+  companyOptions,
+  onCompany,
+  bankAccount,
+  bankAccounts,
+  bankAccountOptions,
+  onBank,
+  uiPermissions,
+}) => {
   const can = uiPermissions.reconcileEntry
 
   const [busy, setBusy] = useState(false)
@@ -164,10 +175,51 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   }
 
   const appliedFilters = useMemo(() => {
-    return pendingOnly ? [{ key: 'pending_only', label: 'Pending only', value: 'Yes' }] : []
-  }, [pendingOnly])
+    const list = []
+    if (bankAccount) {
+      list.push({
+        key: 'bank',
+        label: 'Bank Account',
+        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+      })
+    }
+    if (activeFilters.from_date) {
+      list.push({
+        key: 'from_date',
+        label: 'From Date',
+        value: activeFilters.from_date,
+      })
+    }
+    if (activeFilters.to_date) {
+      list.push({
+        key: 'to_date',
+        label: 'To Date',
+        value: activeFilters.to_date,
+      })
+    }
+    if (activeFilters.pending_only && activeFilters.pending_only !== '0') {
+      list.push({
+        key: 'pending_only',
+        label: 'Pending only',
+        value: 'Yes',
+      })
+    }
+    return list
+  }, [bankAccount, bankAccountOptions, activeFilters])
 
-  const handleRemoveFilter = () => handleFilterChange('pending_only', '0')
+  const handleRemoveFilter = (key) => {
+    if (key === 'bank') {
+      onBank?.('')
+    } else if (key === 'pending_only') {
+      handleFilterChange('pending_only', '0')
+    } else {
+      handleFilterChange(key, '')
+    }
+  }
+
+  const handleClearFilters = useCallback(() => {
+    patchUrl({ bank: '', from_date: '', to_date: '', pending_only: '', page: '1' })
+  }, [patchUrl])
 
   const { columns } = useManualReconciliationTableConfig({
     selected,
@@ -201,32 +253,52 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
       subName="Accounting"
       title="Manual Reconciliation"
     >
-      <div className="p-3">
+      <div className="px-3 pt-2">
         <FilterContainer
-          activeFilterCount={pendingOnly ? 1 : 0}
+          sticky={false}
+          activeFilterCount={appliedFilters.length}
           appliedFilters={appliedFilters}
           onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
         >
           <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <Form.Label className="small text-muted mb-1">From Date</Form.Label>
+            <Col md={3}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank?.(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={2}>
               <UniversalDatePicker
+                label="From Date"
                 type="date"
                 value={fromDate}
                 onChange={(e) => handleFilterChange('from_date', e.target.value)}
                 style={{ height: '38px' }}
               />
             </Col>
-            <Col md={4}>
-              <Form.Label className="small text-muted mb-1">To Date</Form.Label>
+            <Col md={2}>
               <UniversalDatePicker
+                label="To Date"
                 type="date"
                 value={toDate}
                 onChange={(e) => handleFilterChange('to_date', e.target.value)}
                 style={{ height: '38px' }}
               />
             </Col>
-            <Col md={4} className="pb-2">
+            <Col md={2} className="pb-2">
               <Form.Check
                 type="checkbox"
                 id="pending-only"
@@ -236,8 +308,18 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
               />
             </Col>
           </Row>
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <ResetButton
+                onClick={handleClearFilters}
+                disabled={appliedFilters.length === 0}
+              />
+            </Col>
+          </Row>
         </FilterContainer>
+      </div>
 
+      <div className="px-3 pb-3">
         {!bankAccount && (
           <Alert variant="info" className="mb-3">
             Select a Bank Account, From Date, To Date to View Reconciliations.

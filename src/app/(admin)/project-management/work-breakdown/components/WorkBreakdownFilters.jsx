@@ -29,6 +29,7 @@ const WorkBreakdownFilters = ({
     onBulkHistory,
     canExport = false,
     exportFilters = {},
+    preActions = null,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -71,36 +72,33 @@ const WorkBreakdownFilters = ({
                 ))}
             </Row>
 
-            <Row className="mt-2">
-                <Col xs={12}>
-                    <FilterActionButtons
-                        showReset={true}
-                        onReset={onResetFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        showCreate={canCreate}
-                        onCreate={onCreateClick}
-                        createLabel="Create Work Breakdown"
-                        createDisabled={!company || utilsLoading}
-                        showHistory={canAuditViewModel}
-                        onHistory={onOpenHistory}
-                    >
-                        <BulkActionsDropdown
-                            can={can}
-                            onUpload={onBulkUpload}
-                            onHistory={onBulkHistory}
-                            disabled={!company}
-                        />
-                        <ExportButtons
-                            slug="work-breakdowns"
-                            companyId={company}
-                            reportApi={projectReportApi}
-                            filters={exportFilters}
-                            canExport={canExport}
-                            disabled={!company}
-                        />
-                    </FilterActionButtons>
-                </Col>
-            </Row>
+            <FilterActionButtons
+                preActions={preActions}
+                showReset
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Create Work Breakdown"
+                createDisabled={!company || utilsLoading}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+            >
+                <BulkActionsDropdown
+                    can={can}
+                    onUpload={onBulkUpload}
+                    onHistory={onBulkHistory}
+                    disabled={!company}
+                />
+                <ExportButtons
+                    slug="work-breakdowns"
+                    companyId={company}
+                    reportApi={projectReportApi}
+                    filters={exportFilters}
+                    canExport={canExport}
+                    disabled={!company}
+                />
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

@@ -67,7 +67,6 @@ const ItemStockPanel = ({ companyId, itemId }) => {
 
   return (
     <div className="mb-3 mt-1">
-      <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
       <div className="d-flex align-items-center gap-2 mb-3">
         <div className="bg-soft-primary p-2 rounded-3 text-primary d-flex flex-shrink-0"><IconifyIcon icon="solar:box-bold" className="fs-20" /></div>

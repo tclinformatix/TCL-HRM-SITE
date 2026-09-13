@@ -35,7 +35,35 @@ export const findAllParent = (menuItems, menuItem) => {
 
 export const getMenuItemFromURL = (items, url) => {
   if (!items || !url) return null;
-  const cleanUrl = url.replace(/\/+$/, '') || '/';
+  let cleanUrl = url.replace(/\/+$/, '') || '/';
+
+  // Map employee detail/edit pages back to the "Employee List" active menu item
+  const match = cleanUrl.match(/^\/employees\/([^/]+)(\/edit)?$/);
+  if (match) {
+    const segment = match[1];
+    const excludeSubRoutes = [
+      'employee-list',
+      'add-employee',
+      'company-termination',
+      'employee-resignation',
+      'termination-approval',
+      'termination-signatory',
+      'employee-allowances',
+      'employee-deductions',
+      'employee-loan-request',
+      'employee-salary-management',
+      'employee-salary-structures',
+      'employee-investment',
+      'employee-hierarchy',
+      'employee-working-location-transfer',
+      'employee-working-location-transfer-approval',
+      'employee-working-location-transfer-signatory',
+      'employee-salary-advance-request'
+    ];
+    if (!excludeSubRoutes.includes(segment)) {
+      cleanUrl = '/employees/employee-list';
+    }
+  }
 
   const findMatches = (menuItem) => {
     let matches = [];

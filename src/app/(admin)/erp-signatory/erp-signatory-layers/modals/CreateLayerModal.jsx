@@ -203,28 +203,22 @@ const CreateLayerModal = ({
         </Col>
       </Row>
 
-      {loadingEmployees ? (
-        <div className="text-center py-5">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-2 text-muted">Loading employees…</p>
-        </div>
-      ) : (
-        <SearchableCheckboxList
-          label="Signatories"
-          required
-          items={formattedEmployees}
-          selectedIds={employee_ids.map(String)}
-          onToggle={toggleEmployee}
-          onSelectAll={handleSelectAll}
-          onSearchChange={fetchers.employee}
-          placeholder="Search by name or ID…"
-          disabled={submitting}
-          maxHeight="240px"
-          hasMore={Boolean(hasMoreMap.employee)}
-          onLoadMore={() => handleLoadMore('employee')}
-          loadMoreLoading={loadingMoreMap.employee}
-        />
-      )}
+      <SearchableCheckboxList
+        label="Signatories"
+        required
+        items={formattedEmployees}
+        selectedIds={employee_ids.map(String)}
+        onToggle={toggleEmployee}
+        onSelectAll={handleSelectAll}
+        onSearchChange={fetchers.employee}
+        placeholder="Search by name or ID…"
+        disabled={submitting}
+        maxHeight="240px"
+        hasMore={Boolean(hasMoreMap.employee)}
+        onLoadMore={() => handleLoadMore('employee')}
+        loadMoreLoading={loadingMoreMap.employee}
+        loading={loadingEmployees}
+      />
     </AppModal>
   )
 }

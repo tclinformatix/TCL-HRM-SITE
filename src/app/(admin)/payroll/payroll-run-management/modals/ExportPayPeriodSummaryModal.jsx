@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Form, Row, Col, Modal } from 'react-bootstrap';
+import { Form, Row, Col } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -89,7 +89,28 @@ export const ExportPayPeriodSummaryModal = ({
             }
             size="lg"
             centered={true}
-            showFooter={false}
+            showSubmit={false}
+            cancelLabel="Cancel"
+            extraFooterContent={
+                <AppButton
+                    variant="secondary"
+                    onClick={handleClearFilters}
+                    icon="solar:refresh-broken"
+                    disabled={exporting || !hasActiveOptionalFilters}
+                >
+                    Clear Filters
+                </AppButton>
+            }
+            extraRight={
+                <ExportDropdown
+                    onExport={handleTriggerExport}
+                    can={can}
+                    exportFormat={exportFormat}
+                    disabled={exporting || !company || !selectedPayPeriod}
+                    label="Export"
+                    variant="primary"
+                />
+            }
         >
             <div className="alert alert-info d-flex align-items-start gap-2 py-2 px-3 fs-13 mb-3 border-0 bg-info bg-opacity-10 text-info">
                 <IconifyIcon icon="solar:info-circle-broken" className="fs-18 mt-0_5" />
@@ -144,35 +165,6 @@ export const ExportPayPeriodSummaryModal = ({
                 </Col>
             </Row>
 
-            <Modal.Footer className="d-flex justify-content-end gap-2 pb-1 flex-wrap border-top pt-3 mt-3 px-0 bg-transparent">
-                <div className="d-flex align-items-center justify-content-between w-100">
-                    <AppButton
-                        variant="secondary"
-                        onClick={handleClearFilters}
-                        icon="solar:refresh-broken"
-                        disabled={exporting || !hasActiveOptionalFilters}
-                    >
-                        Clear Filters
-                    </AppButton>
-                    <div className="d-flex align-items-center gap-2">
-                        <AppButton
-                            variant="outline-secondary"
-                            onClick={onHide}
-                            disabled={exporting}
-                        >
-                            Cancel
-                        </AppButton>
-                        <ExportDropdown
-                            onExport={handleTriggerExport}
-                            can={can}
-                            exportFormat={exportFormat}
-                            disabled={exporting || !company || !selectedPayPeriod}
-                            label="Export"
-                            variant="primary"
-                        />
-                    </div>
-                </div>
-            </Modal.Footer>
         </AppModal>
     );
 };

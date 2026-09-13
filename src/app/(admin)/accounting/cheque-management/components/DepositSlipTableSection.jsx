@@ -9,14 +9,29 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
+import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import ResetButton from '@/components/ui/buttons/ResetButton'
+import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useDepositSlipTableConfig } from '../hooks/useDepositSlipTableConfig'
 import DepositSlipModal from '../modals/DepositSlipModal'
 import DepositSlipChequesModal from '../modals/DepositSlipChequesModal'
-import AppButton from '@/components/ui/AppButton'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { chequeApi } from '../utils/chequeApi'
 
-const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+const DepositSlipTableSection = ({
+  companyId,
+  companyOptions,
+  onCompany,
+  bankAccount,
+  bankAccounts,
+  bankAccountOptions,
+  onBank,
+  uiPermissions,
+  showAlert,
+}) => {
   const searchParams = useSearchParams()
 
   const [showModal, setShowModal] = useState(false)
@@ -120,6 +135,11 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
     auditViewModel: uiPermissions.canAuditViewModel,
   }
 
+  const handleClearFilters = useCallback(() => {
+    setSearchText('')
+    patchUrl({ bank: '', search: '', page: '1' })
+  }, [patchUrl, setSearchText])
+
   return (
     <ModuleStateGuard
       apiError={apiError}
@@ -128,7 +148,71 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
       subName="Accounting"
       title="Deposit Slips"
     >
-      <div className="px-3 py-3">
+      <div className="px-3 pt-2">
+        <FilterContainer
+          sticky={false}
+          activeFilterCount={bankAccount ? 1 : 0}
+          appliedFilters={
+            bankAccount
+              ? [
+                  {
+                    key: 'bank',
+                    label: 'Bank Account',
+                    value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+                  },
+                ]
+              : []
+          }
+          onRemoveFilter={() => onBank?.('')}
+          onClearFilters={handleClearFilters}
+        >
+          <Row className="g-2 align-items-end">
+            <Col md={4}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank?.(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <ResetButton
+                onClick={handleClearFilters}
+                disabled={!bankAccount}
+              />
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={recordActions.modelHistoryModal.show}
+              />
+              {uiPermissions.canCreate && (
+                <AppButton
+                  pill
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowModal(true)}
+                  icon="solar:plus-broken"
+                >
+                  New Deposit Slip
+                </AppButton>
+              )}
+            </Col>
+          </Row>
+        </FilterContainer>
+      </div>
+
+      <div className="px-3 pb-3">
         <SmartTableSection
           title="Deposit Slips"
           titleIcon="solar:bill-check-broken"
@@ -147,24 +231,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
           onRowClick={(r) => uiPermissions.canUpdate && setChequesSlip(r)}
           rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
           emptyText="No deposit slips found."
-          headerActions={
-            <>
-              {uiPermissions.canCreate && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setShowModal(true)}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:plus-broken" /> New Deposit Slip
-                </AppButton>
-              )}
-              <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={recordActions.modelHistoryModal.show}
-              />
-            </>
-          }
         />
       </div>
 

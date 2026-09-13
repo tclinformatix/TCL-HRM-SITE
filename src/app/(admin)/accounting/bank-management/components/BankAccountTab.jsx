@@ -18,8 +18,7 @@ import { useBankAccountTableConfig } from '../hooks/useBankAccountTableConfig'
 const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyUUID) => {
-    if (!companyUUID) return {}
-    const response = await bankApi.getBankAccountUtils(companyUUID)
+    const response = await bankApi.getBankAccountUtils(companyUUID || '')
     return response
   }, [])
 
@@ -31,7 +30,11 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     fetchUtils,
     {
       banks: { default: [], deps: [companyId] },
-      status: {},
+      // Same dependency array as `banks`, so the hook groups them into one
+      // request. As a plain mount field it resolved against the hook's zero-arg
+      // mount call — which `fetchUtils` short-circuits to `{}` — and the Status
+      // dropdown came up empty.
+      status: { default: {}, deps: [companyId] },
     },
     {
       companyId: companyId,
@@ -52,6 +55,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     patchUrl,
     activeFilters,
     handleFilterChange,
+    handleClearFilters,
   } = useModuleFilters({
     selectedCompany: companyId,
     setSelectedCompany: () => {},
@@ -196,7 +200,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
       subName="Accounting"
       title="Bank Accounts"
     >
-      <div className="p-3">
+      <div className="p-3 pt-2">
         <BankFilters
           companyOptions={companyOptions}
           company={companyId}
@@ -213,6 +217,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
           onStatusChange={(val) => {
             handleFilterChange('status', val)
           }}
+          onResetFilters={handleClearFilters}
           createLabel="Add Bank Account"
           onCreate={openCreate}
           canCreate={uiPermissions.canCreate}

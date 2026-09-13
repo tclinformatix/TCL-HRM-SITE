@@ -293,9 +293,8 @@ const PasswordResetConfirm = () => {
 
                                         <div className="mb-3 text-center d-grid">
                                             <Button
-                                                variant="danger"
                                                 type="submit"
-                                                className="py-2"
+                                                className="btn-nexora py-2.5 fw-semibold rounded-3 border-0"
                                                 disabled={loading || !userId}
                                             >
                                                 {loading ? (

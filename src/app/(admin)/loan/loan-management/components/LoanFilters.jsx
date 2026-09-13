@@ -22,6 +22,7 @@ const LoanFilters = ({
     onOpenHistory,
     canExport = false,
     onExportClick,
+    preActions = null,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -94,32 +95,30 @@ const LoanFilters = ({
                 </Col>
             </Row>
 
-            <Row className="mt-2">
-                <Col xs={12}>
-                    <FilterActionButtons
-                        showCreate={canCreate}
-                        onCreate={onCreateClick}
-                        createLabel="Create Loan"
-                        createDisabled={!company}
-                        showReset={true}
-                        onReset={onResetFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        showHistory={canAuditViewModel}
-                        onHistory={onOpenHistory}
+            <FilterActionButtons
+                preActions={preActions}
+                showReset
+                onReset={onResetFilters}
+                resetDisabled={activeFilterCount === 0}
+                showCreate={canCreate}
+                onCreate={onCreateClick}
+                createLabel="Create Loan"
+                createDisabled={!company}
+                showHistory={canAuditViewModel}
+                onHistory={onOpenHistory}
+            >
+                {canExport && (
+                    <AppButton
+                        variant="outline-primary"
+                        onClick={onExportClick}
+                        disabled={!company}
+                        icon="solar:download-minimalistic-broken"
+                        pill={true}
                     >
-                        {canExport && (
-                            <AppButton
-                                variant="outline-primary"
-                                onClick={onExportClick}
-                                disabled={!company}
-                                icon="solar:download-minimalistic-broken"
-                            >
-                                Export Reports
-                            </AppButton>
-                        )}
-                    </FilterActionButtons>
-                </Col>
-            </Row>
+                        Export Reports
+                    </AppButton>
+                )}
+            </FilterActionButtons>
         </FilterContainer>
     );
 };

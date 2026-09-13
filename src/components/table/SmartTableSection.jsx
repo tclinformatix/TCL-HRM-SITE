@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -10,6 +10,8 @@ import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import { MENU_ITEMS } from '@/assets/data/menu-items'
+
+import { scrollTableToTop } from '@/utils/scrollUtils'
 
 const findMenuItemByUrl = (items, path) => {
   if (!items || !path) return null
@@ -57,6 +59,7 @@ const SmartTableSection = ({
   onPageSizeChange,
   onPageChange,
   company = '',
+  requireCompany = false,
   onRowClick = null,
   rowLoading = null,
   rowClassName = 'entity-list-row',
@@ -79,21 +82,41 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
-  can = null, // ← NEW: pass can object for standard permission checking
+  can = null, // ← pass can object for standard permission checking
   isNavigation = true,
+  asDropdown = true,
+  actionsDropdownIcon,
+  actionsDropdownVariant,
+  className = '',
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
+  const sectionRef = useRef(null)
 
-  const handlePageChange = onPageChange || ((p) => patchUrl({ page: String(p) }))
-  const handlePageSizeChange =
-    onPageSizeChange ||
-    ((size) =>
+  const handlePageChange = (p) => {
+    // 1. First trigger page change
+    if (onPageChange) {
+      onPageChange(p)
+    } else {
+      patchUrl({ page: String(p) })
+    }
+
+    // 2. Then reliably scroll up to the top across all potential containers
+    scrollTableToTop(sectionRef.current)
+  }
+
+  const handlePageSizeChange = (size) => {
+    if (onPageSizeChange) {
+      onPageSizeChange(size)
+    } else {
       patchUrl({
         page_size: String(size),
         page: '1',
-      }))
+      })
+    }
+    scrollTableToTop(sectionRef.current)
+  }
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname
@@ -167,15 +190,15 @@ const SmartTableSection = ({
   )
 
   const titleBlock = (
-    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+    <span className="fw-semibold text-body-emphasis fs-14 d-flex align-items-center gap-2">
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
-      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
-      {titleBadge !== undefined && titleBadge !== null && (
-        {titleBadge}
-      )}
+      <Badge bg="primary" className="badge-soft-primary border border-primary border-opacity-25 fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
+      {titleBadge}
     </span>
   )
+
+  const isCompanyReady = requireCompany ? Boolean(company) : true
 
   const subHeader = !hideSubHeader && (
     <CardHeader
@@ -185,13 +208,13 @@ const SmartTableSection = ({
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <div className="d-flex align-items-center gap-3 flex-wrap">
           {subHeaderIsCollapsible && arrowButton}
-          {company && titleBlock}
+          {isCompanyReady && titleBlock}
           {bulkActionsSection}
         </div>
 
         {!(subHeaderIsCollapsible && isCollapsed) && (
           <div
-            className="d-flex align-items-center gap-2"
+            className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-sm-auto justify-content-start justify-content-sm-end"
             onClick={subHeaderIsCollapsible ? (event) => event.stopPropagation() : undefined}
           >
             {searchActions}
@@ -201,7 +224,7 @@ const SmartTableSection = ({
                 value={searchText !== undefined ? searchText : (searchValue || '')}
                 onChange={onSearchChange}
                 placeholder={searchPlaceholder}
-                disabled={!company}
+                disabled={requireCompany && !company}
                 width={searchWidth}
               />
             )}
@@ -213,14 +236,14 @@ const SmartTableSection = ({
   )
 
   const cardBody = (
-    <CardBody className="p-3">
+    <CardBody className="p-2 p-sm-3">
       <div className="w-100 overflow-hidden">
         <TableView
           data={data}
           columns={columns}
           actions={actions}
           loading={tableLoading}
-          emptyText={!company ? selectCompanyText : emptyText}
+          emptyText={requireCompany && !company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
           rowLoading={rowLoading}
@@ -232,11 +255,14 @@ const SmartTableSection = ({
           footerCells={footerCells}
           can={can}
           isNavigation={isNavigation}
+          asDropdown={asDropdown}
+          actionsDropdownIcon={actionsDropdownIcon}
+          actionsDropdownVariant={actionsDropdownVariant}
         />
       </div>
 
-      {company && pagination && !tableLoading && data.length > 0 && (
-        <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      {isCompanyReady && pagination && !tableLoading && data.length > 0 && (
+        <div className="mt-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
           <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
             <span>Page</span>
             <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>
@@ -255,7 +281,7 @@ const SmartTableSection = ({
   )
 
   return (
-    <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
+    <Card ref={sectionRef} className={`mb-3 border-0 shadow-sm smart-table-section-animate ${className}`.trim()}>
       {headerActions && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}

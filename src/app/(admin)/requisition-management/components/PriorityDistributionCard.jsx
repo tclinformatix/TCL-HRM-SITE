@@ -39,7 +39,7 @@ const PriorityDistributionCard = ({
             const pct = totalCount > 0 ? Math.round((pCount / totalCount) * 100) : 0
 
             let colorName = 'secondary'
-            if (key === 'URGENT') colorName = 'dark'
+            if (key === 'URGENT') colorName = 'danger'
             else if (key === 'HIGH') colorName = 'danger'
             else if (key === 'MEDIUM') colorName = 'warning'
             else if (key === 'LOW') colorName = 'info'
@@ -62,15 +62,15 @@ const PriorityDistributionCard = ({
                   {/* Left Side: Badge and count, flex-grow, min-w-0 */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
                     <span className="d-flex align-items-center gap-2 min-w-0">
-                      <Badge bg={colorName} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '55px', fontSize: '9px' }}>
+                      <span className={`badge badge-soft-${colorName} border border-${colorName} border-opacity-25 px-2 py-0.5 text-uppercase fw-semibold flex-shrink-0`} style={{ minWidth: '58px', fontSize: '9px' }}>
                         {item.label || key}
-                      </Badge>
+                      </span>
                       <span className="text-muted fs-10 flex-shrink-0 ms-1">({pCount})</span>
                     </span>
                   </div>
                   {/* Right Side: Currency, no wrap, no shrink */}
                   <div className="text-end flex-shrink-0">
-                    <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+                    <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                       {formatVal(pAmount)}
                     </span>
                   </div>

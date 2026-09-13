@@ -15,6 +15,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
 import WorkTypeStatsStrip from './components/WorkTypeStatsStrip';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import CreateWorkTypeModal from './modals/CreateWorkTypeModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
@@ -54,6 +55,8 @@ const WorkTypePage = () => {
         loading: initLoading,
         handleCompanyChange,
     } = useCompanyFilter(() => workTypeApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    const [showStats, setShowStats] = useState(false);
 
     // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
     const {
@@ -108,6 +111,7 @@ const WorkTypePage = () => {
     const bulkUploadModal = useModal();
     const bulkHistoryModal = useModal();
     const [submitting, setSubmitting] = useState(false);
+    const [statsRefreshKey, setStatsRefreshKey] = useState(0);
 
     const recordActions = useRecordActions({
         modelName: 'Work Type',
@@ -119,6 +123,7 @@ const WorkTypePage = () => {
         recordLabel: (row) => row?.work_type || 'Work Type',
         onDeleteSuccess: () => {
             fetchWorkTypes(company, pageNo, pageSize, activeFilters);
+            setStatsRefreshKey((prev) => prev + 1);
         },
     });
 
@@ -129,6 +134,7 @@ const WorkTypePage = () => {
             const res = await workTypeApi.create(payload);
             showToast('Work Type created successfully.', 'success');
             createModal.hide();
+            setStatsRefreshKey((prev) => prev + 1);
             if (res && res.id) {
                 router.push(`/project-management/work-type/${res.id}?company=${company}`);
             } else {
@@ -184,10 +190,22 @@ const WorkTypePage = () => {
                                 project_code: activeFilters.project_code || undefined,
                                 search: activeFilters.search || undefined,
                             }}
+                            preActions={
+                                <AnalyticsButton
+                                    show={showStats}
+                                    onClick={() => setShowStats(!showStats)}
+                                />
+                            }
                         />
 
                         {company && (
-                            <WorkTypeStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                            <WorkTypeStatsStrip
+                                companyId={company}
+                                projectCode={activeFilters.project_code}
+                                isOpen={showStats}
+                                onClose={() => setShowStats(false)}
+                                refreshTrigger={statsRefreshKey}
+                            />
                         )}
 
                         <SmartTableSection
@@ -236,7 +254,10 @@ const WorkTypePage = () => {
                     api={workTypeBulkApi}
                     company={company}
                     title="Bulk Upload Work Types"
-                    onCompleted={() => fetchWorkTypes(company, pageNo, pageSize, activeFilters)}
+                    onCompleted={() => {
+                        fetchWorkTypes(company, pageNo, pageSize, activeFilters);
+                        setStatsRefreshKey((prev) => prev + 1);
+                    }}
                 />
 
                 <BulkJobHistoryModal

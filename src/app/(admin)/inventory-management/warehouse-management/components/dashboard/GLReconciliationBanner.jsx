@@ -1,25 +1,9 @@
 'use client'
 
-import { Alert, Badge } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { fmtMoney } from './dashboardHelpers'
-
-/**
- * GLReconciliationBanner — the inventory-vs-GL alert, made actionable.
- *
- * The previous version painted any non-zero difference red with a dead
- * "OUT OF BALANCE" badge, which is why it stopped being read: at month-end there is
- * almost always a legitimate gap (receipts whose vouchers are not posted yet), so a
- * permanent red banner carries no information.
- *
- * Three states instead of one:
- *   danger   unexplained residual, or the balance cache disagrees with the ledger
- *   warning  a gap exists but every taka of it is attributed to a named cause
- *   hidden   nothing to say
- *
- * And it always ends in a next step — the reconciliation that resolves it.
- */
 
 const MATERIALITY = 0.005
 const isMaterial = (v) => Math.abs(Number(v || 0)) >= MATERIALITY
@@ -37,46 +21,74 @@ const GLReconciliationBanner = ({ gl, company }) => {
 
   const variant = needsInvestigation ? 'danger' : 'warning'
   const reconBase = '/inventory-management/gl-reconciliation'
-  // With an in-flight reconciliation, go straight to it; otherwise land on the live
-  // preview, which explains the gap without committing anyone to opening a period.
   const href = gl.open_reconciliation_id
     ? `${reconBase}/${gl.open_reconciliation_id}?company=${company}`
     : `${reconBase}?company=${company}&tab=preview`
 
+  const isDanger = needsInvestigation
+  const bannerBg = isDanger
+    ? 'rgba(239, 68, 68, 0.08)'
+    : 'rgba(96, 74, 227, 0.08)'
+  const bannerBorder = isDanger
+    ? 'rgba(239, 68, 68, 0.22)'
+    : 'rgba(96, 74, 227, 0.22)'
+  const iconBg = isDanger
+    ? 'rgba(239, 68, 68, 0.15)'
+    : 'rgba(96, 74, 227, 0.15)'
+  const iconColor = isDanger ? '#f87171' : '#818cf8'
+  const btnVariant = isDanger ? 'danger' : 'primary'
+
   return (
-    <Alert variant={variant} className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-3 border-0 shadow-sm rounded-4">
-      <div className="d-flex align-items-start gap-2 min-w-0">
-        <IconifyIcon
-          icon={needsInvestigation ? 'solar:danger-broken' : 'solar:info-circle-broken'}
-          className={`fs-24 text-${variant} flex-shrink-0`}
-        />
+    <div
+      className="d-flex align-items-center justify-content-between gap-3 flex-wrap p-3 mb-3 rounded-3"
+      style={{
+        backgroundColor: bannerBg,
+        border: `1px solid ${bannerBorder}`,
+        transition: 'all 0.2s ease',
+      }}
+    >
+      <div className="d-flex align-items-start gap-2.5 min-w-0">
+        <div
+          className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 mt-0.5"
+          style={{
+            width: 34,
+            height: 34,
+            backgroundColor: iconBg,
+            color: iconColor,
+          }}
+        >
+          <IconifyIcon
+            icon={isDanger ? 'solar:danger-triangle-bold-duotone' : 'solar:info-circle-bold-duotone'}
+            className="fs-20"
+          />
+        </div>
         <div className="min-w-0">
-          <strong className="fs-14 text-dark">
+          <strong className="fs-14 text-body d-block">
             {needsInvestigation ? 'Inventory does not tie out to the GL' : 'Inventory vs GL gap — fully explained'}
           </strong>
 
           <div className="fs-12 text-muted mt-1">
             {isMaterial(residual) && (
               <span className="me-3">
-                Unexplained: <strong className="text-danger">{fmtMoney(residual)}</strong>
+                Unexplained: <strong className="text-danger font-monospace">{fmtMoney(residual)}</strong>
               </span>
             )}
             {isMaterial(drift) && (
               <span className="me-3">
-                Subledger drift: <strong className="text-danger">{fmtMoney(drift)}</strong>
+                Subledger drift: <strong className="text-danger font-monospace">{fmtMoney(drift)}</strong>
               </span>
             )}
             {!needsInvestigation && (
               <span className="me-3">
-                Gap of <strong>{fmtMoney(gross)}</strong>, all of it attributed
+                Gap of <strong className="text-body font-monospace">{fmtMoney(gross)}</strong>, all of it attributed
               </span>
             )}
           </div>
 
           {gl.top_bucket_label && (
             <div className="fs-12 text-muted mt-1">
-              Largest cause: <strong>{gl.top_bucket_label}</strong>
-              {gl.top_bucket_amount != null && ` (${fmtMoney(gl.top_bucket_amount)})`}
+              Largest cause: <strong className="text-body">{gl.top_bucket_label}</strong>
+              {gl.top_bucket_amount != null && <span className="font-monospace"> ({fmtMoney(gl.top_bucket_amount)})</span>}
             </div>
           )}
 
@@ -96,16 +108,20 @@ const GLReconciliationBanner = ({ gl, company }) => {
 
       <div className="d-flex align-items-center gap-2 flex-shrink-0">
         {gl.open_reconciliation_no && (
-          <Badge bg={`soft-${variant}`} text={variant} className="fw-semibold">
+          <Badge bg={`soft-${btnVariant}`} text={btnVariant} className="fw-semibold">
             {gl.open_reconciliation_no} · {gl.open_reconciliation_status}
           </Badge>
         )}
-        <Link href={href} className={`btn btn-${variant} btn-sm rounded-3 fw-semibold`}>
-          <IconifyIcon icon="solar:scale-broken" className="fs-16 me-1" />
-          {gl.open_reconciliation_id ? 'Open reconciliation' : 'Review reconciliation'}
+        <Link
+          href={href}
+          className={`btn btn-soft-${btnVariant} btn-sm rounded-pill fw-semibold d-inline-flex align-items-center gap-1 px-3`}
+          style={{ height: 32 }}
+        >
+          <IconifyIcon icon="solar:scale-bold-duotone" className="fs-16" />
+          {gl.open_reconciliation_id ? 'Open Reconciliation' : 'Review Reconciliation'}
         </Link>
       </div>
-    </Alert>
+    </div>
   )
 }
 

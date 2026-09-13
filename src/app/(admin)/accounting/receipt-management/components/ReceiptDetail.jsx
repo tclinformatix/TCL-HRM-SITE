@@ -1,30 +1,50 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import Button from '@/components/ui/AppButton';
-import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Row, Col, Table, Badge } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
+import AppModal from '@/components/ui/AppModal'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import StatusBadge from '@/components/ui/StatusBadge'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import ReceiptActionModal from '../modals/ReceiptActionModal'
 import { receiptApi } from '../utils/receiptApi'
 import { fmt, STATUS_COLORS, allowedActions } from '../utils/helper'
 
-const Field = ({ label, children }) => (
-  <Col md={3} className="mb-3">
-    <div className="text-muted small">{label}</div>
-    <div className="fw-semibold">{children ?? '—'}</div>
-  </Col>
-)
+const CONFIRM_COPY = {
+  submit: {
+    variant: 'primary',
+    message: 'Submit this receipt for approval? This submits the collection for maker-checker review.',
+  },
+  approve: {
+    variant: 'info',
+    message: 'Approve this receipt? As a maker-checker approver, you confirm the collected funds have been verified.',
+  },
+  post: {
+    variant: 'success',
+    message: 'Post this receipt to the general ledger and settle the linked accounts? This action posts financial journals and cannot be directly undone without reversal.',
+  },
+}
 
 /**
- * Receipt detail — header, lifecycle actions (maker-checker approve/reject/post),
- * AR allocations, the bank/cheque cash leg, and the status history trail.
+ * Receipt detail — standard DetailsPage architecture with DetailsPageHeader,
+ * DetailsCard specifications, AR allocations, Bank/Cheque cash leg, Status History modal,
+ * confirmed maker-checker lifecycle actions, and audit trail.
  */
-const ReceiptDetail = ({ receiptId, uiPermissions, showAlert, onBack }) => {
+const ReceiptDetail = ({ receiptId, can = {}, showAlert, onBack }) => {
   const [receipt, setReceipt] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [action, setAction] = useState(null)
+  const [action, setAction] = useState(null) // cancel / reject / reverse input modal
+  const historyModal = useModal()
+  const statusHistoryModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchReceipt = useCallback(async () => {
     try {
@@ -36,11 +56,13 @@ const ReceiptDetail = ({ receiptId, uiPermissions, showAlert, onBack }) => {
     } finally {
       setLoading(false)
     }
-  }, [receiptId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [receiptId, showAlert])
 
-  useEffect(() => { fetchReceipt() }, [fetchReceipt])
+  useEffect(() => {
+    fetchReceipt()
+  }, [fetchReceipt])
 
-  const runSimpleAction = async (key) => {
+  const runSimpleAction = useCallback(async (key) => {
     try {
       setBusy(true)
       await receiptApi.receipts[key](receipt.id)
@@ -51,17 +73,38 @@ const ReceiptDetail = ({ receiptId, uiPermissions, showAlert, onBack }) => {
     } finally {
       setBusy(false)
     }
-  }
+  }, [receipt, fetchReceipt, showAlert])
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ receipt, ...act })
-    else runSimpleAction(act.key)
+    if (act.needs) {
+      // cancel / reject / reverse need extra input → dedicated modal
+      setAction({ receipt, ...act })
+    } else {
+      // submit / approve / post → confirm first
+      const copy = CONFIRM_COPY[act.key] || {}
+      triggerConfirm({
+        actionName: act.label,
+        variant: copy.variant || 'primary',
+        message: copy.message || `Are you sure you want to ${act.label.toLowerCase()} this receipt?`,
+        onConfirm: () => runSimpleAction(act.key),
+      })
+    }
   }
+
+  // Gate each lifecycle action by permission grant
+  const permByKey = useMemo(() => ({
+    submit: can.submit,
+    approve: can.approve,
+    reject: can.reject,
+    post: can.post,
+    cancel: can.cancel,
+    reverse: can.reverse,
+  }), [can])
 
   if (loading) return <LoadingComponent subName="Accounting" title="Receipt" message="Loading receipt…" />
   if (!receipt) return <div className="p-4 text-muted">Receipt not found.</div>
 
-  const acts = uiPermissions.canUpdate ? allowedActions(receipt) : []
+  const acts = allowedActions(receipt).filter((a) => permByKey[a.key])
   const bank = receipt.bank_transaction_info
   const cheque = receipt.cheque_info || receipt.incoming_cheque_info
   const allocations = receipt.allocations || []
@@ -69,118 +112,204 @@ const ReceiptDetail = ({ receiptId, uiPermissions, showAlert, onBack }) => {
 
   return (
     <div className="p-3">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <Button variant="soft-secondary" size="sm" onClick={onBack}>
-            <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
-          </Button>
-          <h5 className="mb-0">{receipt.receipt_no}</h5>
-          <Badge bg={STATUS_COLORS[receipt.status] || 'secondary'}>{receipt.status_display || receipt.status}</Badge>
-        </div>
-        <div className="d-flex gap-1 flex-wrap">
-          {acts.map((a) => (
-            <Button key={a.key} variant={a.variant} size="sm" disabled={busy} onClick={() => handleAction(a)}>
-              <IconifyIcon icon={a.icon} className="" />{a.label}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <DetailsPageHeader
+        record={receipt}
+        can={can}
+        modelName="Receipt"
+        title={receipt.receipt_no}
+        onBack={onBack}
+        extraActions={
+          <div className="d-flex gap-1 flex-wrap">
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:history-broken"
+              onClick={statusHistoryModal.show}
+            >
+              Status History
+            </AppButton>
+            {can.auditView && (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                icon="solar:document-text-outline"
+                onClick={historyModal.show}
+              >
+                Audit Logs
+              </AppButton>
+            )}
+            {acts.map((a) => (
+              <AppButton
+                key={a.key}
+                variant={a.variant}
+                size="sm"
+                icon={a.icon}
+                disabled={busy}
+                onClick={() => handleAction(a)}
+              >
+                {a.label}
+              </AppButton>
+            ))}
+          </div>
+        }
+      />
 
-      <Row>
-        <Col xl={8}>
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Receipt details</span></CardHeader>
-            <CardBody>
-              <Row>
-                <Field label="Type">{receipt.receipt_type_display || receipt.receipt_type}</Field>
-                <Field label="Method">{receipt.receipt_method_display || receipt.receipt_method}</Field>
-                <Field label="Payer">{receipt.payer_name || '—'}</Field>
-                <Field label="Date">{receipt.receipt_date}</Field>
-                <Field label="Amount">{fmt(receipt.amount)}</Field>
-                <Field label="Allocated">{fmt(receipt.allocated_total)}</Field>
-                <Field label="Unapplied">{fmt(receipt.unapplied_amount)}</Field>
-                <Field label="Rejection reason">{receipt.rejection_reason || '—'}</Field>
-              </Row>
-            </CardBody>
-          </Card>
-
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">AR allocations</span></CardHeader>
-            <CardBody className="p-0">
-              {allocations.length === 0 ? (
-                <div className="p-3 text-muted">No allocations — the full amount credits the AR control / advance account.</div>
-              ) : (
-                <Table className="align-middle mb-0">
-                  <thead className="bg-light-subtle">
-                    <tr><th>Reference</th><th className="text-end" style={{ width: 160 }}>Allocated</th></tr>
-                  </thead>
-                  <tbody>
-                    {allocations.map((a) => (
-                      <tr key={a.id}>
-                        <td>{a.reference || a.target_object_id || '—'}</td>
-                        <td className="text-end fw-semibold">{fmt(a.allocated_amount)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Bank cash leg</span></CardHeader>
-            <CardBody>
-              {bank ? (
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <span><span className="text-muted">Txn:</span> <strong>{bank.txn_no}</strong></span>
-                  <Badge bg="info">{bank.txn_type}</Badge>
-                  <Badge bg={bank.status === 'POSTED' ? 'success' : 'secondary'}>{bank.status}</Badge>
-                  <span><span className="text-muted">Amount:</span> {fmt(bank.amount)}</span>
-                </div>
-              ) : cheque ? (
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <span><span className="text-muted">Cheque:</span> <strong>{cheque.cheque_number}</strong></span>
-                  <Badge bg="secondary">{cheque.status}</Badge>
-                  <span><span className="text-muted">Amount:</span> {fmt(cheque.amount)}</span>
-                  <span className="text-muted small">Bank moves when the cheque clears.</span>
-                </div>
-              ) : (
-                <span className="text-muted">No bank transaction yet — the cash leg posts when the receipt is posted.</span>
-              )}
-            </CardBody>
-          </Card>
+      <Row className="g-3">
+        <Col xl={12}>
+          <DetailsCard title="Receipt Details">
+            <Row className="g-3">
+              <DetailsField label="Type" value={receipt.receipt_type_display || receipt.receipt_type} />
+              <DetailsField label="Method" value={receipt.receipt_method_display || receipt.receipt_method} />
+              <DetailsField label="Payer" value={receipt.payer_name || '—'} />
+              <DetailsField label="Date" value={receipt.receipt_date} />
+              <DetailsField label="Amount" value={fmt(receipt.amount)} fontMonospace />
+              <DetailsField label="Allocated" value={fmt(receipt.allocated_total)} fontMonospace />
+              <DetailsField label="Unapplied" value={fmt(receipt.unapplied_amount)} fontMonospace />
+              <DetailsField label="Bank Account" value={receipt.bank_account_number || receipt.bank_account_name || '—'} />
+              <DetailsField label="Cost Center" value={receipt.cost_center_name || receipt.cost_center || '—'} />
+              <DetailsField label="FX Rate" value={receipt.fx_rate || '1.0'} />
+              <DetailsField label="Rejection Reason" value={receipt.rejection_reason || '—'} />
+              <DetailsField label="Narration" value={receipt.narration || '—'} xl={12} lg={12} md={12} sm={12} />
+            </Row>
+          </DetailsCard>
         </Col>
 
-        <Col xl={4}>
-          <Card className="mb-3">
-            <CardHeader className="py-2 border-bottom"><span className="fw-medium">Status history</span></CardHeader>
-            <CardBody className="p-0">
-              {history.length === 0 ? (
-                <div className="p-3 text-muted">No history yet.</div>
-              ) : (
-                <Table className="align-middle mb-0" size="sm">
-                  <tbody>
-                    {history.map((h, i) => (
-                      <tr key={h.id || i}>
-                        <td>
-                          <Badge bg={STATUS_COLORS[h.to_status] || 'secondary'}>{h.to_status_display || h.to_status}</Badge>
-                          {h.action_note ? <div className="small text-muted mt-1">{h.action_note}</div> : null}
-                        </td>
-                        <td className="text-end small text-muted">{h.acted_at}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-            </CardBody>
-          </Card>
+        <Col xl={12}>
+          <DetailsCard title="AR Allocations">
+            {allocations.length === 0 ? (
+              <div className="p-3 text-muted">
+                No allocations — the full amount credits the AR control / advance account.
+              </div>
+            ) : (
+              <Table className="align-middle mb-0" hover responsive size="sm">
+                <thead className="bg-light-subtle">
+                  <tr>
+                    <th>Reference (Invoice / IPC No.)</th>
+                    <th className="text-end" style={{ width: 180 }}>Allocated Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allocations.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <span className="fw-medium">{a.reference || a.target_object_id || '—'}</span>
+                      </td>
+                      <td className="text-end font-monospace fw-semibold">
+                        {fmt(a.allocated_amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </DetailsCard>
+        </Col>
+
+        <Col xl={12}>
+          <DetailsCard title="Bank Cash Leg">
+            {bank ? (
+              <div className="d-flex align-items-center gap-3 flex-wrap p-2 border rounded bg-light-subtle">
+                <span>
+                  <span className="text-muted small">Txn:</span>{' '}
+                  <strong className="font-monospace">{bank.txn_no}</strong>
+                </span>
+                <Badge bg="info">{bank.txn_type}</Badge>
+                <StatusBadge value={bank.status} />
+                <span>
+                  <span className="text-muted small">Amount:</span>{' '}
+                  <strong className="font-monospace">{fmt(bank.amount)}</strong>
+                </span>
+              </div>
+            ) : cheque ? (
+              <div className="d-flex align-items-center gap-3 flex-wrap p-2 border rounded bg-light-subtle">
+                <span>
+                  <span className="text-muted small">Cheque:</span>{' '}
+                  <strong className="font-monospace">{cheque.cheque_number}</strong>
+                </span>
+                <StatusBadge value={cheque.status} />
+                <span>
+                  <span className="text-muted small">Amount:</span>{' '}
+                  <strong className="font-monospace">{fmt(cheque.amount)}</strong>
+                </span>
+                <span className="text-muted small">Bank moves when the cheque clears.</span>
+              </div>
+            ) : (
+              <div className="p-2 text-muted small">
+                No bank transaction yet — the cash leg posts when the receipt is posted.
+              </div>
+            )}
+          </DetailsCard>
         </Col>
       </Row>
+
+      {/* Status History Modal */}
+      <AppModal
+        show={statusHistoryModal.open}
+        onHide={statusHistoryModal.hide}
+        title={`Status History — ${receipt.receipt_no}`}
+        size="lg"
+        showSubmit={false}
+        cancelLabel="Close"
+      >
+        {history.length === 0 ? (
+          <div className="text-center py-4 text-muted">
+            <IconifyIcon icon="solar:history-broken" className="fs-32 mb-2 d-block mx-auto text-muted" />
+            No status history recorded yet.
+          </div>
+        ) : (
+          <Table className="align-middle mb-0" hover responsive size="sm">
+            <thead className="bg-light-subtle">
+              <tr>
+                <th style={{ width: 140 }}>Status</th>
+                <th>Action / Note</th>
+                <th className="text-end" style={{ width: 220 }}>Date &amp; Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((h, i) => (
+                <tr key={h.id || i}>
+                  <td className="py-2">
+                    <StatusBadge
+                      value={h.to_status}
+                      status_display={h.to_status_display}
+                    />
+                  </td>
+                  <td className="py-2">
+                    {h.action_note ? (
+                      <span className="text-dark fs-13">{h.action_note}</span>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                    {h.acted_by && (
+                      <div className="text-muted fs-11 mt-0.5">By: {h.acted_by}</div>
+                    )}
+                  </td>
+                  <td className="text-end small text-muted py-2 font-monospace">
+                    {h.acted_at}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </AppModal>
+
+      <ActionConfirmModal {...confirmModalProps} />
+
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={() => receiptApi.receipts.getHistory(receiptId)}
+        modelName="Receipt"
+      />
 
       <ReceiptActionModal
         action={action}
         onHide={() => setAction(null)}
-        onDone={() => { setAction(null); fetchReceipt() }}
+        onDone={() => {
+          setAction(null)
+          fetchReceipt()
+        }}
         showAlert={showAlert}
       />
     </div>

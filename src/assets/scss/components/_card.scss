@@ -40,3 +40,128 @@
     margin-bottom: $spacer;
     color: $text-muted;
 }
+
+// Global Details Page Text & Content Entrance Animations
+@keyframes detailsTextSlideIn {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes detailsCardSoftFade {
+    0% {
+        opacity: 0.3;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes kpiTileEntrance {
+    0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.details-card-animated {
+    animation: detailsCardSoftFade 0.5s cubic-bezier(0.25, 1, 0.4, 1) both;
+
+    // Card header title & actions
+    .card-header h6,
+    .card-header .card-title,
+    .card-header > div {
+        animation: detailsTextSlideIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        will-change: transform, opacity;
+    }
+
+    // Card body fields and content
+    .card-body [class*="col-"],
+    .card-body > .row > [class*="col-"],
+    .card-body > p,
+    .card-body > div {
+        animation: detailsTextSlideIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        will-change: transform, opacity;
+
+        @for $i from 1 through 16 {
+            &:nth-child(#{$i}) {
+                animation-delay: #{$i * 0.025}s;
+            }
+        }
+    }
+}
+
+.details-header-animated {
+    animation: detailsTextSlideIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    will-change: transform, opacity;
+}
+
+.kpi-tile-animated {
+    animation: kpiTileEntrance 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+}
+
+// Automatic staggered cascade for KPI tiles in a row
+.col:nth-child(1) .kpi-tile-animated, .col-6:nth-child(1) .kpi-tile-animated, [class*="col-"]:nth-child(1) .kpi-tile-animated { animation-delay: 0.08s; }
+.col:nth-child(2) .kpi-tile-animated, .col-6:nth-child(2) .kpi-tile-animated, [class*="col-"]:nth-child(2) .kpi-tile-animated { animation-delay: 0.18s; }
+.col:nth-child(3) .kpi-tile-animated, .col-6:nth-child(3) .kpi-tile-animated, [class*="col-"]:nth-child(3) .kpi-tile-animated { animation-delay: 0.28s; }
+.col:nth-child(4) .kpi-tile-animated, .col-6:nth-child(4) .kpi-tile-animated, [class*="col-"]:nth-child(4) .kpi-tile-animated { animation-delay: 0.38s; }
+
+// Automatic staggered cascade for consecutive rows/cards
+.row:nth-of-type(1) .details-card-animated .card-header h6 { animation-delay: 0.02s; }
+.row:nth-of-type(2) .details-card-animated .card-header h6 { animation-delay: 0.08s; }
+.row:nth-of-type(3) .details-card-animated .card-header h6 { animation-delay: 0.14s; }
+.row:nth-of-type(4) .details-card-animated .card-header h6 { animation-delay: 0.20s; }
+.row:nth-of-type(5) .details-card-animated .card-header h6 { animation-delay: 0.26s; }
+.row:nth-of-type(6) .details-card-animated .card-header h6 { animation-delay: 0.32s; }
+
+.row:nth-of-type(2) .details-card-animated .card-body [class*="col-"] {
+    @for $i from 1 through 16 {
+        &:nth-child(#{$i}) {
+            animation-delay: #{0.08 + ($i * 0.025)}s;
+        }
+    }
+}
+
+.row:nth-of-type(3) .details-card-animated .card-body [class*="col-"] {
+    @for $i from 1 through 16 {
+        &:nth-child(#{$i}) {
+            animation-delay: #{0.14 + ($i * 0.025)}s;
+        }
+    }
+}
+
+.row:nth-of-type(4) .details-card-animated .card-body [class*="col-"] {
+    @for $i from 1 through 16 {
+        &:nth-child(#{$i}) {
+            animation-delay: #{0.20 + ($i * 0.025)}s;
+        }
+    }
+}
+
+.row:nth-of-type(5) .details-card-animated .card-body [class*="col-"] {
+    @for $i from 1 through 16 {
+        &:nth-child(#{$i}) {
+            animation-delay: #{0.26 + ($i * 0.025)}s;
+        }
+    }
+}
+
+.row:nth-of-type(6) .details-card-animated .card-body [class*="col-"] {
+    @for $i from 1 through 16 {
+        &:nth-child(#{$i}) {
+            animation-delay: #{0.32 + ($i * 0.025)}s;
+        }
+    }
+}
+
+

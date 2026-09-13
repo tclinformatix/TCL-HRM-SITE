@@ -2,15 +2,12 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Tab, Nav, Row, Col } from 'react-bootstrap'
+import { Tab, Nav } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
-import FilterContainer from '@/components/ui/FilterContainer'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
-import CompanyFilter from '@/components/ui/CompanyFilter'
 import ChequeTableSection from './ChequeTableSection'
 import ChequeBookTableSection from './ChequeBookTableSection'
 import DepositSlipTableSection from './DepositSlipTableSection'
@@ -102,52 +99,21 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Loading companies…" />
   }
 
-  const shared = { companyId, bankAccount, bankAccounts, bankAccountOptions, showAlert }
+  const shared = {
+    companyId,
+    companyOptions,
+    onCompany,
+    bankAccount,
+    bankAccounts,
+    bankAccountOptions,
+    onBank,
+    showAlert,
+  }
 
   return (
     <div>
-      {/* Shared scope bar */}
-      <div className="px-3 pt-3">
-        <FilterContainer
-          activeFilterCount={bankAccount ? 1 : 0}
-          appliedFilters={
-            bankAccount
-              ? [
-                  {
-                    key: 'bank',
-                    label: 'Bank Account',
-                    value: bankAccountOptions.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
-                  },
-                ]
-              : []
-          }
-          onRemoveFilter={() => onBank('')}
-        >
-          <Row className="g-2 align-items-end">
-            <Col md={4}>
-              <CompanyFilter
-                options={companyOptions}
-                value={companyId}
-                onChange={(e) => onCompany(e.target.value)}
-                placeholder="Select company..."
-              />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Bank Account"
-                options={bankAccountOptions}
-                value={bankAccount}
-                onChange={(e) => onBank(e.target.value)}
-                placeholder="All bank accounts"
-                showIcon={false}
-              />
-            </Col>
-          </Row>
-        </FilterContainer>
-      </div>
-
       <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k || firstAuthorizedTab)}>
-        <Nav variant="tabs" className="px-3 pt-2">
+        <Nav variant="tabs" className="px-3 pt-3 mb-0">
           {uiPermissions.register.canView && (
             <Nav.Item>
               <Nav.Link eventKey="register" className="d-inline-flex align-items-center gap-1">
@@ -215,7 +181,7 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
           </Tab.Pane>
           <Tab.Pane eventKey="templates" mountOnEnter unmountOnExit>
             {uiPermissions.templates.canView ? (
-              <PrintTemplatesTab companyId={companyId} uiPermissions={uiPermissions.templates} showAlert={showAlert} />
+              <PrintTemplatesTab {...shared} uiPermissions={uiPermissions.templates} />
             ) : (
               <AccessDeniedView tabName="Print Templates" onBack={() => setActiveTab(lastValidTab || firstAuthorizedTab)} />
             )}

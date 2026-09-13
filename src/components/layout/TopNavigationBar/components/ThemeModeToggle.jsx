@@ -3,16 +3,37 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import React from 'react';
+
 const ThemeModeToggle = () => {
   const {
     theme,
     changeTheme
   } = useLayoutContext();
   const isDark = theme === 'dark';
-  return <div className="topbar-item">
-      <button type="button" onClick={() => changeTheme(isDark ? 'light' : 'dark')} className="topbar-button" id="light-dark-mode">
-        {theme == 'dark' ? <IconifyIcon icon="ri:sun-line" className="fs-24 dark-mode" /> : <IconifyIcon icon="ri:moon-line" className="fs-24 light-mode" />}
+
+  const handleToggle = () => {
+    changeTheme(isDark ? 'light' : 'dark');
+  };
+
+  return (
+    <div className="topbar-item">
+      <button
+        type="button"
+        onClick={handleToggle}
+        className="topbar-button theme-toggle-btn"
+        id="light-dark-mode"
+        title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      >
+        <span className="theme-toggle-icon-wrap">
+          {isDark ? (
+            <IconifyIcon icon="ri:sun-line" className="fs-22 dark-mode theme-icon-sun" />
+          ) : (
+            <IconifyIcon icon="ri:moon-line" className="fs-22 light-mode theme-icon-moon" />
+          )}
+        </span>
       </button>
-    </div>;
+    </div>
+  );
 };
+
 export default ThemeModeToggle;

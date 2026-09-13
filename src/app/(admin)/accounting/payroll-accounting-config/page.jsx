@@ -1,25 +1,44 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
+import { Alert, Card, CardBody, Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import CardTabs from '@/components/ui/CardTabs';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useOpt from '@/hooks/useOpt';
 import useModulePermissions from '@/hooks/useModulePermissions';
+import useTabState from '@/hooks/useTabState';
 import { useModal } from '@/hooks/useModalView';
 import { showToast } from '@/utils/toast';
 
 import PayrollConfigForm from './components/PayrollConfigForm';
+import ComponentAccountMapTab from './components/ComponentAccountMapTab';
+import PayrollReadinessBanner from './components/PayrollReadinessBanner';
+import usePayrollComponentCoverage from './hooks/usePayrollComponentCoverage';
 import { payrollAccountingConfigApi } from './utils/payrollAccountingConfigApi';
+
+// Two views of one company's payroll accounting. They share the company
+// filter and the readiness banner above them, because both are scoped to
+// the same company and the banner answers the question that decides whether either
+// of them matters yet.
+//
+// A third tab used to live here for location -> cost centre mapping. Cost centres are
+// tagged in exactly one place now — Accounting Configuration > Cost Center, via
+// `cost_center_location` and `is_payroll_default` — so there is nothing left to configure
+// on this page for them.
+const TABS = [
+    { eventKey: 'accounts', label: 'Accounts', icon: 'solar:wallet-money-broken' },
+    { eventKey: 'components', label: 'Component Accounts', icon: 'solar:checklist-minimalistic-broken' },
+];
 
 const FIELDS = [
     'payroll_journal', 'disbursement_journal',
     'basic_salary_expense', 'allowance_expense_default', 'overtime_expense', 'bonus_expense',
-    'salary_payable', 'tax_payable', 'other_deductions_payable_default',
+    'salary_payable', 'tax_payable', 'other_deductions_payable_default', 'mess_fooding_payable',
     'employee_loan_receivable', 'employee_advance', 'loan_interest_income',
     'default_payroll_bank_account', 'default_cash_account',
 ];
@@ -43,6 +62,10 @@ const PayrollAccountingConfigPage = () => {
         () => payrollAccountingConfigApi.getUtils({ static: 'true' }).then((r) => r.companies || []),
     );
 
+    // `company_name`, not `name`: these come from ERP's CompanyModelSnapshot
+    // serializer, which has no `name` field at all.
+    const companyOptions = useOpt(companies, 'id', 'company_name');
+
     const [utilsData, setUtilsData] = useState({});
     const [config, setConfig] = useState(null);
     const [statusInfo, setStatusInfo] = useState(null);
@@ -51,6 +74,7 @@ const PayrollAccountingConfigPage = () => {
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [apiError, setApiError] = useState(null);
+    const [activeTab, setActiveTab] = useTabState('tab', 'accounts');
 
     const historyModal = useModal();
 
@@ -67,7 +91,22 @@ const PayrollAccountingConfigPage = () => {
             label: [b['bank__name'], b.account_number, b.account_name]
                 .filter(Boolean).join(' · '),
         })),
+        // No cost_centers here on purpose: they are configured in Accounting
+        // Configuration > Cost Center, which is the only place they are tagged.
     }), [utilsData]);
+
+    // The HRM company id, which is what the allowance/deduction catalogue is
+    // keyed by. It rides along on the ERP company snapshot as `reference_id`;
+    // the ERP uuid would silently return an empty catalogue.
+    const hrmCompanyId = useMemo(() => {
+        const selected = (utilsData.companies || companies || [])
+            .find((c) => String(c.id) === String(company));
+        return selected?.reference_id || '';
+    }, [utilsData.companies, companies, company]);
+
+    // The half of readiness ERP cannot answer: the allowance/deduction catalogue is HRM's,
+    // the mappings and defaults are ERP's, and only the browser holds both.
+    const coverage = usePayrollComponentCoverage(company, hrmCompanyId, config);
 
     const load = useCallback(async () => {
         if (!company) return;
@@ -123,8 +162,8 @@ const PayrollAccountingConfigPage = () => {
         }
     };
 
+    // The form marks these fields; the banner explains them.
     const missing = statusInfo?.missing || [];
-    const unassigned = statusInfo?.unassigned_employee_count || 0;
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -139,48 +178,17 @@ const PayrollAccountingConfigPage = () => {
                 <Row className="mb-3">
                     <Col xs={12} md={4} lg={3}>
                         <CompanyFilter
-                            options={companies}
+                            options={companyOptions}
                             value={company}
                             onChange={(e) => handleCompanyChange(e.target.value)}
-                            valueKey="id"
-                            labelKey="name"
                         />
                     </Col>
                 </Row>
 
-                {/* Readiness first. This is the question the screen exists to answer, and it
-                    is the same answer HRM's preflight gets — so the two cannot disagree
-                    about whether payroll can reach the ledger. */}
-                {statusInfo && (
-                    <Alert
-                        variant={statusInfo.configured ? 'success' : 'warning'}
-                        className="d-flex align-items-start gap-2 fs-13">
-                        <IconifyIcon
-                            icon={statusInfo.configured ? 'bx:check-circle' : 'bx:error-circle'}
-                            className="fs-4 flex-shrink-0 mt-1"
-                        />
-                        <div>
-                            <div className="fw-semibold mb-1">
-                                {statusInfo.configured
-                                    ? 'This company can post payroll to the ledger.'
-                                    : 'Payroll cannot be posted to the ledger yet.'}
-                            </div>
-                            <div>{statusInfo.detail}</div>
-                            {missing.length > 0 && (
-                                <div className="mt-1">
-                                    Missing:{' '}
-                                    <span className="font-monospace">{missing.join(', ')}</span>
-                                </div>
-                            )}
-                            {unassigned > 0 && (
-                                <div className="mt-1">
-                                    {unassigned} employee{unassigned === 1 ? '' : 's'} still
-                                    need a cost centre — assign them from the payroll run screen.
-                                </div>
-                            )}
-                        </div>
-                    </Alert>
-                )}
+                {/* Readiness first. This is the question the screen exists to answer, and the
+                    accrual half is the same answer HRM's preflight gets — so the two cannot
+                    disagree about whether payroll can reach the ledger. */}
+                <PayrollReadinessBanner statusInfo={statusInfo} coverage={coverage} />
 
                 {!company ? (
                     <Alert variant="light" className="fs-13">
@@ -192,25 +200,40 @@ const PayrollAccountingConfigPage = () => {
                         Loading configuration…
                     </div>
                 ) : (
-                    <PayrollConfigForm
-                        formData={formData}
-                        config={config}
-                        isEditing={isEditing}
-                        submitting={submitting}
-                        canUpdate={can.update || can.create}
-                        canAudit={can.auditViewModel}
-                        optionSets={optionSets}
-                        missing={missing}
-                        onFormChange={(key, value) =>
-                            setFormData((prev) => ({ ...prev, [key]: value }))}
-                        onEdit={() => setIsEditing(true)}
-                        onCancel={() => {
-                            setFormData(config ? toForm(config) : EMPTY_FORM);
-                            setIsEditing(false);
-                        }}
-                        onSubmit={handleSubmit}
-                        onShowHistory={historyModal.show}
-                    />
+                    <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+                        <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
+                        <CardBody className="p-3">
+                            {activeTab === 'components' ? (
+                                <ComponentAccountMapTab
+                                    companyId={company}
+                                    hrmCompanyId={hrmCompanyId}
+                                    accountOptions={optionSets.accounts}
+                                    config={config}
+                                    canUpdate={can.update || can.create}
+                                />
+                            ) : (
+                                <PayrollConfigForm
+                                    formData={formData}
+                                    config={config}
+                                    isEditing={isEditing}
+                                    submitting={submitting}
+                                    canUpdate={can.update || can.create}
+                                    canAudit={can.auditViewModel}
+                                    optionSets={optionSets}
+                                    missing={missing}
+                                    onFormChange={(key, value) =>
+                                        setFormData((prev) => ({ ...prev, [key]: value }))}
+                                    onEdit={() => setIsEditing(true)}
+                                    onCancel={() => {
+                                        setFormData(config ? toForm(config) : EMPTY_FORM);
+                                        setIsEditing(false);
+                                    }}
+                                    onSubmit={handleSubmit}
+                                    onShowHistory={historyModal.show}
+                                />
+                            )}
+                        </CardBody>
+                    </Card>
                 )}
 
                 <HistoryViewModal

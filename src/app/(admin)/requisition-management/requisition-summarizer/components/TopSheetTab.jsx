@@ -257,72 +257,146 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
 
   return (
     <div>
-      {/* Stat Cards */}
-      <Row className="mb-4 g-3">
-        <Col md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--primary overflow-hidden">
-            <Card.Body className="py-4 position-relative">
-              <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
-                <IconifyIcon icon="solar:wallet-bold" className="fs-120" />
+      {/* --- Executive KPI Stat Cards --- */}
+      <Row className="mb-3 g-3">
+        {/* Total Requisition Card */}
+        <Col xs={12} md={4}>
+          <Card className="rs-card rs-stat-card rs-stat-card--primary h-100">
+            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+              <div>
+                <div className="rs-stat-label mb-1">Total Requisition</div>
+                <div className="rs-stat-amount">{formatCurrency(totals.grand_total)}</div>
+                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
+                  <span className="fw-semibold text-body">{headers.length}</span>
+                  <span>project item{headers.length !== 1 ? 's' : ''} summarized</span>
+                </div>
               </div>
-              <div className="small opacity-75 text-uppercase fw-semibold mb-1">Total Requisition Amount</div>
-              <div className="fs-24 fw-bold">{formatCurrency(totals.grand_total)}</div>
+              <div className="rs-stat-icon-wrap">
+                <IconifyIcon icon="solar:wallet-money-bold-duotone" className="fs-24" />
+              </div>
             </Card.Body>
           </Card>
         </Col>
-        <Col md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--success overflow-hidden">
-            <Card.Body className="py-4 position-relative">
-              <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
-                <IconifyIcon icon="solar:card-transfer-bold" className="fs-120" />
+
+        {/* Already Paid Card */}
+        <Col xs={12} md={4}>
+          <Card className="rs-card rs-stat-card rs-stat-card--success h-100">
+            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+              <div>
+                <div className="rs-stat-label mb-1">Already Paid</div>
+                <div className="rs-stat-amount">{formatCurrency(totals.grand_paid)}</div>
+                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
+                  {totals.grand_total > 0 ? (
+                    <span className="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5">
+                      {((totals.grand_paid / totals.grand_total) * 100).toFixed(1)}% settled
+                    </span>
+                  ) : (
+                    <span>0.0% settled</span>
+                  )}
+                </div>
               </div>
-              <div className="small opacity-75 text-uppercase fw-semibold mb-1">Already Paid Amount</div>
-              <div className="fs-24 fw-bold">{formatCurrency(totals.grand_paid)}</div>
+              <div className="rs-stat-icon-wrap">
+                <IconifyIcon icon="solar:check-circle-bold-duotone" className="fs-24" />
+              </div>
             </Card.Body>
           </Card>
         </Col>
-        <Col md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--danger overflow-hidden">
-            <Card.Body className="py-4 position-relative">
-              <div className="position-absolute end-0 bottom-0 opacity-10 mb-n3 me-n3">
-                <IconifyIcon icon="solar:danger-triangle-bold" className="fs-120" />
+
+        {/* Total Due Card */}
+        <Col xs={12} md={4}>
+          <Card className="rs-card rs-stat-card rs-stat-card--danger h-100">
+            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
+              <div>
+                <div className="rs-stat-label mb-1">Total Due Amount</div>
+                <div className="rs-stat-amount">{formatCurrency(totals.grand_due)}</div>
+                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
+                  {totals.grand_total > 0 ? (
+                    <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-1.5 py-0.5">
+                      {((totals.grand_due / totals.grand_total) * 100).toFixed(1)}% remaining
+                    </span>
+                  ) : (
+                    <span>0.0% remaining</span>
+                  )}
+                </div>
               </div>
-              <div className="small opacity-75 text-uppercase fw-semibold mb-1">Total Due Amount</div>
-              <div className="fs-24 fw-bold">{formatCurrency(totals.grand_due)}</div>
+              <div className="rs-stat-icon-wrap">
+                <IconifyIcon icon="solar:danger-triangle-bold-duotone" className="fs-24" />
+              </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      {/* Main Table Card */}
-      <Card className="rs-card rs-table-card overflow-hidden">
-        <Card.Header className="rs-top-sheet-header border-bottom-0 py-3 px-3 px-lg-4">
-          <div className="d-flex align-items-start justify-content-between gap-3 flex-wrap">
-            <div className="d-flex flex-column gap-1">
-              <span className="rs-top-sheet-kicker">Top Sheet</span>
-              <h5 className="mb-0 fw-bold rs-top-sheet-title">Daily Requisition Summary</h5>
-            </div>
-
-            <div className="d-flex flex-column align-items-center justify-content-center text-center flex-grow-1 rs-top-sheet-meta">
-              <div className="fw-semibold rs-top-sheet-meta-date">{formatDate(date)}</div>
-              <div className="small text-muted">
-                {summarizeStatus === 'SUCCESS' && headers.length > 0 ? (
-                  <>
-                    <span className="fw-semibold text-body">{headers.length}</span> total record{headers.length !== 1 ? 's' : ''} in the current view
-                  </>
-                ) : (
-                  'Summary records will appear here once the top sheet is generated.'
+      {/* --- Main Table Dashboard Card --- */}
+      <Card className="rs-card overflow-hidden">
+        {/* Unified Card Header & Toolbar */}
+        <div className="rs-top-sheet-header">
+          <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            {/* Title & Metadata */}
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <span className="rs-kicker-badge">
+                <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-14" />
+                Top Sheet
+              </span>
+              <h5 className="mb-0 fw-bold fs-16 text-body">Daily Requisition Summary</h5>
+              <div className="d-inline-flex align-items-center gap-2 ms-md-2">
+                <span className="rs-meta-pill">
+                  <IconifyIcon icon="solar:calendar-bold-duotone" className="text-primary fs-14" />
+                  {formatDate(date)}
+                </span>
+                {summarizeStatus === 'SUCCESS' && headers.length > 0 && (
+                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
+                    {headers.length} Records
+                  </span>
                 )}
               </div>
             </div>
 
-            <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+            {/* Actions & Tools */}
+            <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
+              {/* Search Box */}
+              <div className="rs-search-input">
+                <InputGroup size="sm">
+                  <InputGroup.Text>
+                    <IconifyIcon icon="solar:magnifer-broken" />
+                  </InputGroup.Text>
+                  <Form.Control
+                    placeholder="Search particulars, remarks, project..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                  />
+                  {searchText && (
+                    <AppButton
+                      variant="outline-secondary"
+                      size="sm"
+                      onClick={() => setSearchText('')}
+                      className="px-2"
+                    >
+                      <IconifyIcon icon="solar:close-circle-broken" />
+                    </AppButton>
+                  )}
+                </InputGroup>
+              </div>
+
+              {/* Regenerate Action */}
               {summarizeStatus === 'SUCCESS' && headers.length > 0 && permissions.canCreate && (
-                <AppButton variant="primary" size="sm" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-1">
-                  {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  onClick={handleSummarize}
+                  disabled={submitting}
+                  className="d-flex align-items-center gap-1"
+                >
+                  {submitting ? (
+                    <Spinner animation="border" size="sm" />
+                  ) : (
+                    <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-16" />
+                  )}
                   {submitting ? 'Regenerating...' : 'Re-generate'}
                 </AppButton>
               )}
+
+              {/* Exports */}
               {permissions.canExport && (
                 <>
                   <AppButton
@@ -330,97 +404,107 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     size="sm"
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:file-text-broken" />
-                    PDF Export
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:file-text-bold-duotone" className="fs-16" />
+                    PDF
                   </AppButton>
                   <AppButton
                     variant="soft-success"
                     size="sm"
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:document-broken" />
-                    Excel Export
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
+                    Excel
                   </AppButton>
                 </>
               )}
+
+              {/* Audit Model History */}
               {permissions.canAuditViewModel && (
-                <AppButton variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-broken" />
-                  Model History
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  onClick={() => setShowModelHistoryModal(true)}
+                  className="d-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:history-bold-duotone" className="fs-16" />
+                  History
                 </AppButton>
               )}
             </div>
           </div>
+        </div>
 
-          <div className="d-flex justify-content-end mt-3">
-            <div className="d-inline-flex align-items-center gap-2 flex-wrap rs-top-sheet-toolbar">
-              <div className="rs-top-sheet-search-wrap">
-                <InputGroup size="sm" className="rs-top-sheet-search">
-                  <InputGroup.Text>
-                    <IconifyIcon icon="solar:magnifer-broken" />
-                  </InputGroup.Text>
-                  <Form.Control
-                    placeholder="search using particulars, remarks, project name, project code..."
-                    value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                  />
-                  {searchText && (
-                    <AppButton variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
-                      <IconifyIcon icon="solar:close-circle-broken" />
-                    </AppButton>
-                  )}
-                </InputGroup>
+        <Card.Body className="p-3">
+          {/* Loading state */}
+          {loading && (
+            <div className="rs-state-box">
+              <Spinner animation="border" variant="primary" className="mb-2" />
+              <div className="rs-state-desc mb-0">Loading daily top sheet summary records...</div>
+            </div>
+          )}
+
+          {/* AI Summarization in progress */}
+          {!loading && summarizeStatus === 'PENDING' && (
+            <div className="rs-state-box">
+              <div className="rs-state-icon-container rs-pulse-glow">
+                <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-36" />
+              </div>
+              <h5 className="rs-state-title">AI Summarization In Progress</h5>
+              <p className="rs-state-desc">
+                Generating top-sheet summary headers and aggregating financial metrics for {formatDate(date)}. This view will refresh automatically.
+              </p>
+              <div className="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-primary-subtle text-primary small">
+                <Spinner animation="grow" size="sm" />
+                <span>Processing requisitions...</span>
               </div>
             </div>
-          </div>
-        </Card.Header>
-
-        <Card.Body className={summarizeStatus === 'SUCCESS' && headers.length > 0 ? 'p-3 pt-0' : 'p-0'}>
-          {loading && (
-            <div className="text-center py-5">
-              <Spinner animation="border" variant="primary" />
-              <p className="mt-2 mb-0 small text-muted">Checking summary state...</p>
-            </div>
           )}
 
-          {!loading && summarizeStatus === 'PENDING' && (
-            <div className="text-center py-5">
-              <Spinner animation="grow" variant="primary" className="mb-3" />
-              <h5 className="fw-semibold text-primary">AI Summarization In Progress</h5>
-              <p className="text-muted mb-0 small max-w-400 mx-auto">
-                We are generating the summary header and aggregating all financial metrics for this date. This screen will auto-refresh.
-              </p>
-            </div>
-          )}
-
+          {/* Empty state */}
           {!loading && summarizeStatus === 'SUCCESS' && headers.length === 0 && (
-            <div className="text-center py-5 px-3">
-              <IconifyIcon icon="solar:document-broken" className="fs-60 text-muted mb-3" />
-              <h5 className="fw-semibold text-body">No summary has been generated yet</h5>
-              <p className="text-muted small mb-4">
-                Click the button below to generate a new top-sheet daily requisition summary for {formatDate(date)}.
+            <div className="rs-state-box">
+              <div className="rs-state-icon-container">
+                <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-36" />
+              </div>
+              <h5 className="rs-state-title">No Summary Generated Yet</h5>
+              <p className="rs-state-desc">
+                There is no top-sheet daily requisition summary available for {formatDate(date)}. Click below to generate one now.
               </p>
               {permissions.canCreate && (
-                <AppButton variant="primary" onClick={handleSummarize} disabled={submitting} className="d-flex align-items-center gap-2 mx-auto">
-                  {submitting ? <Spinner animation="border" size="sm" /> : <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />}
-                  Summarize Requisition
+                <AppButton
+                  variant="primary"
+                  onClick={handleSummarize}
+                  disabled={submitting}
+                  className="d-inline-flex align-items-center gap-2"
+                >
+                  {submitting ? (
+                    <Spinner animation="border" size="sm" />
+                  ) : (
+                    <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />
+                  )}
+                  {submitting ? 'Generating...' : 'Summarize Requisition'}
                 </AppButton>
               )}
             </div>
           )}
 
+          {/* Records Table */}
           {!loading && summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-            <BorderedTable
-              data={tableData}
-              columns={columns}
-              actions={actions}
-              loading={loading}
-              emptyText="No daily summary records found."
-              footerCells={footerCells}
-              className="rs-table rs-grand-total rs-top-sheet-table mt-3"
-            />
+            <div className="rs-table-wrapper">
+              <BorderedTable
+                data={tableData}
+                columns={columns}
+                actions={actions}
+                loading={loading}
+                emptyText="No daily summary records found."
+                footerCells={footerCells}
+                className="rs-table rs-grand-total"
+              />
+            </div>
           )}
         </Card.Body>
       </Card>

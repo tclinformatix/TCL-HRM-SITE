@@ -101,12 +101,7 @@ const BudgetItemsPage = () => {
     }, [data]);
 
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const title = data?.title ?? budgetHeaderId;
-        document.title = `Budget Items - ${title} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
-    }, [data?.title, budgetHeaderId]);
+
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
@@ -196,29 +191,24 @@ const BudgetItemsPage = () => {
             : `/project-management/boq-management/boq-items?company=${resolvedCompanyId}`)
         : `/project-management/budget-management?company_id=${resolvedCompanyId}`;
 
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permLoading || budgetMgmtPermLoading) {
-        return <LoadingComponent subName="Budgeting" title="Budget Items" message="Checking Permissions…" />;
-    }
+    const isInitialLoading = permLoading || budgetMgmtPermLoading || loading || !data;
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="budget-items" requiredAction="view">
-            <>
-                <PageTitle title="Budget Items" />
+            {isInitialLoading ? (
+                <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading details…" />
+            ) : (
+                <>
+                    <PageTitle title={data ? `Budget Items - ${data?.title ?? budgetHeaderId}` : 'Budget Items'} />
 
-                {loading && (
-                    <LoadingComponent subName="Budgeting" title="Budget Items" message="Loading…" />
-                )}
-
-                {data && !loading && (
-                    <>
-                        <DetailsPageHeader
+                    <DetailsPageHeader
                             record={{
                                 ...data,
                                 name: data?.title,
                                 code: data?.boq_header_code,
                              }}
+                            signatoryObjectId={data?.boq_budget_latest_version_pk}
+                            signatoryModelName="boqbudgetversion"
                             can={canBudgetManagement}
                             api={{
                                 ...boqBudgetingApi,
@@ -281,7 +271,6 @@ const BudgetItemsPage = () => {
                         </Row>
                     </>
                 )}
-            </>
         </PageAccessGuard>
     );
 };

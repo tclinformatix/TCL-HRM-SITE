@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -51,8 +51,26 @@ const ReportHub = ({
   // Filter keys whose value changes the *options* of other filters, so the
   // option sources are re-fetched when one of them moves.
   dependentFilterKeys = [],
+  // An extra catalogue group whose reports render their own component instead of
+  // the generic filters + preview + export flow. Each of its reports carries an
+  // `interactive` component alongside the usual `slug`/`title`/`description`, and
+  // receives `{ companyId, companyOptions, onCompanyChange, can }`. Used for
+  // drill-down explorers that predate the section-spec engine and are genuinely
+  // interactive rather than exportable — see the accounting reports hub. Omitting
+  // it leaves every existing hub behaving exactly as before.
+  interactiveGroup = null,
+  // Optional predicate deciding which catalogue reports this hub shows. Used
+  // when one backend catalogue serves two pages behind two different grants —
+  // project_management splits its operational registers from its financial
+  // statements that way, so each page shows only what its own feature covers
+  // rather than listing cards the user will be refused at. Groups left empty by
+  // the filter are dropped by ReportCatalogue. Omitting it shows everything,
+  // which is what every existing hub does.
+  reportFilter = null,
 }) => {
   const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
   const patchUrl = useUrlFilter()
   const { can, loading: permissionsLoading } = useModulePermissions(featureName, ['view', 'export'])
 
@@ -63,7 +81,6 @@ const ReportHub = ({
   const [groups, setGroups] = useState([])
   const [filterOptions, setFilterOptions] = useState({})
 
-  const [activeReport, setActiveReport] = useState(null)
   const [filterValues, setFilterValues] = useState({})
   const [preview, setPreview] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -117,25 +134,60 @@ const ReportHub = ({
 
   const companyOptions = useOpt(companies, 'id', companyNameKey)
 
+  const allGroups = useMemo(() => {
+    const combined = interactiveGroup ? [...groups, interactiveGroup] : groups
+    if (!reportFilter) return combined
+    return combined.map((group) => ({
+      ...group,
+      reports: (group.reports || []).filter(reportFilter),
+    }))
+  }, [groups, interactiveGroup, reportFilter])
+
+  // The open report is identified by `?report=<slug>` so the URL is shareable and
+  // the browser back button steps catalogue → report → wherever the user came
+  // from. `activeReport` is derived from that param rather than stored, so
+  // navigation (back/forward, deep links) is the single source of truth.
+  const reportSlug = searchParams.get('report') || ''
+
+  const activeReport = useMemo(() => {
+    if (!reportSlug) return null
+    for (const group of allGroups) {
+      const hit = (group.reports || []).find((report) => report.slug === reportSlug)
+      if (hit) return hit
+    }
+    return null
+  }, [reportSlug, allGroups])
+
   const handleCompanyChange = (id) => {
     setCompany(id)
     patchUrl({ company: id })
     setDetailPage(1)
   }
 
-  const openReport = (report) => {
-    setActiveReport(report)
-    setFilterValues(defaultFilterValues(report))
+  const navigateReport = (slug) => {
+    const params = new URLSearchParams(searchParams.toString())
+    if (slug) params.set('report', slug)
+    else params.delete('report')
+    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  const openReport = (report) => navigateReport(report.slug)
+
+  const closeReport = () => navigateReport('')
+
+  // Per-report state is reset whenever the URL points at a different report
+  // (opening one, closing one, or a back/forward step between two).
+  useEffect(() => {
+    if (!activeReport) {
+      setPreview(null)
+      setPreviewError('')
+      return
+    }
+    setFilterValues(defaultFilterValues(activeReport))
     setPreview(null)
     setPreviewError('')
     setDetailPage(1)
-  }
-
-  const closeReport = () => {
-    setActiveReport(null)
-    setPreview(null)
-    setPreviewError('')
-  }
+  }, [activeReport?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFilterChange = (key, value) => {
     setFilterValues((current) => ({ ...current, [key]: value }))
@@ -149,9 +201,13 @@ const ReportHub = ({
     .filter((filter) => filter.required)
     .some((filter) => !filterValues[filter.key])
 
+  // An interactive report renders its own component and fetches its own data, so
+  // there is no section-spec preview to request and nothing to export from here.
+  const Interactive = activeReport?.interactive || null
+
   // ── preview load ──────────────────────────────────────────────────────────
   const loadPreview = useCallback(async () => {
-    if (!activeReport || !company || missingRequired) return
+    if (!activeReport || activeReport.interactive || !company || missingRequired) return
     setPreviewLoading(true)
     setPreviewError('')
     try {
@@ -182,7 +238,6 @@ const ReportHub = ({
         title={title}
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
         <PageTitle title={title} />
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
         <Card>
           <CardBody className="p-3">
@@ -194,7 +249,7 @@ const ReportHub = ({
                   </h4>
                   <p className="text-muted mb-0 fs-13">{catalogueBlurb}</p>
                 </div>
-                <ReportCatalogue groups={groups} onSelect={openReport} />
+                <ReportCatalogue groups={allGroups} onSelect={openReport} />
               </>
             ) : (
               <>
@@ -203,7 +258,7 @@ const ReportHub = ({
                   title={activeReport.title}
                   subTitle={activeReport.description}
                   onBack={closeReport}
-                  extraActions={(
+                  extraActions={!Interactive && (
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}
@@ -215,36 +270,47 @@ const ReportHub = ({
                   )}
                 />
 
-                <ReportFilterPanel
-                  report={activeReport}
-                  companyId={company}
-                  companyOptions={companyOptions}
-                  onCompanyChange={handleCompanyChange}
-                  options={filterOptions}
-                  values={filterValues}
-                  onChange={handleFilterChange}
-                  reportApi={reportApi}
-                />
-
-                {!company ? (
-                  <div className="text-center py-5 text-muted">Select a company to run this report.</div>
-                ) : missingRequired ? (
-                  <div className="text-center py-5 text-muted">
-                    Choose {requiredPrompt} to run this report.
-                  </div>
-                ) : previewError ? (
-                  <div className="alert alert-danger d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
-                    {previewError}
-                  </div>
-                ) : previewLoading && !preview ? (
-                  <div className="text-center py-5 text-muted">
-                    <div className="spinner-border spinner-border-sm me-2" /> Building the report…
-                  </div>
+                {Interactive ? (
+                  <Interactive
+                    companyId={company}
+                    companyOptions={companyOptions}
+                    onCompanyChange={handleCompanyChange}
+                    can={can}
+                  />
                 ) : (
-                  <div className={previewLoading ? 'opacity-50' : ''}>
-                    <ReportPreview preview={preview} onPageChange={setDetailPage} />
-                  </div>
+                  <>
+                    <ReportFilterPanel
+                      report={activeReport}
+                      companyId={company}
+                      companyOptions={companyOptions}
+                      onCompanyChange={handleCompanyChange}
+                      options={filterOptions}
+                      values={filterValues}
+                      onChange={handleFilterChange}
+                      reportApi={reportApi}
+                    />
+
+                    {!company ? (
+                      <div className="text-center py-5 text-muted">Select a company to run this report.</div>
+                    ) : missingRequired ? (
+                      <div className="text-center py-5 text-muted">
+                        Choose {requiredPrompt} to run this report.
+                      </div>
+                    ) : previewError ? (
+                      <div className="alert alert-danger d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
+                        {previewError}
+                      </div>
+                    ) : previewLoading && !preview ? (
+                      <div className="text-center py-5 text-muted">
+                        <div className="spinner-border spinner-border-sm me-2" /> Building the report…
+                      </div>
+                    ) : (
+                      <div className={previewLoading ? 'opacity-50' : ''}>
+                        <ReportPreview preview={preview} onPageChange={setDetailPage} />
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}

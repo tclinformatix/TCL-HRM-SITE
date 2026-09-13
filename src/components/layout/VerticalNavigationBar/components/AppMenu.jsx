@@ -45,15 +45,94 @@ const renderNavText = (label, key, item = {}) => {
   return <span className="nav-text">{label}</span>
 }
 
+import ReactDOM from 'react-dom'
+import Link from 'next/link'
+
 const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, toggleMenu }) => {
   const [open, setOpen] = useState(activeMenuItems.includes(item.key))
+  const [isFlyoutOpen, setIsFlyoutOpen] = useState(false)
+  const [flyoutStyle, setFlyoutStyle] = useState(null)
+  const itemRef = useRef(null)
+  const flyoutRef = useRef(null)
+  const pathname = usePathname()
+
+  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
 
   useEffect(() => {
     setOpen(activeMenuItems.includes(item.key))
   }, [activeMenuItems, item.key])
 
+  // Automatically close flyout on route navigation
+  useEffect(() => {
+    setIsFlyoutOpen(false)
+  }, [pathname])
+
+  // Close flyout when clicking outside
+  useEffect(() => {
+    if (!isCondensed || !isFlyoutOpen) return
+
+    const handleOutsideClick = (e) => {
+      if (
+        itemRef.current &&
+        !itemRef.current.contains(e.target) &&
+        flyoutRef.current &&
+        !flyoutRef.current.contains(e.target)
+      ) {
+        setIsFlyoutOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+    }
+  }, [isCondensed, isFlyoutOpen])
+
+  const updateFlyoutPosition = () => {
+    if (!itemRef.current) return
+
+    const rect = itemRef.current.getBoundingClientRect()
+    const navEl = itemRef.current.closest('.main-nav')
+    const navRect = navEl ? navEl.getBoundingClientRect() : null
+    const leftPos = navRect ? navRect.right : rect.right
+
+    const PADDING = 12
+    const itemCount = item.children?.length || 1
+    const estimatedHeight = itemCount * 38 + 52
+    const windowHeight = window.innerHeight
+
+    let topPos = rect.top
+    if (rect.top + estimatedHeight + PADDING > windowHeight) {
+      topPos = Math.max(PADDING, windowHeight - estimatedHeight - PADDING)
+    }
+
+    const availableHeight = windowHeight - topPos - PADDING
+
+    setFlyoutStyle({
+      position: 'fixed',
+      left: `${leftPos + 2}px`,
+      top: `${topPos}px`,
+      maxHeight: `${availableHeight}px`,
+      zIndex: 9999,
+      minWidth: '240px',
+      maxWidth: '290px',
+      display: 'flex',
+      flexDirection: 'column',
+    })
+  }
+
   const toggleMenuItem = (e) => {
     e.preventDefault()
+    if (isCondensed) {
+      if (!isFlyoutOpen) {
+        updateFlyoutPosition()
+        setIsFlyoutOpen(true)
+      } else {
+        setIsFlyoutOpen(false)
+      }
+      return false
+    }
+
     const status = !open
     setOpen(status)
     if (toggleMenu) toggleMenu(item, status)
@@ -68,7 +147,10 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
   )
 
   return (
-    <li className={className}>
+    <li
+      ref={itemRef}
+      className={clsx(className, { 'flyout-active': isCondensed && isFlyoutOpen })}
+    >
       <div onClick={toggleMenuItem} aria-expanded={open} role="button" className={clsx(linkClassName)} title={item.label}>
         {item.icon && (
           <span className="nav-icon">
@@ -82,9 +164,46 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
           <span className={`badge badge-pill text-end bg-${item.badge.variant}`}>{item.badge.text}</span>
         )}
       </div>
-      <Collapse in={open}>
-        <div>
-          <ul className={clsx(subMenuClassName)}>
+
+      {/* Standard sidebar collapse for normal full-width sidebar */}
+      {!isCondensed && (
+        <Collapse in={open}>
+          <div>
+            <ul className={clsx(subMenuClassName)}>
+              <li className="menu-flyout-title d-none">{item.label}</li>
+              {(item.children || []).map((child, idx) => {
+                return (
+                  <Fragment key={child.key + idx}>
+                    {child.children ? (
+                      <MenuItemWithChildren
+                        item={child}
+                        linkClassName={clsx('nav-link', getActiveClass(child))}
+                        activeMenuItems={activeMenuItems}
+                        className="sub-nav-item"
+                        subMenuClassName="nav sub-navbar-nav"
+                        toggleMenu={toggleMenu}
+                      />
+                    ) : (
+                      <MenuItem item={child} className="sub-nav-item" linkClassName={clsx('sub-nav-link', getActiveClass(child))} />
+                    )}
+                  </Fragment>
+                )
+              })}
+            </ul>
+          </div>
+        </Collapse>
+      )}
+
+      {/* Portal-rendered Flyout for condensed sidebar (onClick triggered) */}
+      {isCondensed && isFlyoutOpen && flyoutStyle && typeof document !== 'undefined' && ReactDOM.createPortal(
+        <div
+          ref={flyoutRef}
+          style={flyoutStyle}
+          className="condensed-flyout-portal"
+          onClick={() => setIsFlyoutOpen(false)}
+        >
+          <ul className={clsx(subMenuClassName, 'condensed-flyout-menu flex-column')} onClick={(e) => e.stopPropagation()}>
+            <li className="menu-flyout-title">{item.label}</li>
             {(item.children || []).map((child, idx) => {
               return (
                 <Fragment key={child.key + idx}>
@@ -104,23 +223,70 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
               )
             })}
           </ul>
-        </div>
-      </Collapse>
+        </div>,
+        document.body,
+      )}
     </li>
   )
 }
 
 const MenuItem = ({ item, className, linkClassName }) => {
+  const [isHovered, setIsHovered] = useState(false)
+  const [tooltipPos, setTooltipPos] = useState(null)
+  const itemRef = useRef(null)
+
+  const isSubNavItem = Boolean(className?.includes('sub-nav-item'))
+  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
+
+  const handleMouseEnter = () => {
+    if (isCondensed && !isSubNavItem && itemRef.current) {
+      const rect = itemRef.current.getBoundingClientRect()
+      setTooltipPos({
+        position: 'fixed',
+        left: `${rect.right + 10}px`,
+        top: `${rect.top + rect.height / 2}px`,
+        transform: 'translateY(-50%)',
+        zIndex: 9999,
+        background: '#1e293b',
+        color: '#ffffff',
+        padding: '6px 12px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        fontWeight: 500,
+        whiteSpace: 'nowrap',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.22)',
+        pointerEvents: 'none',
+      })
+      setIsHovered(true)
+    }
+  }
+
+  const handleMouseLeave = () => {
+    setIsHovered(false)
+    setTooltipPos(null)
+  }
+
   return (
-    <li className={className}>
+    <li
+      ref={itemRef}
+      className={className}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <MenuItemLink item={item} className={linkClassName} />
+      {isCondensed && !isSubNavItem && isHovered && tooltipPos && typeof document !== 'undefined' && ReactDOM.createPortal(
+        <div style={tooltipPos} className="condensed-item-tooltip">
+          {item.label}
+        </div>,
+        document.body,
+      )}
     </li>
   )
 }
 
-import Link from 'next/link'
-
 const MenuItemLink = ({ item, className }) => {
+  const isSubLink = Boolean(className?.includes('sub-nav-link'))
+
   // For external links, use default anchor tag behavior
   if (item.target === '_blank' || item.url?.startsWith('http')) {
     return (
@@ -129,7 +295,7 @@ const MenuItemLink = ({ item, className }) => {
         target={item.target}
         className={clsx(className, { disabled: item.isDisabled })}
         rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-        title={item.label}>
+        title={isSubLink ? undefined : item.label}>
         {item.icon && (
           <span className="nav-icon">
             <IconifyIcon icon={item.icon} />
@@ -148,7 +314,7 @@ const MenuItemLink = ({ item, className }) => {
       href={item.url ?? '#'}
       className={clsx(className, { disabled: item.isDisabled })}
       role="menuitem"
-      title={item.label}
+      title={isSubLink ? undefined : item.label}
       prefetch={false}>
       {item.icon && (
         <span className="nav-icon">

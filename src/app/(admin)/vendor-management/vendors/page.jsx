@@ -13,20 +13,22 @@ const FEATURE_NAME = 'supplier'
 const VendorsPage = () => {
   const { uiPermissions, permissionsLoading } = usePageSetup(FEATURE_NAME)
 
-  if (permissionsLoading) {
-    return <LoadingComponent subName="Vendor Management" title="Vendors" message="Checking permissions..." />
-  }
-
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <PageTitle title="Vendors" subName="Vendor Management" />
-      <Row>
-        <Col xl={12}>
-          <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendors" message="Loading…" />}>
-            <VendorManagement uiPermissions={uiPermissions} />
-          </Suspense>
-        </Col>
-      </Row>
+      {permissionsLoading ? (
+        <LoadingComponent subName="Vendor Management" title="Vendors" message="Loading details…" />
+      ) : (
+        <>
+          <PageTitle title="Vendors" subName="Vendor Management" />
+          <Row>
+            <Col xl={12}>
+              <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendors" message="Loading details…" />}>
+                <VendorManagement uiPermissions={uiPermissions} />
+              </Suspense>
+            </Col>
+          </Row>
+        </>
+      )}
     </PageAccessGuard>
   )
 }

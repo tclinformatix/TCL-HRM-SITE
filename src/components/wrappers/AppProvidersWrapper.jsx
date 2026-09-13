@@ -2,7 +2,7 @@
 
 import { SessionProvider } from 'next-auth/react';
 import { useEffect } from 'react';
-import { Toaster } from 'react-hot-toast';
+import { Toaster, ToastBar, toast } from 'react-hot-toast';
 import dynamic from 'next/dynamic';
 
 const LayoutProvider = dynamic(() => import('@/context/useLayoutContext').then(mod => mod.LayoutProvider), {
@@ -13,7 +13,9 @@ import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
+import { PageTransitionProvider } from '@/context/PageTransitionContext';
 import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
+import DynamicTitleLoader from '@/components/utils/DynamicTitleLoader';
 import { showToast } from '@/utils/toast';
 
 
@@ -25,6 +27,7 @@ const AppProvidersWrapper = ({ children }) => {
 
       const shouldExclude = (url) => {
         if (!url) return true;
+        if (typeof window !== 'undefined' && window.__suppressInterceptorToast) return true;
         const lowerUrl = url.toLowerCase();
         return (
           lowerUrl.includes('/auth/') ||
@@ -138,7 +141,9 @@ const AppProvidersWrapper = ({ children }) => {
   useEffect(() => {
     const capitalizeWords = (str) => {
       if (!str || typeof str !== 'string') return str;
-      return str.replace(/(^|[^a-zA-Z0-9])([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase());
+      return str
+        .replace(/(^|[^\w'’])([a-z])/g, (match, p1, p2) => p1 + p2.toUpperCase())
+        .replace(/([a-zA-Z]['’])([A-Z])/g, (match, p1, p2) => p1 + p2.toLowerCase());
     };
 
     const formatSearchPlaceholder = (input) => {
@@ -234,12 +239,77 @@ const AppProvidersWrapper = ({ children }) => {
             <AppNotificationProvider>
               <MenuPermissionProvider>
                 <NavigationHistoryProvider>
-                  <GlobalScrollReset />
-                  {children}
+                  <PageTransitionProvider>
+                    <GlobalScrollReset />
+                    <DynamicTitleLoader />
+                    {children}
+                  </PageTransitionProvider>
                 </NavigationHistoryProvider>
               </MenuPermissionProvider>
             </AppNotificationProvider>
-            <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />
+            <Toaster
+              position="top-right"
+              reverseOrder={false}
+              toastOptions={{
+                duration: 5000,
+                style: {
+                  borderRadius: '10px',
+                  background: 'var(--bs-card-bg, #ffffff)',
+                  color: 'var(--bs-body-color, #1e293b)',
+                  border: '1px solid var(--bs-border-color, #e2e8f0)',
+                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15)',
+                  fontSize: '13px',
+                },
+              }}
+            >
+              {(t) => (
+                <ToastBar toast={t}>
+                  {({ icon, message }) => (
+                    <div className="d-flex align-items-center gap-2 w-100">
+                      {icon}
+                      <div className="flex-grow-1" style={{ wordBreak: 'break-word' }}>
+                        {message}
+                      </div>
+                      {t.type !== 'loading' && (
+                        <button
+                          type="button"
+                          onClick={() => toast.dismiss(t.id)}
+                          className="btn-close-toast"
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            cursor: 'pointer',
+                            padding: '3px',
+                            marginLeft: '6px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'inherit',
+                            opacity: 0.5,
+                            borderRadius: '4px',
+                            transition: 'opacity 0.15s ease, transform 0.15s ease',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.opacity = '1'
+                            e.currentTarget.style.transform = 'scale(1.1)'
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.opacity = '0.5'
+                            e.currentTarget.style.transform = 'scale(1)'
+                          }}
+                          aria-label="Close toast notification"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                          </svg>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </ToastBar>
+              )}
+            </Toaster>
           </NotificationProvider>
         </LayoutProvider>
       </BrandingProvider>

@@ -59,6 +59,7 @@ export const useVoucherTypeTableConfig = ({
       {
         key: 'view',
         onClick: onView,
+        isNavigation: false
       },
       {
         key: 'edit',

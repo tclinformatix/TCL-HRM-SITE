@@ -47,19 +47,8 @@ const BorderedTable = ({
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0)
 
-  const thStyle = {
-    whiteSpace: 'nowrap',
-    fontWeight: 600,
-    fontSize: '0.78rem',
-    letterSpacing: '0.05em',
-    color: 'var(--rs-muted, #8a929d)',
-    backgroundColor: 'var(--rs-surface-2, var(--bs-light-bg-subtle))',
-    paddingTop: '0.75rem',
-    paddingBottom: '0.75rem',
-  }
-
   return (
-    <div className={['table-responsive border ', className].filter(Boolean).join(' ')}>
+    <div className={['table-responsive', className].filter(Boolean).join(' ')}>
       <table className="table table-bordered align-middle text-nowrap table-hover mb-0">
         <colgroup>
           {columns.map((col, index) => (
@@ -68,13 +57,12 @@ const BorderedTable = ({
           {hasActions && <col style={{ width: 96 }} />}
         </colgroup>
         {showHeader && (
-          <thead className="bg-light-subtle">
+          <thead>
             <tr>
               {columns.map((col, index) => (
                 <th
                   key={col.id ?? col.key ?? index}
                   style={{
-                    ...thStyle,
                     width: col.width,
                     textAlign: col.align ?? 'start',
                     whiteSpace: col.wrap ? 'normal' : 'nowrap',
@@ -82,7 +70,7 @@ const BorderedTable = ({
                   {col.label}
                 </th>
               ))}
-              {hasActions && <th style={{ ...thStyle, textAlign: 'end', width: 96, minWidth: 96 }}>Actions</th>}
+              {hasActions && <th style={{ textAlign: 'end', width: 96, minWidth: 96 }}>Actions</th>}
             </tr>
           </thead>
         )}
@@ -138,12 +126,7 @@ const BorderedTable = ({
         </tbody>
         {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
-            <tr
-              style={{
-                borderTop: '2px solid var(--bs-border-color)',
-                backgroundColor: 'var(--rs-surface-3, var(--bs-light-bg-subtle))',
-                verticalAlign: 'middle',
-              }}>
+            <tr>
               {footerCells.map((cell, index) => (
                 <td
                   key={index}
@@ -152,8 +135,6 @@ const BorderedTable = ({
                   style={{
                     textAlign: cell.align ?? 'start',
                     whiteSpace: 'nowrap',
-                    paddingTop: '0.6rem',
-                    paddingBottom: '0.6rem',
                   }}>
                   {cell.content ?? null}
                 </td>

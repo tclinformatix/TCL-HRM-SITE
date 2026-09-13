@@ -1,13 +1,12 @@
 'use client';
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
-
+import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav } from 'react-bootstrap'
+import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -280,7 +279,7 @@ const EmployeeWorkingLocationTransferPage = () => {
     const requestId = searchParams.get('id');
 
     // State Management
-    const [activeTab, setActiveTab] = useState('my-requests');
+    const [activeTab, setActiveTab] = useTabState('tab', 'my-requests');
     const [myRequests, setMyRequests] = useState([]);
     const [locationHistory, setLocationHistory] = useState([]);
     const [loading, setLoading] = useState(true);

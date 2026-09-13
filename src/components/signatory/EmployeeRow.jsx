@@ -1,9 +1,9 @@
-import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import AppButton from '@/components/ui/AppButton'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const STATUS_MAP = {
   Pending: { bg: 'warning', text: 'white', icon: 'solar:clock-circle-broken' },
@@ -45,8 +45,6 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
     displayStatus = null
   }
 
-  const { bg, text, icon } = getStatus(displayStatus)
-
   // Read permission flags directly from API-provided `emp` fields.
   const canApproveFlag = emp.can_approve === true
   const canRejectFlag = emp.can_reject === true
@@ -79,8 +77,8 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           {approver.comments && (
             <div
               className={`small mt-1 p-1 px-2 rounded-2 ${empStatus === 'Rejected'
-                ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium'
-                : 'text-muted bg-light border'
+                ? 'bg-danger-subtle text-danger border border-danger-subtle fw-medium'
+                : 'text-muted bg-body-secondary border border-secondary-subtle'
                 }`}
               style={{ fontSize: 11, width: 'fit-content' }}>
               <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-2" width={12} />
@@ -133,9 +131,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           </>
 
           {displayStatus ? (
-            <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-              <IconifyIcon icon={icon} /> {displayStatus}
-            </Badge>
+            <StatusBadge value={displayStatus} style={{ fontSize: 10, padding: '2px 6px' }} />
           ) : (
             <span className="text-muted" style={{ fontSize: 11 }}>
               —

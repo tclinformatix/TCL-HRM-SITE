@@ -3,6 +3,8 @@ import { Pagination } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
+import { scrollTableToTop } from '@/utils/scrollUtils'
+
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100]
 
 const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptions = PAGE_SIZE_OPTIONS, disabled = false, compact = false }) => {
@@ -16,18 +18,33 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
     }))
   }, [pageSizeOptions])
 
+  const handlePageClick = (p) => {
+    if (disabled || p === currentPage || p < 1 || p > totalPage) return
+    // 1. First trigger the page transition
+    onPage?.(p)
+
+    // 2. Then reliably scroll up after page transition begins
+    scrollTableToTop('.smart-table-section-animate, .table-responsive, .card')
+  }
+
+  const handlePageSizeSelect = (newSize) => {
+    if (disabled || !onPageSizeChange) return
+    onPageSizeChange(Number(newSize))
+    scrollTableToTop('.smart-table-section-animate, .table-responsive, .card')
+  }
+
   return (
-    <div className={`d-flex align-items-center justify-content-end flex-wrap gap-3 ${compact ? 'py-0' : 'py-2'}`}>
+    <div className={`d-flex align-items-center justify-content-center justify-content-sm-end flex-wrap gap-2 gap-sm-3 ${compact ? 'py-0' : 'py-2'}`}>
       {onPageSizeChange && (
         <div className="d-flex align-items-center gap-2">
-          <span className={`text-muted text-nowrap ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
+          <span className={`text-muted text-nowrap d-none d-sm-inline ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
           <UniversalSearchableDropdown
             size="sm"
             compact={compact}
             style={{ width: '80px', minHeight: compact ? '28px' : '31px' }}
             options={dropdownOptions}
             value={pageSize}
-            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            onChange={(e) => handlePageSizeSelect(e.target.value)}
             disabled={disabled}
             showIcon={false}
             searchable={false}
@@ -36,28 +53,28 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
           />
         </div>
       )}
-      <Pagination className="pagination-rounded d-flex justify-content-end mb-0" size="sm">
-        <Pagination.Prev disabled={!previousPage} onClick={() => onPage(currentPage - 1)}>
+      <Pagination className="pagination-rounded d-flex justify-content-center justify-content-sm-end mb-0" size="sm">
+        <Pagination.Prev disabled={!previousPage || disabled} onClick={() => handlePageClick(currentPage - 1)}>
           <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
         </Pagination.Prev>
 
-        <Pagination.Item active={currentPage === 1} onClick={() => onPage(1)}>
+        <Pagination.Item active={currentPage === 1} onClick={() => handlePageClick(1)}>
           1
         </Pagination.Item>
         {currentPage > 4 && <Pagination.Ellipsis disabled />}
         {pages.map((p) => (
-          <Pagination.Item key={p} active={currentPage === p} onClick={() => onPage(p)}>
+          <Pagination.Item key={p} active={currentPage === p} onClick={() => handlePageClick(p)}>
             {p}
           </Pagination.Item>
         ))}
         {currentPage + 2 < totalPage - 1 && <Pagination.Ellipsis disabled />}
         {totalPage > 1 && (
-          <Pagination.Item active={currentPage === totalPage} onClick={() => onPage(totalPage)}>
+          <Pagination.Item active={currentPage === totalPage} onClick={() => handlePageClick(totalPage)}>
             {totalPage}
           </Pagination.Item>
         )}
 
-        <Pagination.Next disabled={!nextPage} onClick={() => onPage(currentPage + 1)}>
+        <Pagination.Next disabled={!nextPage || disabled} onClick={() => handlePageClick(currentPage + 1)}>
           <IconifyIcon icon="solar:alt-arrow-right-broken" className="fs-16" />
         </Pagination.Next>
       </Pagination>

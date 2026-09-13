@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col, Row, Collapse } from 'react-bootstrap';
+import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -23,18 +23,24 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
 import BorrowingDashboardSection, { BORROWING_MODULES } from '@/components/borrowing/BorrowingDashboardSection';
 import PayPeriodStatistics from './components/PayPeriodStatistics';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
+import SmoothCollapse from '@/components/ui/SmoothCollapse';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
+import BulkDisburseModal from '@/components/accounting/BulkDisburseModal';
+import useRowSelection from '@/hooks/useRowSelection';
+import { makeSelectionColumn } from '@/components/table/SelectionColumn';
+import { advancePaymentSources } from '@/utils/paymentSourceApi';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export', 'disburse'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -138,6 +144,7 @@ const SalaryAdvanceManagementPage = () => {
     }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
+    const [showOverview, setShowOverview] = useState(false);
     const [showStats, setShowStats] = useState(false);
     const [statistics, setStatistics] = useState(null);
     const [statsLoading, setStatsLoading] = useState(false);
@@ -163,11 +170,13 @@ const SalaryAdvanceManagementPage = () => {
         }
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
+    const hasPayPeriod = Boolean(activeFilters.pay_period_id);
+
     useEffect(() => {
-        if (showStats) {
+        if (showStats && hasPayPeriod) {
             fetchStatistics();
         }
-    }, [fetchStatistics, showStats]);
+    }, [fetchStatistics, showStats, hasPayPeriod]);
 
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -260,6 +269,35 @@ const SalaryAdvanceManagementPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
     });
 
+    // ── Bulk disburse ─────────────────────────────────────────────────────
+    // APPROVED only. Unlike a loan an advance is paid out in one go, so DISBURSED means
+    // there is nothing left — and the legacy PAID status means it was never disbursed
+    // through this module at all, which is a backfill question rather than a payment one.
+    const isDisbursable = useCallback(
+        (row) => String(row?.status || '').toUpperCase() === 'APPROVED', []);
+    const selection = useRowSelection(salaryAdvances, isDisbursable);
+    const bulkDisburseModal = useModal();
+
+    const selectionColumns = useMemo(
+        () => selection.filterColumns([
+            makeSelectionColumn(selection, {
+                ineligibleTitle: 'Only an approved advance can be disbursed.',
+            }),
+            ...columns,
+        ]),
+        [columns, selection],
+    );
+
+    const bulkRows = useMemo(
+        () => selection.validRows.map((row) => ({
+            id: row.id,
+            employeeName: row.employee_details?.employee_full_name || '—',
+            employeeId: row.employee_details?.employee_id || '',
+            outstanding: row.advance_amount,
+        })),
+        [selection.validRows],
+    );
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -274,11 +312,6 @@ const SalaryAdvanceManagementPage = () => {
                 {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <BorrowingDashboardSection
-                            moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
-                            company={company}
-                        />
-
                         <SalaryAdvanceFilters
                             companyOptions={companies}
                             company={company}
@@ -294,37 +327,53 @@ const SalaryAdvanceManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
                             onExportClick={() => router.push(`/salary/salary-advance-reports${company ? `?company=${company}` : ''}`)}
+                            preActions={
+                                <>
+                                    <AnalyticsButton
+                                        show={showOverview}
+                                        onClick={() => setShowOverview((prev) => !prev)}
+                                        label="Advance Overview"
+                                        icon="solar:chart-square-bold"
+                                    />
+                                    {hasPayPeriod && (
+                                        <AnalyticsButton
+                                            show={showStats}
+                                            onClick={() => setShowStats((prev) => !prev)}
+                                            label="Pay Period Detail"
+                                            icon="solar:calculator-bold-duotone"
+                                        />
+                                    )}
+                                </>
+                            }
                         />
 
-                        <div className="d-flex justify-content-end mt-2">
-                            <AppButton
-                                variant="link"
-                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
-                                onClick={() => setShowStats(!showStats)}
-                                aria-expanded={showStats}
-                            >
-                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
-                                {showStats ? 'Hide Pay Period Detail' : 'Show Pay Period Detail'}
-                            </AppButton>
-                        </div>
+                        {company && (
+                            <SmoothCollapse in={showOverview}>
+                                <div className="mb-3">
+                                    <BorrowingDashboardSection
+                                        moduleConfig={BORROWING_MODULES.SALARY_ADVANCE}
+                                        company={company}
+                                        isOpen={true}
+                                        onClose={() => setShowOverview(false)}
+                                    />
+                                </div>
+                            </SmoothCollapse>
+                        )}
 
-                        <Collapse in={showStats}>
+                        <SmoothCollapse in={showStats && hasPayPeriod}>
                             <div className="mb-3">
-                                {statistics?.pay_period && (
-                                    <div className="mt-3">
-                                        <PayPeriodStatistics
-                                            statistics={statistics.pay_period}
-                                            loading={statsLoading}
-                                            onView={handleViewRepaymentAdvance}
-                                        />
-                                    </div>
-                                )}
+                                <PayPeriodStatistics
+                                    statistics={statistics?.pay_period}
+                                    loading={statsLoading}
+                                    onView={handleViewRepaymentAdvance}
+                                    onClose={() => setShowStats(false)}
+                                />
                             </div>
-                        </Collapse>
+                        </SmoothCollapse>
 
                         <SmartTableSection
                             data={salaryAdvances}
-                            columns={columns}
+                            columns={selectionColumns}
                             actions={actions}
                             can={can}
                             pagination={pagination}
@@ -340,11 +389,55 @@ const SalaryAdvanceManagementPage = () => {
                             title="Salary Advances"
                             titleIcon="solar:money-bag-broken"
                             className="mt-3"
+                            searchActions={
+                                company && can.disburse ? (
+                                    <AppButton
+                                        variant={selection.active ? 'danger' : 'outline-primary'}
+                                        icon={selection.active
+                                            ? 'solar:close-circle-broken'
+                                            : 'solar:checklist-minimalistic-broken'}
+                                        onClick={selection.toggle}>
+                                        {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+                                    </AppButton>
+                                ) : null
+                            }
+                            bulkActionsSection={
+                                selection.active ? (
+                                    <div className="d-flex align-items-center gap-2 flex-wrap">
+                                        <span className="fs-13 text-muted">
+                                            {selection.validIds.length} advance
+                                            {selection.validIds.length === 1 ? '' : 's'} selected
+                                        </span>
+                                        <AppButton
+                                            variant="success"
+                                            icon="solar:card-send-broken"
+                                            onClick={bulkDisburseModal.show}
+                                            disabled={!selection.validIds.length}>
+                                            Disburse Selected
+                                        </AppButton>
+                                    </div>
+                                ) : null
+                            }
                         />
                     </Col>
                 </Row>
 
                 {/* Modals orchestration */}
+                <BulkDisburseModal
+                    show={bulkDisburseModal.open}
+                    onHide={bulkDisburseModal.hide}
+                    rows={bulkRows}
+                    onDisburseBatch={salaryAdvanceApi.disburseBatch}
+                    sources={advancePaymentSources}
+                    companyId={company}
+                    noun="advance"
+                    title="Disburse Selected Advances"
+                    onFinished={() => {
+                        selection.clear();
+                        fetchSalaryAdvances();
+                    }}
+                />
+
                 <CreateSalaryAdvanceModal
                     show={createModal.open}
                     onHide={createModal.hide}

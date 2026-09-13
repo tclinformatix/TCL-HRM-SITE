@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -22,33 +23,127 @@ const UniversalDatePicker = ({
   min = '',
   max = '',
   type = 'date',
+  placement = 'auto', // 'auto' | 'top' | 'bottom'
+  minYear = 1900,
+  maxYear = null,
   ...rest
 }) => {
   const containerRef = useRef(null)
   const inputRef = useRef(null)
+  const popoverRef = useRef(null)
+  const yearMenuRef = useRef(null)
+
   const [isFocused, setIsFocused] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
   const [showMonthDropdown, setShowMonthDropdown] = useState(false)
   const [showYearDropdown, setShowYearDropdown] = useState(false)
-  const yearMenuRef = useRef(null)
+  const [mounted, setMounted] = useState(false)
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0, upward: false })
 
-  // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM safely without timezone shift
-  const parseDateString = (val) => {
-    if (!val) return null
-    if (type === 'datetime-local') {
-      const date = new Date(val)
-      if (isNaN(date.getTime())) return null
-      return date
-    } else {
-      const parts = val.split('-').map(Number)
-      if (parts.length < 3 || parts.some(isNaN)) return null
-      const [y, m, d] = parts
-      return new Date(y, m - 1, d)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const updateCoords = () => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      const calendarHeight = 330
+      const calendarWidth = popoverRef.current?.offsetWidth || 290
+      const spaceBelow = window.innerHeight - rect.bottom
+      const spaceAbove = rect.top
+
+      let top = 0
+      let upward = false
+
+      if (placement === 'top' || (placement === 'auto' && spaceBelow < calendarHeight && spaceAbove > spaceBelow)) {
+        top = rect.top + window.scrollY - calendarHeight - 4
+        upward = true
+      } else {
+        top = rect.bottom + window.scrollY + 4
+      }
+
+      // Horizontal smart alignment:
+      // Default: align with the left edge of the input (rect.left)
+      let left = rect.left + window.scrollX
+      const viewportPadding = 12
+      const rightOverflow = rect.left + calendarWidth - (window.innerWidth - viewportPadding)
+
+      // If calendar doesn't fit on the right, show it aligned to the right edge of the input (extending to the left)
+      if (rightOverflow > 0) {
+        left = rect.right + window.scrollX - calendarWidth
+      }
+
+      // Safeguard against overflowing the left edge of the screen
+      if (left < window.scrollX + viewportPadding) {
+        left = window.scrollX + viewportPadding
+      }
+
+      setCoords({
+        top,
+        left,
+        width: rect.width,
+        upward
+      })
     }
   }
 
+  useEffect(() => {
+    if (showCalendar) {
+      updateCoords()
+      const raf = requestAnimationFrame(() => {
+        updateCoords()
+      })
+      window.addEventListener('resize', updateCoords)
+      window.addEventListener('scroll', updateCoords, true)
+      return () => {
+        cancelAnimationFrame(raf)
+        window.removeEventListener('resize', updateCoords)
+        window.removeEventListener('scroll', updateCoords, true)
+      }
+    }
+  }, [showCalendar, placement])
+
+  const unwrapValue = (v) => {
+    if (v && typeof v === 'object' && !(v instanceof Date)) {
+      if (v.target && v.target.value !== undefined) return v.target.value
+      if (v.value !== undefined) return v.value
+      return ''
+    }
+    return v
+  }
+
+  // Parse a date string YYYY-MM-DD or YYYY-MM-DDTHH:MM or Date object safely
+  const parseDateString = (val) => {
+    const cleanVal = unwrapValue(val)
+    if (!cleanVal && cleanVal !== 0) return null
+    if (cleanVal instanceof Date) {
+      return isNaN(cleanVal.getTime()) ? null : cleanVal
+    }
+    if (typeof cleanVal === 'number') {
+      const date = new Date(cleanVal)
+      return isNaN(date.getTime()) ? null : date
+    }
+    if (type === 'datetime-local') {
+      const date = new Date(cleanVal)
+      if (isNaN(date.getTime())) return null
+      return date
+    } else {
+      const str = String(cleanVal).trim()
+      const dateOnly = str.split('T')[0].split(' ')[0]
+      const parts = dateOnly.split('-').map(Number)
+      if (parts.length === 3 && !parts.some(isNaN)) {
+        const [y, m, d] = parts
+        return new Date(y, m - 1, d)
+      }
+      const fallbackDate = new Date(str)
+      return isNaN(fallbackDate.getTime()) ? null : fallbackDate
+    }
+  }
+
+  const normalizedValue = unwrapValue(value)
+
   const getInitialState = () => {
-    const parsed = parseDateString(value)
+    const parsed = parseDateString(normalizedValue)
     const date = parsed || new Date()
     return {
       month: date.getMonth(),
@@ -66,8 +161,8 @@ const UniversalDatePicker = ({
 
   // Sync state if value changes from parent
   useEffect(() => {
-    if (value) {
-      const parsed = parseDateString(value)
+    if (normalizedValue) {
+      const parsed = parseDateString(normalizedValue)
       if (parsed) {
         setCurrentMonth(parsed.getMonth())
         setCurrentYear(parsed.getFullYear())
@@ -75,24 +170,29 @@ const UniversalDatePicker = ({
         setCurrentMinute(parsed.getMinutes())
       }
     }
-  }, [value])
+  }, [normalizedValue])
 
   // Close calendar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      if (
+        containerRef.current && 
+        !containerRef.current.contains(event.target) &&
+        !(popoverRef.current && popoverRef.current.contains(event.target))
+      ) {
         setShowCalendar(false)
         setShowMonthDropdown(false)
         setShowYearDropdown(false)
       } else {
         // Close dropdowns if clicking elsewhere inside the calendar
-        const monthBtn = containerRef.current.querySelector('.month-dropdown-btn')
-        const monthMenu = containerRef.current.querySelector('.month-dropdown-menu')
+        const activeRef = popoverRef.current || containerRef.current
+        const monthBtn = activeRef.querySelector('.month-dropdown-btn')
+        const monthMenu = activeRef.querySelector('.month-dropdown-menu')
         if (monthBtn && !monthBtn.contains(event.target) && monthMenu && !monthMenu.contains(event.target)) {
           setShowMonthDropdown(false)
         }
-        const yearBtn = containerRef.current.querySelector('.year-dropdown-btn')
-        const yearMenu = containerRef.current.querySelector('.year-dropdown-menu')
+        const yearBtn = activeRef.querySelector('.year-dropdown-btn')
+        const yearMenu = activeRef.querySelector('.year-dropdown-menu')
         if (yearBtn && !yearBtn.contains(event.target) && yearMenu && !yearMenu.contains(event.target)) {
           setShowYearDropdown(false)
         }
@@ -107,7 +207,7 @@ const UniversalDatePicker = ({
     if (showYearDropdown && yearMenuRef.current) {
       const activeBtn = yearMenuRef.current.querySelector(`[data-year="${currentYear}"]`)
       if (activeBtn) {
-        activeBtn.scrollIntoView({ block: 'nearest' })
+        activeBtn.scrollIntoView({ block: 'center' })
       }
     }
   }, [showYearDropdown, currentYear])
@@ -312,25 +412,73 @@ const UniversalDatePicker = ({
   }
 
   const formatDateForDisplay = (val) => {
-    if (!val) return ''
+    const cleanVal = unwrapValue(val)
+    if (!cleanVal && cleanVal !== 0) return ''
+    if (cleanVal instanceof Date) {
+      if (isNaN(cleanVal.getTime())) return ''
+      const d = String(cleanVal.getDate()).padStart(2, '0')
+      const m = String(cleanVal.getMonth() + 1).padStart(2, '0')
+      const y = cleanVal.getFullYear()
+      if (type === 'datetime-local') {
+        let hr = cleanVal.getHours()
+        const min = String(cleanVal.getMinutes()).padStart(2, '0')
+        const ampm = hr >= 12 ? 'PM' : 'AM'
+        hr = hr % 12
+        hr = hr ? hr : 12
+        const formattedHour = String(hr).padStart(2, '0')
+        return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
+      }
+      return `${d}/${m}/${y}`
+    }
+
+    if (typeof cleanVal === 'number') {
+      const date = new Date(cleanVal)
+      if (isNaN(date.getTime())) return ''
+      return formatDateForDisplay(date)
+    }
+
+    const str = String(cleanVal).trim()
+    if (!str) return ''
+
     if (type === 'datetime-local') {
-      const date = new Date(val)
-      if (isNaN(date.getTime())) return val
-      return date.toLocaleString([], { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      const date = new Date(str)
+      if (isNaN(date.getTime())) return str
+      const d = String(date.getDate()).padStart(2, '0')
+      const m = String(date.getMonth() + 1).padStart(2, '0')
+      const y = date.getFullYear()
+      let hr = date.getHours()
+      const min = String(date.getMinutes()).padStart(2, '0')
+      const ampm = hr >= 12 ? 'PM' : 'AM'
+      hr = hr % 12
+      hr = hr ? hr : 12
+      const formattedHour = String(hr).padStart(2, '0')
+      return `${d}/${m}/${y} ${formattedHour}:${min} ${ampm}`
     } else {
-      const parts = val.split('-')
-      if (parts.length < 3) return val
-      const [y, m, d] = parts
-      return `${m}/${d}/${y}` // MM/DD/YYYY
+      const dateOnly = str.split('T')[0].split(' ')[0]
+      const parts = dateOnly.split('-')
+      if (parts.length === 3 && parts.every(p => p.trim() !== '' && !isNaN(Number(p)))) {
+        const [y, m, d] = parts
+        return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}` // DD/MM/YYYY
+      }
+      const parsed = new Date(str)
+      if (!isNaN(parsed.getTime())) {
+        const d = String(parsed.getDate()).padStart(2, '0')
+        const m = String(parsed.getMonth() + 1).padStart(2, '0')
+        const y = parsed.getFullYear()
+        return `${d}/${m}/${y}`
+      }
+      return str
     }
   }
 
-  // Generate list of years (current year - 50 to current year + 20)
+  // Generate list of years (1900 to current year + 20 by default)
   const currentYearNum = new Date().getFullYear()
-  const YEARS = Array.from({ length: 71 }, (_, i) => currentYearNum - 50 + i)
+  const startYear = minYear !== undefined && minYear !== null && !isNaN(Number(minYear)) ? Number(minYear) : 1900
+  const endYear = maxYear !== undefined && maxYear !== null && !isNaN(Number(maxYear)) ? Number(maxYear) : currentYearNum + 20
+  const YEARS = Array.from({ length: Math.max(1, endYear - startYear + 1) }, (_, i) => startYear + i)
 
   return (
-    <div ref={containerRef} className={`position-relative w-100 ${className}`}>
+    <div ref={containerRef} className={`position-relative w-100 ${className}`} style={{ zIndex: showCalendar ? 9999 : 'auto' }}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -353,6 +501,7 @@ const UniversalDatePicker = ({
           paddingLeft: size === 'sm' ? '8px' : '12px',
           paddingRight: size === 'sm' ? '8px' : '12px',
           fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+          backgroundImage: 'none',
           borderColor: showCalendar || isFocused ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
           boxShadow: showCalendar || isFocused ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
@@ -361,10 +510,10 @@ const UniversalDatePicker = ({
         }}
       >
         <div className="flex-grow-1 text-truncate" style={{ minWidth: 0 }}>
-          {value ? (
-            <span style={{ color: 'inherit' }}>{formatDateForDisplay(value)}</span>
+          {normalizedValue ? (
+            <span style={{ color: 'inherit' }}>{formatDateForDisplay(normalizedValue)}</span>
           ) : (
-            <span className="text-muted">{type === 'datetime-local' ? 'mm/dd/yyyy --:-- --' : 'mm/dd/yyyy'}</span>
+            <span className="text-muted">{type === 'datetime-local' ? 'dd/mm/yyyy --:-- --' : 'dd/mm/yyyy'}</span>
           )}
           
           {/* Hidden input to support standard form behaviors and refs */}
@@ -372,7 +521,7 @@ const UniversalDatePicker = ({
             ref={inputRef}
             type="text"
             name={name}
-            value={value || ''}
+            value={normalizedValue || ''}
             readOnly
             required={required}
             onFocus={() => setIsFocused(true)}
@@ -383,7 +532,7 @@ const UniversalDatePicker = ({
         </div>
 
         <div className="d-flex align-items-center ms-auto flex-shrink-0">
-          {value && !disabled && (
+          {normalizedValue && !disabled && (
             <IconifyIcon
               icon="solar:close-circle-bold-duotone"
               className="cursor-pointer text-danger fs-18 me-1 date-clear-btn"
@@ -399,15 +548,22 @@ const UniversalDatePicker = ({
       </div>
 
       {/* Custom Calendar Dropdown Popup */}
-      {showCalendar && !disabled && (
+      {mounted && showCalendar && !disabled && typeof document !== 'undefined' && createPortal(
         <div
-          className="position-absolute start-0 w-100 mt-1 custom-calendar-popover"
+          ref={popoverRef}
+          className="position-absolute custom-calendar-popover"
           style={{
-            zIndex: 1050,
+            top: `${coords.top}px`,
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            zIndex: 99999,
             padding: '12px',
             minWidth: '280px',
             maxWidth: '300px',
-            top: '100%',
+            background: 'var(--bs-body-bg, #1a202c)',
+            border: '1px solid var(--bs-border-color, #2d3748)',
+            borderRadius: '8px',
+            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15)',
           }}
         >
           {/* Month/Year selector header */}
@@ -432,7 +588,7 @@ const UniversalDatePicker = ({
                   <div
                     className="position-absolute start-0 mt-1 month-dropdown-menu custom-scrollbar"
                     style={{
-                      zIndex: 1060,
+                      zIndex: 10000,
                       background: 'var(--bs-body-bg, #1a202c)',
                       border: '1px solid var(--bs-border-color, #2d3748)',
                       borderRadius: '8px',
@@ -485,7 +641,7 @@ const UniversalDatePicker = ({
                     ref={yearMenuRef}
                     className="position-absolute start-0 mt-1 year-dropdown-menu custom-scrollbar"
                     style={{
-                      zIndex: 1060,
+                      zIndex: 10000,
                       background: 'var(--bs-body-bg, #1a202c)',
                       border: '1px solid var(--bs-border-color, #2d3748)',
                       borderRadius: '8px',
@@ -639,7 +795,8 @@ const UniversalDatePicker = ({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

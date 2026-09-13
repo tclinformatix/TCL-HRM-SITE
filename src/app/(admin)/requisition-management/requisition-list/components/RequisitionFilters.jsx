@@ -31,6 +31,7 @@ const RequisitionFilters = ({
   canCreate = false,
   onCreateRequisition,
   createLabel = 'Create Requisition',
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(
     () =>
@@ -148,19 +149,17 @@ const RequisitionFilters = ({
       </Row>
 
       {/* Action Buttons Row */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateRequisition}
-            createLabel={createLabel}
-            showReset={true}
-            onReset={onClearFilters}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+        showCreate={canCreate}
+        onCreate={onCreateRequisition}
+        createLabel={createLabel}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

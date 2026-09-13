@@ -1,10 +1,9 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import { useState, useEffect, useMemo } from 'react'
-import Button from '@/components/ui/AppButton';
+import Button from '@/components/ui/AppButton'
 import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { receiptApi } from '../utils/receiptApi'
 import { toArray, toOpt, fmt, RECEIPT_TYPES, RECEIPT_METHODS } from '../utils/helper'
@@ -35,6 +34,7 @@ const emptyForm = () => ({
 const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, showAlert }) => {
   const [form, setForm] = useState(emptyForm())
   const [accounts, setAccounts] = useState([])
+  const [bankAccountsList, setBankAccountsList] = useState(bankAccounts || [])
   const [costCenters, setCostCenters] = useState([])
   const [cheques, setCheques] = useState([])
   const [entities, setEntities] = useState([])
@@ -45,19 +45,29 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
   const isCheque = form.receipt_method === 'CHEQUE'
 
   useEffect(() => {
+    if (bankAccounts?.length) {
+      setBankAccountsList(bankAccounts)
+    }
+  }, [bankAccounts])
+
+  useEffect(() => {
     if (!show) return
-    setForm(emptyForm()); setAllocations([]); setError('')
+    setForm(emptyForm())
+    setAllocations([])
+    setError('')
     if (!companyId) return
     Promise.all([
       receiptApi.lookups.accounts(companyId).catch(() => []),
       receiptApi.lookups.costCenters(companyId).catch(() => []),
       receiptApi.lookups.cheques(companyId).catch(() => []),
       receiptApi.lookups.subsidiaryEntities(companyId).catch(() => []),
-    ]).then(([acc, cc, chq, ent]) => {
+      receiptApi.lookups.bankAccounts(companyId).catch(() => []),
+    ]).then(([acc, cc, chq, ent, banks]) => {
       setAccounts(toArray(acc?.results ?? acc?.data ?? acc))
       setCostCenters(toArray(cc?.results ?? cc?.data ?? cc))
       setCheques(toArray(chq?.results ?? chq?.data ?? chq))
       setEntities(toArray(ent?.results ?? ent?.data ?? ent))
+      if (banks) setBankAccountsList(toArray(banks?.results ?? banks?.data ?? banks))
     })
   }, [show, companyId])
 
@@ -67,8 +77,8 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
   )
 
   const bankOptions = useMemo(
-    () => toOpt(bankAccounts, (a) => String(a.id), (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`),
-    [bankAccounts],
+    () => toOpt(bankAccountsList, (a) => String(a.id), (a) => `${a.account_number || a.account_name || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`),
+    [bankAccountsList],
   )
   const accountOptions = useMemo(
     () => toOpt(accounts, (a) => String(a.id), (a) => `${a.code ? `${a.code} · ` : ''}${a.name || a.account_name || a.id}`),

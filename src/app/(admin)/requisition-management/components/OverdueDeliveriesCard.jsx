@@ -23,7 +23,7 @@ const OverdueDeliveriesCard = ({ overdueStats = {}, animate = false, onProjectCl
       subtext={count > 0 ? `Requires attention · ${formatVal(totalAmount)}` : 'All deliveries on track'}
       icon="solar:alarm-bold-duotone"
       borderVariant={count > 0 ? 'danger' : 'secondary'}
-      iconBgClass={count > 0 ? 'bg-danger-subtle text-danger' : 'bg-light text-secondary border'}
+      iconBgClass={count > 0 ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary'}
       sectionTitle="Overdue Project breakdown"
       sectionIcon="solar:shield-warning-broken"
       sectionBadgeText={`${projectBreakdown.length} Affected`}
@@ -53,7 +53,7 @@ const OverdueDeliveriesCard = ({ overdueStats = {}, animate = false, onProjectCl
                 <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                   {/* Left Side: project title, flex-grow, min-w-0 */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
-                    <span className="fw-semibold text-dark d-block text-truncate fs-12 item-name">
+                    <span className="fw-semibold text-body-emphasis d-block text-truncate fs-12 item-name">
                       {proj.project_name || 'Unnamed Project'}
                     </span>
                     <small className="text-muted fs-10 d-block text-truncate">
@@ -62,7 +62,7 @@ const OverdueDeliveriesCard = ({ overdueStats = {}, animate = false, onProjectCl
                   </div>
                   {/* Right Side: Currency, no wrap, no shrink */}
                   <div className="text-end flex-shrink-0">
-                    <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+                    <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                       {formatVal(projAmount)}
                     </span>
                   </div>

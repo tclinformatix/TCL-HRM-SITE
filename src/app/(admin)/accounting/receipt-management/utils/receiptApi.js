@@ -72,6 +72,10 @@ page_size: pageSize,
         cancel: (id, reason) => post(`${ACC}/receipt/${id}/cancel/`, { reason }),
         reverse: (id, { reversal_date, reason } = {}) =>
             post(`${ACC}/receipt/${id}/reverse/`, { reversal_date, reason }),
+
+        // audit history (record-level when id is set, model-level otherwise)
+        getHistory: (id = null) =>
+            get(id ? `${ACC}/receipt/${id}/get-history/` : `${ACC}/receipt/get-model-history/`),
     },
 
     // ---- Lookups (dropdown sources) — same accounting endpoints paymentApi uses

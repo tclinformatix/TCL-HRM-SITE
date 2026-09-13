@@ -19,6 +19,7 @@ import { assetFuelLogApi } from './utils/assetFuelLogApi'
 import { useAssetFuelLogTableConfig } from './hooks/useAssetFuelLogTableConfig'
 import AssetFuelLogFilters from './components/AssetFuelLogFilters'
 import AssetFuelLogStats from './components/AssetFuelLogStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetFuelLogModal from './modals/AssetFuelLogModal'
 
@@ -35,6 +36,7 @@ const AssetFuelLogPage = () => {
 
   // ── Company Selected State ────────────────────────────────────────────────
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   // ── Utils Loader ──────────────────────────────────────────────────────────
   const fetchUtils = useCallback(async (companyId) => {
@@ -206,9 +208,23 @@ const AssetFuelLogPage = () => {
               canAuditViewModel={can.auditViewModel}
               onCreateLog={() => setShowCreateModal(true)}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats(!showStats)}
+                />
+              }
             />
 
-            {company && <AssetFuelLogStats grandTotalCost={grandTotalCost} filteredTotalCost={filteredTotalCost} loading={tableLoading} />}
+            {company && (
+              <AssetFuelLogStats
+                grandTotalCost={grandTotalCost}
+                filteredTotalCost={filteredTotalCost}
+                loading={tableLoading}
+                isOpen={showStats}
+                onClose={() => setShowStats(false)}
+              />
+            )}
 
             <SmartTableSection
               title="Asset Fuel Logs"

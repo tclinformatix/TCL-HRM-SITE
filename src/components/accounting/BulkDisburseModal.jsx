@@ -1,0 +1,324 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { Alert, Col, Form, ProgressBar, Row, Table } from 'react-bootstrap'
+
+import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
+import AppModal from '@/components/ui/AppModal'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { formatCurrency } from '@/utils/numberFormatter'
+
+/**
+ * Pay out several approved loans or advances on **one** voucher.
+ *
+ * Shared by the loan and advance list pages, because paying out twenty loans is paying out one
+ * loan twenty times: same method, same account, same date. The method form is
+ * `PaymentMethodFields` — the same component the single-record modal and the payroll batch
+ * modal use, so the cheque drawn here comes off the same book by the same rules.
+ *
+ * **One request, one voucher.** This used to send a request per row and take a voucher back
+ * for each — twenty loans, twenty vouchers, all of them landing in the same approval queue
+ * for one act of paying people, and a company doing this at any scale ended up with thousands
+ * of them. The batch endpoint posts a single entry carrying an employee-tagged debit line
+ * each, so the subsidiary ledger is exactly as detailed as it was; only the funding side
+ * merges, and it merges per account and cost center so a mixed batch still credits each
+ * account correctly. Cheque runs still take one leaf per employee, because a cheque is made
+ * out to a person.
+ *
+ * **All or nothing, and that is not a regression.** A voucher is one entry: it is written or
+ * it is not, so a refusal now rolls the whole batch back rather than leaving nine paid and one
+ * not. That is a better answer than the old one — under the row-by-row loop a failure halfway
+ * through left real money paid out against vouchers nobody had reviewed, and only this modal's
+ * own table said whose.
+ */
+
+const OUTCOME_ICON = {
+  ok: { icon: 'solar:check-circle-bold', className: 'text-success' },
+  failed: { icon: 'solar:close-circle-bold', className: 'text-danger' },
+  pending: { icon: 'solar:clock-circle-broken', className: 'text-muted' },
+}
+
+const BulkDisburseModal = ({
+  show,
+  onHide,
+  /** `[{ id, employeeName, employeeId, outstanding }]` — what will be paid. */
+  rows = [],
+  /** `(items, payload) => Promise` — the batch disburse call for this module. */
+  onDisburseBatch,
+  /** From `createPaymentSourceApi` — see `@/utils/paymentSourceApi`. */
+  sources,
+  companyId,
+  noun = 'loan',
+  title = 'Disburse Selected',
+  /** Called once the run finishes, so the list can refresh. */
+  onFinished = null,
+}) => {
+  const today = useMemo(() => new Date().toISOString().split('T')[0], [])
+
+  const [date, setDate] = useState(today)
+  const [reference, setReference] = useState('')
+  const [remarks, setRemarks] = useState('')
+  const [payment, setPayment] = useState({ method: 'BANK' })
+
+  const [running, setRunning] = useState(false)
+  const [results, setResults] = useState({})
+  const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    if (!show) return
+    setDate(today)
+    setReference('')
+    setRemarks('')
+    setPayment({ method: 'BANK' })
+    setResults({})
+    setDone(false)
+    setRunning(false)
+  }, [show, today])
+
+  const total = rows.reduce((sum, row) => sum + (parseFloat(row.outstanding) || 0), 0)
+  const isCheque = payment.method === 'CHEQUE'
+  const chequeIncomplete = isCheque && !payment.cheque_book_id
+
+  const finished = Object.values(results).filter((r) => r.state !== 'pending').length
+  const failures = Object.values(results).filter((r) => r.state === 'failed').length
+
+  // Batch-wide: the method, the account, the date and the cheque book everything falls back
+  // to. Per-row overrides exist in the API but this modal deliberately offers none — a bulk
+  // run is one decision applied to many people, and a form that let each row differ would
+  // just be the single-record modal repeated.
+  const batchPayload = () => ({
+    disbursement_date: date,
+    reference_no: reference,
+    remarks,
+    payment_method: payment.method,
+    erp_bank_account_id: payment.erp_bank_account_id || null,
+    erp_cash_account_id: payment.erp_cash_account_id || null,
+    erp_cost_center_id: payment.erp_cost_center_id || null,
+    ...(isCheque ? {
+      cheque: {
+        cheque_book_id: payment.cheque_book_id || null,
+        is_post_dated: Boolean(payment.is_post_dated),
+      },
+    } : {}),
+  })
+
+  const itemsPayload = () => rows.map((row) => ({
+    id: row.id,
+    // No amount: the backend pays the whole outstanding amount when none is given, which is
+    // the only sensible reading of a bulk run. One figure for every row would either overpay
+    // the small ones or be refused by the large ones.
+    ...(isCheque ? {
+      cheque: {
+        // Never the number typed into the form. Each employee gets their own cheque and ERP
+        // takes the next free leaf of the chosen book for each; a shared number would put
+        // several people on one cheque.
+        cheque_number: '',
+        cheque_date: payment.cheque_date || date,
+        payee_name: row.employeeName || '',
+      },
+    } : {}),
+  }))
+
+  const handleSubmit = async (event) => {
+    if (event && event.preventDefault) event.preventDefault()
+    if (done) {
+      onHide()
+      return
+    }
+
+    setRunning(true)
+    setResults(Object.fromEntries(rows.map((row) => [row.id, { state: 'pending' }])))
+
+    try {
+      const response = await onDisburseBatch(itemsPayload(), batchPayload())
+      const voucher = response?.voucher_no ? `Voucher ${response.voucher_no}` : 'Disbursed'
+      // ERP reports each member's fate — it drops any already covered by a voucher that still
+      // stands — so the table says what actually happened to each row rather than assuming.
+      const byId = Object.fromEntries(
+        (response?.items || []).map((item) => [String(item.id), item]),
+      )
+      setResults(Object.fromEntries(rows.map((row) => {
+        const item = byId[String(row.id)]
+        if (item && item.outcome && item.outcome !== 'POSTED') {
+          return [row.id, { state: 'failed', detail: item.detail || 'Skipped.' }]
+        }
+        return [row.id, { state: 'ok', detail: voucher }]
+      })))
+    } catch (err) {
+      // The voucher is one entry, so a refusal means nothing was paid out at all: every row
+      // failed, and they all failed for the same reason.
+      const detail = err?.message || 'Failed.'
+      setResults(Object.fromEntries(rows.map((row) => [row.id, { state: 'failed', detail }])))
+    }
+
+    setRunning(false)
+    setDone(true)
+    if (onFinished) onFinished()
+  }
+
+  const submitLabel = done
+    ? 'Close'
+    : running
+      ? `Disbursing ${rows.length} ${noun}${rows.length === 1 ? '' : 's'} on one voucher…`
+      : `Disburse ${rows.length} ${noun}${rows.length === 1 ? '' : 's'}`
+
+  return (
+    <AppModal
+      show={show}
+      onHide={running ? undefined : onHide}
+      title={title}
+      size="lg"
+      onSubmit={handleSubmit}
+      submitLabel={submitLabel}
+      submitting={running}
+      submitDisabled={running || (!done && (!rows.length || !date || chequeIncomplete))}
+    >
+      <div className="bg-light p-3 rounded mb-3 fs-13 d-flex flex-wrap gap-4">
+        <div>
+          <div className="text-muted fs-12">Selected</div>
+          <strong>{rows.length} {noun}{rows.length === 1 ? '' : 's'}</strong>
+        </div>
+        <div>
+          <div className="text-muted fs-12">Total to pay out</div>
+          <strong className="text-primary">{formatCurrency(total)}</strong>
+        </div>
+        <div>
+          <div className="text-muted fs-12">Vouchers</div>
+          <strong>{rows.length}, one per {noun}</strong>
+        </div>
+      </div>
+
+      {!done && (
+        <>
+          <Row className="g-3 mb-3">
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label className="fs-13">Disbursement Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={date}
+                  disabled={running}
+                  onChange={(event) => setDate(event.target.value)}
+                />
+                <Form.Text muted>Every voucher is posted under this date.</Form.Text>
+              </Form.Group>
+            </Col>
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label className="fs-13">Reference No.</Form.Label>
+                <Form.Control
+                  value={reference}
+                  disabled={running}
+                  onChange={(event) => setReference(event.target.value)}
+                  placeholder="Shared reference for the whole run"
+                />
+              </Form.Group>
+            </Col>
+          </Row>
+
+          <PaymentMethodFields
+            value={payment}
+            onChange={setPayment}
+            companyId={companyId}
+            sources={sources}
+            defaultDate={date}
+            disabled={running}
+          />
+
+          <Form.Group className="mt-3 mb-3">
+            <Form.Label className="fs-13">Remarks</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={2}
+              value={remarks}
+              disabled={running}
+              onChange={(event) => setRemarks(event.target.value)}
+            />
+          </Form.Group>
+
+          {isCheque && (
+            <Alert variant="info" className="fs-12 py-2">
+              <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+              One cheque per employee, each on the next free leaf of the chosen book —{' '}
+              {rows.length} leaves in all. The payee is the employee&apos;s own name.
+            </Alert>
+          )}
+
+          {chequeIncomplete && (
+            <Alert variant="warning" className="fs-12 py-2 mb-0">
+              <IconifyIcon icon="bx:error-circle" className="me-1" />
+              Choose a cheque book. The cheque numbers come off its free leaves, so one has to
+              be named before any cheque can be written.
+            </Alert>
+          )}
+        </>
+      )}
+
+      {(running || done) && (
+        <div className="mt-3">
+          <ProgressBar
+            now={rows.length ? (finished / rows.length) * 100 : 0}
+            variant={failures ? 'warning' : 'success'}
+            className="mb-2"
+            style={{ height: 6 }}
+          />
+          <div className="table-responsive border rounded" style={{ maxHeight: '15rem' }}>
+            <Table className="mb-0 align-middle fs-13">
+              <tbody>
+                {rows.map((row) => {
+                  const result = results[row.id] || { state: 'pending' }
+                  const meta = OUTCOME_ICON[result.state]
+                  return (
+                    <tr key={row.id}>
+                      <td style={{ width: '32px' }}>
+                        <IconifyIcon icon={meta.icon} className={meta.className} />
+                      </td>
+                      <td>
+                        {row.employeeName || '—'}
+                        <span className="text-muted font-monospace ms-2 fs-12">
+                          {row.employeeId}
+                        </span>
+                      </td>
+                      <td className="text-end font-monospace">
+                        {formatCurrency(row.outstanding)}
+                      </td>
+                      <td
+                        className={result.state === 'failed' ? 'text-danger fs-12' : 'text-muted fs-12'}>
+                        {result.detail || (running ? 'Waiting…' : '')}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {done && (
+        <Alert variant={failures ? 'warning' : 'success'} className="mt-3 mb-0 fs-12 py-2">
+          <IconifyIcon
+            icon={failures ? 'solar:danger-triangle-broken' : 'solar:check-circle-broken'}
+            className="me-1"
+          />
+          {rows.length - failures} of {rows.length} disbursed.
+          {failures > 0 && (
+            <> {failures} failed and {failures === 1 ? 'was' : 'were'} left untouched — the
+              reason is on each row. Fix what it names and disburse those again.</>
+          )}
+        </Alert>
+      )}
+
+      {!done && (
+        <Alert variant="info" className="mt-3 mb-0 fs-12 py-2">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+          Each {noun} posts its own voucher in <strong>Submitted</strong> status and moves no
+          balance until Accounting posts it. Recovery from salary starts as soon as a
+          disbursement is recorded.
+        </Alert>
+      )}
+    </AppModal>
+  )
+}
+
+export default BulkDisburseModal

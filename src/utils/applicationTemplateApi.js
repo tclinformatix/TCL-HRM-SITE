@@ -14,6 +14,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager'
 
 export const MODULE_LOAN = 'LOAN'
 export const MODULE_ADVANCE = 'SALARY_ADVANCE'
+export const MODULE_PAYROLL_PAYMENT_COLLECTION = 'PAYROLL_PAYMENT_COLLECTION'
 
 export const TEMPLATES_BASE_PATH = '/api/service_payroll/application-templates'
 
@@ -21,6 +22,7 @@ export const TEMPLATES_BASE_PATH = '/api/service_payroll/application-templates'
 export const SETTINGS_BASE_PATH = {
   [MODULE_LOAN]: '/api/service_payroll/loan/settings',
   [MODULE_ADVANCE]: '/api/service_payroll/salary-advances/settings',
+  [MODULE_PAYROLL_PAYMENT_COLLECTION]: '/api/service_payroll/payroll-payment-collection/settings',
 }
 
 /** Everything a settings page needs to know about which module it is. */
@@ -33,6 +35,17 @@ export const MODULE_CONFIG = {
     noun: 'Loan',
     historyBlock: 'loan_history',
     icon: 'solar:hand-money-broken',
+    // Loan-only switches. The advance module has no interest, so this is why
+    // the extra fields are configured per module rather than shared.
+    extraFields: [
+      {
+        key: 'enable_interest',
+        label: 'Charge interest on loans',
+        help: 'Off, loans are repaid as pure principal and every amount stays exactly as it is today. On, each loan gets an amortization schedule at disbursement and payroll recovers principal and interest separately.',
+        icon: 'solar:chart-2-broken',
+        warn: 'This changes payroll arithmetic. Loans disbursed from now on will be recovered from their amortization schedule, and the ledger will book interest as income.',
+      },
+    ],
   },
   [MODULE_ADVANCE]: {
     module: MODULE_ADVANCE,
@@ -41,6 +54,15 @@ export const MODULE_CONFIG = {
     subName: 'Salary Advance',
     noun: 'Salary Advance',
     historyBlock: 'advance_history',
+    icon: 'solar:wallet-money-broken',
+  },
+  [MODULE_PAYROLL_PAYMENT_COLLECTION]: {
+    module: MODULE_PAYROLL_PAYMENT_COLLECTION,
+    featureName: 'payroll-payment-collection-settings',
+    title: 'Early Payout Settings',
+    subName: 'Early Payout',
+    noun: 'Early Payout',
+    historyBlock: 'payment_collection_history',
     icon: 'solar:wallet-money-broken',
   },
 }
@@ -131,8 +153,11 @@ export const applicationTemplateApi = {
     request(`${SETTINGS_BASE_PATH[module]}/utils/`).then((data) => data?.companies || []),
 
   /** Always resolves: an unconfigured company gets the model defaults back. */
-  getSettings: (module, companyId) =>
-    request(`${SETTINGS_BASE_PATH[module]}/${query({ company_id: companyId })}`),
+  getSettings: (module, companyId) => {
+    const base = SETTINGS_BASE_PATH[module]
+    const endpoint = base.endsWith('/settings') ? base : `${base}/settings`
+    return request(`${endpoint}/${query({ company_id: companyId })}`)
+  },
 
   saveSettings: (module, settings, payload) =>
     settings?.id

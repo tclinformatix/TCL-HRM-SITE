@@ -1,10 +1,130 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import BackButton from '@/components/ui/BackButton'
 import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsActionsRenderer from '@/components/details/DetailsActionsRenderer'
 import StatusBadge from '@/components/ui/StatusBadge'
+
+/**
+ * Recursively extracts action objects and interactive button configurations from React nodes / JSX fragments,
+ * allowing custom buttons passed to `extraActions` and `postActions` to be seamlessly consolidated
+ * into the main "Actions" dropdown. Non-action nodes (e.g. modals) are preserved in `rawNodes`.
+ */
+function extractItemsFromNode(node) {
+  if (!node) return { dropdownItems: [], rawNodes: [] }
+  const dropdownItems = []
+  const rawNodes = []
+
+  const traverse = (element) => {
+    if (!element) return
+    if (Array.isArray(element)) {
+      element.forEach(traverse)
+      return
+    }
+    if (element.type === React.Fragment) {
+      React.Children.forEach(element.props?.children, traverse)
+      return
+    }
+    if (React.isValidElement(element)) {
+      const props = element.props || {}
+      const hasOnClick = typeof props.onClick === 'function'
+
+      // If this element has no onClick and has children, traverse into children
+      if (!hasOnClick && props.children) {
+        React.Children.forEach(props.children, traverse)
+        return
+      }
+
+      let labelText = ''
+      if (typeof props.label === 'string') {
+        labelText = props.label
+      } else if (typeof props.title === 'string') {
+        labelText = props.title
+      } else if (typeof props['aria-label'] === 'string') {
+        labelText = props['aria-label']
+      } else if (typeof props.children === 'string' || typeof props.children === 'number') {
+        labelText = String(props.children).trim()
+      } else if (Array.isArray(props.children)) {
+        labelText = props.children
+          .map((c) => {
+            if (typeof c === 'string' || typeof c === 'number') return String(c).trim()
+            if (React.isValidElement(c)) {
+              if (typeof c.props?.children === 'string') return c.props.children.trim()
+              if (typeof c.props?.title === 'string') return c.props.title.trim()
+            }
+            return ''
+          })
+          .filter(Boolean)
+          .join(' ')
+          .trim()
+      } else if (React.isValidElement(props.children)) {
+        if (typeof props.children.props?.children === 'string') {
+          labelText = props.children.props.children.trim()
+        } else if (typeof props.children.props?.title === 'string') {
+          labelText = props.children.props.title.trim()
+        }
+      }
+
+      // Extract icon from props or from children
+      let extractedIcon = props.icon
+      if (!extractedIcon && React.isValidElement(props.children)) {
+        if (props.children.props?.icon) {
+          extractedIcon = props.children.props.icon
+        }
+      } else if (!extractedIcon && Array.isArray(props.children)) {
+        const iconChild = props.children.find((c) => React.isValidElement(c) && c.props?.icon)
+        if (iconChild) {
+          extractedIcon = iconChild.props.icon
+        }
+      }
+
+      // Check if element has onClick or identifiable label / icon
+      const isCustomActionComponent = !!(props.basePath || props.recordId || props.label || props.title || hasOnClick)
+
+      if (hasOnClick || labelText || extractedIcon || isCustomActionComponent) {
+        let iconColor = ''
+        const variant = String(props.variant || '')
+        if (variant.includes('danger')) iconColor = 'text-danger'
+        else if (variant.includes('success')) iconColor = 'text-success'
+        else if (variant.includes('warning')) iconColor = 'text-warning'
+        else if (variant.includes('info')) iconColor = 'text-info'
+        else if (variant.includes('secondary')) iconColor = 'text-secondary'
+        else if (variant.includes('primary')) iconColor = 'text-primary'
+
+        if (!hasOnClick && !labelText && !extractedIcon) {
+          // If it's a custom composite component (like DownloadApplicationButton), render it as customRender item
+          dropdownItems.push({
+            id: props.id || props.key || Math.random().toString(),
+            label: props.label || 'Action',
+            category: 'record',
+            customRender: () => React.cloneElement(element, { asDropdownItem: true }),
+          })
+        } else {
+          dropdownItems.push({
+            id: props.id || props.key || labelText || Math.random().toString(),
+            label: labelText || 'Action',
+            icon: extractedIcon,
+            iconColor: iconColor,
+            disabled: props.disabled,
+            loading: props.loading,
+            onClick: props.onClick,
+            visible: props.visible !== false,
+            category: variant.includes('danger') ? 'danger' : 'record',
+            customRender: (!labelText && !extractedIcon) ? () => React.cloneElement(element, { asDropdownItem: true }) : undefined,
+          })
+        }
+      } else {
+        rawNodes.push(element)
+      }
+    } else if (typeof element === 'object' && element !== null && (element.label || element.onClick)) {
+      dropdownItems.push(element)
+    }
+  }
+
+  traverse(node)
+  return { dropdownItems, rawNodes }
+}
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.
@@ -39,31 +159,29 @@ const DetailsPageHeader = ({
   workflowType = 'submit-reverse', // 'submit-reverse' or 'submit-resubmit'
   onWorkflowSuccess,
   requireReversalReason = true,
-  reverseLabel,
-  reverseIcon,
+  reverseLabel = 'Reverse',
+  reverseIcon = 'solar:restart-broken',
+  confirmSave = false,
 
-  // Save changes confirmation props
-  confirmSave = true,
-  saveConfirmMessage = 'Are you sure you want to save the changes made to the details?',
-  saveConfirmVariant = 'primary',
-  saveConfirmActionName = 'Save Changes',
-
-  // DetailsPageActions props
-  canSubmit,
-  canDelete,
-  canHistory = false,
-  showDelete = true,
-  showHistory = true,
+  // Delete props
   onDelete,
   onDeleteSuccess,
   onDeleteConfirm,
-  historyFetchData,
-  historyModelName = '',
   deleteTitle = 'Confirm Deletion',
   deleteMessage = 'Are you sure you want to delete this item?',
-  deleteItemName = '',
+  deleteItemName,
+  canDelete,
+  showDelete = true,
+
+  // History props
+  canHistory,
+  historyFetchData,
+  historyModelName = '',
+  showHistory = true,
+
+  canSubmit,
   deleteLabel = 'Delete',
-  historyLabel = 'History',
+  historyLabel = 'Record Audit History',
   deleteVariant = 'soft-danger',
   historyVariant = 'soft-secondary',
   submitIcon = 'solar:check-circle-broken',
@@ -75,6 +193,25 @@ const DetailsPageHeader = ({
   actions,
   onExportPdf,
   onExportExcel,
+
+  // Dropdown props
+  asDropdown = true,
+  actionsDropdownLabel = 'Actions',
+  actionsDropdownIcon = 'solar:menu-dots-bold',
+  actionsDropdownVariant = 'soft-primary',
+  extraDropdownItems = [],
+
+  // Signatory props
+  signatory_details,
+  signatory_history,
+  signatoryTaskId,
+  signatoryModelName,
+  signatoryObjectId,
+  signatoryStatus,
+  isHrm = false,
+  taskType,
+  showSignatory = true,
+  onSignatorySuccess,
 }) => {
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
@@ -97,6 +234,22 @@ const DetailsPageHeader = ({
     (modelName ? `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?` : 'Are you sure you want to delete this item?')
 
   const [showConfirmSave, setShowConfirmSave] = useState(false)
+
+  // Extract extraActions and postActions into dropdown items when asDropdown is true
+  const { dropdownItems: extractedExtraItems, rawNodes: extraRawNodes } = useMemo(
+    () => (asDropdown ? extractItemsFromNode(extraActions) : { dropdownItems: [], rawNodes: [] }),
+    [asDropdown, extraActions]
+  )
+
+  const { dropdownItems: extractedPostItems, rawNodes: postRawNodes } = useMemo(
+    () => (asDropdown ? extractItemsFromNode(postActions) : { dropdownItems: [], rawNodes: [] }),
+    [asDropdown, postActions]
+  )
+
+  const combinedExtraDropdownItems = useMemo(() => {
+    const existing = Array.isArray(extraDropdownItems) ? extraDropdownItems : []
+    return [...extractedExtraItems, ...existing, ...extractedPostItems]
+  }, [extractedExtraItems, extraDropdownItems, extractedPostItems])
 
   // Determine dynamic title for edit mode
   let displayTitle = resolvedTitle
@@ -124,26 +277,29 @@ const DetailsPageHeader = ({
     }
   }
 
-  // Find record status key if it exists
-  const recordStatusKey = record ? Object.keys(record).find(k => k.toLowerCase().endsWith('status')) : null
-  const recordStatus = recordStatusKey ? record[recordStatusKey] : (customStatus !== undefined ? customStatus : null)
+  // Find record status: prioritize customStatus, then exact record.status, then fallback keys
+  const recordStatus = customStatus !== undefined 
+    ? customStatus 
+    : (record?.status ?? record?.comparison_status ?? record?.requisition_status ?? (record ? record[Object.keys(record).find(k => k.toLowerCase().endsWith('status'))] : null))
 
   return (
     <>
-      <Row className="mb-3">
+      <Row className="pt-3 mb-3">
         <Col xl={12}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3">
             {/* Left section: Back navigation & Title area */}
-            <div className="d-flex align-items-center gap-3 flex-nowrap">
+            <div className="d-flex align-items-center gap-2 gap-sm-3" style={{ minWidth: 0, flex: '1 1 auto' }}>
               {onBack !== false && (
                 <BackButton
                   fallbackUrl={fallbackUrl}
                   onClick={typeof onBack === 'function' ? onBack : undefined}
                 />
               )}
-              <div>
-                <div className="d-flex align-items-center gap-2">
-                  <h5 className="mb-0">{displayTitle}</h5>
+              <div className="d-flex flex-column justify-content-center details-header-animated" style={{ minWidth: 0 }}>
+                <div className="d-flex flex-wrap align-items-center gap-2">
+                  {displayTitle && (
+                    <h5 className="mb-0 text-wrap">{displayTitle}</h5>
+                  )}
                   {recordStatus && (
                     <StatusBadge value={recordStatus} status_display={record?.status_display} />
                   )}
@@ -151,21 +307,19 @@ const DetailsPageHeader = ({
 
                 {resolvedSubTitle && (
                   <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
-                      {resolvedSubTitle && (
-                        <small className="text-muted font-monospace">{resolvedSubTitle}</small>
-                      )}
+                    <small className="text-muted font-monospace text-wrap">{resolvedSubTitle}</small>
                   </div>
-                  )
-                }
+                )}
               </div>
             </div>
 
             {/* Right section: Action Buttons */}
-            <div className="d-flex flex-nowrap align-items-center justify-content-end gap-2">
+            <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions">
               {!isEditing ? (
                 <>
-                  {/* Render custom page-specific action buttons (e.g. Raise RFQ) */}
-                  {extraActions}
+                  {/* If not in dropdown mode, render flat extraActions */}
+                  {!asDropdown && extraActions}
+                  {asDropdown && extraRawNodes}
 
                   <DetailsActionsRenderer
                     record={record}
@@ -211,9 +365,26 @@ const DetailsPageHeader = ({
                     className={className}
                     onExportPdf={onExportPdf}
                     onExportExcel={onExportExcel}
+                    asDropdown={asDropdown}
+                    actionsDropdownLabel={actionsDropdownLabel}
+                    actionsDropdownIcon={actionsDropdownIcon}
+                    actionsDropdownVariant={actionsDropdownVariant}
+                    extraDropdownItems={combinedExtraDropdownItems}
+                    signatory_details={signatory_details}
+                    signatory_history={signatory_history}
+                    signatoryTaskId={signatoryTaskId}
+                    signatoryModelName={signatoryModelName}
+                    signatoryObjectId={signatoryObjectId}
+                    signatoryStatus={signatoryStatus}
+                    isHrm={isHrm}
+                    taskType={taskType}
+                    showSignatory={showSignatory}
+                    onSignatorySuccess={onSignatorySuccess}
                   />
 
-                  {postActions}
+                  {/* If not in dropdown mode, render flat postActions */}
+                  {!asDropdown && postActions}
+                  {asDropdown && postRawNodes}
                 </>
               ) : (
                 <>
@@ -232,16 +403,19 @@ const DetailsPageHeader = ({
                     </AppButton>
                   )}
 
-                  {/* Cancel Edit Button */}
-                  {onCancelEdit && (
+                  {/* Cancel Button */}
+                  {setIsEditing && (
                     <AppButton
-                      variant="light"
+                      variant="outline-secondary"
                       size="sm"
-                      className="d-inline-flex align-items-center text-nowrap"
-                      onClick={onCancelEdit}
+                      className="d-inline-flex align-items-center text-nowrap gap-1"
+                      onClick={() => {
+                        setIsEditing(false)
+                        if (onCancelEdit) onCancelEdit()
+                      }}
                       disabled={submitting}
                     >
-                      Cancel
+                      <span>Cancel</span>
                     </AppButton>
                   )}
                 </>
@@ -251,16 +425,18 @@ const DetailsPageHeader = ({
         </Col>
       </Row>
 
-      {/* Save Confirmation Modal */}
-      {isEditing && onSubmitEdit && confirmSave && (
+      {/* Confirmation Modal for Edit Save */}
+      {confirmSave && (
         <ActionConfirmModal
           show={showConfirmSave}
           onHide={() => setShowConfirmSave(false)}
           onConfirm={handleConfirmSave}
-          actionName={saveConfirmActionName}
-          variant={saveConfirmVariant}
-          message={saveConfirmMessage}
+          actionName="Save Changes"
+          variant="primary"
+          message={`Are you sure you want to save changes to this ${modelName ? modelName.toLowerCase() : 'record'}?`}
           icon="solar:diskette-broken"
+          itemName={recordName}
+          submitting={submitting}
         />
       )}
     </>

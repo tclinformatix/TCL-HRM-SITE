@@ -67,10 +67,23 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
+    const hasInitialFieldsToLoad = () => {
+        if (!config || typeof config !== 'object') return false;
+        return Object.keys(config).some((key) => {
+            const fieldConf = config[key];
+            if (!fieldConf || !fieldConf.apiKey || fieldConf.apiKey === 'static' || fieldConf.isStatic) return false;
+            if (!fieldConf.dependsOn) return true;
+            const parentConf = config[fieldConf.dependsOn];
+            const parentVal = fieldConf.value !== undefined ? fieldConf.value : (parentConf?.value || (syncUrl && parentConf?.queryParamKey ? searchParams.get(parentConf.queryParamKey) : ''));
+            return Boolean(parentVal);
+        });
+    };
+
     const [dropdownOptions, setDropdownOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
     const [nextUrlMap, setNextUrlMap] = useState({});
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(hasInitialFieldsToLoad);
+    const [initialLoading, setInitialLoading] = useState(hasInitialFieldsToLoad);
 
     // Keep a ref to the configuration object to avoid stale closures in async callbacks
     const configRef = useRef(config);
@@ -126,10 +139,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const values = {};
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
-            if (fieldConf && fieldConf.value !== undefined) {
+            if (fieldConf && fieldConf.value !== undefined && fieldConf.value !== '') {
                 values[key] = fieldConf.value;
             } else if (syncUrl && fieldConf?.queryParamKey) {
-                values[key] = searchParams.get(fieldConf.queryParamKey) || '';
+                values[key] = searchParams.get(fieldConf.queryParamKey) || (fieldConf.queryParamKey === 'company_id' ? searchParams.get('company') : '') || '';
             } else {
                 values[key] = '';
             }
@@ -203,32 +216,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             return childConf.optionalDependsOn === parentKey;
         };
 
-        changedKeys.forEach((key) => {
-            const currentVal = depValues[key];
-            if (!currentVal) {
-                markDescendantsForClear(key);
-                keys.forEach((childKey) => {
-                    const childConf = configRef.current[childKey];
-                    if (isOptionalDep(childConf, key)) {
-                        const requiredParentVal = childConf.dependsOn ? depValues[childConf.dependsOn] : null;
-                        if (!childConf.dependsOn || requiredParentVal) {
-                            fieldsToLoad.add(childKey);
-                        }
-                    }
-                });
-            } else {
-                keys.forEach((childKey) => {
-                    const childConf = configRef.current[childKey];
-                    const isRequired = childConf && childConf.dependsOn === key;
-                    const isOptional = isOptionalDep(childConf, key);
-                    if (isRequired || isOptional) {
-                        fieldsToLoad.add(childKey);
-                    }
-                });
-            }
-        });
-
         const isFirstMount = Object.keys(prevValues).length === 0;
+
         if (isFirstMount) {
             keys.forEach((key) => {
                 const fieldConf = configRef.current[key];
@@ -241,6 +230,31 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             fieldsToLoad.add(key);
                         }
                     }
+                }
+            });
+        } else {
+            changedKeys.forEach((key) => {
+                const currentVal = depValues[key];
+                if (!currentVal) {
+                    markDescendantsForClear(key);
+                    keys.forEach((childKey) => {
+                        const childConf = configRef.current[childKey];
+                        if (isOptionalDep(childConf, key)) {
+                            const requiredParentVal = childConf.dependsOn ? depValues[childConf.dependsOn] : null;
+                            if (!childConf.dependsOn || requiredParentVal) {
+                                fieldsToLoad.add(childKey);
+                            }
+                        }
+                    });
+                } else {
+                    keys.forEach((childKey) => {
+                        const childConf = configRef.current[childKey];
+                        const isRequired = childConf && childConf.dependsOn === key;
+                        const isOptional = isOptionalDep(childConf, key);
+                        if (isRequired || isOptional) {
+                            fieldsToLoad.add(childKey);
+                        }
+                    });
                 }
             });
         }
@@ -302,7 +316,11 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         const params = { [apiKey]: 'true' };
 
                         keysInGroup.forEach((key) => {
-                            let currentKey = configRef.current[key]?.dependsOn;
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf && fieldConf.pageParam) {
+                                params[fieldConf.pageParam] = 1;
+                            }
+                            let currentKey = fieldConf?.dependsOn;
                             while (currentKey) {
                                 const parentConf = configRef.current[currentKey];
                                 if (parentConf) {
@@ -318,11 +336,19 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             addOptionalParams(key, params);
                         });
 
-                        const res = await apiFn(params);
-                        return {
-                            keysInGroup,
-                            res,
-                        };
+                        try {
+                            const res = await apiFn(params);
+                            return {
+                                keysInGroup,
+                                res,
+                            };
+                        } catch (err) {
+                            console.warn(`[useDependencyDropdowns] Failed to fetch utils for apiKey "${apiKey}":`, err);
+                            return {
+                                keysInGroup,
+                                res: null,
+                            };
+                        }
                     });
 
                     const results = await Promise.all(promises);
@@ -332,6 +358,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             ...prev,
                         };
                         results.forEach(({ keysInGroup, res }) => {
+                            if (!res) return;
                             keysInGroup.forEach((key) => {
                                 const fieldConf = configRef.current[key];
                                 if (fieldConf) {
@@ -350,12 +377,16 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             ...prev,
                         };
                         results.forEach(({ keysInGroup, res }) => {
+                            if (!res) return;
                             keysInGroup.forEach((key) => {
                                 const fieldConf = configRef.current[key];
                                 if (fieldConf) {
                                     const resKey = fieldConf.responseKey || fieldConf.apiKey;
                                     const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                    nextHasMore[key] = Boolean(data?.next);
+                                    const rawItems = getRawItems(data);
+                                    const hasNextLink = Boolean(data?.next || res?.next);
+                                    const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
+                                    nextHasMore[key] = hasNextLink || hasMoreByCount;
                                 }
                             });
                         });
@@ -367,12 +398,13 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             ...prev,
                         };
                         results.forEach(({ keysInGroup, res }) => {
+                            if (!res) return;
                             keysInGroup.forEach((key) => {
                                 const fieldConf = configRef.current[key];
                                 if (fieldConf) {
                                     const resKey = fieldConf.responseKey || fieldConf.apiKey;
                                     const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                    nextUrls[key] = data?.next || null;
+                                    nextUrls[key] = data?.next || res?.next || null;
                                 }
                             });
                         });
@@ -382,6 +414,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     console.error('Error loading dependency dropdowns:', err);
                 } finally {
                     setLoading(false);
+                    setInitialLoading(false);
                 }
             };
 
@@ -397,8 +430,14 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const keys = configKeysStr ? configKeysStr.split(',') : [];
 
         keys.forEach((key) => {
+            const fieldConf = configRef.current[key];
+            const isStaticField = !fieldConf || fieldConf.apiKey === 'static' || fieldConf.isStatic === true || fieldConf.searchParam === false || fieldConf.disableServerSearch === true;
+            if (isStaticField) {
+                resultFetchers[key] = null;
+                return;
+            }
+
             resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
-                const fieldConf = configRef.current[key];
                 if (!fieldConf) {
                     return {
                         results: [],
@@ -495,46 +534,39 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const rawItems = getRawItems(data);
                     const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
 
-                    if (newOpts.length > 0 && page > 1) {
-                        setDropdownOptions((prev) => {
-                            const currentList = prev[key] || [];
-                            const existingVals = new Set(currentList.map((o) => String(o.value)));
-                            const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
-                            return {
+                    if (!search) {
+                        if (newOpts.length > 0 && page > 1) {
+                            setDropdownOptions((prev) => {
+                                const currentList = prev[key] || [];
+                                const existingVals = new Set(currentList.map((o) => String(o.value)));
+                                const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                                return {
+                                    ...prev,
+                                    [key]: [...currentList, ...uniqueNewOpts],
+                                };
+                            });
+                        } else {
+                            setDropdownOptions((prev) => ({
                                 ...prev,
-                                [key]: [...currentList, ...uniqueNewOpts],
-                            };
-                        });
-                    } else if (page === 1) {
-                        setDropdownOptions((prev) => ({
-                            ...prev,
-                            [key]: newOpts,
-                        }));
-                    }
+                                [key]: newOpts,
+                            }));
+                        }
 
-                    if (page > 1) {
+                        const hasNextLink = Boolean(data?.next || res?.next);
+                        const hasMoreByCount = Boolean(data?.count && data?.count > rawItems.length);
                         setHasMoreMap((prev) => ({
                             ...prev,
-                            [key]: Boolean(data?.next),
+                            [key]: hasNextLink || hasMoreByCount,
                         }));
                         setNextUrlMap((prev) => ({
                             ...prev,
-                            [key]: data?.next || null,
-                        }));
-                    } else if (page === 1) {
-                        setHasMoreMap((prev) => ({
-                            ...prev,
-                            [key]: Boolean(data?.next),
-                        }));
-                        setNextUrlMap((prev) => ({
-                            ...prev,
-                            [key]: data?.next || null,
+                            [key]: data?.next || res?.next || null,
                         }));
                     }
 
                     return {
                         results: newOpts,
-                        next: data?.next || null,
+                        next: data?.next || res?.next || null,
                     };
                 } catch (err) {
                     console.error(`Error searching options for ${key}:`, err);
@@ -569,20 +601,36 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         return filters;
     }, [config, searchParams, syncUrl]);
 
-    // Dynamically calculate applied filter badges based on config and options
+    // Dynamically calculate applied filter badges based on config and options (excluding company context)
     const appliedFilters = useMemo(() => {
         const filters = [];
         Object.keys(config).forEach((key) => {
+            if (key === 'company') return;
             const field = config[key];
+            if (field.queryParamKey === 'company' || field.queryParamKey === 'company_id' || field.queryParamKey === 'companyId') return;
+
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
                 const opts = dropdownOptions[key] || field.options || [];
-                const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
-                filters.push({
-                    key: field.queryParamKey,
-                    label: field.label,
-                    value: matchedOpt ? matchedOpt.label : String(field.fallback || activeVal),
-                });
+                const valList = String(activeVal).split(',').map((s) => s.trim()).filter(Boolean);
+                if (valList.length > 1) {
+                    const matchedLabels = valList.map((v) => {
+                        const matchedOpt = opts.find((item) => String(item.value ?? item.id) === v);
+                        return matchedOpt ? (matchedOpt.label || matchedOpt.name || v) : v;
+                    });
+                    filters.push({
+                        key: field.queryParamKey,
+                        label: field.label,
+                        value: matchedLabels.join(', '),
+                    });
+                } else if (valList.length === 1) {
+                    const matchedOpt = opts.find((item) => String(item.value ?? item.id) === String(valList[0]));
+                    filters.push({
+                        key: field.queryParamKey,
+                        label: field.label,
+                        value: matchedOpt ? (matchedOpt.label || matchedOpt.name || valList[0]) : String(field.fallback || valList[0]),
+                    });
+                }
             }
         });
         return filters;
@@ -590,21 +638,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Count active filters (excluding root company parameter)
     const activeFilterCount = useMemo(() => {
-        if (!syncUrl) return 0;
-        let count = 0;
-        Object.keys(config).forEach((key) => {
-            const fieldConf = config[key];
-            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
-                if (searchParams.get(fieldConf.queryParamKey)) {
-                    count++;
-                }
-            }
-        });
-        if (searchParams.get('search')) {
-            count++;
-        }
-        return count;
-    }, [config, searchParams, syncUrl]);
+        const hasSearch = syncUrl && searchParams?.get('search') ? 1 : 0;
+        return appliedFilters.length + hasSearch;
+    }, [appliedFilters, syncUrl, searchParams]);
 
     const fields = useMemo(() => {
         return Object.keys(config)
@@ -628,6 +664,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     : (field.placeholder || `All ${field.label || key}`);
 
                 const resolvedValue = depValues[key] || '';
+                const isStaticField = field.apiKey === 'static' || field.isStatic === true || field.searchParam === false || field.disableServerSearch === true;
 
                 return {
                     ...field,
@@ -635,11 +672,11 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     label: field.label,
                     value: resolvedValue,
                     options: dropdownOptions[key] || field.options || [],
-                    fetchOptions: fetchers[key],
+                    fetchOptions: isStaticField ? null : fetchers[key],
                     disabled,
                     placeholder,
-                    hasMore: Boolean(hasMoreMap[key]),
-                    nextUrl: nextUrlMap[key] || null,
+                    hasMore: isStaticField ? false : Boolean(hasMoreMap[key]),
+                    nextUrl: isStaticField ? null : (nextUrlMap[key] || null),
                 };
             });
     }, [config, dropdownOptions, fetchers, hasMoreMap, nextUrlMap, depValues]);
@@ -653,7 +690,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const findDescendants = (parentKey) => {
             Object.keys(configRef.current).forEach((k) => {
                 const field = configRef.current[k];
-                if (field.dependsOn === parentKey) {
+                const isRequired = field.dependsOn === parentKey;
+                const isOptional = field.optionalDependsOn && (Array.isArray(field.optionalDependsOn) ? field.optionalDependsOn.includes(parentKey) : field.optionalDependsOn === parentKey);
+                if (isRequired || isOptional) {
                     if (field.queryParamKey) {
                         descendants.push(field.queryParamKey);
                     }
@@ -765,6 +804,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         optionMaps,
         fetchers,
         loading,
+        initialLoading,
         appliedFilters,
         getDependentKeysToClear,
         fields,

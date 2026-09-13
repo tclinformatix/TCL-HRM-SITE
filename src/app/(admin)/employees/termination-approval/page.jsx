@@ -8,6 +8,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useTabState from '@/hooks/useTabState';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const TerminationApprovalAdminPage = () => {
@@ -34,7 +35,7 @@ const TerminationApprovalAdminPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     // States
-    const [activeTab, setActiveTab] = useState('pending-resignations');
+    const [activeTab, setActiveTab] = useTabState('tab', 'pending-resignations');
     const [pendingResignations, setPendingResignations] = useState([]);
     const [pendingTerminations, setPendingTerminations] = useState([]);
     const [approvals, setApprovals] = useState([]);

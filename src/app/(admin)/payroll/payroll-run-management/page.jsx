@@ -37,9 +37,11 @@ const PayrollRunManagementPage = () => {
     const dropdownFields = useMemo(() => ({
         location: {
             dependsOn: 'company',
-            apiKey: 'static',
+            apiKey: 'location',
             queryParamKey: 'location_id',
             responseKey: 'locations',
+            pageParam: 'locations_page',
+            searchParam: 'location_search',
             label: 'Location',
             valueKey: 'id',
             labelKey: 'name',
@@ -49,6 +51,8 @@ const PayrollRunManagementPage = () => {
             apiKey: 'pay_period',
             queryParamKey: 'pay_period_id',
             responseKey: 'payperiods',
+            pageParam: 'payperiods_page',
+            searchParam: 'pay_period_search',
             label: 'Pay Period',
             valueKey: 'id',
             labelKey: 'period_name',
@@ -83,7 +87,7 @@ const PayrollRunManagementPage = () => {
     const {
         appliedFilters,
         fields,
-        handleFilterChange,
+        handleFilterChange: handleHookFilterChange,
         handleClearFilters,
         searchText,
         setSearchText,
@@ -104,6 +108,31 @@ const PayrollRunManagementPage = () => {
         },
         { defaultPageSize: 10 }
     );
+
+    const handleFilterChange = useCallback((queryParamKey, value, selectedOption) => {
+        if (queryParamKey === 'pay_period_id') {
+            const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
+            const option = selectedOption || payPeriodField?.options?.find((o) => String(o.value) === String(value));
+            if (option && value) {
+                patchUrl({
+                    pay_period_id: value,
+                    start_date: option.start_date || '',
+                    end_date: option.end_date || '',
+                    page: '1',
+                });
+                return;
+            } else if (!value) {
+                patchUrl({
+                    pay_period_id: '',
+                    start_date: '',
+                    end_date: '',
+                    page: '1',
+                });
+                return;
+            }
+        }
+        handleHookFilterChange(queryParamKey, value);
+    }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5. Paginated List Fetching
     const {

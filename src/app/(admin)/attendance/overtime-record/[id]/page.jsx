@@ -126,7 +126,7 @@ const OvertimeRecordDetailsPage = () => {
   }
 
   const extraActions = (
-    <div className="d-flex gap-2">
+    <div className="d-flex flex-wrap gap-2">
       {record?.can_approve && can.approve && (
         <AppButton
           variant="success"

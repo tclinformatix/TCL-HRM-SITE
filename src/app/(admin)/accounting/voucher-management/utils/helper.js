@@ -1,7 +1,19 @@
 import { formatAmount } from '@/utils/numberFormatter'
 
+/**
+ * Voucher status → badge colour, for this page only.
+ *
+ * The shared `StatusBadge` maps both SUBMITTED and POSTED to green and both REVERSED and
+ * ARCHIVED to dark, so the two distinctions that matter most on a voucher list — awaiting
+ * approval vs. actually in the ledger, reversed vs. never posted — were invisible. That map
+ * is used by every module in the app and `submitted: 'success'` is load-bearing elsewhere,
+ * so the voucher table renders its status through this instead of changing it for everyone.
+ *
+ * RESUBMITTED had no entry at all and fell through to the same grey as DRAFT.
+ */
 export const STATUS_COLORS = {
   DRAFT: 'secondary',
+  RESUBMITTED: 'warning',
   SUBMITTED: 'info',
   POSTED: 'success',
   REVERSED: 'danger',
@@ -10,6 +22,10 @@ export const STATUS_COLORS = {
   Rejected: 'danger',
   Pending: 'warning',
 }
+
+export const statusVariant = (status) => STATUS_COLORS[String(status || '').toUpperCase()]
+  || STATUS_COLORS[status]
+  || 'secondary'
 
 export const fmt = (v) => formatAmount(v)
 export const toOpt = (arr, getValue, getLabel) => arr.map((i) => ({ value: getValue(i), label: getLabel(i) }))

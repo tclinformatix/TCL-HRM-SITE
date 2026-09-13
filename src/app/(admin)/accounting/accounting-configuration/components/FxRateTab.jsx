@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { InputGroup, Form, Col, Row, Alert, Card, CardHeader, CardBody } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -13,6 +13,8 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useFxRateTableConfig } from '../hooks/useFxRateTableConfig'
 import PaginationBar from '@/components/table/PaginationBar'
+import FilterContainer from '@/components/ui/FilterContainer'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 
 const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], onCompanyChange = () => {} }) => {
@@ -237,89 +239,75 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
     label: `${currency.code} - ${currency.name}`
   }))
 
+  const appliedFilters = useMemo(() => {
+    const list = []
+    if (filterCurrency) {
+      const currLabel = currencyOptions.find((o) => o.value === filterCurrency)?.label || filterCurrency
+      list.push({ key: 'currency', label: 'Currency', value: currLabel })
+    }
+    return list
+  }, [filterCurrency, currencyOptions])
+
   const activeFilterCount = (filterCurrency ? 1 : 0);
   const canResetFilter = filterCurrency || searchTerm
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'currency') {
+      setFilterCurrency('')
+    }
+  }
+
+  const handleResetFilters = () => {
+    setFilterCurrency('')
+    setSearchTerm('')
+  }
 
   return (
     <>
       {/* Filters and Actions */}
-      <Card className="mb-3 border">
-        <CardHeader className="py-2 border-bottom bg-transparent">
-          <div className="d-flex justify-content-between align-items-center">
-            <span className="fw-medium d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="badge bg-primary rounded-pill">
-                  {activeFilterCount}
-                </span>
-              )}
-            </span>
-          </div>
-        </CardHeader>
-        <CardBody className="py-2">
-          <Row className="g-2 align-items-stretch">
-            {/* Company */}
-            <Col xs={12} sm={6} md={4} className="d-flex">
-              <CompanyFilter
-                options={companyOptions}
-                value={companyId}
-                onChange={(e) => onCompanyChange(e.target.value)}
-              />
-            </Col>
-            {/* Currency */}
-            <Col xs={12} sm={6} md={4} className="d-flex">
-              <UniversalSearchableDropdown
-                className="h-100 w-100 d-flex flex-column"
-                options={currencyOptions}
-                value={filterCurrency}
-                label="Currency"
-                onChange={(e) => setFilterCurrency(e.target.value)}
-                placeholder="All Currencies"
-                showIcon={false}
-                disabled={!companyId}
-              />
-            </Col>
-          </Row>
+      <FilterContainer
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        onRemoveFilter={handleRemoveFilter}
+        onClearFilters={handleResetFilters}
+      >
+        <Row className="g-2 align-items-stretch">
+          {/* Company */}
+          <Col xs={12} sm={6} md={4} className="d-flex">
+            <CompanyFilter
+              options={companyOptions}
+              value={companyId}
+              onChange={(e) => onCompanyChange(e.target.value)}
+            />
+          </Col>
+          {/* Currency */}
+          <Col xs={12} sm={6} md={4} className="d-flex">
+            <UniversalSearchableDropdown
+              className="h-100 w-100 d-flex flex-column"
+              options={currencyOptions}
+              value={filterCurrency}
+              label="Currency"
+              onChange={(e) => setFilterCurrency(e.target.value)}
+              placeholder="All Currencies"
+              showIcon={false}
+              disabled={!companyId}
+            />
+          </Col>
+        </Row>
 
-          <Row className="mt-2">
-            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-              {uiPermissions.canCreate && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleShowModal('create')}
-                  disabled={submitting || !companyId || currencies.length < 2}
-                  className="d-inline-flex align-items-center gap-1"
-                  style={{ height: 38 }}
-                >
-                  <IconifyIcon icon="solar:plus-broken" className="fs-16" />
-                  Add FX Rate
-                </Button>
-              )}
-              <Button
-                variant="outline-secondary"
-                size="sm"
-                onClick={() => {
-                  setFilterCurrency('')
-                  setSearchTerm('')
-                }}
-                disabled={!canResetFilter || !companyId}
-                style={{ height: 38 }}
-                className="d-inline-flex align-items-center"
-              >
-                <IconifyIcon icon="solar:restart-broken" className="" /> Reset
-              </Button>
-              <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={handleShowHistoryModal}
-                disabled={submitting || !companyId}
-                style={{ height: 38 }}
-              />
-            </Col>
-          </Row>
-        </CardBody>
-      </Card>
+        <FilterActionButtons
+          showCreate={uiPermissions.canCreate}
+          onCreate={() => handleShowModal('create')}
+          createLabel="Add FX Rate"
+          createDisabled={submitting || !companyId || currencies.length < 2}
+          showReset={true}
+          onReset={handleResetFilters}
+          resetDisabled={!canResetFilter || !companyId}
+          showHistory={uiPermissions.canAuditViewModel}
+          onHistory={handleShowHistoryModal}
+          historyDisabled={submitting || !companyId}
+        />
+      </FilterContainer>
 
       {/* Warning if not enough currencies */}
       {companyId && currencies.length < 2 && !loading && (

@@ -2,15 +2,35 @@
 
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import SmoothCollapse from '@/components/ui/SmoothCollapse'
 
 const AssetMaintenancePlanStats = ({
   totalPlans = 0,
   activePlans = 0,
   inactivePlans = 0,
   loading = false,
+  isOpen = true,
+  onClose,
 }) => {
   return (
-    <Card className="mb-3 border border-light-subtle rounded-3 shadow-none">
+    <SmoothCollapse in={isOpen}>
+      <Card className="mb-3 border border-light-subtle rounded-3 shadow-none">
+      {onClose && (
+        <Card.Header className="d-flex justify-content-between align-items-center py-2 px-3 bg-transparent border-bottom">
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:chart-2-bold" className="text-primary fs-18" />
+            <span className="fw-semibold text-dark fs-14">Maintenance Plan Analytics</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center"
+            onClick={onClose}
+            title="Close Analytics"
+          >
+            <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+          </button>
+        </Card.Header>
+      )}
       <CardBody className="py-2 px-3">
         <Row className="align-items-center">
           {/* Total Plans */}
@@ -75,6 +95,7 @@ const AssetMaintenancePlanStats = ({
         </Row>
       </CardBody>
     </Card>
+    </SmoothCollapse>
   )
 }
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Card, CardBody, Col, Placeholder, Row } from 'react-bootstrap'
 
 import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
@@ -19,6 +19,7 @@ import PermissionMatrix from '../../components/PermissionMatrix'
 import EffectiveAccessPanel from '../../components/EffectiveAccessPanel'
 import RecordHistoryPanel from '../../components/RecordHistoryPanel'
 import ScopeEditor from '../../components/ScopeEditor'
+import BulkAccessModal from '../../components/BulkAccessModal'
 import UserRolesTab from '../components/UserRolesTab'
 import usePermissionMatrix from '../../hooks/usePermissionMatrix'
 
@@ -29,6 +30,10 @@ const FEATURE_NAME = 'employee-permissions'
  *
  * Effective Access is the default tab because it answers the question an
  * administrator actually arrives with; the editing surfaces sit behind it.
+ *
+ * The header reads a single directory entry. It used to download every
+ * employee (~450KB, ~6s) to find this one, and held the whole page on a
+ * spinner until it arrived.
  */
 const EmployeeAccessDetailPage = () => {
   const params = useParams()
@@ -42,12 +47,16 @@ const EmployeeAccessDetailPage = () => {
     'delete',
     'location-permission',
     'audit-view',
+    'grant-all',
+    'revoke-all',
   ])
 
   const [employee, setEmployee] = useState(null)
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)
   const [search, setSearch] = useState('')
+  const [bulkMode, setBulkMode] = useState(null)
+  const [accessKey, setAccessKey] = useState(0)
 
   // useActiveTab returns a tuple and takes (paramName, defaultTab) — destructuring
   // it as an object left activeTab undefined, so no tab body rendered at all.
@@ -60,27 +69,12 @@ const EmployeeAccessDetailPage = () => {
 
   const loadEmployee = useCallback(async () => {
     if (!userId) return
-    setLoading(true)
     try {
-      const data = await directoryApi.getEmployees()
-      const list = Array.isArray(data) ? data : (data?.results ?? data?.data ?? [])
-
-      // The route param is the employee id (== HRM username), which is the one
-      // key the employee directory and the permission tables share. Matched
-      // permissively so a link built from any of the historical id fields still
-      // resolves rather than 404-ing.
-      const key = String(userId)
-      const found = list.find((row) =>
-        [row.employee_id, row.username, row.id, row.user_id, row.user]
-          .some((candidate) => candidate != null && String(candidate) === key),
-      )
-      if (!found) {
-        setApiError({ status: 404 })
-        return
-      }
-      setEmployee(found)
+      const data = await directoryApi.getPermissionDirectoryEntry(userId)
+      setEmployee(data?.employee ?? null)
     } catch (err) {
-      showToast(err.message || 'Failed to load employee.', 'danger')
+      if (err.status === 404) setApiError({ status: 404 })
+      else showToast(err.message || 'Failed to load employee.', 'danger')
     } finally {
       setLoading(false)
     }
@@ -90,18 +84,10 @@ const EmployeeAccessDetailPage = () => {
     loadEmployee()
   }, [loadEmployee])
 
-  const displayName = useMemo(() => {
-    if (!employee) return 'Employee'
-    return (
-      employee.employee_full_name ||
-      `${employee.employee_first_name ?? ''} ${employee.employee_last_name ?? ''}`.trim() ||
-      employee.employee_id ||
-      String(userId)
-    )
-  }, [employee, userId])
+  const displayName = employee?.name || String(userId ?? 'Employee')
 
-  const workingCompanyId = employee?.employee_company ?? employee?.company
-  const workingLocationId = employee?.employee_working_location ?? employee?.location
+  const workingCompanyId = employee?.company_id
+  const workingLocationId = employee?.location_id
 
   const tabs = useMemo(
     () => [
@@ -119,12 +105,18 @@ const EmployeeAccessDetailPage = () => {
   const assignScope = useCallback((payload) => userPermissionApi.assignScope(payload), [])
   const removeScope = useCallback((payload) => userPermissionApi.removeScope(payload), [])
 
+  const refreshAccess = () => {
+    loadEmployee()
+    matrixController.reload()
+    setAccessKey((key) => key + 1)
+  }
+
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || loading}
+        initLoading={permissionsLoading}
         subName="Access Control"
         title="Employee Access">
         <PageTitle title={displayName} subName="Access Control" />
@@ -136,24 +128,43 @@ const EmployeeAccessDetailPage = () => {
                 <BackButton onClick={() => router.push('/permissions/employee-permissions')} />
                 <div>
                   <div className="fw-semibold fs-16 text-dark">{displayName}</div>
-                  <div className="text-muted fs-12">
-                    {employee?.employee_id ? `${employee.employee_id} · ` : ''}
-                    {employee?.employee_department_name || employee?.department_name || '—'}
-                    {employee?.employee_company_name ? ` · ${employee.employee_company_name}` : ''}
-                  </div>
+                  {loading && !employee ? (
+                    <Placeholder as="div" animation="glow" className="fs-12">
+                      <Placeholder xs={12} style={{ width: 220 }} />
+                    </Placeholder>
+                  ) : (
+                    <div className="text-muted fs-12">
+                      {employee?.employee_id ? `${employee.employee_id} · ` : ''}
+                      {employee?.department || '—'}
+                      {employee?.company ? ` · ${employee.company}` : ''}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                icon="solar:refresh-broken"
-                onClick={() => {
-                  loadEmployee()
-                  matrixController.reload()
-                }}>
-                Refresh
-              </AppButton>
+              <div className="d-flex align-items-center gap-2">
+                {can?.grantAll && (
+                  <AppButton
+                    variant="soft-success"
+                    size="sm"
+                    icon="solar:shield-check-broken"
+                    onClick={() => setBulkMode('grant')}>
+                    Grant all
+                  </AppButton>
+                )}
+                {can?.revokeAll && (
+                  <AppButton
+                    variant="soft-danger"
+                    size="sm"
+                    icon="solar:shield-cross-broken"
+                    onClick={() => setBulkMode('revoke')}>
+                    Revoke all
+                  </AppButton>
+                )}
+                <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" onClick={refreshAccess}>
+                  Refresh
+                </AppButton>
+              </div>
             </div>
           </CardBody>
         </Card>
@@ -164,13 +175,14 @@ const EmployeeAccessDetailPage = () => {
           <Col xl={12}>
             {activeTab === 'effective' && (
               <EffectiveAccessPanel
+                key={accessKey}
                 userId={userId}
                 onJumpToHistory={() => setActiveTab('history')}
               />
             )}
 
             {activeTab === 'roles' && (
-              <UserRolesTab userId={userId} userName={displayName} can={can} />
+              <UserRolesTab key={accessKey} userId={userId} userName={displayName} />
             )}
 
             {activeTab === 'overrides' && (
@@ -211,6 +223,19 @@ const EmployeeAccessDetailPage = () => {
             )}
           </Col>
         </Row>
+
+        <BulkAccessModal
+          show={Boolean(bulkMode)}
+          onHide={() => setBulkMode(null)}
+          targetType="user"
+          initialMode={bulkMode ?? 'grant'}
+          selectedIds={userId ? [String(userId)] : []}
+          selectedNames={[displayName]}
+          allowAll={false}
+          canGrant={Boolean(can?.grantAll)}
+          canRevoke={Boolean(can?.revokeAll)}
+          onDone={refreshAccess}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

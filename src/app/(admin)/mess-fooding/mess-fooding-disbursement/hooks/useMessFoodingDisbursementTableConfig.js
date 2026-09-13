@@ -15,17 +15,17 @@ export const useMessFoodingDisbursementTableConfig = ({
       {
         key: 'mess_fooding_location',
         label: 'Location',
-        render: (val) => <div className="fw-medium text-dark">{val || 'N/A'}</div>,
+        render: (val) => <div className="fw-medium text-body">{val || 'N/A'}</div>,
       },
       {
         key: 'pay_period_name',
         label: 'Pay Period',
-        render: (val) => <div className="fw-medium text-dark cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
+        render: (val) => <div className="fw-medium text-body cursor-pointer text-underline-hover">{val || 'N/A'}</div>,
       },
       {
         key: 'date',
         label: 'Date',
-        render: (val) => <div className="fw-medium text-dark">{formatDate(val) || 'N/A'}</div>,
+        render: (val) => <div className="fw-medium text-body">{formatDate(val) || 'N/A'}</div>,
       },
       {
         key: 'amount',

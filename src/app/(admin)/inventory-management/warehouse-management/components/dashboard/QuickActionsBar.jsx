@@ -29,12 +29,12 @@ const QuickActionsBar = ({ company = '', title = 'Quick Actions' }) => {
           <IconifyIcon icon="solar:bolt-broken" className="text-primary fs-20" />
           <h5 className="card-title fw-bold text-dark mb-0" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h5>
         </div>
-        <div className="d-flex flex-wrap gap-2">
+        <div className="d-flex flex-column flex-sm-row flex-wrap gap-2">
           {actions.map((a) => (
             <Link
               key={a.label}
               href={a.href}
-              className={`btn btn-sm btn-soft-${a.variant} d-inline-flex align-items-center gap-2 rounded-3 px-3 py-2`}
+              className={`btn btn-sm btn-soft-${a.variant} d-inline-flex align-items-center justify-content-center justify-content-sm-start gap-2 rounded-3 px-3 py-2`}
             >
               <IconifyIcon icon={a.icon} className="fs-16" />
               <span className="fw-semibold" style={{ fontSize: '0.8rem' }}>{a.label}</span>

@@ -45,14 +45,13 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
                 )}
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && tab.badge !== null && (
-                  <Badge
-                    bg={isActive ? 'primary' : 'secondary'}
-                    className={`ms-1 rounded-pill px-2 py-0.5 fs-10 ${
-                      isActive ? 'bg-primary text-white' : 'bg-secondary-subtle text-dark'
+                  <span
+                    className={`tab-badge ms-1 ${
+                      isActive ? 'tab-badge-active' : 'tab-badge-inactive'
                     }`}
                   >
                     {tab.badge}
-                  </Badge>
+                  </span>
                 )}
               </Nav.Link>
             </Nav.Item>
@@ -96,13 +95,69 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
           box-shadow: none !important;
         }
 
+        /* Badge styles - Light Mode */
+        :global(.tab-badge) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 20px;
+          height: 18px;
+          padding: 0 6px;
+          font-size: 11px;
+          font-weight: 600;
+          line-height: 1;
+          border-radius: 10px;
+        }
+
+        :global(.tab-badge-active) {
+          background-color: var(--bs-primary, #4f46e5);
+          color: #ffffff;
+        }
+
+        :global(.tab-badge-inactive) {
+          background-color: rgba(100, 116, 139, 0.12);
+          color: #64748b;
+        }
+
+        /* Dark Mode overrides */
+        :global([data-bs-theme='dark'] .custom-card-tabs) {
+          border-bottom: 1px solid var(--bs-border-color, #334155) !important;
+        }
+
+        :global([data-bs-theme='dark'] .custom-tab-link) {
+          color: var(--bs-secondary-color, #94a3b8) !important;
+        }
+
+        :global([data-bs-theme='dark'] .custom-tab-link:hover) {
+          color: #f1f5f9 !important;
+          background-color: rgba(255, 255, 255, 0.04) !important;
+        }
+
         :global([data-bs-theme='dark'] .custom-tab-link.active-tab) {
-          background-color: var(--bs-secondary-bg, #1c252e) !important;
-          border-bottom: 1px solid var(--bs-secondary-bg, #1c252e) !important;
+          color: #60a5fa !important;
+          background-color: var(--bs-card-bg, #1e293b) !important;
+          border-color: var(--bs-border-color, #334155) var(--bs-border-color, #334155) transparent !important;
+          border-bottom: 1px solid var(--bs-card-bg, #1e293b) !important;
         }
 
         :global(.custom-tab-link.active-tab .text-primary) {
           color: var(--bs-primary) !important;
+        }
+
+        :global([data-bs-theme='dark'] .custom-tab-link.active-tab .text-primary) {
+          color: #60a5fa !important;
+        }
+
+        :global([data-bs-theme='dark'] .tab-badge-active) {
+          background-color: rgba(59, 130, 246, 0.25);
+          color: #93c5fd;
+          border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+
+        :global([data-bs-theme='dark'] .tab-badge-inactive) {
+          background-color: rgba(255, 255, 255, 0.08);
+          color: #94a3b8;
+          border: 1px solid rgba(255, 255, 255, 0.05);
         }
       `}</style>
     </>

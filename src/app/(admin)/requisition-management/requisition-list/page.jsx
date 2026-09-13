@@ -20,6 +20,7 @@ import RequisitionFilters from './components/RequisitionFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import CreateRequisitionModal from './modals/CreateRequisitionModal'
 import ApprovedRequisitionStats from '../approved-requisitions/components/ApprovedRequisitionStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { requisitionApi } from './utils/requisitionApi'
 import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal'
@@ -31,13 +32,17 @@ const RequisitionListPage = () => {
   const router = useRouter()
 
   // 1. Permissions
+  // Only the actions the ERP decorators declare for this feature. `approve` and `reject`
+  // were asked for here and no requisition endpoint is guarded by either, so they could
+  // never be granted to anybody and always read as false.
   const { loading: permissionsLoading, can: reqPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'
   ])
   const { loading: raisePermLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   const fetchRequisitionUtils = useCallback(async (companyId) => {
     const response = await requisitionApi.getManagementUtils(companyId)
@@ -186,6 +191,7 @@ const RequisitionListPage = () => {
 
   const can = useMemo(
     () => ({
+      view: reqPermissions.view,
       delete: reqPermissions.delete,
       auditView: reqPermissions.auditView,
       raiseForPo: raisePermissions.create,
@@ -234,12 +240,20 @@ const RequisitionListPage = () => {
               priorityOptions={priorityOptions}
               canCreate={reqPermissions.create}
               onCreateRequisition={createModal.show}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats((prev) => !prev)}
+                />
+              }
             />
 
             {/* ── Requisition Analytics Summary ─────────────────── */}
             <ApprovedRequisitionStats
               stats={statistics}
               isApprovedOnly={false}
+              isOpen={showStats}
+              onClose={() => setShowStats(false)}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
               onStatusClick={(statusCode) => handleFilterChange('status', statusCode)}
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}

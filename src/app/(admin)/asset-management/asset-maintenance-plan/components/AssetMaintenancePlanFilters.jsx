@@ -21,6 +21,7 @@ const AssetMaintenancePlanFilters = ({
   canAuditViewModel = false,
   onCreatePlan,
   onOpenHistory,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -110,21 +111,18 @@ const AssetMaintenancePlanFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreatePlan}
-            createLabel="Create Plan"
-            createDisabled={!company}
-            showReset={true}
-            onReset={onResetFilter}
-            resetDisabled={!canResetFilter}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onResetFilter}
+        resetDisabled={!canResetFilter}
+        showCreate={canCreate}
+        onCreate={onCreatePlan}
+        createLabel="Create Plan"
+        createDisabled={!company}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

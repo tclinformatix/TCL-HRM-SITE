@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Table } from 'react-bootstrap'
 
 import { formatAmount } from '@/utils/numberFormatter'
 import { PoStat, PoStatStrip } from './PoStat'
@@ -53,11 +53,12 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
 
   return (
     <Card className='border'>
-      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14 border-bottom px-3 py-2">
+      <CardHeader className="py-2 border-bottom d-flex align-items-center gap-2">
         <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-18" />
-        Financial Summary
-      </h6>
-      <Row className="g-5 align-items-stretch px-3 pb-2">
+        <h6 className="mb-0 fs-14">Financial Summary</h6>
+      </CardHeader>
+      <CardBody className="p-3">
+        <Row className="g-4 align-items-stretch">
           <Col md={12} lg={6}>
             <PoStatStrip className="mb-3">
               <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
@@ -84,7 +85,7 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
           </Col>
           
           <Col md={12} lg={6}>
-            <div style={{ minWidth: '320px', maxWidth: '100%' }}>
+            <div className="w-100 table-responsive-sm">
               <Table size="sm" borderless className="mb-0 fs-13">
                 <tbody>
                   {rows.map((row) => (
@@ -107,6 +108,7 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
             </div>
           </Col>
         </Row>
+      </CardBody>
     </Card>
   )
 }

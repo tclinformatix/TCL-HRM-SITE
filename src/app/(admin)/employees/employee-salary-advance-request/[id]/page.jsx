@@ -13,7 +13,6 @@ import { useModal } from '@/hooks/useModalView';
 
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton';
 import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
@@ -112,6 +111,7 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                     can={can}
                     api={employeeSalaryAdvanceRequestApi}
                     modelName="Salary Advance Request"
+                    isHrm={true}
                     onBack={() => router.push(`/employees/employee-salary-advance-request${companyQuery ? `?company=${companyQuery}` : ''}`)}
                     isEditing={false}
                     setIsEditing={editModal.show}
@@ -154,21 +154,6 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                                     <DetailsField label="Reason" value={record.reason} xl={6} lg={6} />
                                     <DetailsField label="Remarks" value={record.remarks} xl={6} lg={6} />
 
-                                    <Col xs={12}>
-                                        <hr className="my-2" />
-                                        <div className="d-flex justify-content-end">
-                                            <SignatoryApprovalButton
-                                                signatory_details={record.signatory_details || {}}
-                                                signatory_history={record.signatory_history || {}}
-                                                objectId={record.id}
-                                                modelName="salaryadvance"
-                                                status={record.status}
-                                                uiPermissions={can}
-                                                onActionSuccess={fetchRecord}
-                                                isHrm={true}
-                                            />
-                                        </div>
-                                    </Col>
                                 </DetailsCard>
                             </Col>
                         </Row>

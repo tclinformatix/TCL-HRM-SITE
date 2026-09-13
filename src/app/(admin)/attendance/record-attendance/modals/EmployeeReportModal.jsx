@@ -10,6 +10,8 @@ import DetailedAttendanceTable from '../components/DetailedAttendanceTable'
 import SafeChart from '../components/SafeChart'
 import { usePunchTimesTableConfig } from '../hooks/usePunchTimesTableConfig'
 import { getEmployeeAttendanceChart, getStatusColor, capitalizeStatus } from '../utils/chartConfigs'
+// Worked time arrives as decimal hours; "0.40h" is not a duration anyone reads.
+import { fmtDuration } from '@/components/dashboard/dashboardHelpers'
 
 const EmployeeReportModal = ({
   show,
@@ -20,6 +22,7 @@ const EmployeeReportModal = ({
   onExportReport,
   uiPermissions,
   submitting = false,
+  onRefresh,
 }) => {
   const { columns: punchTimesColumns } = usePunchTimesTableConfig()
   const [holidaysCollapsed, setHolidaysCollapsed] = useState(true)
@@ -117,8 +120,12 @@ const EmployeeReportModal = ({
         </span>
       }
       size="xl"
-      showFooter={false}
       bodyClassName="report-modal-body"
+      showSubmit={false}
+      cancelLabel="Close"
+      extraRight={exportDropdown}
+      onRefresh={onRefresh}
+      refreshing={loading}
     >
       <style>{`
         .report-modal-body {
@@ -208,7 +215,53 @@ const EmployeeReportModal = ({
                         </div>
                         <div className="col-3">
                           <span className="text-muted d-block small mb-0.5">Status</span>
-                          <StatusBadge value={reportData.attendance_data?.status || 'no_record'} />
+                          <div className="d-flex flex-column align-items-start gap-1">
+                            {reportData.attendance_data?.leave_details?.applied_for_leave && (
+                              reportData.attendance_data.leave_details.link ? (
+                                <a
+                                  href={reportData.attendance_data.leave_details.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Leave</span>
+                                </a>
+                              ) : (
+                                <span
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Leave</span>
+                                </span>
+                              )
+                            )}
+                            {reportData.attendance_data?.regularization_details?.applied_for_regularization && (
+                              reportData.attendance_data.regularization_details.link ? (
+                                <a
+                                  href={reportData.attendance_data.regularization_details.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Regularization</span>
+                                </a>
+                              ) : (
+                                <span
+                                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 px-2 py-1 fw-semibold"
+                                  style={{ fontSize: '11px' }}
+                                >
+                                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                                  <span>Applied for Regularization</span>
+                                </span>
+                              )
+                            )}
+                            <StatusBadge value={reportData.attendance_data?.status || 'no_record'} />
+                          </div>
                         </div>
                       </div>
                     )}
@@ -277,9 +330,9 @@ const EmployeeReportModal = ({
                       <div className="col-md-4">
                         <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
                           <span className="text-muted small fw-medium d-block mb-1">Work Summary</span>
-                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.total_worked_hours}h</h4>
+                          <h4 className="fw-bold text-dark mb-1">{fmtDuration(reportData.attendance_data.total_worked_hours)}</h4>
                           <span className="text-secondary small">
-                            Regular: {reportData.attendance_data.regular_hours}h | Overtime: {reportData.attendance_data.overtime_hours}h
+                            Regular: {fmtDuration(reportData.attendance_data.regular_hours)} | Overtime: {fmtDuration(reportData.attendance_data.overtime_hours)}
                           </span>
                         </div>
                       </div>
@@ -388,7 +441,7 @@ const EmployeeReportModal = ({
                       <IconifyIcon icon="solar:alarm-broken" className="fs-16" />
                     </div>
                   </div>
-                  <h3 className="fw-bold text-dark mb-0">{reportData.time_summary?.total_worked_hours || '0.0'}h</h3>
+                  <h3 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary?.total_worked_hours || 0)}</h3>
                 </div>
               </div>
             </div>
@@ -423,7 +476,7 @@ const EmployeeReportModal = ({
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Total Work Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{reportData.time_summary.total_worked_hours}h</h4>
+                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.total_worked_hours)}</h4>
                     </div>
                   </div>
                 </div>
@@ -436,7 +489,7 @@ const EmployeeReportModal = ({
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Average Daily Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{reportData.time_summary.average_daily_hours}h</h4>
+                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.average_daily_hours)}</h4>
                     </div>
                   </div>
                 </div>
@@ -449,7 +502,7 @@ const EmployeeReportModal = ({
                     </div>
                     <div>
                       <span className="text-muted d-block small mb-0.5">Overtime Hours</span>
-                      <h4 className="fw-bold text-dark mb-0">{reportData.time_summary.total_overtime_hours}h</h4>
+                      <h4 className="fw-bold text-dark mb-0">{fmtDuration(reportData.time_summary.total_overtime_hours)}</h4>
                     </div>
                   </div>
                 </div>
@@ -520,13 +573,6 @@ const EmployeeReportModal = ({
           <p className="text-muted mb-0">Unable to load employee attendance data.</p>
         </div>
       )}
-      {/* Custom footer on the right side next to the Close button */}
-      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
-        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
-          Close
-        </Button>
-        {exportDropdown}
-      </div>
     </AppModal>
   )
 }

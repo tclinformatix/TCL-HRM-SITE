@@ -4,9 +4,9 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const CALCULATION_TYPES = {
-  HOURLY: { label: 'Hourly Rate', variant: 'soft-primary' },
-  DAILY: { label: 'Daily Rate', variant: 'soft-info' },
-  MULTIPLIER: { label: 'Salary Multiplier', variant: 'soft-warning' },
+  HOURLY: { label: 'Hourly Rate', variant: 'soft-primary', textClass: 'text-primary' },
+  DAILY: { label: 'Daily Rate', variant: 'soft-info', textClass: 'text-info' },
+  MULTIPLIER: { label: 'Salary Multiplier', variant: 'soft-warning', textClass: 'text-warning' },
 }
 
 export const useOvertimeTypeTableConfig = ({
@@ -45,8 +45,8 @@ export const useOvertimeTypeTableConfig = ({
         label: 'Calculation Type',
         width: 150,
         render: (value) => {
-          const config = CALCULATION_TYPES[value] || { label: value, variant: 'soft-secondary' }
-          return <Badge bg={config.variant} className="fs-12">{config.label}</Badge>
+          const config = CALCULATION_TYPES[value] || { label: value, variant: 'soft-secondary', textClass: 'text-secondary' }
+          return <Badge bg={config.variant} className={`fs-12 ${config.textClass || ''}`}>{config.label}</Badge>
         },
       },
       {

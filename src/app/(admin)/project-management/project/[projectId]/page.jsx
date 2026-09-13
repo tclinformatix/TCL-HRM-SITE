@@ -68,12 +68,7 @@ const ProjectWorksPage = () => {
         showToast(message, type);
     }, []);
 
-    // ── Tab title ─────────────────────────────────────────────────────────────
-    useEffect(() => {
-        const name = data?.project_name ?? projectId;
-        document.title = `Project Details - ${name} - NEXORA`;
-        return () => { document.title = 'NEXORA'; };
-    }, [data?.project_name, projectId]);
+
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
     const fetchData = useCallback(async () => {
@@ -113,26 +108,17 @@ const ProjectWorksPage = () => {
     const done = (breakdown.completed ?? 0) + (breakdown.closed ?? 0);
     const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading) {
-        return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
-    }
+    const isInitialLoading = permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading || loading || !data;
 
-    // ─────────────────────────────────────────────────────────────────────────
     return (
         <PageAccessGuard featureName="project-works" requiredAction="view">
-            <>
-                <PageTitle title="Project Details" />
+            {isInitialLoading ? (
+                <LoadingComponent subName="Project Management" title="Project Details" message="Loading details…" />
+            ) : (
+                <>
+                    <PageTitle title={data ? `Project Details - ${data?.project_name ?? projectId}` : 'Project Details'} />
 
-
-
-                {loading && (
-                    <LoadingComponent subName="Project Management" title="Project Details" message="Loading…" />
-                )}
-
-                {data && !loading && (
-                    <>
-                        <DetailsPageHeader
+                    <DetailsPageHeader
                             record={{
                                 ...data,
                                 name: data?.project_name,
@@ -174,10 +160,12 @@ const ProjectWorksPage = () => {
                                             <AppButton
                                                 variant="soft-secondary"
                                                 size="sm"
-                                                title="Bulk upload history"
+                                                title="Bulk Upload History"
+                                                label="Bulk Upload History"
                                                 onClick={masterBulkHistoryModal.show}
                                             >
                                                 <IconifyIcon icon="solar:clock-circle-broken" />
+                                                <span>Bulk Upload History</span>
                                             </AppButton>
                                         </>
                                     )}
@@ -236,7 +224,6 @@ const ProjectWorksPage = () => {
                         />
                     </>
                 )}
-            </>
         </PageAccessGuard>
     );
 };

@@ -2,25 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Col, Row } from 'react-bootstrap'
+import { Badge, Col, Row } from 'react-bootstrap'
 
 import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import { makeSelectionColumn } from '@/components/table/SelectionColumn'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import { ModuleStateGuard } from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useRowSelection from '@/hooks/useRowSelection'
 import { showToast } from '@/utils/toast'
 
 import { roleApi } from '../utils/permissionApi'
 import AccessStatTiles from '../components/AccessStatTiles'
 import AccessAuditFeed from '../components/AccessAuditFeed'
+import BulkAccessModal from '../components/BulkAccessModal'
+import BulkOperationsLog from '../components/BulkOperationsLog'
 import useRoleTableConfig from './hooks/useRoleTableConfig'
 import RoleFormModal from './modals/RoleFormModal'
 
 const FEATURE_NAME = 'role-management'
+const ANY_ROLE = () => true
 
 /**
  * Role list.
@@ -39,16 +44,19 @@ const RoleManagementPage = () => {
     'audit-view',
     'audit-view-model',
   ])
+  // Grant-all / revoke-all on roles are `role-permissions` capabilities.
+  const { can: bulkCan } = useModulePermissions('role-permissions', ['grant-all', 'revoke-all'])
 
-  const [roles, setRoles] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [roles, setRoles] = useState(() => roleApi.peekAll() ?? [])
+  const [loading, setLoading] = useState(() => !roleApi.peekAll())
   const [apiError, setApiError] = useState(null)
   const [searchText, setSearchText] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [editingRole, setEditingRole] = useState(null)
+  const [bulkAccess, setBulkAccess] = useState(null)
+  const [operationsKey, setOperationsKey] = useState(0)
 
   const fetchRoles = useCallback(async () => {
-    setLoading(true)
     try {
       const data = await roleApi.getAll()
       setRoles(Array.isArray(data) ? data : (data?.results ?? []))
@@ -108,6 +116,11 @@ const RoleManagementPage = () => {
     )
   }, [roles, searchText])
 
+  const canBulkAccess = Boolean(bulkCan?.grantAll || bulkCan?.revokeAll)
+  const selection = useRowSelection(filteredRoles, ANY_ROLE)
+  const tableColumns = canBulkAccess ? [makeSelectionColumn(selection), ...columns] : columns
+  const selectedNames = selection.validRows.map((role) => role.name)
+
   const stats = useMemo(() => {
     const active = roles.filter((r) => r.is_active)
     return [
@@ -128,6 +141,12 @@ const RoleManagementPage = () => {
     ]
   }, [roles])
 
+  const afterBulkChange = () => {
+    selection.clear()
+    setOperationsKey((key) => key + 1)
+    fetchRoles()
+  }
+
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <ModuleStateGuard
@@ -146,7 +165,7 @@ const RoleManagementPage = () => {
               title="Roles"
               titleIcon="solar:users-group-rounded-broken"
               data={filteredRoles}
-              columns={columns}
+              columns={tableColumns}
               actions={actions}
               can={can}
               company="all"
@@ -156,12 +175,58 @@ const RoleManagementPage = () => {
               searchPlaceholder="Search roles…"
               onRowClick={goToDetail}
               emptyText="No roles yet. Create one to start granting access."
+              bulkActionsSection={
+                canBulkAccess && selection.validIds.length > 0 ? (
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <Badge bg="primary" className="bg-opacity-10 text-primary fs-12">
+                      {selection.validIds.length} selected
+                    </Badge>
+                    {bulkCan?.grantAll && (
+                      <AppButton
+                        variant="soft-success"
+                        size="sm"
+                        icon="solar:shield-check-broken"
+                        onClick={() => setBulkAccess({ mode: 'grant', targetAll: false })}>
+                        Grant all
+                      </AppButton>
+                    )}
+                    {bulkCan?.revokeAll && (
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        icon="solar:shield-cross-broken"
+                        onClick={() => setBulkAccess({ mode: 'revoke', targetAll: false })}>
+                        Revoke all
+                      </AppButton>
+                    )}
+                    <AppButton variant="soft-secondary" size="sm" onClick={selection.clear}>
+                      Clear
+                    </AppButton>
+                  </div>
+                ) : null
+              }
               headerActions={
                 <>
                   <ModelHistoryButton
                     show={Boolean(can?.auditViewModel)}
                     onClick={recordActions.modelHistoryModal.show}
                   />
+                  {bulkCan?.grantAll && (
+                    <AppButton
+                      variant="soft-success"
+                      icon="solar:shield-check-broken"
+                      onClick={() => setBulkAccess({ mode: 'grant', targetAll: true })}>
+                      Grant all
+                    </AppButton>
+                  )}
+                  {bulkCan?.revokeAll && (
+                    <AppButton
+                      variant="soft-danger"
+                      icon="solar:shield-cross-broken"
+                      onClick={() => setBulkAccess({ mode: 'revoke', targetAll: true })}>
+                      Revoke all
+                    </AppButton>
+                  )}
                   {can?.create && (
                     <AppButton variant="primary" icon="solar:add-circle-broken" onClick={openCreate}>
                       Create Role
@@ -170,6 +235,16 @@ const RoleManagementPage = () => {
                 </>
               }
             />
+
+            {canBulkAccess && (
+              <BulkOperationsLog
+                targetType="ROLE"
+                title="Role bulk access operations"
+                refreshKey={operationsKey}
+                canUndo
+                onUndone={fetchRoles}
+              />
+            )}
 
             {can?.auditViewModel && <AccessAuditFeed />}
           </Col>
@@ -180,6 +255,19 @@ const RoleManagementPage = () => {
           onHide={() => setFormOpen(false)}
           role={editingRole}
           onSaved={fetchRoles}
+        />
+
+        <BulkAccessModal
+          show={Boolean(bulkAccess)}
+          onHide={() => setBulkAccess(null)}
+          targetType="role"
+          initialMode={bulkAccess?.mode}
+          initialTargetAll={bulkAccess?.targetAll}
+          selectedIds={selection.validIds}
+          selectedNames={selectedNames}
+          canGrant={Boolean(bulkCan?.grantAll)}
+          canRevoke={Boolean(bulkCan?.revokeAll)}
+          onDone={afterBulkChange}
         />
 
         <ModuleActionModals recordActions={recordActions} />

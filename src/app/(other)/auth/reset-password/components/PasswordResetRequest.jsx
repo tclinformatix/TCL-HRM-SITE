@@ -149,46 +149,53 @@ const PasswordResetRequest = () => {
     };
 
     return (
-        <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5">
-            <Container>
+        <div className="account-pages pt-2 pt-sm-5 pb-4 pb-sm-5 position-relative overflow-hidden">
+            {/* Ambient Animated Background Glow Orbs */}
+            <div className="auth-bg-shapes">
+                <div className="auth-shape auth-shape-1" />
+                <div className="auth-shape auth-shape-2" />
+                <div className="auth-shape auth-shape-3" />
+            </div>
+
+            <Container className="position-relative" style={{ zIndex: 2 }}>
                 <Row className="justify-content-center">
-                    <Col xl={5}>
-                        <Card className="auth-card">
-                            <CardBody className="px-3 py-5">
+                    <Col xl={5} lg={6} md={8} sm={10}>
+                        <Card className="auth-card border-0 shadow-lg rounded-4 overflow-hidden">
+                            <CardBody className="p-4 p-sm-5">
                                 <div className="mx-auto mb-4 text-center auth-logo">
                                     <Link href="/dashboards/analytics" className="logo-dark">
-                                        <Image src={logoDark} height={80} alt="logo dark" />
+                                        <Image src={logoDark} height={80} alt="logo dark" priority />
                                     </Link>
                                     <Link href="/dashboards/analytics" className="logo-light">
-                                        <Image src={LogoLight} height={80} alt="logo light" />
+                                        <Image src={LogoLight} height={80} alt="logo light" priority />
                                     </Link>
                                 </div>
 
-                                <h2 className="fw-bold text-uppercase text-center fs-18">Reset Password</h2>
-                                <p className="text-muted text-center mt-1 mb-4">
+                                <h3 className="fw-bold text-center text-dark mb-1 auth-fade-in auth-delay-1">Reset Password</h3>
+                                <p className="text-muted text-center fs-14 mb-4 auth-fade-in auth-delay-1">
                                     Enter your Employee ID or email address and we&apos;ll send you a reset code.
                                 </p>
 
-                                <div className="px-4">
+                                <div>
                                     {renderAlert()}
 
                                     <form onSubmit={handleSubmit(onSubmit)} className="authentication-form">
-                                        <div className="mb-3">
+                                        <div className="mb-3 auth-fade-in auth-delay-2">
                                             <TextFormInput
                                                 control={control}
                                                 name="identifier"
                                                 placeholder="Enter Employee ID or Email"
-                                                className="bg-light bg-opacity-50 border-light py-2"
+                                                className="bg-body border-light-subtle py-2.5 px-3 fs-14 rounded-3"
                                                 label="Employee ID or Email"
+                                                labelClassName="form-label"
                                                 disabled={loading}
                                             />
                                         </div>
 
-                                        <div className="mb-3 text-center d-grid">
+                                        <div className="mb-3 text-center d-grid auth-fade-in auth-delay-3">
                                             <Button
-                                                variant="danger"
                                                 type="submit"
-                                                className="py-2"
+                                                className="btn-nexora py-2.5 fw-semibold rounded-3 border-0"
                                                 disabled={loading}
                                             >
                                                 {loading ? (
@@ -206,11 +213,11 @@ const PasswordResetRequest = () => {
                             </CardBody>
                         </Card>
 
-                        <p className="mb-0 text-center">
+                        <p className="mb-0 text-center text-muted mt-3 auth-fade-in auth-delay-4">
                             Remember your password?{' '}
                             <Link
                                 href="/auth/sign-in"
-                                className="text-reset text-unline-dashed fw-bold ms-1"
+                                className="auth-link text-primary text-decoration-none fw-bold ms-1"
                             >
                                 Sign In
                             </Link>

@@ -12,7 +12,14 @@
     padding: 0 calc(#{$spacer} * 0.5);
     color: $footer-color;
     height: $footer-height;
+    background-color: transparent;
     border-top: $card-border-width solid $card-border-color;
+
+    @media (max-width: 575.98px) {
+        height: auto;
+        padding: 10px calc(#{$spacer} * 0.5);
+        min-height: $footer-height;
+    }
 }
 
 .footer-text {

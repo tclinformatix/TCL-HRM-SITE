@@ -203,6 +203,7 @@ const ManualAttendancePage = () => {
           leave_link: emp.attendance_record?.leave_details?.link || '',
           applied_for_regularization: emp.attendance_record?.regularization_details?.applied_for_regularization || false,
           regularization_link: emp.attendance_record?.regularization_details?.link || '',
+          employee_eligible_leave_policies: emp.employee_eligible_leave_policies || [],
         }
       })
     },
@@ -277,6 +278,7 @@ const ManualAttendancePage = () => {
           leave_link: emp.attendance_record?.leave_details?.link || '',
           applied_for_regularization: emp.attendance_record?.regularization_details?.applied_for_regularization || false,
           regularization_link: emp.attendance_record?.regularization_details?.link || '',
+          employee_eligible_leave_policies: emp.employee_eligible_leave_policies || [],
         }
       })
       setDataList(mapped)

@@ -1,415 +1,495 @@
-.requisition-summarizer-page {
-  --rs-bg: #f7f8fc;
-  --rs-surface: #ffffff;
-  --rs-surface-2: #f3f4fa;
-  --rs-surface-3: #eceef8;
-  --rs-border: #e4e7f2;
-  --rs-accent: #6f42c1;
-  --rs-accent-strong: #5b34a5;
-  --rs-text: #1d2a3b;
-  --rs-muted: #6b7a90;
+// ==============================================================================
+// Requisition Summarizer Styles
+// Aligned with TCL HRM Design System & Dark Mode Guidelines
+// ==============================================================================
 
-  background: var(--rs-bg);
+.requisition-summarizer-page {
+  --rs-primary: var(--bs-primary, #604ae3);
+  --rs-primary-rgb: 96, 74, 227;
+  --rs-primary-subtle: rgba(96, 74, 227, 0.1);
+  --rs-primary-border: rgba(96, 74, 227, 0.25);
+  
+  --rs-success: #16a34a;
+  --rs-success-subtle: rgba(22, 163, 74, 0.1);
+  --rs-success-border: rgba(22, 163, 74, 0.25);
+
+  --rs-danger: #dc2626;
+  --rs-danger-subtle: rgba(220, 38, 38, 0.1);
+  --rs-danger-border: rgba(220, 38, 38, 0.25);
+
+  --rs-warning: #d97706;
+  --rs-warning-subtle: rgba(217, 119, 6, 0.1);
+
+  --rs-card-bg: var(--bs-card-bg, #ffffff);
+  --rs-card-border: var(--bs-border-color, #e2e8f0);
+  --rs-surface-subtle: #f8fafc;
+  --rs-surface-hover: #f1f5f9;
+  --rs-surface-header: #f8fafc;
+  --rs-text: var(--bs-body-color, #1e293b);
+  --rs-text-muted: var(--bs-secondary-color, #64748b);
+  --rs-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --rs-shadow-hover: 0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
 }
 
+// ------------------------------------------------------------------------------
+// Dark Mode Overrides
+// ------------------------------------------------------------------------------
 [data-bs-theme="dark"] {
   .requisition-summarizer-page {
-    --rs-bg: #141a21;
-    --rs-surface: #1c252e;
-    --rs-surface-2: #2f3943;
-    --rs-surface-3: #3e4b5c;
-    --rs-border: #29333d;
-    --rs-accent: #a78bfa;
-    --rs-accent-strong: #c084fc;
-    --rs-text: #dee2e6;
-    --rs-muted: #8391a2;
+    --rs-primary: #818cf8;
+    --rs-primary-rgb: 129, 140, 248;
+    --rs-primary-subtle: rgba(129, 140, 248, 0.15);
+    --rs-primary-border: rgba(129, 140, 248, 0.3);
 
-    .btn-soft-primary,
-    .btn-soft-info {
-      background: rgba(167, 139, 250, 0.16);
-      color: var(--rs-accent);
+    --rs-success: #4ade80;
+    --rs-success-subtle: rgba(74, 222, 128, 0.15);
+    --rs-success-border: rgba(74, 222, 128, 0.3);
+
+    --rs-danger: #f87171;
+    --rs-danger-subtle: rgba(248, 113, 113, 0.15);
+    --rs-danger-border: rgba(248, 113, 113, 0.3);
+
+    --rs-warning: #fbbf24;
+    --rs-warning-subtle: rgba(251, 191, 36, 0.15);
+
+    --rs-card-bg: #1c252e;
+    --rs-card-border: #29333d;
+    --rs-surface-subtle: #232d38;
+    --rs-surface-hover: #293440;
+    --rs-surface-header: #202b35;
+    --rs-text: #e2e8f0;
+    --rs-text-muted: #94a3b8;
+    --rs-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35);
+    --rs-shadow-hover: 0 10px 28px -3px rgba(0, 0, 0, 0.5);
+
+    // Soft buttons in dark mode
+    .btn-soft-primary {
+      background: var(--rs-primary-subtle) !important;
+      color: var(--rs-primary) !important;
+      border: 1px solid var(--rs-primary-border) !important;
       &:hover {
-        background: rgba(167, 139, 250, 0.25);
-        color: var(--rs-accent-strong);
+        background: rgba(129, 140, 248, 0.25) !important;
+        color: #ffffff !important;
       }
     }
 
     .btn-soft-success {
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
+      background: var(--rs-success-subtle) !important;
+      color: var(--rs-success) !important;
+      border: 1px solid var(--rs-success-border) !important;
       &:hover {
-        background: rgba(34, 197, 94, 0.25);
-        color: #22c55e;
+        background: rgba(74, 222, 128, 0.25) !important;
+        color: #ffffff !important;
       }
     }
 
     .btn-soft-danger {
-      background: rgba(239, 68, 68, 0.16);
-      color: #f87171;
+      background: var(--rs-danger-subtle) !important;
+      color: var(--rs-danger) !important;
+      border: 1px solid var(--rs-danger-border) !important;
       &:hover {
-        background: rgba(239, 68, 68, 0.25);
-        color: #ef4444;
+        background: rgba(248, 113, 113, 0.25) !important;
+        color: #ffffff !important;
       }
     }
 
-    .rs-top-sheet-kicker {
-      background: rgba(167, 139, 250, 0.16);
+    .btn-soft-secondary {
+      background: rgba(255, 255, 255, 0.07) !important;
+      color: var(--rs-text-muted) !important;
+      border: 1px solid var(--rs-card-border) !important;
+      &:hover {
+        background: rgba(255, 255, 255, 0.12) !important;
+        color: #ffffff !important;
+      }
     }
 
-    .rs-amount--paid {
-      color: #4ade80;
+    // Input fields in dark mode
+    .form-control,
+    .form-select,
+    .input-group-text {
+      background-color: var(--rs-surface-subtle) !important;
+      border-color: var(--rs-card-border) !important;
+      color: var(--rs-text) !important;
+
+      &:focus {
+        border-color: var(--rs-primary) !important;
+        box-shadow: 0 0 0 3px var(--rs-primary-subtle) !important;
+      }
     }
 
-    .rs-amount--due {
-      color: #f87171;
-    }
-
-    .rs-total-cell--req {
-      background: rgba(167, 139, 250, 0.2) !important;
-      color: var(--rs-accent) !important;
-    }
-
-    .rs-total-cell--paid {
-      background: rgba(34, 197, 94, 0.2) !important;
-      color: #4ade80 !important;
-    }
-
-    .rs-total-cell--due {
-      background: rgba(239, 68, 68, 0.2) !important;
-      color: #f87171 !important;
-    }
-
-    .rs-top-sheet-table thead th {
-      background: linear-gradient(180deg, var(--rs-surface-2) 0%, var(--rs-surface-3) 100%) !important;
+    .form-control::placeholder {
+      color: #64748b !important;
     }
   }
 }
 
-.requisition-summarizer-page .rs-card {
-  background: var(--rs-surface);
-  border: 1px solid var(--rs-border) !important;
-  border-radius: 14px;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06) !important;
-}
+// ------------------------------------------------------------------------------
+// Core Cards & Containers
+// ------------------------------------------------------------------------------
+.requisition-summarizer-page {
+  .rs-card {
+    background: var(--rs-card-bg);
+    border: 1px solid var(--rs-card-border) !important;
+    border-radius: 12px;
+    box-shadow: var(--rs-shadow);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 
-.requisition-summarizer-page .rs-calendar-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 100%);
-}
+  // Top Filter Box
+  .rs-filter-bar {
+    background: var(--rs-card-bg);
+    border: 1px solid var(--rs-card-border);
+    border-radius: 12px;
+    box-shadow: var(--rs-shadow);
+    padding: 1rem 1.25rem;
+  }
 
-[data-bs-theme="dark"] .requisition-summarizer-page .rs-calendar-card {
-  background: linear-gradient(180deg, var(--rs-surface) 0%, rgba(111, 66, 193, 0.1) 100%);
-}
+  // ------------------------------------------------------------------------------
+  // Modern Segmented Tab Navigation
+  // ------------------------------------------------------------------------------
+  .rs-tabs.nav-tabs {
+    border-bottom: 0 !important;
+    background: var(--rs-surface-subtle);
+    border: 1px solid var(--rs-card-border) !important;
+    border-radius: 10px;
+    padding: 4px;
+    display: inline-flex;
+    gap: 4px;
+    margin-bottom: 1rem !important;
+    width: auto;
 
-.requisition-summarizer-page .rs-filter-card {
-  background: var(--rs-surface-2);
-}
+    .nav-link {
+      background: transparent;
+      border: 1px solid transparent !important;
+      border-radius: 8px;
+      color: var(--rs-text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.45rem 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease-in-out;
 
-.requisition-summarizer-page .rs-empty-card {
-  background: var(--rs-surface);
-}
+      &:hover:not(.active) {
+        background: var(--rs-surface-hover);
+        color: var(--rs-text);
+      }
 
-.requisition-summarizer-page .rs-stat-card {
-  color: var(--rs-text);
-}
+      &.active {
+        background: var(--rs-card-bg);
+        border-color: var(--rs-card-border) !important;
+        color: var(--rs-primary) !important;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+    }
+  }
 
-.requisition-summarizer-page .rs-stat-card .small {
-  color: var(--rs-muted) !important;
-}
+  .tab-content {
+    width: 100%;
+  }
 
-.requisition-summarizer-page .rs-stat-card--primary {
-  border-left: 4px solid var(--rs-accent) !important;
-}
+  // ------------------------------------------------------------------------------
+  // Executive KPI Metric Cards
+  // ------------------------------------------------------------------------------
+  .rs-stat-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 
-.requisition-summarizer-page .rs-stat-card--success {
-  border-left: 4px solid #16a34a !important;
-}
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--rs-shadow-hover);
+    }
 
-.requisition-summarizer-page .rs-stat-card--danger {
-  border-left: 4px solid #dc2626 !important;
-}
+    .rs-stat-icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
 
-.requisition-summarizer-page .rs-tabs .nav-link {
-  background: var(--rs-surface);
-  border: 1px solid var(--rs-border) !important;
-  border-radius: 999px;
-  color: var(--rs-muted);
-  padding: 0.45rem 0.9rem;
-}
+    &--primary {
+      .rs-stat-icon-wrap {
+        background: var(--rs-primary-subtle);
+        color: var(--rs-primary);
+        border: 1px solid var(--rs-primary-border);
+      }
+      .rs-stat-amount {
+        color: var(--rs-text);
+      }
+    }
 
-.requisition-summarizer-page .rs-tabs .nav-link.active {
-  background: var(--rs-accent);
-  border-color: var(--rs-accent) !important;
-  color: #ffffff;
-  box-shadow: 0 8px 18px rgba(43, 109, 229, 0.25);
-}
+    &--success {
+      .rs-stat-icon-wrap {
+        background: var(--rs-success-subtle);
+        color: var(--rs-success);
+        border: 1px solid var(--rs-success-border);
+      }
+      .rs-stat-amount {
+        color: var(--rs-success);
+      }
+    }
 
-.requisition-summarizer-page .btn-primary {
-  background: var(--rs-accent);
-  border-color: var(--rs-accent);
-}
+    &--danger {
+      .rs-stat-icon-wrap {
+        background: var(--rs-danger-subtle);
+        color: var(--rs-danger);
+        border: 1px solid var(--rs-danger-border);
+      }
+      .rs-stat-amount {
+        color: var(--rs-danger);
+      }
+    }
 
-.requisition-summarizer-page .btn-primary:hover {
-  background: var(--rs-accent-strong);
-  border-color: var(--rs-accent-strong);
-}
+    .rs-stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--rs-text-muted);
+    }
 
-.requisition-summarizer-page .btn-outline-primary {
-  border-color: var(--rs-accent);
-  color: var(--rs-accent);
-}
+    .rs-stat-amount {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.2;
+      font-feature-settings: 'tnum';
+      font-variant-numeric: tabular-nums;
+    }
 
-.requisition-summarizer-page .btn-outline-primary:hover,
-.requisition-summarizer-page .btn-outline-primary:focus,
-.requisition-summarizer-page .btn-outline-primary:active {
-  background: var(--rs-accent);
-  border-color: var(--rs-accent);
-  color: #ffffff;
-}
+    .rs-stat-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+    }
+  }
 
-.requisition-summarizer-page .btn-soft-primary,
-.requisition-summarizer-page .btn-soft-info {
-  background: rgba(111, 66, 193, 0.12);
-  border-color: transparent;
-  color: var(--rs-accent);
-}
+  // ------------------------------------------------------------------------------
+  // Table Card Header & Toolbar
+  // ------------------------------------------------------------------------------
+  .rs-top-sheet-header {
+    background: var(--rs-surface-header);
+    border-bottom: 1px solid var(--rs-card-border);
+    padding: 1rem 1.25rem;
+  }
 
-.requisition-summarizer-page .btn-soft-primary:hover,
-.requisition-summarizer-page .btn-soft-info:hover {
-  background: rgba(111, 66, 193, 0.2);
-  color: var(--rs-accent-strong);
-}
+  .rs-kicker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    background: var(--rs-primary-subtle);
+    color: var(--rs-primary);
+    border: 1px solid var(--rs-primary-border);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
 
-.requisition-summarizer-page .btn-soft-secondary {
-  background: #f1f3f9;
-  border-color: transparent;
-  color: #667085;
-}
+  .rs-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    background: var(--rs-surface-subtle);
+    border: 1px solid var(--rs-card-border);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--rs-text);
+  }
 
-.requisition-summarizer-page .btn-soft-secondary:hover {
-  background: #e8ebf4;
-  color: #475467;
-}
+  .rs-search-input {
+    min-width: 260px;
+    max-width: 380px;
 
-[data-bs-theme="dark"] .requisition-summarizer-page .btn-soft-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: #aab8c5;
-}
+    .input-group-text {
+      background: var(--rs-surface-subtle);
+      border-color: var(--rs-card-border);
+      color: var(--rs-text-muted);
+    }
 
-[data-bs-theme="dark"] .requisition-summarizer-page .btn-soft-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #dee2e6;
-}
+    .form-control {
+      background: var(--rs-card-bg);
+      border-color: var(--rs-card-border);
+      font-size: 0.85rem;
+    }
+  }
 
-.requisition-summarizer-page .btn-soft-success {
-  background: rgba(22, 163, 74, 0.12);
-  border-color: transparent;
-  color: #15803d;
-}
+  // ------------------------------------------------------------------------------
+  // Tables & Formatting
+  // ------------------------------------------------------------------------------
+  .rs-table-wrapper {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--rs-card-border);
+  }
 
-.requisition-summarizer-page .btn-soft-success:hover {
-  background: rgba(22, 163, 74, 0.2);
-  color: #166534;
-}
+  .table {
+    margin-bottom: 0;
+    color: var(--rs-text);
+    border-color: var(--rs-card-border);
 
-.requisition-summarizer-page .btn-soft-danger {
-  background: rgba(220, 38, 38, 0.12);
-  border-color: transparent;
-  color: #dc2626;
-}
+    thead th {
+      background: var(--rs-surface-header) !important;
+      color: var(--rs-text-muted) !important;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--rs-card-border) !important;
+      vertical-align: middle;
+    }
 
-.requisition-summarizer-page .btn-soft-danger:hover {
-  background: rgba(220, 38, 38, 0.2);
-  color: #b91c1c;
-}
+    tbody td {
+      padding: 0.75rem 0.85rem;
+      vertical-align: middle;
+      border-color: var(--rs-card-border);
+      font-size: 0.85rem;
+    }
 
-.requisition-summarizer-page .form-control,
-.requisition-summarizer-page .form-select,
-.requisition-summarizer-page .input-group-text {
-  border-color: var(--rs-border);
-}
+    tbody tr {
+      transition: background-color 0.15s ease;
 
-.requisition-summarizer-page .form-control:focus,
-.requisition-summarizer-page .form-select:focus {
-  border-color: var(--rs-accent);
-  box-shadow: 0 0 0 0.2rem rgba(43, 109, 229, 0.12);
-}
+      &:hover {
+        background-color: var(--rs-surface-hover) !important;
+      }
+    }
 
-.requisition-summarizer-page .table {
-  color: var(--rs-text);
-}
+    tfoot {
+      td {
+        background: var(--rs-surface-header) !important;
+        border-top: 2px solid var(--rs-card-border) !important;
+        padding: 0.75rem 0.85rem;
+        font-weight: 600;
+        vertical-align: middle;
+      }
+    }
+  }
 
-.requisition-summarizer-page .table > :not(caption) > * > * {
-  border-color: var(--rs-border);
-}
+  // Amounts
+  .rs-amount {
+    font-family: inherit;
+    font-feature-settings: 'tnum';
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
 
-.requisition-summarizer-page .table thead th {
-  background: var(--rs-surface-2);
-  color: var(--rs-muted);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-}
+    &--req {
+      color: var(--rs-primary);
+    }
 
-.requisition-summarizer-page .table tfoot td {
-  background: var(--rs-surface-3);
-}
+    &--paid {
+      color: var(--rs-success);
+    }
 
-.requisition-summarizer-page .table-hover tbody tr:hover {
-  background: #f8f6ff;
-}
+    &--due {
+      color: var(--rs-danger);
+    }
+  }
 
-[data-bs-theme="dark"] .requisition-summarizer-page .table-hover tbody tr:hover {
-  background: rgba(111, 66, 193, 0.08);
-}
+  // Grand total highlight cells
+  .rs-total-cell {
+    font-feature-settings: 'tnum';
+    font-variant-numeric: tabular-nums;
+    font-weight: 700 !important;
 
-.requisition-summarizer-page .ds-report-section-title {
-  border-color: var(--rs-border);
-  background: var(--rs-surface-2);
-  color: var(--rs-text);
-}
+    &--req {
+      background: var(--rs-primary-subtle) !important;
+      color: var(--rs-primary) !important;
+    }
 
-.requisition-summarizer-page .rs-table {
-  border-color: var(--rs-border) !important;
-}
+    &--paid {
+      background: var(--rs-success-subtle) !important;
+      color: var(--rs-success) !important;
+    }
 
-.requisition-summarizer-page .rs-table table {
-  width: 100%;
-  table-layout: fixed;
-}
+    &--due {
+      background: var(--rs-danger-subtle) !important;
+      color: var(--rs-danger) !important;
+    }
+  }
 
-.requisition-summarizer-page .rs-top-sheet-header {
-  background: radial-gradient(circle at top right, rgba(111, 66, 193, 0.16), transparent 34%), linear-gradient(180deg, #ffffff 0%, #f7f5ff 100%);
-}
+  // Project cards in Daily Site Requisitions
+  .rs-project-card {
+    .rs-project-header {
+      background: var(--rs-surface-header);
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--rs-card-border);
+    }
 
-[data-bs-theme="dark"] .requisition-summarizer-page .rs-top-sheet-header {
-  background: radial-gradient(circle at top right, rgba(111, 66, 193, 0.2), transparent 34%), linear-gradient(180deg, var(--rs-surface) 0%, rgba(111, 66, 193, 0.05) 100%);
-}
+    .rs-section-header {
+      background: var(--rs-surface-subtle);
+      padding: 0.5rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--rs-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+  }
 
-.requisition-summarizer-page .rs-top-sheet-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(111, 66, 193, 0.12);
-  color: var(--rs-accent);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+  // ------------------------------------------------------------------------------
+  // Empty & Processing States
+  // ------------------------------------------------------------------------------
+  .rs-state-box {
+    padding: 3.5rem 1.5rem;
+    text-align: center;
 
-.requisition-summarizer-page .rs-top-sheet-date {
-  color: var(--rs-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
+    .rs-state-icon-container {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--rs-primary-subtle);
+      color: var(--rs-primary);
+      border: 1px solid var(--rs-primary-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 0 24px var(--rs-primary-subtle);
+    }
 
-.requisition-summarizer-page .rs-top-sheet-title {
-  color: var(--rs-text);
-  letter-spacing: -0.02em;
-}
+    .rs-state-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--rs-text);
+      margin-bottom: 0.4rem;
+    }
 
-.requisition-summarizer-page .rs-top-sheet-meta {
-  min-width: 220px;
-}
+    .rs-state-desc {
+      color: var(--rs-text-muted);
+      font-size: 0.875rem;
+      max-width: 440px;
+      margin: 0 auto 1.5rem auto;
+    }
+  }
 
-.requisition-summarizer-page .rs-top-sheet-meta-date {
-  color: var(--rs-accent-strong);
-  font-size: 0.95rem;
-}
+  // Pulse animation for AI Summarization
+  .rs-pulse-glow {
+    animation: rsPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
 
-.requisition-summarizer-page .rs-top-sheet-toolbar {
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--rs-border);
-  border-radius: 12px;
-  background: var(--rs-surface);
-}
-
-.requisition-summarizer-page .rs-top-sheet-search-wrap {
-  width: min(400px, 85vw);
-}
-
-.requisition-summarizer-page .rs-top-sheet-search .input-group-text {
-  background: var(--rs-surface-2);
-  color: var(--rs-muted);
-  border-color: var(--rs-border);
-}
-
-.requisition-summarizer-page .rs-top-sheet-search .form-control {
-  background: var(--rs-surface);
-}
-
-.requisition-summarizer-page .rs-top-sheet-table thead th {
-  background: linear-gradient(180deg, var(--rs-surface-2) 0%, #eceef8 100%) !important;
-  color: var(--rs-text) !important;
-}
-
-.requisition-summarizer-page .rs-top-sheet-table tbody td {
-  background: var(--rs-surface);
-}
-
-.requisition-summarizer-page .rs-top-sheet-table tfoot td {
-  border-top-width: 2px;
-}
-
-.requisition-summarizer-page .rs-amount {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0.22rem 0.75rem;
-  border-radius: 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.requisition-summarizer-page .rs-amount--req {
-  color: var(--rs-accent);
-}
-.requisition-summarizer-page .rs-amount--paid {
-  color: #15803d;
-}
-.requisition-summarizer-page .rs-amount--due {
-  color: #dc2626;
-}
-
-.requisition-summarizer-page .rs-total-cell {
-  text-align: end;
-  border-radius: 0 !important;
-  background-clip: padding-box;
-}
-
-.requisition-summarizer-page .rs-total-cell--req {
-  background: rgba(111, 66, 193, 0.14) !important;
-  color: var(--rs-accent) !important;
-}
-
-.requisition-summarizer-page .rs-total-cell--paid {
-  background: rgba(22, 163, 74, 0.14) !important;
-  color: #15803d !important;
-}
-
-.requisition-summarizer-page .rs-total-cell--due {
-  background: rgba(220, 38, 38, 0.14) !important;
-  color: #dc2626 !important;
-}
-
-.requisition-summarizer-page .rs-table tbody tr:hover .rs-erp-link {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.requisition-summarizer-page .rs-grand-total td.rs-grand-total-due {
-  background: #f4e8ff !important;
-  color: #6f42c1;
-}
-
-[data-bs-theme="dark"] .requisition-summarizer-page .rs-grand-total td.rs-grand-total-due {
-  background: rgba(111, 66, 193, 0.2) !important;
-  color: #a78bfa !important;
-}
-
-.requisition-summarizer-page .rs-project-card .border-top {
-  border-top-color: var(--rs-border) !important;
+  @keyframes rsPulse {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 0.8;
+    }
+  }
 }

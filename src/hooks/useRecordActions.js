@@ -61,9 +61,10 @@ export function useRecordActions(options = {}) {
     try {
       await deleteApiFnRef.current(selectedRecord.id)
       showToast(successMessage, 'success')
+      const deletedRecord = selectedRecord
       deleteConfirmModal.hide()
       setSelectedRecord(null)
-      onDeleteSuccessRef.current?.()
+      onDeleteSuccessRef.current?.(deletedRecord)
     } catch (err) {
       showToast(err.message || errorMessage, 'danger')
     } finally {
@@ -72,12 +73,24 @@ export function useRecordActions(options = {}) {
   }, [selectedRecord, successMessage, errorMessage])
 
   const openHistory = useCallback((record) => {
-    setSelectedRecord(record)
+    if (record !== undefined && record !== null && typeof record === 'object') {
+      let normalizedRecord = record
+      if (record && !record.id && record.pk) {
+        normalizedRecord = { ...record, id: record.pk }
+      }
+      setSelectedRecord(normalizedRecord)
+    }
     recordHistoryModal.show()
   }, [recordHistoryModal])
 
   const openDelete = useCallback((record) => {
-    setSelectedRecord(record)
+    if (record !== undefined && record !== null && typeof record === 'object') {
+      let normalizedRecord = record
+      if (record && !record.id && record.pk) {
+        normalizedRecord = { ...record, id: record.pk }
+      }
+      setSelectedRecord(normalizedRecord)
+    }
     deleteConfirmModal.show()
   }, [deleteConfirmModal])
 
@@ -93,11 +106,12 @@ export function useRecordActions(options = {}) {
 
   // Generic navigation handler to detail pages
   const handleView = useCallback((row) => {
-    if (!row || !row.id || !basePath) return
+    if (!row || (!row.id && !row.pk) || !basePath) return
+    const rowId = row.id || row.pk
     const companyQuery = selectedCompany
       ? `?${urlCompanyKey}=${selectedCompany}`
       : ''
-    router.push(`${basePath}/${row.id}${companyQuery}`)
+    router.push(`${basePath}/${rowId}${companyQuery}`)
   }, [router, basePath, selectedCompany, urlCompanyKey])
 
   return {
@@ -109,6 +123,8 @@ export function useRecordActions(options = {}) {
     modelHistoryApiFn,
     recordLabel,
     handleView,
+    openDelete,
+    openHistory,
     modelHistoryModal: {
       open: modelHistoryModal.open,
       show: modelHistoryModal.show,

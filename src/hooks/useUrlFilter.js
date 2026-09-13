@@ -34,7 +34,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
  * @example — reset all filters
  *   patchUrl({}, ['category', 'sub_category', 'status', 'project_code'])
  */
-const useUrlFilter = () => {
+const useUrlFilter = (defaultOptions = {}) => {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -45,8 +45,21 @@ const useUrlFilter = () => {
   }, [searchParams])
 
   return useCallback(
-    (keyOrUpdates, valueOrAlwaysDelete, stateSetter) => {
+    (keyOrUpdates, valueOrAlwaysDelete, stateSetterOrOptions, maybeOptions) => {
       const params = new URLSearchParams(searchParamsRef.current.toString())
+      let isPush = defaultOptions.push || false
+      let stateSetter = null
+
+      if (typeof stateSetterOrOptions === 'function') {
+        stateSetter = stateSetterOrOptions
+      } else if (typeof stateSetterOrOptions === 'object' && stateSetterOrOptions !== null) {
+        if (stateSetterOrOptions.push !== undefined) isPush = Boolean(stateSetterOrOptions.push)
+      }
+
+      if (typeof maybeOptions === 'object' && maybeOptions !== null) {
+        if (maybeOptions.push !== undefined) isPush = Boolean(maybeOptions.push)
+      }
+
       if (typeof keyOrUpdates === 'string') {
         const key = keyOrUpdates
         const value = valueOrAlwaysDelete
@@ -65,12 +78,19 @@ const useUrlFilter = () => {
         alwaysDelete.forEach((key) => params.delete(key))
       }
 
-      // Use router.replace wrapped in startTransition to prevent Suspense fallback
+      const queryString = params.toString()
+      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname
+
+      // Use router.push when history is desired, or router.replace wrapped in startTransition
       startTransition(() => {
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+        if (isPush) {
+          router.push(targetUrl, { scroll: false })
+        } else {
+          router.replace(targetUrl, { scroll: false })
+        }
       })
     },
-    [pathname, router],
+    [pathname, router, defaultOptions.push],
   )
 }
 

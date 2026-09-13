@@ -6,6 +6,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useModal } from '@/hooks/useModalView';
+import { StepHeaderActions } from '../../shared/ConfigPanel';
+import StatusBadge from '@/components/ui/StatusBadge';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
@@ -145,22 +147,38 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         {
             key: 'entity_type',
             label: 'Type',
-            render: (_, r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
+            render: (_, r) => {
+                const bg = TYPE_BADGE[r.entity_type] || 'secondary';
+                return (
+                    <Badge className={`badge-soft-${bg} border border-${bg} border-opacity-25 px-2 py-1 fs-12 fw-medium`}>
+                        {r.entity_type_display || typeLabel(r.entity_type)}
+                    </Badge>
+                );
+            },
         },
-        { key: 'code', label: 'Code' },
-        { key: 'display_name', label: 'Name', render: (_, r) => <span className="fw-medium">{r.display_name}</span> },
+        { key: 'code', label: 'Code', render: (_, r) => <span className="font-monospace text-secondary">{r.code}</span> },
+        { key: 'display_name', label: 'Name', render: (_, r) => <span className="fw-semibold text-dark">{r.display_name}</span> },
         {
             key: 'is_active',
             label: 'Status',
-            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            render: (_, r) => <StatusBadge value={r.is_active ? 'active' : 'inactive'} />,
         },
     ];
 
     const actions = [
-        { key: 'edit', onClick: openEdit },
+        {
+            key: 'edit',
+            label: 'Edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-primary',
+            onClick: openEdit,
+        },
         {
             key: 'delete',
+            label: 'Deactivate',
             title: 'Deactivate',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
             visibleWhen: (r) => !!r.is_active,
             onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
         },
@@ -168,6 +186,15 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     return (
         <>
+            <StepHeaderActions>
+                <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} pill size="sm" />
+                {uiPermissions.canCreate && (
+                    <AppButton variant="soft-primary" size="sm" pill onClick={openCreate}>
+                        <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Entity
+                    </AppButton>
+                )}
+            </StepHeaderActions>
+
             <SmartTableSection
                 label="Subsidiary Entities"
                 titleIcon="solar:users-group-rounded-broken"
@@ -186,16 +213,6 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 onPageSizeChange={setPageSize}
                 emptyText="No subsidiary entities yet. Suppliers/customers register automatically; add manual entries here when needed."
                 emptyAction={uiPermissions.canCreate ? { label: 'Add Entity', icon: 'solar:plus-broken', variant: 'primary', onClick: openCreate } : null}
-                headerActions={
-                    <div className="d-flex gap-2">
-                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
-                        {uiPermissions.canCreate && (
-                            <AppButton variant="primary" size="sm" onClick={openCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Entity
-                            </AppButton>
-                        )}
-                    </div>
-                }
             />
 
             <SubsidiaryEntityModal

@@ -1,21 +1,41 @@
 // components/ProfileDropdown.jsx
 'use client';
 
+import { useEffect, useState, useMemo } from 'react';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
-import { Dropdown, DropdownHeader, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
+import { Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Spinner } from 'react-bootstrap';
 import { authUtils } from '@/utils/api';
 import { useBranding } from '@/context/BrandingContext';
+import { useProfileDetails } from '@/hooks/useProfileDetails';
 
 const ProfileDropdown = () => {
   const [loggingOut, setLoggingOut] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [menuImgError, setMenuImgError] = useState(false);
 
-  const {
-    user,
-    loading,
-  } = useBranding();
+  const { profile, loading: profileLoading } = useProfileDetails();
+  const { user: brandingUser, loading: brandingLoading } = useBranding();
+
+  const user = profile || brandingUser;
+  const loading = profileLoading && !profile;
+
+  const photoUrl = user?.picture || user?.profile_photo_url || user?.employee_photo || '';
+  const displayName = user?.full_name || user?.employee_full_name || user?.name || user?.username || '';
+  const designation = typeof user?.designation === 'object' ? user?.designation?.title : (user?.designation || '');
+  const employeeId = user?.employee_id || '';
+
+  const initial = useMemo(() => {
+    if (!displayName) return 'U';
+    return displayName.trim().charAt(0).toUpperCase();
+  }, [displayName]);
+
+  // Reset image error states if user profile photo URL changes
+  useEffect(() => {
+    setImgError(false);
+    setMenuImgError(false);
+  }, [photoUrl]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -30,10 +50,9 @@ const ProfileDropdown = () => {
     }
   };
 
-  // Get user display name
   const getUserDisplayName = () => {
-    if (loading) return 'Loading...';
-    return user?.full_name || 'User';
+    if (loading && !displayName) return 'Loading...';
+    return displayName || 'User';
   };
 
   return (
@@ -48,74 +67,114 @@ const ProfileDropdown = () => {
         aria-expanded="false"
       >
         <span className="d-flex align-items-center">
-          {user?.profile_photo_url ? (
+          {photoUrl && !imgError ? (
             <Image
               className="rounded-circle"
               width={32}
               height={32}
-              src={user.profile_photo_url}
+              src={photoUrl}
               alt="avatar"
               style={{ objectFit: 'cover' }}
+              onError={() => setImgError(true)}
+              unoptimized
             />
           ) : (
             <div
-              className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
+              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-13"
               style={{ width: '32px', height: '32px' }}
             >
-              <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '16px' }} />
+              {displayName ? initial : <IconifyIcon icon="solar:user-bold" style={{ fontSize: '16px' }} />}
             </div>
           )}
         </span>
       </DropdownToggle>
 
-      <DropdownMenu className="dropdown-menu-end">
-        <DropdownHeader as={'h6'} className="dropdown-header">
-          <div className="d-flex flex-column">
-            <span className="fw-semibold">Welcome {getUserDisplayName()}!</span>
-            {user?.designation && (
-              <small className="text-muted">{user.designation}</small>
+      <DropdownMenu className="dropdown-menu-end profile-dropdown-menu">
+        {/* User Header Card */}
+        <div className="profile-header-card">
+          <div className="profile-avatar-wrap">
+            {photoUrl && !menuImgError ? (
+              <Image
+                className="rounded-circle"
+                width={40}
+                height={40}
+                src={photoUrl}
+                alt="avatar"
+                style={{ objectFit: 'cover' }}
+                onError={() => setMenuImgError(true)}
+                unoptimized
+              />
+            ) : (
+              <div
+                className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-14"
+                style={{ width: '40px', height: '40px', minWidth: '40px' }}
+              >
+                {initial}
+              </div>
             )}
-            {user?.employee_id && (
-              <small className="text-muted">ID: {user.employee_id}</small>
+            <span className="profile-online-dot" />
+          </div>
+
+          <div className="profile-user-info">
+            <span className="profile-user-name text-truncate">
+              {getUserDisplayName()}
+            </span>
+            {designation && (
+              <span className="profile-user-role text-truncate">
+                {designation}
+              </span>
+            )}
+            {employeeId && (
+              <span className="profile-user-id">
+                ID: {employeeId}
+              </span>
             )}
           </div>
-        </DropdownHeader>
+        </div>
 
-        <DropdownItem as={Link} href="/profile">
-          <IconifyIcon icon="solar:user-circle-broken" className="align-middle me-2 fs-18" />
-          <span className="align-middle">My Profile</span>
+        {/* Menu Items */}
+        <DropdownItem as={Link} href="/profile" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:user-circle-bold-duotone" />
+          </span>
+          <span>My Profile</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/settings">
-          <IconifyIcon icon="solar:settings-broken" className="align-middle me-2 fs-18" />
-          <span className="align-middle">Settings</span>
+        <DropdownItem as={Link} href="/settings" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:settings-bold-duotone" />
+          </span>
+          <span>Settings</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <DropdownItem as={Link} href="/auth/change-password">
-          <IconifyIcon icon="solar:lock-keyhole-broken" className="align-middle me-2 fs-18" />
-          <span className="align-middle">Change Password</span>
+        <DropdownItem as={Link} href="/auth/change-password" className="profile-menu-item">
+          <span className="profile-item-icon">
+            <IconifyIcon icon="solar:lock-keyhole-bold-duotone" />
+          </span>
+          <span>Change Password</span>
+          <IconifyIcon icon="solar:alt-arrow-right-linear" className="profile-item-arrow" />
         </DropdownItem>
 
-        <div className="dropdown-divider my-1" />
+        <div className="profile-menu-divider" />
 
-        <DropdownItem
-          className="text-danger d-flex align-items-center"
+        {/* Logout Item */}
+        <button
+          type="button"
+          className="profile-logout-item"
           onClick={handleLogout}
           disabled={loggingOut}
-          style={{ cursor: loggingOut ? 'not-allowed' : 'pointer' }}
         >
-          {loggingOut ? (
-            <>
-              <Spinner animation="border" size="sm" className="me-2" />
-              <span className="align-middle">Logging out...</span>
-            </>
-          ) : (
-            <>
-              <IconifyIcon icon="solar:logout-3-broken" className="align-middle me-2 fs-18" />
-              <span className="align-middle">Logout</span>
-            </>
-          )}
-        </DropdownItem>
+          <span className="profile-logout-icon">
+            {loggingOut ? (
+              <Spinner animation="border" size="sm" />
+            ) : (
+              <IconifyIcon icon="solar:logout-3-bold-duotone" />
+            )}
+          </span>
+          <span>{loggingOut ? 'Logging out...' : 'Logout'}</span>
+        </button>
       </DropdownMenu>
     </Dropdown>
   );

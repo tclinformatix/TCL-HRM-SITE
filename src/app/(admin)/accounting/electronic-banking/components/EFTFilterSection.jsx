@@ -61,7 +61,7 @@ const EFTFilterSection = ({
         createIcon="solar:plus-broken"
         showReset={true}
         onReset={onClearClick}
-        resetLabel="Clear"
+        resetDisabled={activeFilterCount === 0}
         showHistory={can.auditViewModel}
         onHistory={onHistoryClick}
       />

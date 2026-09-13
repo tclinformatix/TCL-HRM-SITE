@@ -2,10 +2,21 @@
 // breadcrumb.scss
 //
 
+.breadcrumb {
+    margin-bottom: 0;
+    align-items: center;
+}
+
 // Breadcrumb item arrow
 .breadcrumb-item {
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+
     >a {
-        color: var(--#{$prefix}body-color);
+        color: #64748b;
+        text-decoration: none;
+        transition: color 0.15s ease;
 
         &:hover {
             color: $primary;
@@ -14,11 +25,34 @@
 
     +.breadcrumb-item {
         &::before {
-            font-family: "remixicon";
+            content: "/" !important;
+            font-family: inherit;
+            color: #94a3b8;
+            padding: 0 0.5rem;
+            opacity: 0.6;
+            font-size: 11px;
         }
     }
 
     &.active {
-        color: $breadcrumb-active-color;
+        color: #475569;
+        font-weight: 500;
+    }
+}
+
+html[data-bs-theme="dark"] {
+    .breadcrumb-item {
+        >a {
+            color: #94a3b8;
+            &:hover {
+                color: #60a5fa;
+            }
+        }
+        +.breadcrumb-item::before {
+            color: #64748b;
+        }
+        &.active {
+            color: #cbd5e1;
+        }
     }
 }

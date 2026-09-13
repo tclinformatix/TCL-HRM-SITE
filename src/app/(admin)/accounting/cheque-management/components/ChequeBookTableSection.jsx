@@ -10,11 +10,13 @@ import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { useChequeBookTableConfig } from '../hooks/useChequeBookTableConfig'
 import ChequeBookModal from '../modals/ChequeBookModal'
 import ChequeLeavesModal from '../modals/ChequeLeavesModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AppButton from '@/components/ui/AppButton'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import { chequeApi } from '../utils/chequeApi'
 
@@ -23,7 +25,17 @@ const BOOK_STATUSES = [
   { value: 'CLOSED', label: 'Closed' },
 ]
 
-const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+const ChequeBookTableSection = ({
+  companyId,
+  companyOptions,
+  onCompany,
+  bankAccount,
+  bankAccounts,
+  bankAccountOptions,
+  onBank,
+  uiPermissions,
+  showAlert,
+}) => {
   const [showModal, setShowModal] = useState(false)
   const [editBook, setEditBook] = useState(null)
   const [leavesBook, setLeavesBook] = useState(null)
@@ -123,21 +135,43 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
     auditViewModel: uiPermissions.canAuditViewModel,
   }
 
-  const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
-
   const filterFieldMeta = [{ key: 'status', label: 'Status', options: BOOK_STATUSES }]
 
   const appliedFilters = useMemo(() => {
-    return filterFieldMeta
+    const list = []
+    if (bankAccount) {
+      list.push({
+        key: 'bank',
+        label: 'Bank Account',
+        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+      })
+    }
+    filterFieldMeta
       .filter(({ key }) => activeFilters[key] !== '' && activeFilters[key] !== null && activeFilters[key] !== undefined)
-      .map(({ key, label, options }) => ({
-        key,
-        label,
-        value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
-      }))
-  }, [activeFilters])
+      .forEach(({ key, label, options }) => {
+        list.push({
+          key,
+          label,
+          value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
+        })
+      })
+    return list
+  }, [activeFilters, bankAccount, bankAccountOptions])
 
-  const handleRemoveFilter = (key) => handleFilterChange(key, '')
+  const activeFilterCount = appliedFilters.length
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'bank') {
+      onBank?.('')
+    } else {
+      handleFilterChange(key, '')
+    }
+  }
+
+  const handleClearFilters = useCallback(() => {
+    setSearchText('')
+    patchUrl({ bank: '', status: '', search: '', page: '1' })
+  }, [patchUrl, setSearchText])
 
   return (
     <ModuleStateGuard
@@ -147,10 +181,34 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
       subName="Accounting"
       title="Cheque Books"
     >
-      <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
+      <div className="px-3 pt-2">
+        <FilterContainer
+          sticky={false}
+          activeFilterCount={activeFilterCount}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
+        >
           <Row className="g-2 align-items-end">
-            <Col md={3}>
+            <Col md={4}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank?.(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={4}>
               <UniversalSearchableDropdown
                 label="Status"
                 options={BOOK_STATUSES}
@@ -161,20 +219,30 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
               />
             </Col>
           </Row>
-          <Row className="mt-2">
-            <Col xs={12}>
-              <FilterActionButtons
-                showCreate={uiPermissions.canCreate}
-                onCreate={() => {
-                  setEditBook(null)
-                  setShowModal(true)
-                }}
-                createLabel="Add Cheque Book"
-                createIcon="solar:plus-broken"
-                showHistory={uiPermissions.canAuditViewModel}
-                onHistory={recordActions.modelHistoryModal.show}
-                className="d-flex justify-content-end gap-2 pb-1"
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <ResetButton
+                onClick={handleClearFilters}
+                disabled={activeFilterCount === 0}
               />
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={recordActions.modelHistoryModal.show}
+              />
+              {uiPermissions.canCreate && (
+                <AppButton
+                  pill
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setEditBook(null)
+                    setShowModal(true)
+                  }}
+                  icon="solar:plus-broken"
+                >
+                  Add Cheque Book
+                </AppButton>
+              )}
             </Col>
           </Row>
         </FilterContainer>

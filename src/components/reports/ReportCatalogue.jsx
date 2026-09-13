@@ -4,6 +4,47 @@ import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
+ * Get fallback icon based on report title/slug if not provided by backend.
+ */
+const getReportIcon = (report) => {
+  const title = (report?.title || '').toLowerCase()
+  const slug = (report?.slug || '').toLowerCase()
+
+  // 1. Explicit keyword overrides for known reports to guarantee verified icons
+  if (title.includes('ageing') || slug.includes('ageing') || title.includes('aging') || slug.includes('aging')) {
+    return 'solar:hourglass-broken'
+  }
+  if (title.includes('bin') || slug.includes('bin') || title.includes('distribution') || slug.includes('distribution')) {
+    return 'solar:map-point-broken'
+  }
+  if (title.includes('warehouse') || slug.includes('warehouse')) {
+    return 'solar:garage-broken'
+  }
+  if (title.includes('category') || slug.includes('category')) {
+    return 'solar:folder-with-files-broken'
+  }
+  if (title.includes('ledger') || slug.includes('ledger')) {
+    return 'solar:clipboard-list-broken'
+  }
+  if (title.includes('valuation') || slug.includes('valuation')) {
+    return 'solar:chart-square-broken'
+  }
+  if (title.includes('catalogue') || title.includes('item')) {
+    return 'solar:box-broken'
+  }
+  if (title.includes('reconciliation') || title.includes('recon') || slug.includes('recon')) {
+    return 'solar:wallet-money-broken'
+  }
+
+  // 2. Fall back to backend icon if it looks like a valid namespace icon
+  if (report?.icon && report.icon.includes(':')) {
+    return report.icon
+  }
+
+  return 'solar:document-text-broken'
+}
+
+/**
  * ReportCatalogue — the hub's landing view: every report grouped by what
  * question it answers, so a user picks by intent rather than by table name.
  */
@@ -29,7 +70,7 @@ const ReportCatalogue = ({ groups = [], onSelect }) => (
                 <CardBody className="p-3 d-flex gap-3">
                   <div className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
                     style={{ width: 42, height: 42, background: 'rgba(78,121,167,0.12)' }}>
-                    <IconifyIcon icon={report.icon} className="fs-22 text-primary" />
+                    <IconifyIcon icon={getReportIcon(report)} className="fs-22 text-primary" />
                   </div>
                   <div>
                     <div className="fw-bold text-dark">{report.title}</div>

@@ -159,12 +159,12 @@ const WorkTypeDetailsPage = () => {
         }
     };
 
-    if (permissionsLoading || pageLoading) {
+    if (permissionsLoading || pageLoading || !details) {
         return (
             <LoadingComponent
                 subName="Project Management"
                 title="Work Type Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+                message="Loading details…"
             />
         );
     }

@@ -11,6 +11,7 @@ import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 import { capacityApi } from '../utils/resourceApi'
 import AllocationFilters from './AllocationFilters'
 import ConflictRegisterCard from './ConflictRegisterCard'
@@ -177,16 +178,31 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
     }))
   }, [heatmap])
 
+  const { isDark } = useChartTheme()
+
   const options = useMemo(() => ({
-    chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
+    chart: {
+      type: 'heatmap',
+      toolbar: { show: false },
+      fontFamily: 'inherit',
+      background: 'transparent',
+    },
     dataLabels: { enabled: false },
-    colors: ['#604ae3'],
+    theme: {
+      mode: isDark ? 'dark' : 'light',
+    },
+    stroke: {
+      show: true,
+      width: 2,
+      colors: [isDark ? '#1a2232' : '#ffffff'],
+    },
     plotOptions: {
       heatmap: {
-        radius: 2,
+        radius: 3,
+        enableShades: false,
         colorScale: {
           ranges: [
-            { from: 0, to: 0, color: '#eef0f3', name: 'idle' },
+            { from: 0, to: 0, color: isDark ? '#1e293b' : '#eef0f3', name: 'idle' },
             { from: 1, to: 80, color: '#5cc184', name: 'healthy' },
             { from: 81, to: 100, color: '#f0934e', name: 'high' },
             { from: 101, to: 1000, color: '#e96767', name: 'over' },
@@ -194,9 +210,51 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
         },
       },
     },
-    xaxis: { type: 'category' },
-    legend: { position: 'top' },
-  }), [])
+    xaxis: {
+      type: 'category',
+      labels: {
+        style: {
+          colors: isDark ? '#94a3b8' : '#64748b',
+          fontSize: '12px',
+        },
+      },
+      axisBorder: {
+        show: false,
+      },
+      axisTicks: {
+        color: isDark ? '#334155' : '#cbd5e1',
+      },
+    },
+    yaxis: {
+      labels: {
+        style: {
+          colors: isDark ? '#94a3b8' : '#64748b',
+          fontSize: '12px',
+        },
+      },
+    },
+    legend: {
+      position: 'top',
+      labels: {
+        colors: isDark ? '#cbd5e1' : '#475569',
+      },
+    },
+    tooltip: {
+      theme: isDark ? 'dark' : 'light',
+      y: {
+        formatter: (val) => `${val}% utilisation`,
+      },
+    },
+    grid: {
+      borderColor: isDark ? '#1e293b' : '#f1f5f9',
+      padding: {
+        top: 0,
+        right: 10,
+        bottom: 0,
+        left: 10,
+      },
+    },
+  }), [isDark])
 
   const resolveConflict = async (c) => {
     try {

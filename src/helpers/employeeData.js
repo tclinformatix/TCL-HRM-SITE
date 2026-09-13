@@ -134,7 +134,7 @@ export const createEmployee = async (employeeData, photoFile = null) => {
     }
 
     const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/employee/employees/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/create-employee/`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -164,40 +164,39 @@ export const createEmployee = async (employeeData, photoFile = null) => {
  */
 export const updateEmployee = async (employeeId, employeeData, photoFile = null) => {
   try {
-    const formData = new FormData()
-
-    // Append all employee data
-    Object.keys(employeeData).forEach((key) => {
-      if (employeeData[key] !== null && employeeData[key] !== undefined) {
-        formData.append(key, employeeData[key])
-      }
-    })
-
-    // Append photo if provided
-    if (photoFile) {
-      formData.append('employee_photo', photoFile)
-      // console.log('Photo file added to FormData:', photoFile.name, photoFile.size);
-    }
-
-    // Debug FormData contents
-    // console.log('FormData entries:');
-    for (let [key, value] of formData.entries()) {
-      // console.log(key, value);
-    }
-
     const token = secureTokenManager.getToken('access_token')
-    const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/update/`, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        // DO NOT set Content-Type for FormData - let browser set it automatically
-      },
-      body: formData,
-    })
+    let response;
+
+    if (photoFile) {
+      const formData = new FormData()
+      Object.keys(employeeData).forEach((key) => {
+        if (employeeData[key] !== null && employeeData[key] !== undefined) {
+          formData.append(key, employeeData[key])
+        }
+      })
+      formData.append('employee_photo', photoFile)
+
+      response = await fetch(`${API_BASE_URL}/api/employee/employee/${employeeId}/update/`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      })
+    } else {
+      response = await fetch(`${API_BASE_URL}/api/employee/employee/${employeeId}/update/`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(employeeData),
+      })
+    }
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to update employee')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to update employee')
     }
 
     const data = await response.json()
@@ -215,7 +214,7 @@ export const updateEmployee = async (employeeId, employeeData, photoFile = null)
  */
 export const deleteEmployee = async (employeeId) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/employee/employees/${employeeId}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/${employeeId}/delete/`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     })
@@ -234,15 +233,15 @@ export const deleteEmployee = async (employeeId) => {
 // ============== PERSONAL INFORMATION ==============
 export const createEmployeePersonalInfo = async (personalData) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-personal-info/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/personal-information/create/`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(personalData),
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to create personal info')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to create personal info')
     }
 
     return await response.json()
@@ -254,15 +253,15 @@ export const createEmployeePersonalInfo = async (personalData) => {
 
 export const updateEmployeePersonalInfo = async (employeeId, personalData) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-personal-info/${employeeId}/update/`, {
-      method: 'PUT',
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/personal-information/${employeeId}/update/`, {
+      method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(personalData),
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to update personal info')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to update personal info')
     }
 
     return await response.json()
@@ -832,8 +831,8 @@ export const deactivateEmployeeSalaryStructureAssignment = async (assignmentId, 
  */
 export const getSalaryStructureRelatedData = async (companyId = null) => {
   try {
-    const queryParams = companyId ? `?company_id=${companyId}` : ''
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/employee-salary-structures/related-data/${queryParams}`, {
+    const queryParams = companyId ? `company_id=${companyId}&salary_structure=true` : 'salary_structure=true'
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/salary-structure/utils/?${queryParams}`, {
       method: 'GET',
       headers: getAuthHeaders(),
     })
@@ -842,10 +841,12 @@ export const getSalaryStructureRelatedData = async (companyId = null) => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    return await response.json()
+    const data = await response.json()
+    const structures = data?.salary_structures?.results || (Array.isArray(data?.salary_structures) ? data.salary_structures : [])
+    return { salary_structures: structures }
   } catch (error) {
-    console.error('Error fetching salary structure related data:', error)
-    return { employees: [], salary_structures: [] }
+    console.error('Error fetching salary structure utils:', error)
+    return { salary_structures: [] }
   }
 }
 
@@ -979,7 +980,7 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/fetch-all/?employee_id=${employeeId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${employeeId}/list/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -991,11 +992,12 @@ export const getEmployeeEmergencyContacts = async (employeeId) => {
       if (response.status === 404) {
         return [] // Return empty array if no emergency contacts found
       }
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to fetch emergency contacts')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to fetch emergency contacts')
     }
 
-    return await response.json()
+    const data = await response.json()
+    return Array.isArray(data) ? data : (data.results || [])
   } catch (error) {
     console.error('Error fetching emergency contacts:', error)
     throw error
@@ -1006,13 +1008,12 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    // Merge employee_id into the request body
     const requestBody = {
       ...emergencyContactData,
       employee_id: employeeId,
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/create/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/create/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1022,8 +1023,8 @@ export const createEmployeeEmergencyContact = async (employeeId, emergencyContac
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to create emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to create emergency contact')
     }
 
     return await response.json()
@@ -1037,8 +1038,8 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/update/`, {
-      method: 'PUT',
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${contactId}/update/`, {
+      method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${API_TOKEN}`,
@@ -1047,8 +1048,8 @@ export const updateEmployeeEmergencyContact = async (contactId, emergencyContact
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to update emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to update emergency contact')
     }
 
     return await response.json()
@@ -1062,7 +1063,7 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
   try {
     const API_TOKEN = secureTokenManager.getToken('access_token') || ''
 
-    const response = await fetch(`${API_BASE_URL}/api/employee/employee-emergency-contacts/${contactId}/delete/`, {
+    const response = await fetch(`${API_BASE_URL}/api/employee/employee/emergency-contact-information/${contactId}/delete/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -1071,8 +1072,8 @@ export const deleteEmployeeEmergencyContact = async (contactId) => {
     })
 
     if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || 'Failed to delete emergency contact')
+      const errorData = await response.json().catch(() => ({}))
+      throw new Error(errorData.error || errorData.detail || errorData.message || 'Failed to delete emergency contact')
     }
 
     return true
@@ -1192,9 +1193,9 @@ export const getPaginatedEmployees = async ({
         const boundedData =
           normalizedData.results.length > pageSize
             ? {
-                ...normalizedData,
-                results: normalizedData.results.slice(0, pageSize),
-              }
+              ...normalizedData,
+              results: normalizedData.results.slice(0, pageSize),
+            }
             : normalizedData
 
         if (normalizedData.results.length <= pageSize) {

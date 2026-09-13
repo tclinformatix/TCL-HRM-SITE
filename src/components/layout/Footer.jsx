@@ -17,13 +17,13 @@ const Footer = () => {
                 alt="TCL Informatix Logo"
                 className="footer-logo"
                 style={{
-                  height: '4.5em',
+                  height: '24px',
                   width: 'auto',
                   verticalAlign: 'middle',
                   display: 'inline-block'
                 }}
-                width={"100"}
-                height={"45"}
+                width="80"
+                height="24"
               />
             </Link>
           </Col>

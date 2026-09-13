@@ -1,5 +1,5 @@
-import React from 'react'
-import AppButton from './AppButton'
+import React from 'react';
+import AppButton from './AppButton';
 
 const CancelButton = React.forwardRef(({
   onClick,
@@ -10,6 +10,7 @@ const CancelButton = React.forwardRef(({
   size = 'sm',
   icon = 'solar:close-circle-broken',
   className,
+  type = 'button',
   ...props
 }, ref) => {
   return (
@@ -22,13 +23,14 @@ const CancelButton = React.forwardRef(({
       loading={loading}
       className={className}
       icon={icon}
+      type={type}
       {...props}
     >
       <span>{label}</span>
     </AppButton>
-  )
-})
+  );
+});
 
-CancelButton.displayName = 'CancelButton'
+CancelButton.displayName = 'CancelButton';
 
-export default CancelButton
+export default CancelButton;

@@ -15,6 +15,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workBreakdownApi, workBreakdownBulkApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
 import WorkBreakdownStatsStrip from './components/WorkBreakdownStatsStrip';
+import AnalyticsButton from '@/components/ui/AnalyticsButton';
 import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
 import EditWorkBreakdownModal from './modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
@@ -79,6 +80,8 @@ const WorkBreakdownPage = () => {
         loading: initLoading,
         handleCompanyChange,
     } = useCompanyFilter(() => workBreakdownApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    const [showStats, setShowStats] = useState(false);
 
     // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
     const {
@@ -365,10 +368,21 @@ const WorkBreakdownPage = () => {
                                 work_type_id: activeFilters.work_type_id || undefined,
                                 search: activeFilters.search || undefined,
                             }}
+                            preActions={
+                                <AnalyticsButton
+                                    show={showStats}
+                                    onClick={() => setShowStats(!showStats)}
+                                />
+                            }
                         />
 
                         {company && (
-                            <WorkBreakdownStatsStrip companyId={company} projectCode={activeFilters.project_code} />
+                            <WorkBreakdownStatsStrip
+                                companyId={company}
+                                projectCode={activeFilters.project_code}
+                                isOpen={showStats}
+                                onClose={() => setShowStats(false)}
+                            />
                         )}
 
                         {/* Custom Chart of Accounts style Tree Table */}

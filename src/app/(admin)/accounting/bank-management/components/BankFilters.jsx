@@ -21,6 +21,7 @@ const BankFilters = ({
   bankOptions = null,
   bank = '',
   onBankChange = () => {},
+  onResetFilters = () => {},
   createLabel,
   onCreate,
   canCreate = false,
@@ -51,7 +52,12 @@ const BankFilters = ({
   }
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
+    <FilterContainer
+      activeFilterCount={activeFilterCount}
+      appliedFilters={appliedFilters}
+      onRemoveFilter={handleRemoveFilter}
+      sticky={false}
+    >
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={bankOptions ? 4 : 6} md={bankOptions ? 4 : 4} lg={3} className="d-flex">
           <CompanyFilter
@@ -98,6 +104,9 @@ const BankFilters = ({
             onCreate={onCreate}
             createLabel={createLabel}
             createDisabled={!company}
+            showReset={true}
+            onReset={onResetFilters}
+            resetDisabled={activeFilterCount === 0}
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
             historyDisabled={!company}

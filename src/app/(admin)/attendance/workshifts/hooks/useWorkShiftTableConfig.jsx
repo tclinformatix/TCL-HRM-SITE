@@ -68,16 +68,7 @@ export const useWorkShiftTableConfig = ({ onView, onDelete, onHistory }) => {
                 align: 'center',
                 render: (val) => <span className="text-dark fs-13">{val ? `${val} m` : '0 m'}</span>,
             },
-            {
-                key: 'flexible_hours',
-                label: 'Flexible',
-                align: 'center',
-                render: (val) => (
-                    <Badge bg={val ? 'soft-success' : 'soft-secondary'} className={val ? 'text-success' : 'text-secondary'}>
-                        {val ? 'Yes' : 'No'}
-                    </Badge>
-                ),
-            },
+
             {
                 key: 'created_at',
                 label: 'Created',

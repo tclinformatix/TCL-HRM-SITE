@@ -24,6 +24,7 @@ const AssetWorkLogFilters = ({
   canAuditViewModel = false,
   onCreateLog,
   onOpenHistory,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -135,21 +136,18 @@ const AssetWorkLogFilters = ({
         </Col>
       </Row>
 
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateLog}
-            createLabel="Create Work Log"
-            createDisabled={!company}
-            showReset={true}
-            onReset={onResetFilter}
-            resetDisabled={!canResetFilter}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onResetFilter}
+        resetDisabled={!canResetFilter}
+        showCreate={canCreate}
+        onCreate={onCreateLog}
+        createLabel="Create Work Log"
+        createDisabled={!company}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

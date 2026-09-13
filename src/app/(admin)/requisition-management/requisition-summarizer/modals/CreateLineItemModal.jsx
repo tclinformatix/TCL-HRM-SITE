@@ -210,8 +210,8 @@ const CreateLineItemModal = ({ show, onHide, onSave, companyId, headerTypeChoice
   return (
     <Modal show={show} onHide={onHide} centered size="lg">
       <Modal.Header closeButton className="border-0 pb-0">
-        <Modal.Title className="d-flex align-items-center gap-2 text-primary fw-semibold">
-          <IconifyIcon icon="solar:add-circle-broken" className="fs-24 text-primary" />
+        <Modal.Title className="d-flex align-items-center gap-2 text-primary fw-semibold fs-18">
+          <IconifyIcon icon="solar:add-circle-bold-duotone" className="fs-22 text-primary" />
           Add Daily Site Requisition
         </Modal.Title>
       </Modal.Header>

@@ -41,23 +41,29 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
-  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition', [
+  // The requisition page and its endpoints are one feature, `requisition-list` — the menu
+  // key. The decorators used to name a second feature, `requisition`, that the menu never
+  // declared, so HRM created it under the ERP service root and the two drifted: the list
+  // page could only ever be granted View while every mutation checked a feature nobody
+  // could find in the matrix.
+  //
+  // Only the actions a decorator actually declares are asked for here. `approve`, `reject`
+  // and `excel_export` were in this list and no decorator anywhere declares them for any
+  // requisition feature, so they were permanently ungrantable. Submitting is guarded by
+  // `('requisition-list', 'update')` on the server (`submit_requisition`), so it keys off
+  // update rather than a `submit` action that does not exist.
+  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition-list', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
     'audit-view-model',
-    'approve',
-    'reject',
-    'submit',
     'export',
-    'excel_export',
   ])
-  const { loading: listPermissionsLoading, can: canRequisitionList } = useModulePermissions('requisition-list', ['view'])
   const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
-  const permissionsLoading = reqPermissionsLoading || listPermissionsLoading || raisePermissionsLoading
+  const permissionsLoading = reqPermissionsLoading || raisePermissionsLoading
 
   const uiPermissions = useMemo(
     () => ({
@@ -67,15 +73,12 @@ const RequisitionDetailsPage = () => {
       canDelete: canRequisition?.delete,
       canAuditView: canRequisition?.auditView,
       canAuditViewModel: canRequisition?.auditViewModel,
-      canApprove: canRequisition?.approve,
-      canReject: canRequisition?.reject,
-      canSubmit: canRequisition?.submit,
+      canSubmit: canRequisition?.update,
       canExport: canRequisition?.export,
-      canExportExcel: canRequisition?.excel_export || canRequisition?.excelExport,
-      canViewRequisitionList: canRequisitionList?.view,
+      canViewRequisitionList: canRequisition?.view,
       canRaisePo: canRaise?.create,
     }),
-    [canRequisition, canRequisitionList, canRaise],
+    [canRequisition, canRaise],
   )
 
   // ── Modals ─────────────────────────────────────────────────────────────
@@ -436,7 +439,7 @@ const RequisitionDetailsPage = () => {
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <PageAccessGuard featureName="requisition" requiredAction="view">
+    <PageAccessGuard featureName="requisition-list" requiredAction="view">
       <>
         <PageTitle title="Requisition Details" />
 
@@ -485,15 +488,15 @@ const RequisitionDetailsPage = () => {
                       which stays the approval lifecycle. */}
                   <span className="d-flex align-items-center gap-1">
                     <span className="text-muted fs-12">Fulfilment:</span>
-                    <Badge bg={FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'}>
+                    <span className={`badge badge-soft-${FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'} border border-${FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
                       {humanizeStatus(requisition?.fulfilment_status, 'Not Started')}
-                    </Badge>
+                    </span>
                   </span>
                   <span className="d-flex align-items-center gap-1">
                     <span className="text-muted fs-12">Priority:</span>
-                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                    <span className={`badge badge-soft-${PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} border border-${PRIORITY_COLORS[requisition?.priority] ?? 'secondary'} border-opacity-25 px-2 py-0.5 rounded fw-medium`}>
                       {requisition?.priority_display}
-                    </Badge>
+                    </span>
                   </span>
                 </span>
               }>
@@ -503,12 +506,12 @@ const RequisitionDetailsPage = () => {
                       href={`/project-management/project/${requisition.project_id || requisition.project || requisition.project_code}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark text-decoration-none"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-body-emphasis text-decoration-none"
                       style={{ whiteSpace: 'normal' }}
                       title="Click to view Project Details"
                     >
                       {requisition.project_name && (
-                        <span className="text-dark fs-13 fw-semibold">
+                        <span className="text-body-emphasis fs-13 fw-semibold">
                           {requisition.project_name}
                           {requisition.project_short_name && (
                             <small className="text-muted fw-normal"> ({requisition.project_short_name})</small>
@@ -519,13 +522,13 @@ const RequisitionDetailsPage = () => {
                       <span className="font-monospace text-primary">{requisition.project_code}</span>
                     </Link>
                   ) : (
-                    <span className="text-dark fs-13 fw-semibold">{requisition.project_name || '—'}</span>
+                    <span className="text-body-emphasis fs-13 fw-semibold">{requisition.project_name || '—'}</span>
                   )}
                 </DetailsField>
 
                 <DetailsField label="Cost Center">
                   {requisition.cost_center_name ? (
-                    <span className="text-dark fs-13 fw-semibold">
+                    <span className="text-body-emphasis fs-13 fw-semibold">
                       {requisition.cost_center_name}
                       {requisition.cost_center_short_name && (
                         <small className="d-block text-muted fw-normal">{requisition.cost_center_short_name}</small>

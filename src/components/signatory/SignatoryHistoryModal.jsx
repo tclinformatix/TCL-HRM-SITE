@@ -35,28 +35,6 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered scrollable>
-      <style>
-        {`
-          @keyframes softSlideForward {
-            0% { opacity: 0; transform: translateX(30px) scale(0.99); }
-            100% { opacity: 1; transform: translateX(0) scale(1); }
-          }
-          @keyframes softSlideBackward {
-            0% { opacity: 0; transform: translateX(-30px) scale(0.99); }
-            100% { opacity: 1; transform: translateX(0) scale(1); }
-          }
-          .history-animate-forward {
-            animation: softSlideForward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-          }
-          .history-animate-backward {
-            animation: softSlideBackward 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-          }
-          .history-container {
-            overflow: hidden;
-            position: relative;
-          }
-        `}
-      </style>
       <Modal.Header closeButton className="py-2 bg-light">
         <Modal.Title className="fs-16 d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:history-broken" className="text-primary" />
@@ -87,11 +65,11 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
           </div>
         )}
       </Modal.Body>
-      <Modal.Footer className="py-2 d-flex align-items-center justify-content-between">
+      <Modal.Footer className="py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div className="text-muted small">
           {totalRounds > 0 ? `Round ${totalRounds - index} of ${totalRounds}` : '0 rounds found'}
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex gap-2 w-100 w-sm-auto justify-content-between justify-content-sm-end">
           <Button 
             variant="outline-primary" 
             size="sm" 

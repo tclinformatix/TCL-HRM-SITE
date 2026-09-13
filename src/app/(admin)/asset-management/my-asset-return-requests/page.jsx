@@ -213,7 +213,13 @@ const MyAssetReturnRequestsPage = () => {
   const { columns, actions } = useMyAssetReturnRequestTableConfig({
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
-    onHistory: recordActions.recordHistoryModal.show,
+    onHistory: (row) => {
+      recordActions.setSelectedRecord({
+        ...row,
+        id: row.pk,
+      })
+      recordActions.recordHistoryModal.show()
+    },
   })
 
   return (

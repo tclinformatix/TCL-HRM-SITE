@@ -22,7 +22,8 @@ const ViewOvertimeTypeModal = ({
       onHide={onHide}
       title="Overtime Type Details"
       size="md"
-      showFooter={false}
+      showSubmit={false}
+      cancelLabel="Close"
     >
       {loading ? (
         <div className="text-center py-4">

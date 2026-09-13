@@ -2,26 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { MENU_ITEMS } from '@/assets/data/menu-items';
+import { PUBLIC_FEATURES, isPublicFeature } from '@/assets/data/publicFeatures';
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager, authManager } from '@/utils/secureTokenManager';
+import { secureTokenManager, authManager, refreshAccessToken } from '@/utils/secureTokenManager';
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout';
 
 const API_BASE_URL = BaseURL;
 
-// Define public menu items that everyone can access (no permission check needed)
-const PUBLIC_MENU_ITEMS = [
-    'analytics', // Dashboard analytics is public
-    'settings',  // Settings page is also public
-    'accounting-reports', //Remove 'accounting-reports' from PUBLIC_MENU_ITEMS in useMenuPermissions.js. in production
-    // TEMP: Planning & Forecasting slugs are not yet seeded in the permission registry.
-    // Expose the module's menu entries publicly for now so it is accessible during build-out.
-    // TODO: remove these once the planning slugs are registered in service_permission.
-    'pf-dashboard',         // Portfolio Cockpit
-    'planning-program',     // Projects Explorer
-    'planning-portfolio',   // Portfolios & Programs (structure)
-    'planning-calendar',    // Calendars
-    'pf-reports',           // Dashboards & Reports
-    'construction-and-wip',// Construction & WIP
-];
+// Public menu items everyone can access (no permission check needed). Shared with the
+// permission hooks and the menu export so all three layers agree on what is public.
+const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
+
+// Backoff for transient menu-load failures (backend still booting, network blip).
+const MENU_RETRY_DELAYS_MS = [1000, 3000, 8000];
+const MAX_MENU_RETRIES = MENU_RETRY_DELAYS_MS.length;
 
 export const useMenuPermissions = () => {
     const [menuPermissions, setMenuPermissions] = useState({});
@@ -33,12 +27,17 @@ export const useMenuPermissions = () => {
     // Use ref to prevent multiple concurrent loads
     const loadingRef = useRef(false);
 
+    // Retry bookkeeping for transient failures. MenuPermissionProvider sits at the app root
+    // and never remounts, so a failed load has no natural second chance — without this the
+    // public-only fallback menu sticks until the user hard-reloads.
+    const retryCountRef = useRef(0);
+    const retryTimerRef = useRef(null);
+    const loadRef = useRef(null);
+
     /**
      * Check if a menu item is public (accessible to everyone)
      */
-    const isPublicMenuItem = useCallback((menuKey) => {
-        return PUBLIC_MENU_ITEMS.includes(menuKey);
-    }, []);
+    const isPublicMenuItem = useCallback((menuKey) => isPublicFeature(menuKey), []);
 
     // ✅ STABLE: Enhanced filter function that handles public items
     const filterMenuItemsHierarchical = useCallback((menuItems, permissionMap) => {
@@ -191,7 +190,7 @@ export const useMenuPermissions = () => {
 
             // Get user ID based on user type
             const userId = getUserId();
-            const accessToken = secureTokenManager.getToken('access_token');
+            let accessToken = await authManager.getValidAccessToken();
 
             if (!userId || !accessToken) {
                 throw new Error('Missing user credentials');
@@ -199,7 +198,7 @@ export const useMenuPermissions = () => {
 
             // console.log(`🌐 Calling feature-permissions API for regular user: ${userId}`);
 
-            const response = await fetch(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
+            let response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -207,8 +206,43 @@ export const useMenuPermissions = () => {
                 },
             });
 
+            // Fetch protected view permissions list concurrently
+            let protectedPermsMap = {};
+            try {
+                const viewPermsResponse = await fetch(`${API_BASE_URL}/api/system_manager/common-properties/view-permissions/`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`,
+                    },
+                });
+                if (viewPermsResponse.ok) {
+                    protectedPermsMap = await viewPermsResponse.json();
+                }
+            } catch (err) {
+                // non-blocking
+            }
+
+            // Auto-refresh token on 401 and retry once
+            if (response.status === 401) {
+                const refreshed = await refreshAccessToken();
+                if (refreshed) {
+                    accessToken = authManager.getAccessToken();
+                    response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${accessToken}`,
+                        },
+                    });
+                }
+            }
+
             if (!response.ok) {
-                throw new Error(`Feature permissions API failed: ${response.status}`);
+                const apiError = new Error(`Feature permissions API failed: ${response.status}`);
+                // A 4xx is an answer about this user; a 5xx is the server having a bad time.
+                apiError.answered = response.status < 500;
+                throw apiError;
             }
 
             const data = await response.json();
@@ -233,18 +267,35 @@ export const useMenuPermissions = () => {
             setMenuPermissions(finalPermissionMap);
             setFilteredMenuItems(filtered);
             setInitialized(true);
+            retryCountRef.current = 0;
 
         } catch (error) {
             // console.error('❌ Failed to load menu permissions:', error);
             setError(error.message);
 
-            // Fallback: show only public menu items on error (safer approach)
-            const fallbackPermissions = createBasePermissionMap();
-            const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
+            // Fallback: only fall back to public menu items if we have never successfully loaded permissions
+            setMenuPermissions(prev => {
+                if (Object.keys(prev).length > PUBLIC_MENU_ITEMS.length) {
+                    return prev;
+                }
+                const fallbackPermissions = createBasePermissionMap();
+                const fallbackFiltered = filterMenuItemsHierarchical(MENU_ITEMS, fallbackPermissions);
+                setFilteredMenuItems(fallbackFiltered);
+                return fallbackPermissions;
+            });
 
-            setFilteredMenuItems(fallbackFiltered);
-            setMenuPermissions(fallbackPermissions);
-            setInitialized(true);
+            // Only latch when the API actually answered. Latching on a network error or a
+            // timeout pinned the public-only fallback menu for the whole session — the user
+            // had to hard-reload to get their menu back after a few seconds of downtime.
+            if (error.answered || retryCountRef.current >= MAX_MENU_RETRIES) {
+                setInitialized(true);
+            } else {
+                // Backend is probably still coming up. Back off and try again.
+                const delay = MENU_RETRY_DELAYS_MS[retryCountRef.current] ?? 8000;
+                retryCountRef.current += 1;
+                clearTimeout(retryTimerRef.current);
+                retryTimerRef.current = setTimeout(() => loadRef.current?.(), delay);
+            }
 
         } finally {
             setLoading(false);
@@ -252,12 +303,17 @@ export const useMenuPermissions = () => {
         }
     }, [getUserId, parseFeaturePermissions, filterMenuItemsHierarchical, createBasePermissionMap, initialized]);
 
+    // Keep the retry timer pointed at the current loader without making it an effect dep
+    loadRef.current = loadMenuPermissions;
+
     // ✅ LOAD ONLY ONCE ON MOUNT
     useEffect(() => {
         if (!initialized && !loadingRef.current) {
             loadMenuPermissions();
         }
     }, [initialized, loadMenuPermissions]);
+
+    useEffect(() => () => clearTimeout(retryTimerRef.current), []);
 
     // ✅ Enhanced permission check that considers public items
     const hasMenuPermission = useCallback((menuKey) => {

@@ -19,7 +19,7 @@ const RecentMovementsList = ({ movements = [], title = 'Recent Stock Movements',
       <CardBody className="p-3 p-md-4 d-flex flex-column">
         <div className="d-flex align-items-center gap-2 mb-3">
           <IconifyIcon icon="solar:history-broken" className="text-primary fs-20" />
-          <h5 className="card-title fw-bold text-dark mb-0" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h5>
+          <h5 className="card-title fw-bold text-body mb-0" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h5>
         </div>
 
         {movements && movements.length > 0 ? (
@@ -50,7 +50,7 @@ const RecentMovementsList = ({ movements = [], title = 'Recent Stock Movements',
                     >
                       <td className="text-muted text-nowrap">{m.date}</td>
                       <td>
-                        <div className="fw-semibold text-dark text-truncate" style={{ maxWidth: 180 }}>{m.item_name}</div>
+                        <div className="fw-semibold text-body text-truncate" style={{ maxWidth: 180 }}>{m.item_name}</div>
                         <div className="text-muted font-monospace" style={{ fontSize: '0.68rem' }}>{m.item_sku}</div>
                       </td>
                       {showWarehouse && <td className="text-muted text-truncate d-none d-md-table-cell" style={{ maxWidth: 140 }}>{m.warehouse_name}</td>}
@@ -66,7 +66,7 @@ const RecentMovementsList = ({ movements = [], title = 'Recent Stock Movements',
                           {fmtQty(isIn ? m.quantity_in : m.quantity_out)}
                         </span>
                       </td>
-                      <td className="text-end font-monospace text-dark d-none d-lg-table-cell">{fmtMoney(m.total_cost)}</td>
+                      <td className="text-end font-monospace text-body d-none d-lg-table-cell">{fmtMoney(m.total_cost)}</td>
                       <td className="text-end">
                         {src ? (
                           <span className={`badge bg-${src.variant}-subtle text-${src.variant}-emphasis d-inline-flex align-items-center gap-1`}>

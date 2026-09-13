@@ -22,7 +22,7 @@ import {
  * Excel downloads a formula-wired workbook.
  */
 const ExportButtons = ({
-  slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export', reportApi, style, className,
+  slug, companyId, filters = {}, disabled = false, canExport = true, label = 'Export', icon = 'solar:download-minimalistic-broken', reportApi, style, className,
 }) => {
   const [busy, setBusy] = useState('')
   const api = reportApi || defaultReportApi
@@ -90,7 +90,7 @@ const ExportButtons = ({
     <RichActionDropdown
       id={`export-actions-dropdown-${slug}`}
       label={label}
-      icon="solar:export-broken"
+      icon={icon}
       variant="outline-primary"
       loading={Boolean(busy)}
       disabled={disabled}

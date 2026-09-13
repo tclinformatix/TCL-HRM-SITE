@@ -99,7 +99,10 @@ const CustomRangeExportModal = ({
       show={show}
       onHide={onHide}
       title={`Custom Range Export - ${customRangeType === 'employee' ? 'Employee' : 'Company'}`}
-      showFooter={false}
+      showSubmit={false}
+      cancelLabel="Close"
+      extraRight={exportDropdown}
+      scrollable={false}
     >
       <div className="text-center mb-4">
         <IconifyIcon
@@ -186,13 +189,6 @@ const CustomRangeExportModal = ({
           </div>
         </Alert>
       )}
-      {/* Custom footer on the right side next to the Close button */}
-      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
-        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
-          Close
-        </Button>
-        {exportDropdown}
-      </div>
     </AppModal>
   )
 }

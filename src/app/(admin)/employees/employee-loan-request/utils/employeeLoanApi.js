@@ -59,6 +59,19 @@ export const employeeLoanApi = {
     },
 
     /**
+     * The borrower's own amortization table — same payload the management
+     * endpoint returns, behind the same ownership check as `getById`. Empty for
+     * any loan disbursed with interest switched off, which is the default.
+     */
+    getInstallmentSchedule: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/employee/${id}/installment-schedule/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * The whole picture for the signed-in borrower in one call: lifetime
      * summary, active loans each with their repayment schedule, what is still
      * awaiting approval, settled history, and the deduction due next period.

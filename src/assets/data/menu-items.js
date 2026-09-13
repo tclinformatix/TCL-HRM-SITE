@@ -10,21 +10,111 @@ export const MENU_ITEMS = [
     icon: 'ri:dashboard-2-line',
     children: [
       {
+        // The employee's own page. Keeps the `analytics` key and the
+        // `/dashboards/analytics` URL it has always had -- that is the app's
+        // root redirect target and everyone's bookmark, and `analytics` is a
+        // public feature every employee already holds, so renaming either would
+        // cost a migration for no gain. Only the label and the contents changed.
         key: 'analytics',
-        label: 'Analytics',
+        label: 'Employee Workspace',
         url: '/dashboards/analytics',
         parentKey: 'dashboards',
       },
+      // The analytics areas that used to be tabs inside one page.
+      //
+      // Each is now its own route with its own menu key, because the sidebar
+      // resolves the active item from the PATHNAME alone (`getMenuItemFromURL`
+      // in `helpers/Menu.js`): eight entries sharing `/dashboards/analytics`
+      // with different `?tab=` values would all match the same path, and the
+      // first one would light up whichever page you were actually on.
+      //
+      // These keys are new, so they are new Feature rows and have to be granted
+      // before they appear. That is the trade this buys: a unique key per entry
+      // means the parent expands, the right item highlights, and nothing in the
+      // tree resolves by a key that two entries share.
       {
+        key: 'hr-analytics',
+        label: 'HR Analytics',
+        url: '/dashboards/hr-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'payroll-analytics',
+        label: 'Payroll Analytics',
+        url: '/dashboards/payroll-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'project-analytics',
+        label: 'Project Analytics',
+        url: '/dashboards/project-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'finance-analytics',
+        label: 'Finance & Accounting',
+        url: '/dashboards/finance-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'procurement-analytics',
+        label: 'Procurement Analytics',
+        url: '/dashboards/procurement-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'inventory-analytics',
+        label: 'Inventory Analytics',
+        url: '/dashboards/inventory-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        key: 'requisition-analytics',
+        label: 'Requisition Analytics',
+        url: '/dashboards/requisition-analytics',
+        parentKey: 'dashboards',
+      },
+      {
+        // Both of these are now redirects into the analytics workspace -- one
+        // into its My Workspace tab, the other into HR Analytics. The entries
+        // stay so their Feature rows survive (an HRM Feature can only be
+        // created from this tree, so removing the entry would strand every
+        // grant that references it) and so bookmarks keep resolving, but they
+        // are hidden: two sidebar links that bounce to a third are clutter, and
+        // the workspace's own tab strip is where the choice belongs now.
         key: 'my-attendance-report',
         label: 'My Attendance Report',
         url: '/dashboards/my-attendance-report',
         parentKey: 'dashboards',
+        hideInMenu: true,
       },
       {
+        // Superseded by `hr-analytics` above, which is a real route. This
+        // entry stays hidden so its Feature row survives -- the manifest still
+        // gates the HR tab's widgets on `hr-dashboard`, and every existing
+        // grant references it.
         key: 'hr-dashboard',
         label: 'HR Dashboard',
         url: '/dashboards/hr-dashboard',
+        parentKey: 'dashboards',
+        hideInMenu: true,
+      },
+      {
+        // Not a page: the Approval Center is a panel inside the analytics
+        // workspace, shown on every tab. It needs a key all the same, because
+        // Feature rows come from this tree alone -- `sources.local_registry()`
+        // deliberately reports no features, so a decorator that guards a
+        // feature nobody declared here is ungrantable and its panel stays dark
+        // for everyone but superusers.
+        key: 'approval-center',
+        label: 'Approval Center',
+        parentKey: 'dashboards',
+        hideInMenu: true,
+      },
+      {
+        key: 'approval-reports',
+        label: 'Approval Reports',
+        url: '/dashboards/approval-reports',
         parentKey: 'dashboards',
       },
     ],
@@ -157,18 +247,6 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-loan-request',
-        label: 'Employee Loan Requests',
-        url: '/employees/employee-loan-request',
-        parentKey: 'employees',
-      },
-      // {
-      //   key: 'employee-salary-advance-request',
-      //   label: 'Employee Advance Requests',
-      //   url: '/employees/employee-salary-advance-request',
-      //   parentKey: 'employees',
-      // },
-      {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
         url: '/employees/employee-salary-management',
@@ -211,10 +289,10 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
-        key: 'employee-salary-advance',
-        label: "Employee Salary Advance",
-        url: "/employees/employee-salary-advance-request",
-        parentKey: "employees",
+        key: 'employee',
+        label: 'Employee',
+        parentKey: 'employees',
+        hideInMenu: true,
       }
     ],
   },
@@ -299,6 +377,12 @@ export const MENU_ITEMS = [
         parentKey: 'attendance',
         hideInMenu: true,
       },
+      {
+        key: 'attendance-reports',
+        label: 'Attendance Reports',
+        url: '/attendance/attendance-reports',
+        parentKey: 'attendance',
+      },
     ],
   },
   {
@@ -307,45 +391,35 @@ export const MENU_ITEMS = [
     icon: 'ri:calendar-check-line',
     children: [
       {
+        key: 'employee-leave-management',
+        label: 'Employee Leave Management',
+        url: '/leave-management/employee-leave-management',
+        parentKey: 'leave-management',
+      },
+      {
         key: 'leave-policy',
         label: 'Leave Policy',
         url: '/leave-management/leave-policy',
         parentKey: 'leave-management',
       },
-      {
-        key: 'leave-approval',
-        label: 'Leave Approval',
-        url: '/leave-management/leave-approval',
-        parentKey: 'leave-management',
-      },
+
       {
         key: 'leave-balance',
         label: 'Leave Balance',
         url: '/leave-management/leave-balance',
         parentKey: 'leave-management',
       },
+
       {
-        key: 'leave-reports',
-        label: 'Leave Reports',
-        url: '/leave-management/leave-reports',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'signatory-layers',
+        key: 'leave-signatory-layers',
         label: 'Signatory Layers',
         url: '/leave-management/signatory-layers',
         parentKey: 'leave-management',
       },
       {
-        key: 'hr-leave-requests',
-        label: 'HR Leave Requests',
-        url: '/leave-management/hr-leave-requests',
-        parentKey: 'leave-management',
-      },
-      {
-        key: 'employee-leave',
-        label: 'Employee Leave Request',
-        url: '/leave-management/employee-leave',
+        key: 'my-leave-requests',
+        label: 'My Leave Requests',
+        url: '/leave-management/my-leave-requests',
         parentKey: 'leave-management',
       },
       {
@@ -370,6 +444,12 @@ export const MENU_ITEMS = [
         key: 'hr-encashment',
         label: 'Encashment by HR',
         url: '/leave-management/hr-encashment',
+        parentKey: 'leave-management',
+      },
+      {
+        key: 'leave-reports',
+        label: 'Leave Reports',
+        url: '/leave-management/leave-reports',
         parentKey: 'leave-management',
       },
     ],
@@ -444,6 +524,28 @@ export const MENU_ITEMS = [
         key: 'payroll-record-management',
         label: 'Payroll Record',
         url: '/payroll/payroll-record-management',
+        parentKey: 'payroll',
+      },
+      {
+        key: 'bank-advice',
+        label: 'Bank Advice',
+        url: '/payroll/bank-advice',
+        parentKey: 'payroll',
+      },
+      {
+        // Reached from the Bank Advice page's Templates button, not from the
+        // sidebar — but it still needs a key, because a page with no menu entry
+        // has no feature the permission reconciler can grant.
+        key: 'bank-advice-templates',
+        label: 'Bank Advice Templates',
+        url: '/payroll/bank-advice-templates',
+        parentKey: 'payroll',
+        hideInMenu: true,
+      },
+      {
+        key: 'payroll-reports',
+        label: 'Payroll Reports',
+        url: '/payroll/payroll-reports',
         parentKey: 'payroll',
       },
       {
@@ -696,6 +798,24 @@ export const MENU_ITEMS = [
         url: '/salary/salary-advance-settings',
         parentKey: 'salary-advance',
       },
+      {
+        key: 'payroll-payment-collection-settings',
+        label: 'Early Payout Settings',
+        url: '/salary/early-payout-settings',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'my-payroll-payment-collection',
+        label: 'My Early Payouts',
+        url: '/salary/my-early-payouts',
+        parentKey: 'salary-advance',
+      },
+      {
+        key: 'employee-payroll-payment-collection-request',
+        label: 'Employee Early Payouts',
+        url: '/salary/employee-early-payouts',
+        parentKey: 'salary-advance',
+      },
     ],
   },
   {
@@ -712,6 +832,15 @@ export const MENU_ITEMS = [
         key: 'accounting-configuration',
         label: 'Accounting Configuration',
         url: '/accounting/accounting-configuration',
+        parentKey: 'accounting',
+      },
+      {
+        // `key` is the feature slug the page guards on, which is
+        // `payroll-accounting` — not the last URL segment. The two differ here,
+        // and the menu is matched on the key.
+        key: 'payroll-accounting',
+        label: 'Payroll Accounting',
+        url: '/accounting/payroll-accounting-config',
         parentKey: 'accounting',
       },
       {
@@ -745,15 +874,13 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        // The single reports hub. It replaced the former 'Financial Reports' (whose
+        // account-movement drill-down is now an Interactive Explorer inside it) and
+        // 'Payables Reports' (whose four tabs are now catalogue reports with real
+        // PDF and Excel exports). `payables-reports` is gone as a feature slug.
         key: 'accounting-reports',
-        label: 'Financial Reports',
+        label: 'Accounting Reports',
         url: '/accounting/accounting-reports',
-        parentKey: 'accounting',
-      },
-      {
-        key: 'payables-reports',
-        label: 'Payables Reports',
-        url: '/accounting/payables-reports',
         parentKey: 'accounting',
       },
       {
@@ -901,6 +1028,25 @@ export const MENU_ITEMS = [
         key: 'budget-items',
         label: 'Budget Items',
         url: '/project-management/budget-management/budget-items',
+        parentKey: 'project-management',
+      },
+      {
+        // The analytical reporting hub. Two feature slugs, not one: the
+        // operational registers (materials, procurement, progress, WBS) and the
+        // financial statements (P&L, cost ledger, budget, WIP, margin) are
+        // different disclosures, so finance can hold the second without every
+        // site user getting it, and site staff can hold the first without
+        // seeing margin. Both cards live in the same hub; the catalogue greys
+        // out whichever the user cannot open.
+        key: 'project-reports',
+        label: 'Project Reports',
+        url: '/project-management/project-reports',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'project-financial-reports',
+        label: 'Project Financial Reports',
+        url: '/project-management/project-financial-reports',
         parentKey: 'project-management',
       },
 
@@ -1674,6 +1820,12 @@ export const MENU_ITEMS = [
         key: 'employee-permissions',
         label: 'Employee Permissions',
         url: '/permissions/employee-permissions',
+        parentKey: 'permissions',
+      },
+      {
+        key: 'default-permissions',
+        label: 'Default Permissions',
+        url: '/permissions/default-permissions',
         parentKey: 'permissions',
       },
     ],

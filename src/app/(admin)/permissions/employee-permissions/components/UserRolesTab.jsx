@@ -7,14 +7,21 @@ import AppButton from '@/components/ui/AppButton'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
 import { roleApi, userRoleApi } from '../../utils/permissionApi'
 
 /**
  * Roles held by one person. Replaces the separate `employee-role-assign` page.
+ *
+ * Saving goes through `user-role/bulk-assign`, which the backend guards with
+ * `employee-role-assign:create`, so that — not the host page's `update` — is
+ * what unlocks editing here.
  */
-const UserRolesTab = ({ userId, userName, can }) => {
+const UserRolesTab = ({ userId, userName }) => {
+  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const canAssign = Boolean(can?.create)
   const [roles, setRoles] = useState([])
   const [originalIds, setOriginalIds] = useState([])
   const [selectedIds, setSelectedIds] = useState([])
@@ -118,7 +125,7 @@ const UserRolesTab = ({ userId, userName, can }) => {
                 </Badge>
               )}
             </span>
-            {changeCount > 0 && can?.update && (
+            {changeCount > 0 && canAssign && (
               <div className="d-flex gap-2">
                 <AppButton variant="soft-secondary" size="sm" onClick={() => setSelectedIds(originalIds)}>
                   Discard
@@ -158,7 +165,7 @@ const UserRolesTab = ({ userId, userName, can }) => {
             }
             placeholder="Search roles…"
             emptyText="No active roles available."
-            disabled={!can?.update}
+            disabled={!canAssign}
             showIdBadge={false}
             maxHeight="380px"
           />

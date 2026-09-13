@@ -569,7 +569,7 @@ const BudgetItemsSection = ({
 
                     {/* ── Pagination ───────────────────────────────── */}
                     {!tableLoading && (
-                        <div className="px-3 pb-3 pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div className="px-2 px-sm-3 pb-3 pt-2 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
                             <small className="text-muted">
                                 Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
                                 <span className="fw-semibold text-dark">{pagination.totalPage}</span>

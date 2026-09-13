@@ -25,30 +25,8 @@ export const loanApi = {
             }
         });
 
-        // The endpoint is /api/service_payroll/loan/utils/
-        // BUT wait, does the employee utils endpoint use /api/service_payroll/loan/employee/utils/?
-        // Let's check the request details:
-        // "after company_id is selected:
-        // employee = true:
-        // {
-        //     "employees": {
-        //         "count": 415,
-        //         "next": "http://127.0.0.1:8000/api/service_payroll/loan/employee/utils/?employee=true&company_id=1&employees_page=2",
-        //         ...
-        //     }
-        // }"
-        // This indicates that when company_id is selected, loading employees goes to `/api/service_payroll/loan/employee/utils/`
-        // whereas other properties (like pay_period or loan_type or static) go to `/api/service_payroll/loan/utils/`.
-        // Let's check if we can route to employee/utils when employee is true, or just hit /api/service_payroll/loan/employee/utils/ for employee queries.
-        // Let's check the API endpoint path. If params.employee is true, we should use `/api/service_payroll/loan/employee/utils/`.
-        // Otherwise we use `/api/service_payroll/loan/utils/`.
-        const isEmployeeQuery = params.employee === 'true' || params.employee === true;
-        const endpointPath = isEmployeeQuery
-            ? '/api/service_payroll/loan/employee/utils/'
-            : '/api/service_payroll/loan/utils/';
-
         const response = await fetch(
-            `${API_BASE_URL}${endpointPath}${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            `${API_BASE_URL}/api/service_payroll/loan/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -79,6 +57,19 @@ export const loanApi = {
     getById: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/${id}/detail/`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * The loan's amortization table, plus whether interest is actually in force
+     * for the company. Empty for any loan disbursed with interest switched off,
+     * which is the default.
+     */
+    getInstallmentSchedule: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/installment-schedule/`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -347,6 +338,25 @@ export const loanApi = {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/loan/${id}/disburse/`,
             { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) }
+        );
+        return handleApiError(response);
+    },
+
+    /**
+     * Pay out several approved loans on ONE voucher.
+     *
+     * `disburse` above is unchanged and remains right for a single payment made
+     * deliberately. This exists because paying out a batch through it raised a voucher per
+     * employee — twenty loans, twenty vouchers awaiting approval, for one act of paying
+     * people. `items` is `[{ id, cheque? }]`; the rest of the body is the batch-wide
+     * method, account, date and cheque book each item falls back to.
+     *
+     * All or nothing: the voucher is one entry, so a refusal pays out nobody.
+     */
+    disburseBatch: async (items, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/disburse-batch/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify({ ...payload, items }) }
         );
         return handleApiError(response);
     },

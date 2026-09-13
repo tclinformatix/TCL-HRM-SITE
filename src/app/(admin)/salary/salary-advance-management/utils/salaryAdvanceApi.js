@@ -127,6 +127,25 @@ export const salaryAdvanceApi = {
      * Blocking. If ERP refuses, nothing is written and the advance stays APPROVED, so the
      * error is worth showing to the user verbatim.
      */
+    /**
+     * Pay out several approved advances on ONE voucher.
+     *
+     * `disburse` above is unchanged and remains right for a single payment made
+     * deliberately. This exists because paying out a batch through it raised a voucher per
+     * employee — twenty advances, twenty vouchers awaiting approval, for one act of paying
+     * people. `items` is `[{ id, cheque? }]`; the rest of the body is the batch-wide
+     * method, account, date and cheque book each item falls back to.
+     *
+     * All or nothing: the voucher is one entry, so a refusal pays out nobody.
+     */
+    disburseBatch: async (items, payload = {}) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/disburse-batch/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify({ ...payload, items }) }
+        );
+        return handleApiError(response);
+    },
+
     disburse: async (id, payload = {}) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/disburse/`,

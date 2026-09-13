@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, memo, useMemo, useState } from 'react'
 import { Badge, Card, CardBody, CardHeader, Form, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -8,12 +8,122 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const STANDARD_PRESET = ['view', 'create', 'update', 'delete']
 
+const CELL_CONFIG = {
+  granted: { icon: 'solar:check-square-bold', className: 'text-primary', title: 'Granted' },
+  inherited: {
+    icon: 'solar:check-square-bold',
+    className: 'text-secondary opacity-50',
+    title: 'Inherited from a role — tick to grant directly as well',
+  },
+  denied: { icon: 'solar:close-square-bold', className: 'text-danger', title: 'Explicitly denied' },
+  none: { icon: 'solar:stop-outline', className: 'text-muted-30', title: 'Not granted' },
+}
+
+const isGranted = (state) => state === 'granted' || state === 'inherited'
+
+/**
+ * One feature row. Memoised: it re-renders only when its own staged edits or
+ * the column set change, so a click touches one row instead of ~9,000 cells.
+ */
+const MatrixRow = memo(function MatrixRow({
+  feature,
+  actions,
+  rowPending,
+  canEdit,
+  showDenyControls,
+  onToggleCell,
+  onSetCell,
+  onToggleRow,
+}) {
+  const match = feature.search_match
+
+  return (
+    <tr className={match === 'match' ? 'matrix-row-match' : ''}>
+      <td className="matrix-feature-col">
+        <div className="d-flex align-items-center gap-2" style={{ paddingLeft: `${feature.depth * 16}px` }}>
+          {canEdit && (
+            <button
+              type="button"
+              className="btn btn-link p-0 border-0 lh-1 text-muted-30"
+              title="Grant every action on this feature, or clear it when all are granted"
+              onClick={() => onToggleRow(feature.name)}>
+              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="fs-14" />
+            </button>
+          )}
+          <div className="overflow-hidden">
+            <div className={`fw-semibold fs-13 text-truncate ${match === 'ancestor' ? 'text-muted' : 'text-dark'}`}>
+              {feature.label}
+            </div>
+            <div className="text-muted fs-11 font-monospace text-truncate">
+              {feature.name}
+              {feature.source && feature.source !== 'hrm' && (
+                <Badge bg="info" className="bg-opacity-10 text-info ms-2 fs-10">
+                  {feature.source}
+                </Badge>
+              )}
+              {match === 'ancestor' && (
+                <Badge bg="secondary" className="bg-opacity-10 text-secondary ms-2 fs-10" title="Shown because something under it matched">
+                  parent
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </td>
+
+      {actions.map((column) => {
+        const original = feature.cells?.[column.name] ?? 'unavailable'
+        const state = rowPending?.[column.name] ?? original
+
+        if (state === 'unavailable') {
+          return (
+            <td key={column.name} className="text-center align-middle matrix-cell">
+              <span className="text-muted-30" title="No permission exists for this combination">
+                —
+              </span>
+            </td>
+          )
+        }
+
+        const config = CELL_CONFIG[state] || CELL_CONFIG.none
+        return (
+          <td
+            key={column.name}
+            className={`text-center align-middle matrix-cell ${state !== original ? 'matrix-cell-changed' : ''}`}>
+            <button
+              type="button"
+              className="btn btn-link p-0 border-0 lh-1"
+              disabled={!canEdit}
+              title={config.title}
+              onClick={() => onToggleCell(feature.name, column.name)}>
+              <IconifyIcon icon={config.icon} className={`fs-18 ${config.className}`} />
+            </button>
+            {showDenyControls && canEdit && state !== 'denied' && (
+              <button
+                type="button"
+                className="btn btn-link p-0 border-0 lh-1 ms-1 matrix-deny-btn"
+                title="Explicitly deny (overrides any role grant)"
+                onClick={() => onSetCell(feature.name, column.name, 'denied')}>
+                <IconifyIcon icon="solar:forbidden-circle-broken" className="fs-14 text-danger opacity-50" />
+              </button>
+            )}
+          </td>
+        )
+      })}
+    </tr>
+  )
+})
+
 /**
  * Feature x action grid.
  *
- * Rows are features (indented by hierarchy depth), columns are the actions that
- * actually exist somewhere in the visible set. Every edit is staged into a diff
- * and applied in one call, so add and remove are symmetric and reviewable.
+ * Rows are features (indented by hierarchy depth) grouped under collapsible
+ * module headings; columns are the actions that exist somewhere in the listed
+ * set. Every edit is staged into a diff and applied in one call, so add and
+ * remove are symmetric and reviewable.
+ *
+ * Modules start collapsed so the first paint is a few dozen headings rather
+ * than the whole catalogue; a search opens everything it returns.
  *
  * Cell states:
  *   granted     - explicitly granted at this scope
@@ -34,12 +144,14 @@ const PermissionMatrix = ({
   const {
     matrix,
     loading,
+    refreshing,
     error,
     submitting,
+    pendingByFeature,
+    hiddenPendingCount,
+    debouncedSearch,
     diff,
     changeCount,
-    cellState,
-    originalState,
     toggleCell,
     setCell,
     toggleColumn,
@@ -51,25 +163,64 @@ const PermissionMatrix = ({
 
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const [expanded, setExpanded] = useState({})
 
   const actions = matrix?.actions ?? []
   const features = matrix?.features ?? []
+  const searching = Boolean(debouncedSearch)
 
   const presetActions = useMemo(() => STANDARD_PRESET.filter((name) => actions.some((a) => a.name === name)), [actions])
 
-  const columnFullyGranted = useMemo(() => {
-    const result = {}
-    actions.forEach((column) => {
-      const applicable = features.filter((f) => f.cells?.[column.name] && f.cells[column.name].state !== 'unavailable')
-      result[column.name] =
-        applicable.length > 0 &&
-        applicable.every((f) => {
-          const state = cellState(f.name, column.name)
-          return state === 'granted' || state === 'inherited'
-        })
+  // The backend returns rows already grouped by module, so a group is simply a
+  // run of rows sharing `module`.
+  const groups = useMemo(() => {
+    const result = []
+    features.forEach((feature) => {
+      const last = result[result.length - 1]
+      if (last && last.module === feature.module) last.rows.push(feature)
+      else result.push({ module: feature.module, label: feature.module_label || feature.module, rows: [feature] })
     })
     return result
-  }, [actions, features, cellState])
+  }, [features])
+
+  // One pass over every cell for column toggles and module badges.
+  const { columnFullyGranted, moduleStats } = useMemo(() => {
+    const applicable = {}
+    const granted = {}
+    const stats = {}
+    groups.forEach((group) => {
+      const entry = { granted: 0, changed: 0 }
+      group.rows.forEach((feature) => {
+        const rowPending = pendingByFeature[feature.name]
+        Object.entries(feature.cells || {}).forEach(([actionName, original]) => {
+          if (original === 'unavailable') return
+          const state = rowPending?.[actionName] ?? original
+          applicable[actionName] = (applicable[actionName] || 0) + 1
+          if (isGranted(state)) {
+            granted[actionName] = (granted[actionName] || 0) + 1
+            entry.granted += 1
+          }
+        })
+        if (rowPending) entry.changed += Object.keys(rowPending).length
+      })
+      stats[group.module] = entry
+    })
+
+    const full = {}
+    actions.forEach((column) => {
+      full[column.name] = (applicable[column.name] || 0) > 0 && granted[column.name] === applicable[column.name]
+    })
+    return { columnFullyGranted: full, moduleStats: stats }
+  }, [groups, actions, pendingByFeature])
+
+  const matchCount = useMemo(() => features.filter((f) => f.search_match === 'match').length, [features])
+
+  const isOpen = (module) => searching || groups.length <= 1 || Boolean(expanded[module])
+  const allOpen = groups.length > 0 && groups.every((group) => isOpen(group.module))
+
+  const toggleModule = (module) => setExpanded((prev) => ({ ...prev, [module]: !prev[module] }))
+  const setAllModules = (open) =>
+    setExpanded(open ? Object.fromEntries(groups.map((group) => [group.module, true])) : {})
 
   const handleApply = async () => {
     const ok = await apply(scope === 'user' && reason ? { reason } : {})
@@ -77,60 +228,6 @@ const PermissionMatrix = ({
       setConfirmOpen(false)
       setReason('')
     }
-  }
-
-  const renderCell = (feature, column) => {
-    const state = cellState(feature.name, column.name)
-    const original = originalState(feature.name, column.name)
-    const changed = state !== original
-
-    if (state === 'unavailable') {
-      return (
-        <td key={column.name} className="text-center align-middle matrix-cell">
-          <span className="text-muted-30" title="No permission exists for this combination">
-            —
-          </span>
-        </td>
-      )
-    }
-
-    const config = {
-      granted: { icon: 'solar:check-square-bold', className: 'text-primary' },
-      inherited: { icon: 'solar:check-square-bold', className: 'text-secondary opacity-50' },
-      denied: { icon: 'solar:close-square-bold', className: 'text-danger' },
-      none: { icon: 'solar:stop-outline', className: 'text-muted-30' },
-    }[state] || { icon: 'solar:stop-outline', className: 'text-muted-30' }
-
-    const title =
-      state === 'inherited'
-        ? 'Inherited from a role — tick to grant directly as well'
-        : state === 'denied'
-          ? 'Explicitly denied'
-          : state === 'granted'
-            ? 'Granted'
-            : 'Not granted'
-
-    return (
-      <td key={column.name} className={`text-center align-middle matrix-cell ${changed ? 'matrix-cell-changed' : ''}`}>
-        <button
-          type="button"
-          className="btn btn-link p-0 border-0 lh-1"
-          disabled={!canEdit}
-          title={title}
-          onClick={() => toggleCell(feature.name, column.name)}>
-          <IconifyIcon icon={config.icon} className={`fs-18 ${config.className}`} />
-        </button>
-        {showDenyControls && canEdit && state !== 'denied' && (
-          <button
-            type="button"
-            className="btn btn-link p-0 border-0 lh-1 ms-1 matrix-deny-btn"
-            title="Explicitly deny (overrides any role grant)"
-            onClick={() => setCell(feature.name, column.name, 'denied')}>
-            <IconifyIcon icon="solar:forbidden-circle-broken" className="fs-14 text-danger opacity-50" />
-          </button>
-        )}
-      </td>
-    )
   }
 
   return (
@@ -154,11 +251,18 @@ const PermissionMatrix = ({
               {changeCount > 0 && (
                 <Badge bg="warning" className="bg-opacity-10 text-warning fs-12 fw-semibold">
                   {changeCount} unsaved change{changeCount === 1 ? '' : 's'}
+                  {hiddenPendingCount > 0 && ` (${hiddenPendingCount} hidden by search)`}
                 </Badge>
               )}
+              {searching && !loading && (
+                <span className="text-muted fs-12">
+                  {matchCount} match{matchCount === 1 ? '' : 'es'} · {features.length} row{features.length === 1 ? '' : 's'} with children
+                </span>
+              )}
+              {refreshing && !loading && <Spinner animation="border" size="sm" className="text-muted" />}
             </div>
 
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 flex-wrap">
               <div className="position-relative">
                 <IconifyIcon
                   icon="solar:magnifer-broken"
@@ -173,13 +277,22 @@ const PermissionMatrix = ({
                   style={{ paddingLeft: 32, width: 260 }}
                 />
               </div>
+              {!searching && groups.length > 1 && (
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  icon={allOpen ? 'solar:minimize-square-broken' : 'solar:maximize-square-broken'}
+                  onClick={() => setAllModules(!allOpen)}>
+                  {allOpen ? 'Collapse all' : 'Expand all'}
+                </AppButton>
+              )}
               {canEdit && presetActions.length > 0 && (
                 <AppButton
                   variant="soft-secondary"
                   size="sm"
                   icon="solar:magic-stick-3-broken"
                   onClick={() => applyStandardPreset(presetActions)}
-                  title={`Grant ${presetActions.join(', ')} across all visible features`}>
+                  title={`Grant ${presetActions.join(', ')} across all listed features`}>
                   Standard set
                 </AppButton>
               )}
@@ -200,7 +313,7 @@ const PermissionMatrix = ({
         <CardBody className="p-0">
           {error && <div className="alert alert-danger m-3 mb-0 fs-13">{error}</div>}
 
-          {loading ? (
+          {loading && !matrix ? (
             <div className="text-center py-5">
               <Spinner animation="border" size="sm" className="me-2" />
               <span className="text-muted fs-13">Loading permissions…</span>
@@ -226,7 +339,7 @@ const PermissionMatrix = ({
                             <button
                               type="button"
                               className="btn btn-link p-0 border-0 lh-1"
-                              title={`${columnFullyGranted[column.name] ? 'Clear' : 'Grant'} "${column.label}" on all visible features`}
+                              title={`${columnFullyGranted[column.name] ? 'Clear' : 'Grant'} "${column.label}" on all listed features`}
                               onClick={() => toggleColumn(column.name, !columnFullyGranted[column.name])}>
                               <IconifyIcon
                                 icon={columnFullyGranted[column.name] ? 'solar:check-square-bold' : 'solar:stop-outline'}
@@ -240,49 +353,46 @@ const PermissionMatrix = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {features.map((feature, index) => {
-                    // The backend returns rows already grouped by module and
-                    // sorted alphabetically, so a heading is simply the point
-                    // where the module changes.
-                    const previous = index > 0 ? features[index - 1] : null
-                    const startsModule = !previous || previous.module !== feature.module
-
+                  {groups.map((group) => {
+                    const open = isOpen(group.module)
+                    const stats = moduleStats[group.module] || { granted: 0, changed: 0 }
                     return (
-                      <Fragment key={feature.id}>
-                        {startsModule && (
-                          <tr className="matrix-module-row">
-                            <td colSpan={actions.length + 1} className="bg-light py-1">
-                              <span className="fw-bold fs-12 text-uppercase text-muted">{feature.module_label || feature.module}</span>
-                            </td>
-                          </tr>
-                        )}
-                        <tr>
-                          <td className="matrix-feature-col">
-                            <div className="d-flex align-items-center gap-2" style={{ paddingLeft: `${feature.depth * 16}px` }}>
-                              {canEdit && (
-                                <button
-                                  type="button"
-                                  className="btn btn-link p-0 border-0 lh-1 text-muted-30"
-                                  title="Toggle every action on this feature"
-                                  onClick={() => toggleRow(feature.name, true)}>
-                                  <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="fs-14" />
-                                </button>
+                      <Fragment key={group.module}>
+                        <tr className="matrix-module-row" onClick={() => !searching && toggleModule(group.module)}>
+                          <td colSpan={actions.length + 1} className="bg-light py-1">
+                            <div className="d-flex align-items-center gap-2 matrix-module-label">
+                              {!searching && groups.length > 1 && (
+                                <IconifyIcon
+                                  icon={open ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-right-linear'}
+                                  className="fs-14 text-muted"
+                                />
                               )}
-                              <div className="overflow-hidden">
-                                <div className="fw-semibold fs-13 text-dark text-truncate">{feature.label}</div>
-                                <div className="text-muted fs-11 font-monospace text-truncate">
-                                  {feature.name}
-                                  {feature.source && feature.source !== 'hrm' && (
-                                    <Badge bg="info" className="bg-opacity-10 text-info ms-2 fs-10">
-                                      {feature.source}
-                                    </Badge>
-                                  )}
-                                </div>
-                              </div>
+                              <span className="fw-bold fs-12 text-uppercase text-muted">{group.label}</span>
+                              <span className="text-muted fs-11">
+                                {group.rows.length} feature{group.rows.length === 1 ? '' : 's'} · {stats.granted} granted
+                              </span>
+                              {stats.changed > 0 && (
+                                <Badge bg="warning" className="bg-opacity-10 text-warning fs-10 fw-semibold">
+                                  {stats.changed} unsaved
+                                </Badge>
+                              )}
                             </div>
                           </td>
-                          {actions.map((column) => renderCell(feature, column))}
                         </tr>
+                        {open &&
+                          group.rows.map((feature) => (
+                            <MatrixRow
+                              key={feature.id}
+                              feature={feature}
+                              actions={actions}
+                              rowPending={pendingByFeature[feature.name]}
+                              canEdit={canEdit}
+                              showDenyControls={showDenyControls}
+                              onToggleCell={toggleCell}
+                              onSetCell={setCell}
+                              onToggleRow={toggleRow}
+                            />
+                          ))}
                       </Fragment>
                     )
                   })}
@@ -300,8 +410,16 @@ const PermissionMatrix = ({
         actionName="Apply"
         variant="primary"
         submitting={submitting}
+        irreversible={false}
         message={`Apply ${changeCount} permission change${changeCount === 1 ? '' : 's'}?`}>
         <div className="mt-3">
+          {hiddenPendingCount > 0 && (
+            <div className="alert alert-info fs-12 py-2">
+              Includes changes to {hiddenPendingCount} feature{hiddenPendingCount === 1 ? '' : 's'} not shown by the
+              current search.
+            </div>
+          )}
+
           {diff.grants.length > 0 && (
             <div className="mb-2">
               <div className="fw-semibold fs-12 text-success text-uppercase mb-1">Access to grant ({diff.grants.length})</div>
@@ -412,6 +530,19 @@ const PermissionMatrix = ({
         }
         .matrix-cell:hover .matrix-deny-btn {
           opacity: 1;
+        }
+        .matrix-module-row {
+          cursor: pointer;
+          user-select: none;
+        }
+        .matrix-module-label {
+          position: sticky;
+          left: 12px;
+          width: max-content;
+        }
+        .matrix-row-match > .matrix-feature-col {
+          box-shadow: inset 3px 0 0 var(--bs-primary);
+          background-color: rgba(var(--bs-primary-rgb), 0.04);
         }
         .text-muted-30 {
           color: #cbd5e1 !important;

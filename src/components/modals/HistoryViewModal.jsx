@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Alert, Spinner, Badge } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
 import PaginationBar from '@/components/table/PaginationBar'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 // Helper to extract the core history root from response data
 const getHistoryRoot = (data) => {
@@ -30,6 +31,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   const [currentPage, setCurrentPage] = useState(1)
   const [isExpandedMode, setIsExpandedMode] = useState(false)
 
+  const { hasPermission, loading: permissionLoading } = usePagePermissions(
+    modelName === 'Employee' ? 'employee' : null,
+    ['audit-view-model']
+  )
+
   const isInitialMount = useRef(true)
 
   // Lazy loading states
@@ -51,76 +57,82 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
     return !!(root && (root.level === 'year' || 'years' in root))
   }, [historyData, isExpandedMode])
 
-  const loadHistoryData = useCallback(
-    async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
-      setLoading(true)
-      setError('')
-
-      const targetStart = fsStart !== undefined ? fsStart : startDate
-      const targetEnd = fsEnd !== undefined ? fsEnd : endDate
-      const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
-      const targetPage = fsPage !== undefined ? fsPage : currentPage
-      const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
-
-      const originalFetch = window.fetch
-      window.fetch = async (input, init) => {
-        let url = typeof input === 'string' ? input : input?.url
-        const isHistoryUrl = url && (
-          url.toLowerCase().includes('history') ||
-          url.toLowerCase().includes('audit')
-        )
-        if (isHistoryUrl) {
-          const urlObj = new URL(url, window.location.origin)
-          if (targetStart) {
-            urlObj.searchParams.set('start_date', targetStart)
-          }
-          if (targetEnd) {
-            urlObj.searchParams.set('end_date', targetEnd)
-          }
-          if (targetSearch) {
-            urlObj.searchParams.set('search', targetSearch)
-          }
-          if (targetPage) {
-            urlObj.searchParams.set('page', String(targetPage))
-          }
-          if (targetExpand) {
-            urlObj.searchParams.set('expand_all', 'true')
-          }
-          url = urlObj.toString()
-          if (typeof input === 'string') {
-            input = url
-          } else if (input) {
-            input = new Request(url, input)
-          }
+  const loadHistoryData =
+    useCallback(
+      async (fsStart, fsEnd, fsSearch, fsPage, fsExpand) => {
+        if (modelName === 'Employee' && !hasPermission('audit-view-model')) {
+          setError('Permission Denied: You do not have permission to view employee model history.')
+          return
         }
-        return originalFetch(input, init)
-      }
 
-      try {
-        const data = await fetchData()
-        setHistoryData(data)
-        const root = getHistoryRoot(data)
-        if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
-          setLazyTreeData({
-            years: root.years || [],
-            months: {},
-            dates: {},
-            audits: {},
-          })
-          setLazyMetrics({
-            totalChanges: null,
-            totalInstancesAffected: null,
-          })
+        setLoading(true)
+        setError('')
+
+        const targetStart = fsStart !== undefined ? fsStart : startDate
+        const targetEnd = fsEnd !== undefined ? fsEnd : endDate
+        const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
+        const targetPage = fsPage !== undefined ? fsPage : currentPage
+        const targetExpand = fsExpand !== undefined ? fsExpand : isExpandedMode
+
+        const originalFetch = window.fetch
+        window.fetch = async (input, init) => {
+          let url = typeof input === 'string' ? input : input?.url
+          const isHistoryUrl = url && (
+            url.toLowerCase().includes('history') ||
+            url.toLowerCase().includes('audit')
+          )
+          if (isHistoryUrl) {
+            const urlObj = new URL(url, window.location.origin)
+            if (targetStart) {
+              urlObj.searchParams.set('start_date', targetStart)
+            }
+            if (targetEnd) {
+              urlObj.searchParams.set('end_date', targetEnd)
+            }
+            if (targetSearch) {
+              urlObj.searchParams.set('search', targetSearch)
+            }
+            if (targetPage) {
+              urlObj.searchParams.set('page', String(targetPage))
+            }
+            if (targetExpand) {
+              urlObj.searchParams.set('expand_all', 'true')
+            }
+            url = urlObj.toString()
+            if (typeof input === 'string') {
+              input = url
+            } else if (input) {
+              input = new Request(url, input)
+            }
+          }
+          return originalFetch(input, init)
         }
-      } catch (err) {
-        setError(err.message || 'Failed to load history data')
-      } finally {
-        window.fetch = originalFetch
-        setLoading(false)
-      }
-    },
-    [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode]
-  )
+
+        try {
+          const data = await fetchData()
+          setHistoryData(data)
+          const root = getHistoryRoot(data)
+          if (root && (root.level === 'year' || 'years' in root) && !targetExpand) {
+            setLazyTreeData({
+              years: root.years || [],
+              months: {},
+              dates: {},
+              audits: {},
+            })
+            setLazyMetrics({
+              totalChanges: null,
+              totalInstancesAffected: null,
+            })
+          }
+        } catch (err) {
+          setError(err.message || 'Failed to load history data')
+        } finally {
+          window.fetch = originalFetch
+          setLoading(false)
+        }
+      },
+      [fetchData, startDate, endDate, searchQuery, currentPage, isExpandedMode, modelName, hasPermission]
+    )
 
   // Sub-data fetch helper with dynamic url parameters interception
   const fetchHistorySubData = useCallback(
@@ -426,7 +438,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
 
   // Trigger backend fetch when active filters change (only if show is true)
   useEffect(() => {
-    if (show) {
+    if (show && !permissionLoading) {
       const delay = isInitialMount.current ? 0 : 500
       isInitialMount.current = false
 
@@ -435,11 +447,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
         loadHistoryData(startDate, endDate, searchQuery, 1)
       }, delay)
       return () => clearTimeout(timer)
-    } else {
+    } else if (!show) {
       isInitialMount.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, startDate, endDate, searchQuery])
+  }, [show, startDate, endDate, searchQuery, permissionLoading])
 
   useEffect(() => {
     // Reset state when modal closes
@@ -525,11 +537,11 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
   }
 
   const modalTitle = (
-    <div className="d-flex align-items-center gap-2">
-      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
-      <span>Audit Trail History</span>
+    <div className="d-flex align-items-center gap-2 flex-wrap min-w-0">
+      <IconifyIcon icon="solar:history-bold" className="text-primary fs-20 flex-shrink-0" />
+      <span className="text-nowrap">Feature Audit History</span>
       {(modelName || filteredHistoryData?.model_name) && (
-        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1 text-nowrap">
           {modelName || filteredHistoryData.model_name}
         </Badge>
       )}
@@ -554,50 +566,8 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       cancelLabel="Close"
       cancelIcon="solar:close-circle-bold"
       onSubmit={handleSubmitRefresh}
-      bodyClassName="history-modal-body"
+      bodyClassName="history-modal-body bg-light-subtle"
     >
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-        .history-modal-body {
-            max-height: 65vh;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            padding: 16px 20px 16px 16px !important;
-        }
-        .history-modal-body::-webkit-scrollbar {
-            width: 6px;
-        }
-        .history-modal-body::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb {
-            background: var(--bs-border-color, #cbd5e1);
-            border-radius: 4px;
-        }
-        .history-modal-body::-webkit-scrollbar-thumb:hover {
-            background: var(--bs-text-muted, #94a3b8);
-        }
-        .history-card {
-            background-color: var(--bs-card-bg) !important;
-            border: 1px solid var(--bs-border-color) !important;
-        }
-        .history-filter-card {
-            background-color: var(--bs-card-bg) !important;
-            border: 1px solid var(--bs-border-color) !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary {
-            border-color: #475569 !important;
-            color: #cbd5e1 !important;
-        }
-        html[data-bs-theme='dark'] .btn-outline-secondary:hover {
-            border-color: #64748b !important;
-            background-color: rgba(255, 255, 255, 0.05) !important;
-            color: #f8fafc !important;
-        }
-      `
-        }}
-      />
 
       {/* Filters Section */}
       <HistoryFilterCard
@@ -614,10 +584,12 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       />
 
       {/* Loading State */}
-      {loading && (
+      {(loading || permissionLoading) && (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
-          <p className="mt-3 text-muted">Loading audit history logs...</p>
+          <p className="mt-3 text-muted">
+            {permissionLoading ? 'Verifying permissions...' : 'Loading audit history logs...'}
+          </p>
         </div>
       )}
 
@@ -630,8 +602,26 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
       )}
 
       {/* History Tree */}
-      {!loading && !error && (
+      {!loading && !permissionLoading && !error && (
         <>
+          <div className="d-flex justify-content-end align-items-center gap-1.5 mb-2.5">
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              onClick={handleExpandAll}>
+              <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
+              Expand All
+            </Button>
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+              onClick={handleCollapseAll}>
+              <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
+              Collapse All
+            </Button>
+          </div>
           <HistoryTree
             isLazy={isLazy}
             lazyTreeData={lazyTreeData}
@@ -644,7 +634,7 @@ const HistoryViewModal = ({ show, onHide, fetchData, modelName }) => {
             toggleExpand={toggleExpand}
           />
           {paginationInfo && (
-            <div className="mt-3 border-top pt-3 d-flex justify-content-end align-items-center">
+            <div className="mt-3 border-top pt-3 d-flex flex-column flex-sm-row justify-content-center justify-content-sm-end align-items-center gap-2">
               <PaginationBar
                 info={paginationInfo}
                 onPage={handlePageChange}

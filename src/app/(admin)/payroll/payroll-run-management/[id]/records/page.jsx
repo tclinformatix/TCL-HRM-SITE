@@ -18,13 +18,20 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
+import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
-import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
+import PayrollDisbursementModal from '../../modals/PayrollDisbursementModal';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
+import AddEmployeesModal from '../../modals/AddEmployeesModal';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
+import PayrollSummaryBreakdown from '../../components/PayrollSummaryBreakdown';
+import { buildSummaryBreakdown } from '../../utils/summaryBreakdown';
 import * as XLSX from 'xlsx';
 import BulkUploadModal from '@/components/ui/BulkUploadModal';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import bankAdviceApi from '@/utils/bankAdviceApi';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -42,8 +49,14 @@ const PayrollRunRecordsPage = () => {
     ]);
 
     const breakdownModal = useModal();
+    const addEmployeesModal = useModal();
     const discardModal = useModal();
     const deleteConfirmModal = useModal();
+    const recalculateConfirmModal = useModal();
+
+    // Recalculation Modal States
+    const [recordToRecalculate, setRecordToRecalculate] = useState(null);
+    const [recalculatingRecord, setRecalculatingRecord] = useState(false);
 
     // Deletion Modal States
     const [recordToDelete, setRecordToDelete] = useState(null);
@@ -53,7 +66,7 @@ const PayrollRunRecordsPage = () => {
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
     const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
-    
+
     const [showLineItemsModal, setShowLineItemsModal] = useState(false);
     const [selectedRecordLineItems, setSelectedRecordLineItems] = useState(null);
     const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
@@ -63,6 +76,14 @@ const PayrollRunRecordsPage = () => {
     const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
     const [isDisbursing, setIsDisbursing] = useState(false);
     const [showDisbursementModal, setShowDisbursementModal] = useState(false);
+    // The company's disbursement defaults, for what the modal opens on. Read once when the
+    // page loads; null is a fine value — the modal falls back to its own opening state,
+    // which is what a company with no settings row gets in any case.
+    const [disbursementSettings, setDisbursementSettings] = useState(null);
+    // The advice letters raised for this run, so a batch paid from here can be tied to the
+    // one it settles. Without them the modal falls back to a free-text reference box and
+    // an advice that exists looks like an advice that was never raised.
+    const [advices, setAdvices] = useState([]);
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -76,6 +97,7 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [selectedLocation, setSelectedLocation] = useState('');
     const [history, setHistory] = useState([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
@@ -105,6 +127,34 @@ const PayrollRunRecordsPage = () => {
         companySettingsRef.current = companySettings;
     });
 
+    // Read once per company. Failure is swallowed on purpose: these are only preselections,
+    // every one of them is changeable in the modal, and refusing to let anyone be paid
+    // because a defaults lookup 500'd would be the wrong trade by a wide margin.
+    useEffect(() => {
+        if (!companyId) return;
+        payrollRunApi.getDisbursementSettings(companyId)
+            .then(setDisbursementSettings)
+            .catch(() => setDisbursementSettings(null));
+    }, [companyId]);
+
+    // Same reasoning as the settings above: an advice list that failed to load must not
+    // stop anyone being paid, it only costs the tag linking the batch to its letter.
+    const loadAdvices = useCallback(() => {
+        if (!requestId) return;
+        bankAdviceApi.list({ payroll_run_id: requestId })
+            .then((data) => setAdvices(Array.isArray(data) ? data : []))
+            .catch(() => setAdvices([]));
+    }, [requestId]);
+
+    useEffect(() => { loadAdvices(); }, [loadAdvices]);
+
+    // The close-on-scroll/close-on-click-outside effect and `handleLocationToggle` that
+    // used to live here are gone. They drove a hand-rolled `.custom-excel-filter-dropdown`
+    // that was replaced by a plain <Form.Select>; the state they set —
+    // `locationDropdownOpen`, `locationSearchQuery` — was deleted with it, so both were
+    // calling setters that no longer existed. The listeners were attached on every mount of
+    // this page, in capture phase, on document scroll.
+
     // The mark-paid endpoint is POST-only. Initial status is loaded from individual record's is_paid flag.
 
     const formatOvertimeHours = (decimalHours) => {
@@ -120,6 +170,27 @@ const PayrollRunRecordsPage = () => {
         }
     };
 
+    const handleRecalculateRecordClick = (record) => {
+        setRecordToRecalculate(record);
+        recalculateConfirmModal.show();
+    };
+
+    const handleConfirmRecalculate = async () => {
+        if (!recordToRecalculate) return;
+        setRecalculatingRecord(true);
+        try {
+            await payrollRunApi.recalculateRecord(recordToRecalculate.id);
+            showToast('Payroll record recalculated successfully.', 'success');
+            recalculateConfirmModal.hide();
+            setRecordToRecalculate(null);
+            await loadData(false);
+        } catch (err) {
+            showToast(err.message || 'Failed to recalculate payroll record.', 'danger');
+        } finally {
+            setRecalculatingRecord(false);
+        }
+    };
+
     const handleDeleteRecordClick = (record) => {
         setRecordToDelete(record);
         deleteConfirmModal.show();
@@ -131,19 +202,19 @@ const PayrollRunRecordsPage = () => {
         try {
             await payrollRunApi.deleteRecord(recordToDelete.id);
             showToast('Payroll record deleted successfully.', 'success');
-            
+
             // Remove deleted record from local baseline records state
             setRecords(prev => prev.filter(r => r.id !== recordToDelete.id));
-            
+
             // Remove deleted record from local spreadsheet view state
             setExcelData(prev => prev.filter(r => r.id !== recordToDelete.id));
-            
+
             // Update edit history stack
             setHistory(prev => prev.map(h => ({
                 data: h.data.filter(r => r.id !== recordToDelete.id),
                 edited: new Set(Array.from(h.edited).filter(id => id !== recordToDelete.id))
             })));
-            
+
             deleteConfirmModal.hide();
             setRecordToDelete(null);
         } catch (err) {
@@ -193,53 +264,102 @@ const PayrollRunRecordsPage = () => {
         });
     };
 
+    // Selects across what is currently *visible*, not the whole run — so filtering by
+    // location and pressing this is how a whole location gets disbursed in one batch.
+    // mark_as_paid already accepts a subset of employee_ids and posts one ERP voucher for
+    // exactly that batch, so no backend change is needed to pay a location at a time.
     const handleSelectAllUnpaidForDisbursement = () => {
-        const unpaidEmployees = excelData
+        const unpaidEmployees = filteredRecords
             .filter(r => {
                 const empId = r.employee_id_display || r.employee;
                 return empId && r.is_paid !== true && employeeDisbursementStatus[empId] !== true;
             })
             .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
-        showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
+        const scope = selectedLocation ? ` in ${selectedLocation}` : '';
+        showToast(
+            `Selected ${unpaidEmployees.length} unpaid employee(s)${scope} for disbursement`,
+            'success'
+        );
     };
 
     const handleDeselectAllForDisbursement = () => {
         setSelectedEmployeesForDisbursement([]);
     };
 
+    /**
+     * Whether an employee still needs paying — the record's own flag, plus the optimistic
+     * one this page keeps after a successful disbursement so a second press cannot re-pay
+     * somebody before the reload lands.
+     */
+    const isUnpaid = useCallback((employeeId) => {
+        const record = excelData.find(
+            r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+        return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+    }, [excelData, employeeDisbursementStatus]);
+
+    /**
+     * The selected employees, in the shape the disbursement modal reads.
+     *
+     * Mapped from the sheet rather than refetched: the sheet already holds every field the
+     * modal needs, and a second round trip to learn what is on screen would be slower and
+     * could disagree with it.
+     */
+    const toDisbursementRow = useCallback((record, employeeId) => ({
+        id: employeeId,
+        employee_full_name: record.employee_name || employeeId,
+        is_paid: !isUnpaid(employeeId),
+        net_salary: record.net_salary || 0,
+        location_name: record.employee_working_location || 'Unassigned',
+        payment_method: record.payment_method || '',
+    }), [isUnpaid]);
+
+    const disbursementCandidates = useMemo(() => selectedEmployeesForDisbursement.map((employeeId) => {
+        const record = excelData.find(
+            r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString()) || {};
+        return toDisbursementRow(record, employeeId);
+    }), [selectedEmployeesForDisbursement, excelData, toDisbursementRow]);
+
+    /**
+     * Everyone on the sheet, not just the ticked rows.
+     *
+     * Disbursing *from* a bank advice takes its batch from the letter's schedule, which
+     * may name somebody who was never ticked here. Without the full roster the modal
+     * could not resolve those people's pay or paid state, and would quietly show the
+     * letter as smaller than it is.
+     */
+    const disbursementRoster = useMemo(() => excelData.map((record) => {
+        const employeeId = (record.employee_id_display || record.employee)?.toString();
+        return toDisbursementRow(record, employeeId);
+    }), [excelData, toDisbursementRow]);
+
     const handleDisbursementSave = async () => {
         if (selectedEmployeesForDisbursement.length === 0) {
             showToast('Please select at least one employee to disburse', 'warning');
             return;
         }
-        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => {
-                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
-                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
-            }
-        );
-        if (eligibleEmployees.length === 0) {
+        if (!selectedEmployeesForDisbursement.some(isUnpaid)) {
             showToast('All selected employees are already paid', 'warning');
             return;
         }
         setShowDisbursementModal(true);
     };
 
-    const confirmDisbursement = async () => {
-        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => {
-                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
-                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
-            }
-        );
+    const confirmDisbursement = async (instruction) => {
+        const eligibleEmployees = (instruction?.employee_ids || []).filter(isUnpaid);
         if (eligibleEmployees.length === 0) return;
-        setShowDisbursementModal(false);
         setIsDisbursing(true);
         try {
-            await payrollRunApi.markPaid(requestId, { employee_ids: eligibleEmployees });
+            await payrollRunApi.markPaid(requestId, {
+                ...instruction,
+                employee_ids: eligibleEmployees,
+            });
             showToast('Disbursement processed successfully', 'success');
-            
+            setShowDisbursementModal(false);
+            // Paying against an advice marks it DISBURSED. Re-read so a second batch is
+            // not offered a letter that has already been settled.
+            loadAdvices();
+
             // Update local records and excelData
             setRecords(prev => prev.map(r => {
                 const empId = r.employee_id_display || r.employee;
@@ -276,8 +396,23 @@ const PayrollRunRecordsPage = () => {
         const daysLate = parseFloat(updated.days_late) || 0;
         const daysPresent = parseFloat(updated.days_present) || 0;
         const daysHalfDay = parseFloat(updated.days_half_day) || 0;
+        const daysOnLeave = parseFloat(updated.days_on_leave) || 0;
 
-        updated.total_working_days = daysPresent + daysHalfDay + daysLate;
+        // `total_working_days` is a calendar fact — the period's working days, derived from
+        // the holiday calendar and the employment window — and the backend recomputes it on
+        // every save precisely because an operator cannot maintain it by hand. It used to be
+        // overwritten here with present+half+late, which is not that number and was never
+        // the number the sheet validates against.
+        //
+        // What does move with an edit is the unrecorded count: recording a day by hand is
+        // recording a day the attendance sync missed. Mirror the backend's derivation so the
+        // row keeps reconciling while it is being typed into, rather than flashing a
+        // mismatch until the save round-trips.
+        updated.days_unrecorded = Math.max(
+            0,
+            (parseFloat(updated.total_working_days) || 0)
+            - daysPresent - daysHalfDay - daysLate - absentDays - daysOnLeave,
+        );
 
         let absentDeduction = parseFloat(updated.attendance_deductions?.['Absent Deduction']) ?? 0;
         if (isNaN(absentDeduction)) absentDeduction = 0;
@@ -295,7 +430,7 @@ const PayrollRunRecordsPage = () => {
             if (settings) {
                 const isFixed30 = settings.use_fixed_30_days ?? false;
                 const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
-                
+
                 const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
                     ? Math.round(base / totalWorkingDaysInCurrentMonth)
                     : 0;
@@ -310,7 +445,7 @@ const PayrollRunRecordsPage = () => {
             if (settings) {
                 const isFixed30 = settings.use_fixed_30_days ?? false;
                 const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
-                
+
                 const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
                     ? Math.round(base / totalWorkingDaysInCurrentMonth)
                     : 0;
@@ -336,7 +471,22 @@ const PayrollRunRecordsPage = () => {
             }
         }
 
+        // Only these two are modelled here, and the rest of the dict has to survive.
+        //
+        // This used to *replace* the dict with exactly these two keys, which silently
+        // dropped every other attendance deduction the server had computed — 'Half Day
+        // Deduction', 'Unpaid Leave Deduction', 'Unpaid Days (Not Employed)',
+        // 'Unrecorded Deduction' — the moment an operator touched any cell on the row. The
+        // optimistic net then disagreed with the server's by exactly the amount erased,
+        // and the row showed the wrong figure until the save round-tripped.
+        //
+        // Those descriptions are priced by configurable AttendancePayrollRule rows, so
+        // reimplementing them here would be a second source of truth for the same policy.
+        // Carrying the server's values through unchanged is the honest thing to do: absent
+        // and late are the only two counts editable on this sheet, so they are the only two
+        // an edit can move.
         updated.attendance_deductions = {
+            ...(updated.attendance_deductions || {}),
             'Absent Deduction': absentDeduction,
             'Late Deduction': lateDeduction
         };
@@ -345,12 +495,15 @@ const PayrollRunRecordsPage = () => {
         const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const totalRemainingTax = Object.values(updated.remaining_amount_after_company_tax_policy || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-        
+
         const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
-        const attDeductions = (parseFloat(updated.attendance_deductions?.['Absent Deduction']) || 0) +
-                              (parseFloat(updated.attendance_deductions?.['Late Deduction']) || 0);
+        // Every attendance key, not just the two modelled above — the server's
+        // `calculate_total_deductions` sums the whole dict, and summing a subset here is
+        // what made the net on screen differ from the net that was saved.
+        const attDeductions = Object.values(updated.attendance_deductions || {})
+            .reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
@@ -362,6 +515,17 @@ const PayrollRunRecordsPage = () => {
         updated.net_salary = Math.max(0, gross - totalDeductions).toFixed(2);
         updated.total_income = Math.max(0, gross - attDeductions);
 
+        // The Total column: deductions taken after Total Income, i.e. everything except
+        // attendance, which Total Income has already netted off. Summed from the same five
+        // dicts the server's `get_total` sums rather than derived as
+        // `totalDeductions - attDeductions`, so the identity does not quietly depend on two
+        // subtractions agreeing. Without this the column kept the server's stale `total`
+        // through every optimistic edit.
+        updated.total = Math.max(
+            0,
+            loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions,
+        );
+
         return updated;
     };
 
@@ -369,15 +533,31 @@ const PayrollRunRecordsPage = () => {
         if (!recordsList) return [];
         return recordsList.map(r => {
             const updated = JSON.parse(JSON.stringify(r));
+
+            // Default top-level number fields to 0 if not provided
+            const numFields = [
+                'base_salary', 'days_present', 'days_absent', 'days_late', 'days_half_day',
+                'days_on_leave', 'days_unrecorded', 'weekly_holidays', 'special_holidays',
+                'overtime_hours', 'total_days_in_the_month', 'total_working_days',
+                'unpaid_days', 'days_worked'
+            ];
+            numFields.forEach(field => {
+                if (updated[field] === undefined || updated[field] === null || updated[field] === '') {
+                    updated[field] = 0;
+                } else {
+                    const parsed = parseFloat(updated[field]);
+                    updated[field] = isNaN(parsed) ? 0 : parsed;
+                }
+            });
+
             const categories = [
                 { active: 'regular_deductions', original: 'original_regular_deductions' },
                 { active: 'loan_deductions', original: 'original_loan_deductions' },
-                { active: 'advance_deductions', original: 'original_advance_deductions' },
                 { active: 'attendance_deductions', original: 'original_attendance_deductions' },
                 { active: 'tax_deductions', original: 'original_tax_deductions' },
                 { active: 'outstanding_deductions_for_current_month', original: 'original_outstanding_deductions_for_current_month' }
             ];
-            
+
             categories.forEach(cat => {
                 if (updated[cat.original] && Object.keys(updated[cat.original]).length > 0) {
                     updated[cat.active] = updated[cat.active] || {};
@@ -389,19 +569,38 @@ const PayrollRunRecordsPage = () => {
                 }
             });
 
+            // Default sub-object number fields to 0 if not provided
+            const subObjectFields = [
+                'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
+                'attendance_deductions', 'regular_deductions', 'tax_deductions', 'loan_deductions',
+                'advance_deductions', 'outstanding_deductions_for_current_month', 'outstanding_deductions',
+                'arrears_owed_at_period_start'
+            ];
+            subObjectFields.forEach(field => {
+                updated[field] = updated[field] || {};
+                Object.keys(updated[field]).forEach(k => {
+                    if (updated[field][k] === undefined || updated[field][k] === null || updated[field][k] === '') {
+                        updated[field][k] = 0;
+                    } else {
+                        const parsed = parseFloat(updated[field][k]);
+                        updated[field][k] = isNaN(parsed) ? 0 : parsed;
+                    }
+                });
+            });
+
             return recalculateRecord(updated, settings);
         });
     };
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (showLoader = true) => {
         if (!requestId) return;
-        setPageLoading(true);
+        if (showLoader) setPageLoading(true);
         try {
             const [recordsData, detailsData] = await Promise.all([
                 payrollRunApi.fetchRecords(requestId),
                 payrollRunApi.getDetail(requestId)
             ]);
-            
+
             // Fetch company payroll settings
             const company = detailsData?.company || companyId;
             let settingsData = null;
@@ -426,13 +625,13 @@ const PayrollRunRecordsPage = () => {
                 });
                 setEmployeeDisbursementStatus(statusMap);
             }
-            
+
             setEditedRecords(new Set());
             activeCellRef.current = null;
         } catch (err) {
             showToast(err.message || 'Failed to load payroll records.', 'danger');
         } finally {
-            setPageLoading(false);
+            if (showLoader) setPageLoading(false);
         }
     }, [requestId, companyId]);
 
@@ -462,18 +661,18 @@ const PayrollRunRecordsPage = () => {
     const pendingChanges = useMemo(() => {
         const changes = [];
         if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
-        
+
         excelData.forEach(current => {
             const original = records.find(r => r.id === current.id);
             if (!original) return;
-            
+
             const checkDiff = (field, displayName, subkey = null) => {
                 const originalVal = subkey ? original[field]?.[subkey] : original[field];
                 const currentVal = subkey ? current[field]?.[subkey] : current[field];
-                
+
                 const oNum = parseFloat(originalVal) || 0;
                 const cNum = parseFloat(currentVal) || 0;
-                
+
                 if (oNum !== cNum) {
                     changes.push({
                         recordId: current.id,
@@ -487,7 +686,7 @@ const PayrollRunRecordsPage = () => {
                     });
                 }
             };
-            
+
             checkDiff('days_present', 'Present');
             checkDiff('days_absent', 'Absent');
             checkDiff('days_late', 'Late');
@@ -495,7 +694,7 @@ const PayrollRunRecordsPage = () => {
             checkDiff('days_on_leave', 'On Leave');
             checkDiff('weekly_holidays', 'Weekly Holidays');
             checkDiff('special_holidays', 'Special Holidays');
-            
+
             // Check Base Salary
             checkDiff('base_salary', 'Gross Salary');
 
@@ -596,21 +795,28 @@ const PayrollRunRecordsPage = () => {
         return runDetails?.status?.toUpperCase() === 'PROCESSING';
     }, [runDetails]);
 
+    // Employees may only be added while the run is still DRAFT or CALCULATED — the backend
+    // refuses otherwise, and the button should not offer what will be refused.
+    const canAddEmployees = useMemo(() => {
+        const status = runDetails?.status?.toUpperCase();
+        return can.update && !isCalculating && (status === 'DRAFT' || status === 'CALCULATED');
+    }, [runDetails, can.update, isCalculating]);
+
+    // Mirrors the server's rule for editing *records*: PayrollRecordViewSet.update_payroll_record
+    // rejects only APPROVED and PAID runs, and update_payroll_record_calculation accepts
+    // DRAFT / CALCULATED / FINALIZED. This used to branch on `runDetails.can_update`, which the API
+    // has never returned - PayrollRunSerializer exposes `can_edit` - so the branch was dead and the
+    // fallback always ran. `can_edit` is not the right flag to switch to either: it is the
+    // run-level edit permission (DRAFT/CALCULATED only) and would lock FINALIZED runs the server
+    // still accepts record edits for.
     const isReadOnly = useMemo(() => {
         if (isCalculating) return true;
-        // Respect explicit can_update flag from details API if present
-        if (runDetails && typeof runDetails.can_update === 'boolean') {
-            return !runDetails.can_update || !can.update;
-        }
 
-        // Fallback status checks
-        return runDetails?.status === 'POSTED' || 
-               runDetails?.status === 'APPROVED' || 
-               runDetails?.status === 'Approved' || 
-               runDetails?.status === 'FINALIZED' || 
-               runDetails?.status === 'Finalized' || 
-               runDetails?.is_paid || 
-               !can.update;
+        const status = (runDetails?.status || '').toUpperCase();
+        return status === 'POSTED' ||
+            status === 'APPROVED' ||
+            runDetails?.is_paid ||
+            !can.update;
     }, [runDetails, can.update, isCalculating]);
 
     useEffect(() => {
@@ -620,51 +826,76 @@ const PayrollRunRecordsPage = () => {
         }
     }, [isReadOnly]);
 
-    const getRowValidationError = (r) => {
-        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
-        
-        const workingDays = (parseFloat(r.days_present) || 0) + 
-                            (parseFloat(r.days_half_day) || 0) + 
-                            (parseFloat(r.days_late) || 0);
-                            
-        const absentDays = parseFloat(r.days_absent) || 0;
-        
-        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-        
-        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
-                              (parseFloat(r.special_holidays) || 0);
+    // Every day of the pay period lands in exactly one of these buckets. This is the same
+    // identity `_calculate_working_data` guarantees on the backend:
+    //
+    //   present + late + half + absent + on_leave + unrecorded + weekly + special + unpaid
+    //     == total_days
+    //
+    // Two of those terms used to be missing here. `unpaid_days` — the days a mid-month
+    // joiner or leaver was not employed for, prorated away rather than deducted — was left
+    // out entirely, so every joiner's row read as a deficit exactly its own length. And the
+    // leave term summed `r.leave`, the per-type breakdown, instead of `days_on_leave`; the
+    // two are reconciled by the backend now, but the breakdown is a *label* for those days,
+    // not the count, and only the count belongs in the identity.
+    //
+    // `days_unrecorded` — working days with no attendance record at all — is the newest
+    // term, and it must be in both sums: it is the whole of `total_working_days` on a month
+    // the attendance sync never covered, and without it every row on such a run would read
+    // as a deficit the length of the month.
+    const getDayBuckets = (r) => {
+        const present = parseFloat(r.days_present) || 0;
+        const halfDay = parseFloat(r.days_half_day) || 0;
+        const late = parseFloat(r.days_late) || 0;
+        const absent = parseFloat(r.days_absent) || 0;
+        const onLeave = parseFloat(r.days_on_leave) || 0;
+        const unrecorded = parseFloat(r.days_unrecorded) || 0;
+        const holidays = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
+        const unpaid = parseFloat(r.unpaid_days) || 0;
 
-        const sum = workingDays + absentDays + totalLeave + totalHolidays;
-        
-        // If all fields are 0, it means it is uncalculated/empty; don't trigger validation error
-        if (workingDays === 0 && absentDays === 0 && totalLeave === 0 && totalHolidays === 0) {
+        return {
+            totalDays: parseFloat(r.total_days_in_the_month) || 0,
+            onLeave,
+            unpaid,
+            sum: present + halfDay + late + absent + onLeave + unrecorded + holidays + unpaid,
+            accounted: present + halfDay + late + absent + onLeave + unrecorded + holidays,
+        };
+    };
+
+    const getRowValidationError = (r) => {
+        const { totalDays, sum, accounted } = getDayBuckets(r);
+
+        // If every bucket is 0, the row is uncalculated/empty; don't trigger a validation error.
+        if (accounted === 0) {
             return null;
         }
-        
+
         if (sum !== totalDays) {
             return `Total days mismatch (Sum: ${sum}, Expected: ${totalDays})`;
         }
         return null;
     };
 
-    const getDaysStatusTooltip = (r) => {
-        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
-        
-        const present = parseFloat(r.days_present) || 0;
-        const halfDay = parseFloat(r.days_half_day) || 0;
-        const late = parseFloat(r.days_late) || 0;
-        const absent = parseFloat(r.days_absent) || 0;
-        
-        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
-                              (parseFloat(r.special_holidays) || 0);
+    // A breakdown that does not account for every leave day is a data-quality note, not a
+    // reason to refuse a save — the day counts themselves still add up. Deliberately kept
+    // out of `isRowInvalid`.
+    const getRowWarning = (r) => {
+        const onLeave = parseFloat(r.days_on_leave) || 0;
+        const breakdown = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const diff = onLeave - breakdown;
+        if (diff === 0) return null;
+        return diff > 0
+            ? `Leave breakdown does not account for ${diff} of ${onLeave} leave day${onLeave === 1 ? '' : 's'}`
+            : `Leave breakdown lists ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} more than the ${onLeave} recorded`;
+    };
 
-        const sum = present + halfDay + late + absent + totalLeave + totalHolidays;
-        
+    const getDaysStatusTooltip = (r) => {
+        const { totalDays, sum } = getDayBuckets(r);
+
         if (sum === 0) {
             return `Expected total days: ${totalDays}`;
         }
-        
+
         const diff = sum - totalDays;
         if (diff > 0) {
             return `Crossed by ${diff} day${diff === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
@@ -681,22 +912,45 @@ const PayrollRunRecordsPage = () => {
     };
 
     const formatInputValue = (val) => {
-        if (val === undefined || val === null || val === '') return '';
+        if (val === undefined || val === null || val === '') return '0.00';
         const num = parseFloat(val);
-        return isNaN(num) ? val : num.toFixed(2);
+        return isNaN(num) ? '0.00' : num.toFixed(2);
     };
 
+    const uniqueLocations = useMemo(() => {
+        if (!excelData) return [];
+        const locationsSet = new Set();
+        excelData.forEach(r => {
+            if (r.employee_working_location) {
+                locationsSet.add(r.employee_working_location);
+            }
+        });
+        return Array.from(locationsSet)
+            .sort((a, b) => a.localeCompare(b))
+            .map(location => ({ value: location, label: location }));
+    }, [excelData]);
+
+    // Must read `excelData`, not `records`. `records` is the pristine server copy; `excelData` is
+    // the edit buffer, and `handleCellChange` writes only to the latter. The table body, the
+    // summary tiles, the Excel export and fill-down all render from this memo, so pointing it at
+    // `records` bound every cell's controlled <input> to the *unedited* value - typing changed
+    // nothing on screen and the whole sheet read as non-editable.
     const filteredRecords = useMemo(() => {
+        let rows = excelData;
+        if (selectedLocation) {
+            rows = rows.filter(r => r.employee_working_location === selectedLocation);
+        }
         const query = searchQuery.trim().toLowerCase();
-        if (!query) return excelData;
-        return excelData.filter(r => 
+        if (!query) return rows;
+        return rows.filter(r =>
             (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
             (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
             (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
             (r.employee_designation && r.employee_designation.toLowerCase().includes(query)) ||
+            (r.employee_location_short && r.employee_location_short.toLowerCase().includes(query)) ||
             (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
         );
-    }, [excelData, searchQuery]);
+    }, [excelData, searchQuery, selectedLocation]);
 
     const isApproved = useMemo(() => {
         return runDetails?.status?.toUpperCase() === 'APPROVED';
@@ -716,6 +970,7 @@ const PayrollRunRecordsPage = () => {
         const remainingTaxKeys = new Set();
         const regularDeductionKeys = new Set();
         const outstandingDeductionKeys = new Set();
+        const arrearsOwedKeys = new Set();
 
         records.forEach(r => {
             Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
@@ -729,28 +984,42 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
             Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
             Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            // Everything handed to the next period, which includes arrears brought in and
+            // only part-paid. Keyed off the stored field alone, a month that billed nothing
+            // new and cleared part of an arrear produced no carry-forward column at all.
+            Object.keys(carriedToNextPeriod(r)).forEach(k => outstandingKeys.add(k));
             Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
             Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
             Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
             Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
             Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
             Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
+            Object.keys(r.arrears_owed_at_period_start || {}).forEach(k => arrearsOwedKeys.add(k));
         });
+
+        // The deduction columns are ordered by what the backend reports, not by the order
+        // the keys came out of the JSON. Postgres stores those blobs as jsonb, which sorts
+        // keys by length and then bytes — so without this the deduction columns appear in
+        // an order nobody chose and which can differ between records. See
+        // utils/deductionOrder.js.
+        const order = mergeDeductionOrder(records);
 
         return {
             allowances: Array.from(allowanceKeys),
             overtime: Array.from(overtimeKeys),
             bonuses: Array.from(bonusKeys),
-            attendanceDeductions: Array.from(attendanceDeductionKeys),
-            taxDeductions: Array.from(taxKeys),
-            loanDeductions: Array.from(loanKeys),
-            advanceDeductions: Array.from(advanceKeys),
-            outstandingDeductionsCurrentMonth: Array.from(outstandingKeys),
+            attendanceDeductions: orderWithinFamily(Array.from(attendanceDeductionKeys), order.attendance_deductions),
+            taxDeductions: orderWithinFamily(Array.from(taxKeys), order.tax_deductions),
+            loanDeductions: orderWithinFamily(Array.from(loanKeys), order.loan_deductions),
+            advanceDeductions: orderWithinFamily(Array.from(advanceKeys), order.advance_deductions),
+            outstandingDeductionsCurrentMonth: orderCarriedForward(Array.from(outstandingKeys), order),
             leave: Array.from(leaveKeys),
             remainingTax: Array.from(remainingTaxKeys),
-            regularDeductions: Array.from(regularDeductionKeys),
-            outstandingDeductions: Array.from(outstandingDeductionKeys)
+            regularDeductions: orderWithinFamily(Array.from(regularDeductionKeys), order.regular_deductions),
+            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions),
+            // Same keys the carried-forward columns use, so they order the same way:
+            // "Outstanding X" belongs beside wherever X sits in the deduction order.
+            arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order)
         };
     }, [records]);
 
@@ -765,13 +1034,16 @@ const PayrollRunRecordsPage = () => {
         handleDisbursementCheckbox,
         isDisbursing,
         isReadOnly,
-        handleDeleteRecord: handleDeleteRecordClick
+        handleDeleteRecord: handleDeleteRecordClick,
+        handleRecalculateRecord: handleRecalculateRecordClick,
+        isRecalculating: recalculatingRecord,
+        isCalculating
     });
 
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
         if (!columns || columns.length === 0) return [];
-        
+
         const groups = [];
         let i = 0;
         while (i < columns.length) {
@@ -793,7 +1065,7 @@ const PayrollRunRecordsPage = () => {
                     colSpan++;
                     j++;
                 }
-                
+
                 const categoryLabels = {
                     frozen_info: 'Employee Details',
                     info: 'General Information',
@@ -801,10 +1073,14 @@ const PayrollRunRecordsPage = () => {
                     leave: 'Leave',
                     allowance: 'Allowances & Benefits (৳)',
                     attendance_deductions: 'Attendance Deductions (৳)',
+                    arrears_owed: 'Outstanding Brought Forward (৳)',
                     other_deductions: 'Other Deductions (৳)',
-                    outstanding_this_month: 'Outstanding This Month (৳)'
+                    // What this month is handing to the next one. It used to read
+                    // "Outstanding This Month", which said the opposite: the shortfall is
+                    // not owed in the month it arises, it is owed in the month after.
+                    outstanding_this_month: 'Carried to Next Period (৳)'
                 };
-                
+
                 groups.push({
                     category: col.category,
                     colSpan,
@@ -813,7 +1089,7 @@ const PayrollRunRecordsPage = () => {
                     isSticky: col.isSticky,
                     stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
                 });
-                
+
                 i = j;
             }
         }
@@ -826,6 +1102,7 @@ const PayrollRunRecordsPage = () => {
         let totalGrossPay = 0;
         let totalIncome = 0;
         let totalDeductions = 0;
+        let totalAfterIncome = 0;
         let totalNetWages = 0;
 
         if (!isCalculating) {
@@ -834,6 +1111,7 @@ const PayrollRunRecordsPage = () => {
                 totalGrossPay += Math.max(0, parseFloat(r.gross_salary) || 0);
                 totalIncome += Math.max(0, parseFloat(r.total_income) || 0);
                 totalDeductions += Math.max(0, parseFloat(r.total_deductions) || 0);
+                totalAfterIncome += Math.max(0, parseFloat(r.total) || 0);
                 totalNetWages += Math.max(0, parseFloat(r.net_salary) || 0);
             });
         }
@@ -842,10 +1120,23 @@ const PayrollRunRecordsPage = () => {
             totalBaseSalary,
             totalGrossPay,
             totalIncome,
+            // Gross-based, attendance included. Kept because the deduction-family
+            // reconciliation in the breakdown below compares against it.
             totalDeductions,
+            // What the tiles show, because they sit in a row that reads Gross Pay → Total
+            // Income → deductions → Net Wages. Showing the gross-based total there counted
+            // the attendance deductions Total Income had already removed.
+            totalAfterIncome,
             totalNetWages
         };
     }, [filteredRecords, isCalculating]);
+
+    // The dynamic breakdown beneath the headline tiles. Same source rows as summaryTotals,
+    // so the two can never disagree.
+    const summaryBreakdown = useMemo(
+        () => (isCalculating ? null : buildSummaryBreakdown(filteredRecords)),
+        [filteredRecords, isCalculating]
+    );
 
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
@@ -866,7 +1157,7 @@ const PayrollRunRecordsPage = () => {
 
         const updatedData = excelData.map((r) => {
             if (r.id !== recordId) return r;
-            
+
             const updated = { ...r };
             if (subkey) {
                 updated[field] = {
@@ -888,10 +1179,10 @@ const PayrollRunRecordsPage = () => {
         setExcelData(updatedData);
 
         // Update history
-        const isSameCell = activeCellRef.current && 
-                           activeCellRef.current.recordId === recordId && 
-                           activeCellRef.current.field === field && 
-                           activeCellRef.current.subkey === subkey;
+        const isSameCell = activeCellRef.current &&
+            activeCellRef.current.recordId === recordId &&
+            activeCellRef.current.field === field &&
+            activeCellRef.current.subkey === subkey;
 
         setHistory((prevHistory) => {
             const truncated = prevHistory.slice(0, historyIndex + 1);
@@ -1010,8 +1301,8 @@ const PayrollRunRecordsPage = () => {
         if (sourceIndex === -1) return;
 
         const columnCells = Array.from(document.querySelectorAll('td')).filter(td => {
-            return td.getAttribute('data-field') === field && 
-                   String(td.getAttribute('data-subkey') || '') === String(subkey || '');
+            return td.getAttribute('data-field') === field &&
+                String(td.getAttribute('data-subkey') || '') === String(subkey || '');
         });
 
         const startCell = {
@@ -1105,7 +1396,7 @@ const PayrollRunRecordsPage = () => {
 
             const start = dragStartCellRef.current;
             const hovered = dragHoveredCellRef.current;
-            
+
             if (start && hovered) {
                 applyDragFill(start, hovered);
             }
@@ -1281,13 +1572,13 @@ const PayrollRunRecordsPage = () => {
 
     const isRowInvalid = useCallback((r) => {
         return getRowValidationError(r) !== null ||
-               isInputInvalid(r, 'days_present') ||
-               isInputInvalid(r, 'days_absent') ||
-               isInputInvalid(r, 'days_late') ||
-               isInputInvalid(r, 'days_half_day') ||
-               isInputInvalid(r, 'days_on_leave') ||
-               isInputInvalid(r, 'weekly_holidays') ||
-               isInputInvalid(r, 'special_holidays');
+            isInputInvalid(r, 'days_present') ||
+            isInputInvalid(r, 'days_absent') ||
+            isInputInvalid(r, 'days_late') ||
+            isInputInvalid(r, 'days_half_day') ||
+            isInputInvalid(r, 'days_on_leave') ||
+            isInputInvalid(r, 'weekly_holidays') ||
+            isInputInvalid(r, 'special_holidays');
     }, [getRowValidationError]);
 
     const hasValidationErrors = useMemo(() => {
@@ -1298,7 +1589,7 @@ const PayrollRunRecordsPage = () => {
     const handleSaveChanges = async (isManual = false) => {
         const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
         const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
-        
+
         const validChangedRows = changedRows.filter(r => !isRowInvalid(r));
         const invalidChangedRows = changedRows.filter(r => isRowInvalid(r));
 
@@ -1314,11 +1605,11 @@ const PayrollRunRecordsPage = () => {
                     setTimeout(() => {
                         rowElement.classList.remove('row-flash-highlight');
                     }, 2000);
-                    
+
                     // Focus on the first error input inside the row
                     setTimeout(() => {
-                        const errorInput = rowElement.querySelector('.excel-input-error') || 
-                                           rowElement.querySelector('.excel-input');
+                        const errorInput = rowElement.querySelector('.excel-input-error') ||
+                            rowElement.querySelector('.excel-input');
                         if (errorInput) {
                             errorInput.focus();
                             if (typeof errorInput.select === 'function') {
@@ -1344,12 +1635,12 @@ const PayrollRunRecordsPage = () => {
                 }, 2000);
             }
         }
-        
+
         setSaving(true);
         showToast('Syncing changes...', 'info', { id: 'payroll-sync', duration: 10000 });
         try {
             const response = await payrollRunApi.updateRecords(validChangedRows);
-            
+
             // Extract the updated records from the response if present
             let updatedRecordsFromBackend = null;
             if (response) {
@@ -1370,7 +1661,7 @@ const PayrollRunRecordsPage = () => {
 
             // Dismiss the warning/syncing toast first to prevent color/icon persistence
             toast.dismiss('payroll-sync');
-            
+
             if (invalidChangedRows.length > 0) {
                 showToast('Valid changes saved. Please fix remaining validation errors.', 'warning');
             } else {
@@ -1386,6 +1677,11 @@ const PayrollRunRecordsPage = () => {
                             return matchingUpdated;
                         }
                     }
+                    // `validChangedRows`: this was `sanitizedValidChangedRows`, a name that
+                    // stopped existing when the sanitising step was folded into the filter
+                    // above. Both survivors threw a ReferenceError inside the state updater,
+                    // so saving the sheet failed after the server had already accepted the
+                    // changes — the worst possible place for it.
                     const localUpdated = validChangedRows.find(u => u.id === oldRec.id);
                     if (localUpdated) {
                         return JSON.parse(JSON.stringify(localUpdated));
@@ -1401,6 +1697,16 @@ const PayrollRunRecordsPage = () => {
                         const matchingUpdated = updatedRecordsFromBackend.find(u => u.id === excelRec.id);
                         if (matchingUpdated) {
                             return JSON.parse(JSON.stringify(matchingUpdated));
+                        }
+                        return excelRec;
+                    });
+                });
+            } else {
+                setExcelData(prevExcel => {
+                    return prevExcel.map(excelRec => {
+                        const localUpdated = validChangedRows.find(u => u.id === excelRec.id);
+                        if (localUpdated) {
+                            return JSON.parse(JSON.stringify(localUpdated));
                         }
                         return excelRec;
                     });
@@ -1517,6 +1823,7 @@ const PayrollRunRecordsPage = () => {
             'Days on Leave',
             'Weekly Holidays',
             'Special Holidays',
+            'Unpaid Days',
             ...dynamicKeys.allowances.map(k => `Allowance: ${k}`),
             ...dynamicKeys.overtime.map(k => `Overtime: ${k}`),
             ...dynamicKeys.bonuses.map(k => `Bonus: ${k}`),
@@ -1525,8 +1832,12 @@ const PayrollRunRecordsPage = () => {
             ...dynamicKeys.advanceDeductions.map(k => `Advance: ${k}`),
             ...dynamicKeys.taxDeductions.map(k => `Tax: ${k}`),
             ...dynamicKeys.outstandingDeductions.map(k => `Outstanding: ${k}`),
+            ...dynamicKeys.arrearsOwed.map(k => `Owed: ${k}`),
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => `Carried: ${k.replace(/^Outstanding /, '')}`),
             'Gross Salary',
-            'Total Deductions',
+            'Total Income',
+            'Total Deductions (incl. attendance)',
+            'Total',
             'Net Salary',
             'Is Paid',
             'Payment Date',
@@ -1550,6 +1861,7 @@ const PayrollRunRecordsPage = () => {
             r.days_on_leave ?? 0,
             r.weekly_holidays ?? 0,
             r.special_holidays ?? 0,
+            r.unpaid_days ?? 0,
             ...dynamicKeys.allowances.map(k => parseFloat(r.allowances?.[k]) || 0),
             ...dynamicKeys.overtime.map(k => parseFloat(r.overtime?.[k]) || 0),
             ...dynamicKeys.bonuses.map(k => parseFloat(r.bonuses?.[k]) || 0),
@@ -1557,9 +1869,17 @@ const PayrollRunRecordsPage = () => {
             ...dynamicKeys.loanDeductions.map(k => parseFloat(r.loan_deductions?.[k]) || 0),
             ...dynamicKeys.advanceDeductions.map(k => parseFloat(r.advance_deductions?.[k]) || 0),
             ...dynamicKeys.taxDeductions.map(k => parseFloat(r.tax_deductions?.[k]) || 0),
-            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions_for_current_month?.[k]) || 0),
+            // The 'Outstanding: ...' headers come from `outstanding_deductions`, whose keys
+            // are 'Paid Outstanding X'. Reading them out of the carried-forward blob, keyed
+            // 'Outstanding X', matched nothing and exported a column of zeros. Each blob is
+            // now read with the keys it is actually keyed by.
+            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions?.[k]) || 0),
+            ...dynamicKeys.arrearsOwed.map(k => parseFloat(r.arrears_owed_at_period_start?.[k]) || 0),
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => parseFloat(carriedToNextPeriod(r)[k]) || 0),
             parseFloat(r.gross_salary) || 0,
+            parseFloat(r.total_income) || 0,
             parseFloat(r.total_deductions) || 0,
+            parseFloat(r.total) || 0,
             parseFloat(r.net_salary) || 0,
             r.is_paid ? 'Yes' : 'No',
             r.payment_date || '—',
@@ -1701,6 +2021,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f5f3ff !important; /* Soft Purple */
                         color: #6d28d9 !important;
                     }
+                    .excel-table th.hdr-arrears_owed,
                     .excel-table th.hdr-outstanding_this_month, 
                     .excel-table th.hdr-outstanding_items, 
                     .excel-table th.hdr-line_items, 
@@ -2036,7 +2357,16 @@ const PayrollRunRecordsPage = () => {
                         white-space: nowrap;
                         transform: translate(-50%, 5px);
                     }
-                    @media (max-width: 767.98px) {
+                    /* One breakpoint, no overlap.
+                       These used to be max-width 967.98px for the stacked layout and
+                       min-width 768px for a 460px search — ranges that overlap between
+                       768px and 967.98px. Both were !important at equal specificity, so
+                       source order decided, and the 460px rule won: right through the
+                       tablet range the search was pinned to a fixed 460px inside a
+                       container that had already become flex-direction column with
+                       align-items stretch. Two controls in one row must not change
+                       layout at two different widths. */
+                    @media (max-width: 991.98px) {
                         .responsive-actions-container {
                             width: 100% !important;
                             flex-direction: column !important;
@@ -2049,26 +2379,40 @@ const PayrollRunRecordsPage = () => {
                             width: 100% !important;
                             max-width: 100% !important;
                         }
+                        .location-filter-wrapper {
+                            width: 100% !important;
+                        }
                     }
                     @media (min-width: 768px) {
                         .responsive-search {
-                            width: 260px !important;
+                            width: 240px !important;
+                        }
+                        .location-filter-wrapper {
+                            width: 190px !important;
                         }
                     }
+                    .excel-container::-webkit-scrollbar,
                     .custom-scrollable-container::-webkit-scrollbar {
                         width: 6px;
                         height: 6px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-track,
                     .custom-scrollable-container::-webkit-scrollbar-track {
                         background: rgba(0, 0, 0, 0.02);
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb,
                     .custom-scrollable-container::-webkit-scrollbar-thumb {
                         background: #cbd5e1;
                         border-radius: 4px;
+                        cursor: var(--nexora-cursor-default) !important;
                     }
+                    .excel-container::-webkit-scrollbar-thumb:hover,
                     .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
                         background: #94a3b8;
+                        cursor: var(--nexora-cursor-pointer) !important;
                     }
 
                     /* ── Dark Mode Overrides ───────────────────────── */
@@ -2151,6 +2495,16 @@ const PayrollRunRecordsPage = () => {
                     html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
                         background-color: var(--bs-excel-hover-bg) !important;
                     }
+                    @media (max-width: 768px) {
+                        html[data-bs-theme='dark'] .sticky-td-2,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                            border-right: 2px solid var(--bs-excel-border) !important;
+                        }
+                        html[data-bs-theme='dark'] .sticky-td-3,
+                        html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                            border-right: 1px solid var(--bs-excel-border) !important;
+                        }
+                    }
                     html[data-bs-theme='dark'] .excel-input {
                         border: 1px solid var(--bs-excel-border); 
                         background-color: var(--bs-excel-bg);
@@ -2224,6 +2578,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: #2e1065 !important;
                         color: #a78bfa !important;
                     }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-arrears_owed,
                     html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_this_month, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_items, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-line_items, 
@@ -2325,6 +2680,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: transparent !important;
                         cursor: not-allowed !important;
                     }
+
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -2337,30 +2693,45 @@ const PayrollRunRecordsPage = () => {
                             </small>
                         </div>
                     </div>
-                    
-                    <div className="d-flex align-items-center gap-2 responsive-actions-container">
-                        {!isReadOnly && (
-                            <div className="d-flex align-items-center gap-1 me-1">
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
-                                    onClick={handleUndo}
-                                    disabled={historyIndex <= 0}
-                                    title="Undo (Ctrl+Z)"
-                                >
-                                    <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
-                                    onClick={handleRedo}
-                                    disabled={historyIndex >= history.length - 1}
-                                    title="Redo (Ctrl+Y)"
-                                >
-                                    <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
-                                </button>
-                            </div>
-                        )}
+
+                    {/* Fixed geometry, deliberately.
+                        Every control below is *always rendered* and disabled when it does
+                        not apply, and each sits in a slot with a reserved width. The old
+                        row unmounted controls as async data landed — the location filter
+                        appeared once `excelData` produced a second location, the
+                        Disbursement dropdown once `runDetails` said APPROVED, undo/redo
+                        once permissions resolved — and swapped a "Bulk Update" button for
+                        a wider "Export to Excel" one. Every one of those changed the row's
+                        width, and because the row was `justify-content-end` the change
+                        reflowed every sibling leftward. Reserving the space is what stops
+                        the toolbar moving; disabling rather than hiding is also what tells
+                        somebody *why* a control is unavailable. */}
+                    {/* `ms-auto` pushes the whole cluster right; the items inside stay
+                        left-aligned. The row used to be `justify-content-end`, where any
+                        control changing width re-anchored every sibling to its left.
+                        Right-aligning the block instead of its contents keeps each
+                        control's position independent of its neighbours' widths. */}
+                    <div className="d-flex align-items-center flex-wrap gap-2 ms-auto responsive-actions-container">
+                        <div className="d-flex align-items-center gap-1 me-1">
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                onClick={handleUndo}
+                                disabled={isReadOnly || historyIndex <= 0}
+                                title="Undo (Ctrl+Z)"
+                            >
+                                <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
+                            </button>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                onClick={handleRedo}
+                                disabled={isReadOnly || historyIndex >= history.length - 1}
+                                title="Redo (Ctrl+Y)"
+                            >
+                                <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
+                            </button>
+                        </div>
                         <TableSearch
                             placeholder="Search employee, ID..."
                             value={searchQuery}
@@ -2368,6 +2739,36 @@ const PayrollRunRecordsPage = () => {
                             disabled={isCalculating}
                             className="responsive-search"
                         />
+
+                        {uniqueLocations.length > 1 && (
+                            <div className="location-filter-wrapper flex-shrink-0">
+                                <UniversalSearchableDropdown
+                                    name="location_filter"
+                                    size="sm"
+                                    options={uniqueLocations}
+                                    value={selectedLocation}
+                                    onChange={(e) => setSelectedLocation(e.target.value)}
+                                    disabled={isCalculating}
+                                    placeholder="All Locations"
+                                    showIcon={false}
+                                    isClearable
+                                    style={{ minHeight: '32px' }}
+                                />
+                            </div>
+                        )}
+
+                        {canAddEmployees && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={addEmployeesModal.show}
+                                icon="solar:user-plus-broken"
+                                disabled={isCalculating}
+                                className="responsive-action-btn"
+                            >
+                                Add Employees
+                            </AppButton>
+                        )}
 
                         {runDetails?.can_edit && can.bulkUpload ? (
                             <AppButton
@@ -2394,168 +2795,195 @@ const PayrollRunRecordsPage = () => {
                                 </AppButton>
                             )
                         )}
-                        {isApproved && (
-                            <>
-                                <AppButton
-                                    variant="outline-primary"
-                                    size="sm"
-                                    onClick={handleSelectAllUnpaidForDisbursement}
-                                    disabled={isDisbursing}
-                                    className="responsive-action-btn"
-                                >
-                                    Select All Unpaid
-                                </AppButton>
-                                {selectedEmployeesForDisbursement.length > 0 && (
-                                    <>
-                                        <AppButton
-                                            variant="outline-warning"
-                                            size="sm"
-                                            onClick={handleDeselectAllForDisbursement}
-                                            disabled={isDisbursing}
-                                            className="responsive-action-btn"
-                                        >
-                                            Deselect All ({selectedEmployeesForDisbursement.length})
-                                        </AppButton>
-                                        <AppButton
-                                            variant="primary"
-                                            size="sm"
-                                            onClick={handleDisbursementSave}
-                                            loading={isDisbursing}
-                                            className="responsive-action-btn"
-                                        >
-                                            Disburse Selected
-                                        </AppButton>
-                                    </>
-                                )}
-                            </>
-                        )}
+                        {/* One control, not three.
+                            The old row put "Select All Unpaid in {selectedLocation}",
+                            "Deselect All (n)" and "Disburse Selected" side by side, and
+                            AppButton forces `text-nowrap` at a fixed 32px height — so a
+                            location named anything longer than a word pushed the toolbar off
+                            its own card with no way to wrap or shrink. The selection actions
+                            belong together anyway: they are three verbs on one noun.
+
+                            The count stays in the label, but the toggle now has a fixed
+                            `minWidth` wide enough for it. Unconstrained, "Disbursement"
+                            → "Disbursement (17)" re-measured the button on every tick of
+                            a checkbox, and in a right-anchored row that width change
+                            shoved every sibling — the "jumps with different selections"
+                            symptom. Inside a fixed box the text changes and nothing
+                            moves; tabular figures stop the digits themselves jittering. */}
+                        <RichActionDropdown
+                            label={selectedEmployeesForDisbursement.length > 0
+                                ? `Disbursement (${selectedEmployeesForDisbursement.length})`
+                                : 'Disbursement'}
+                            icon="solar:card-send-broken"
+                            variant={selectedEmployeesForDisbursement.length > 0
+                                ? 'primary' : 'outline-primary'}
+                            loading={isDisbursing}
+                            disabled={isCalculating || !isApproved}
+                            className="responsive-action-btn"
+                            style={{ minWidth: 215, fontVariantNumeric: 'tabular-nums' }}
+                            items={[
+                                {
+                                    label: 'Disburse Selected',
+                                    subtitle: selectedEmployeesForDisbursement.length > 0
+                                        ? `Pay ${selectedEmployeesForDisbursement.length} employee(s)`
+                                        : 'Select someone first',
+                                    icon: 'solar:card-send-broken',
+                                    iconVariant: 'primary',
+                                    onClick: handleDisbursementSave,
+                                    disabled: isDisbursing
+                                        || selectedEmployeesForDisbursement.length === 0,
+                                    disabledReason: 'Nobody is selected yet.',
+                                },
+                                {
+                                    label: selectedLocation
+                                        ? `Select All Unpaid in ${selectedLocation}`
+                                        : 'Select All Unpaid',
+                                    subtitle: 'Everyone in this run still awaiting payment',
+                                    icon: 'solar:check-square-broken',
+                                    iconVariant: 'success',
+                                    onClick: handleSelectAllUnpaidForDisbursement,
+                                    disabled: isDisbursing,
+                                },
+                                {
+                                    label: `Deselect All (${selectedEmployeesForDisbursement.length})`,
+                                    subtitle: 'Clear the current selection',
+                                    icon: 'solar:close-square-broken',
+                                    iconVariant: 'warning',
+                                    onClick: handleDeselectAllForDisbursement,
+                                    visible: selectedEmployeesForDisbursement.length > 0,
+                                    disabled: isDisbursing,
+                                },
+                            ]}
+                        />
                     </div>
                 </div>
 
-                <Card className="border shadow-sm animate__animated animate__fadeIn">
-                    <CardBody className="p-0">
-                        <div className="excel-container">
-                            <table className="excel-table table-hover">
-                                <thead>
-                                    {/* Row 1: Merged Category Headers */}
-                                    <tr>
-                                        {categoryHeaders.map((grp, idx) => {
-                                            const stickyClass = grp.stickyClass || '';
-                                            return (
-                                                <th 
-                                                    key={`cat-${idx}`}
-                                                    colSpan={grp.colSpan}
-                                                    rowSpan={grp.rowSpan}
-                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
-                                                    style={{ 
-                                                        borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
-                                                        borderRight: '1px solid #dee2e6',
-                                                        fontSize: '11px',
-                                                        textTransform: 'uppercase',
-                                                        letterSpacing: '0.05em',
-                                                        padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
-                                                        verticalAlign: 'middle'
-                                                    }}
-                                                >
-                                                    {grp.label}
-                                                </th>
-                                            );
-                                        })}
-                                    </tr>
-                                    {/* Row 2: Sub-column Header Names */}
-                                    <tr>
-                                        {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
-                                            const stickyClass = idx === 0 
-                                                ? 'sticky-th-1' 
-                                                : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
-                                            return (
-                                                <th 
-                                                    key={col.key} 
-                                                    className={`hdr-${col.category} ${stickyClass}`}
-                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                >
-                                                    {col.header}
-                                                </th>
-                                            );
-                                        })}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {(!isCalculating && filteredRecords.length > 0) ? (
-                                        filteredRecords.map((r, index) => {
-                                            const rowError = getRowValidationError(r);
-                                            const hasRowWarning = rowError !== null;
-                                            const empId = r.employee_id_display || r.employee;
-                                            const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
-                                            const isRowReadOnly = isReadOnly || isRowPaid;
+            <Card className="border shadow-sm animate__animated animate__fadeIn">
+                <CardBody className="p-0">
+                    <div className="excel-container">
+                        <table className="excel-table table-hover">
+                            <thead>
+                                {/* Row 1: Merged Category Headers */}
+                                <tr>
+                                    {categoryHeaders.map((grp, idx) => {
+                                        const stickyClass = grp.stickyClass || '';
+                                        return (
+                                            <th
+                                                key={`cat-${idx}`}
+                                                colSpan={grp.colSpan}
+                                                rowSpan={grp.rowSpan}
+                                                className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                style={{
+                                                    borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
+                                                    borderRight: '1px solid #dee2e6',
+                                                    fontSize: '11px',
+                                                    textTransform: 'uppercase',
+                                                    letterSpacing: '0.05em',
+                                                    padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                    verticalAlign: 'middle'
+                                                }}
+                                            >
+                                                {grp.label}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
+                                {/* Row 2: Sub-column Header Names */}
+                                <tr>
+                                    {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
+                                        const stickyClass = idx === 0
+                                            ? 'sticky-th-1'
+                                            : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
+                                        return (
+                                            <th
+                                                key={col.key}
+                                                className={`hdr-${col.category} ${stickyClass}`}
+                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                            >
+                                                {col.header}
+                                            </th>
+                                        );
+                                    })}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(!isCalculating && filteredRecords.length > 0) ? (
+                                    filteredRecords.map((r, index) => {
+                                        const rowError = getRowValidationError(r);
+                                        const hasRowWarning = rowError !== null;
+                                        const rowNotice = rowError ? null : getRowWarning(r);
+                                        const empId = r.employee_id_display || r.employee;
+                                        const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+                                        const isRowReadOnly = isReadOnly || isRowPaid;
 
-                                            return (
-                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
-                                                    {columns.map((col, colIdx) => {
-                                                        const stickyTdClass = colIdx === 0 
-                                                            ? 'sticky-td-1' 
-                                                            : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
-                                                        
-                                                        if (col.isStatic) {
-                                                            return (
-                                                                <td 
-                                                                    key={col.key}
-                                                                    className={`${col.alignClass || ''} ${stickyTdClass}`}
-                                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                                    data-record-id={r.id}
-                                                                    data-field={col.field}
-                                                                    data-subkey={col.subkey || ''}
-                                                                >
-                                                                    {col.renderCell 
-                                                                        ? col.renderCell(r, { 
-                                                                            hasRowWarning, 
-                                                                            rowError, 
-                                                                            index,
-                                                                            formatOvertimeHours,
-                                                                            handleShowOutstandingItems,
-                                                                            handleShowLineItems,
-                                                                            employeeDisbursementStatus,
-                                                                            selectedEmployeesForDisbursement,
-                                                                            handleDisbursementCheckbox,
-                                                                            isDisbursing
-                                                                        }) 
-                                                                        : col.valueGetter(r)
-                                                                    }
-                                                                </td>
-                                                            );
-                                                        }
+                                        return (
+                                            <tr key={r.id} id={`row-${r.id}`} title={rowError || rowNotice || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
+                                                {columns.map((col, colIdx) => {
+                                                    const stickyTdClass = colIdx === 0
+                                                        ? 'sticky-td-1'
+                                                        : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
 
-                                                        // Editable cell bounds validation
-                                                        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
-                                                        const isInvalid = isInputInvalid(r, col.field);
-                                                        const isFieldInvalid = col.isDayField && isInvalid;
-                                                        
-                                                        const isNested = !!col.subkey;
-                                                        const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
-                                                        const formattedVal = col.inputType === 'number'
-                                                            ? (col.isDayField
-                                                                ? (value === undefined || value === null || value === '' ? '' : parseFloat(value))
-                                                                : formatInputValue(value))
-                                                            : (value || '');
-                                                        
-                                                        const isEdited = pendingChanges.some(c => 
-                                                            c.recordId === r.id && 
-                                                            c.field === col.field && 
-                                                            c.subkey === col.subkey
+                                                    if (col.isStatic) {
+                                                        return (
+                                                            <td
+                                                                key={col.key}
+                                                                className={`${col.alignClass || ''} ${stickyTdClass}`}
+                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                data-record-id={r.id}
+                                                                data-field={col.field}
+                                                                data-subkey={col.subkey || ''}
+                                                            >
+                                                                {col.renderCell
+                                                                    ? col.renderCell(r, {
+                                                                        hasRowWarning,
+                                                                        rowError,
+                                                                        rowNotice,
+                                                                        index,
+                                                                        formatOvertimeHours,
+                                                                        handleShowOutstandingItems,
+                                                                        handleShowLineItems,
+                                                                        employeeDisbursementStatus,
+                                                                        selectedEmployeesForDisbursement,
+                                                                        handleDisbursementCheckbox,
+                                                                        isDisbursing
+                                                                    })
+                                                                    : col.valueGetter(r)
+                                                                }
+                                                            </td>
                                                         );
-                                                        const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
-                                                        
-                                                        const cellTitle = col.isDayField 
-                                                            ? (isInvalid 
-                                                                ? `Invalid: Input cannot exceed total days (${totalDays})`
-                                                                : getDaysStatusTooltip(r))
-                                                            : '';
+                                                    }
 
-                                                        const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
-                                                        const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
-                                                        const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
-                                                        
-                                                        const cellClass = `
+                                                    // Editable cell bounds validation
+                                                    const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+                                                    const isInvalid = isInputInvalid(r, col.field);
+                                                    const isFieldInvalid = col.isDayField && isInvalid;
+
+                                                    const isNested = !!col.subkey;
+                                                    const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
+                                                    const formattedVal = col.inputType === 'number'
+                                                        ? (col.isDayField
+                                                            ? (value === undefined || value === null || value === '' ? 0 : parseFloat(value))
+                                                            : formatInputValue(value))
+                                                        : (value || '');
+
+                                                    const isEdited = pendingChanges.some(c =>
+                                                        c.recordId === r.id &&
+                                                        c.field === col.field &&
+                                                        c.subkey === col.subkey
+                                                    );
+                                                    const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+
+                                                    const cellTitle = col.isDayField
+                                                        ? (isInvalid
+                                                            ? `Invalid: Input cannot exceed total days (${totalDays})`
+                                                            : getDaysStatusTooltip(r))
+                                                        : '';
+
+                                                    const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                    const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
+                                                    const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+
+                                                    const cellClass = `
                                                             ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
                                                             ${stickyTdClass}
                                                             position-relative
@@ -2565,223 +2993,275 @@ const PayrollRunRecordsPage = () => {
                                                             ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
                                                         `.replace(/\s+/g, ' ').trim();
 
-                                                        const numericVal = parseFloat(value);
-                                                        const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
-                                                        
-                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
-                                                        const colorClass = isZero 
-                                                            ? 'grid-cell-zero' 
-                                                            : `${baseColorClass} fw-semibold`;
+                                                    const numericVal = parseFloat(value);
+                                                    const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
 
-                                                        return (
-                                                            <td 
-                                                                key={col.key}
-                                                                className={cellClass}
-                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                                                title={cellTitle}
-                                                                data-record-id={r.id}
-                                                                data-field={col.field}
-                                                                data-subkey={col.subkey || ''}
-                                                            >
-                                                                {isEditing ? (
-                                                                    <input
-                                                                        type={col.inputType}
-                                                                        className={inputClass}
-                                                                        value={value === undefined || value === null || value === '' ? '' : value}
-                                                                        disabled={isRowReadOnly}
-                                                                        autoFocus
-                                                                        onBlur={() => {
+                                                    const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
+                                                    const colorClass = isZero
+                                                        ? 'grid-cell-zero'
+                                                        : `${baseColorClass} fw-semibold`;
+
+                                                    return (
+                                                        <td
+                                                            key={col.key}
+                                                            className={cellClass}
+                                                            style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                            title={cellTitle}
+                                                            data-record-id={r.id}
+                                                            data-field={col.field}
+                                                            data-subkey={col.subkey || ''}
+                                                        >
+                                                            {isEditing ? (
+                                                                <input
+                                                                    type={col.inputType}
+                                                                    className={inputClass}
+                                                                    value={value === undefined || value === null || value === '' ? '' : value}
+                                                                    disabled={isRowReadOnly}
+                                                                    autoFocus
+                                                                    onBlur={() => {
+                                                                        setEditingCell(null);
+                                                                        activeCellRef.current = null;
+                                                                    }}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter') {
                                                                             setEditingCell(null);
-                                                                            activeCellRef.current = null;
-                                                                        }}
-                                                                        onKeyDown={(e) => {
-                                                                            if (e.key === 'Enter') {
-                                                                                setEditingCell(null);
-                                                                                const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
-                                                                                if (nextRow) {
-                                                                                    setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
-                                                                                }
+                                                                            const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
+                                                                            if (nextRow) {
+                                                                                setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
                                                                             }
-                                                                        }}
-                                                                        onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
-                                                                        title={cellTitle}
-                                                                    />
-                                                                ) : (
-                                                                    <div 
-                                                                        className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
-                                                                        style={{ 
-                                                                            minHeight: '32px',
-                                                                            cursor: isRowReadOnly ? 'default' : 'cell',
-                                                                            userSelect: 'none',
-                                                                            justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
-                                                                        }}
-                                                                        onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                        onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                    >
-                                                                        {formattedVal}
-                                                                    </div>
-                                                                )}
-                                                                {!isRowReadOnly && isSelected && (
-                                                                    <div 
-                                                                        className="fill-handle" 
-                                                                        onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
-                                                                        title="Drag down to fill values"
-                                                                    />
-                                                                )}
-                                                            </td>
-                                                        );
-                                                    })}
-                                                </tr>
-                                            );
-                                        })
-                                    ) : (
-                                        <tr style={{ height: '250px' }}>
-                                            <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
-                                                {isCalculating ? (
-                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                                                        <Spinner animation="border" size="md" variant="warning" className="mb-2" />
-                                                        <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
-                                                        <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
-                                                    </div>
-                                                ) : (
-                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
-                                                        <span className="fw-semibold">No records found</span>
-                                                        <span className="text-muted fs-12">There are no records matching your query.</span>
-                                                    </div>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardBody>
-                </Card>
-
-                {/* Summary panel */}
-                <PayrollSummaryMetrics
-                    summaryTotals={summaryTotals}
-                    formatCurrency={formatCurrency}
-                    onViewBreakdown={breakdownModal.show}
-                    isCalculating={isCalculating}
-                    isSyncing={saving}
-                    hasChanges={pendingChanges.length > 0}
-                />
-
-                {/* Breakdown dialog portal */}
-                <BreakdownModal
-                    show={breakdownModal.open}
-                    onHide={breakdownModal.hide}
-                    records={isCalculating ? [] : filteredRecords}
-                    dynamicKeys={dynamicKeys}
-                />
-
-                {/* Unsaved Changes Confirmation Modal */}
-                <AppModal
-                    show={discardModal.open}
-                    onHide={discardModal.hide}
-                    title="Unsaved Changes"
-                    showFooter={true}
-                    submitLabel="Discard & Leave"
-                    submitVariant="danger"
-                    onSubmit={() => {
-                        discardModal.hide();
-                        setEditedRecords(new Set()); // Clear to allow route navigation
-                        router.push(fallbackUrl);
-                    }}
-                    cancelLabel="Keep Editing"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
-                            <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
-                        </p>
+                                                                        }
+                                                                    }}
+                                                                    onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                    title={cellTitle}
+                                                                />
+                                                            ) : (
+                                                                <div
+                                                                    className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
+                                                                    style={{
+                                                                        minHeight: '32px',
+                                                                        cursor: isRowReadOnly ? 'default' : 'cell',
+                                                                        userSelect: 'none',
+                                                                        justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
+                                                                    }}
+                                                                    onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                    onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                >
+                                                                    {formattedVal}
+                                                                </div>
+                                                            )}
+                                                            {!isRowReadOnly && isSelected && (
+                                                                <div
+                                                                    className="fill-handle"
+                                                                    onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
+                                                                    title="Drag down to fill values"
+                                                                />
+                                                            )}
+                                                        </td>
+                                                    );
+                                                })}
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr style={{ height: '250px' }}>
+                                        <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                            {isCalculating ? (
+                                                <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                    <Spinner animation="border" size="md" variant="warning" className="mb-2" />
+                                                    <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
+                                                    <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
+                                                </div>
+                                            ) : (
+                                                <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                    <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
+                                                    <span className="fw-semibold">No records found</span>
+                                                    <span className="text-muted fs-12">There are no records matching your query.</span>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
                     </div>
-                </AppModal>
+                </CardBody>
+            </Card>
 
-                {/* Delete Confirmation Modal */}
-                <AppModal
-                    show={deleteConfirmModal.open}
-                    onHide={deleteConfirmModal.hide}
-                    title="Delete Payroll Record"
-                    showFooter={true}
-                    submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
-                    submitVariant="danger"
-                    onSubmit={handleConfirmDelete}
-                    cancelLabel="Cancel"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                    disabled={deletingRecord}
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
-                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
-                        </p>
+            {/* Summary panel */}
+            <PayrollSummaryMetrics
+                summaryTotals={summaryTotals}
+                formatCurrency={formatCurrency}
+                onViewBreakdown={breakdownModal.show}
+                isCalculating={isCalculating}
+                isSyncing={saving}
+                hasChanges={pendingChanges.length > 0}
+            />
+
+            {/* What those totals are made of — derived from the records on screen, so
+                    it follows the location filter the same way the tiles above it do. */}
+            <PayrollSummaryBreakdown
+                breakdown={summaryBreakdown}
+                formatCurrency={formatCurrency}
+                scopeLabel={selectedLocation || null}
+            />
+
+            {/* Add employees to an already-calculated run — only the new people are
+                    calculated, so the sheet's manual edits survive. */}
+            <AddEmployeesModal
+                show={addEmployeesModal.open}
+                onHide={addEmployeesModal.hide}
+                payrollRunId={requestId}
+                locations={runDetails?.locations || []}
+                onAdded={loadData}
+            />
+
+            {/* Breakdown dialog portal */}
+            <BreakdownModal
+                show={breakdownModal.open}
+                onHide={breakdownModal.hide}
+                records={isCalculating ? [] : filteredRecords}
+                dynamicKeys={dynamicKeys}
+            />
+
+            {/* Unsaved Changes Confirmation Modal */}
+            <AppModal
+                show={discardModal.open}
+                onHide={discardModal.hide}
+                title="Unsaved Changes"
+                showFooter={true}
+                submitLabel="Discard & Leave"
+                submitVariant="danger"
+                onSubmit={() => {
+                    discardModal.hide();
+                    setEditedRecords(new Set()); // Clear to allow route navigation
+                    router.push(fallbackUrl);
+                }}
+                cancelLabel="Keep Editing"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                        <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
                     </div>
-                </AppModal>
+                    <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Outstanding Items Modal */}
-                <OutstandingItemsModal
-                    show={showOutstandingModal}
-                    onHide={() => {
-                        setShowOutstandingModal(false);
-                        setSelectedOutstandingItems([]);
-                        setSelectedEmployeeForOutstanding('');
-                    }}
-                    employeeName={selectedEmployeeForOutstanding}
-                    outstandingItems={selectedOutstandingItems}
-                    formatCurrency={formatCurrency}
-                />
+            {/* Recalculate Confirmation Modal */}
+            <AppModal
+                show={recalculateConfirmModal.open}
+                onHide={recalculateConfirmModal.hide}
+                title="Recalculate Payroll Record"
+                showFooter={true}
+                submitLabel={recalculatingRecord ? "Recalculating..." : "Recalculate"}
+                submitVariant="primary"
+                onSubmit={handleConfirmRecalculate}
+                cancelLabel="Cancel"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+                disabled={recalculatingRecord}
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(13, 110, 253, 0.1)', color: '#0d6efd' }}>
+                        <IconifyIcon icon="solar:restart-broken" width="32" height="32" />
+                    </div>
+                    <h5 className="fw-bold text-dark mb-2">Recalculate Employee Record?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        Are you sure you want to recalculate the payroll record for <strong>{recordToRecalculate?.employee_name}</strong> ({recordToRecalculate?.employee_id_display || recordToRecalculate?.employee})? This will recompute all salary components, deductions, and tax values for this employee.
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Line Items Modal */}
-                <LineItemsModal
-                    show={showLineItemsModal}
-                    onHide={() => {
-                        setShowLineItemsModal(false);
-                        setSelectedRecordLineItems(null);
-                        setSelectedEmployeeName('');
-                    }}
-                    employeeName={selectedEmployeeName}
-                    lineItems={selectedRecordLineItems}
-                    formatCurrency={formatCurrency}
-                    parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
-                />
+            {/* Delete Confirmation Modal */}
+            <AppModal
+                show={deleteConfirmModal.open}
+                onHide={deleteConfirmModal.hide}
+                title="Delete Payroll Record"
+                showFooter={true}
+                submitLabel={deletingRecord ? "Deleting..." : "Delete Record"}
+                submitVariant="danger"
+                onSubmit={handleConfirmDelete}
+                cancelLabel="Cancel"
+                cancelVariant="outline-secondary"
+                centered={true}
+                size="md"
+                disabled={deletingRecord}
+            >
+                <div className="text-center py-3">
+                    <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="32" height="32" />
+                    </div>
+                    <h5 className="fw-bold text-dark mb-2">Delete Employee Record?</h5>
+                    <p className="text-muted fs-13 mb-0 px-2">
+                        Are you sure you want to delete the payroll record for <strong>{recordToDelete?.employee_name}</strong> ({recordToDelete?.employee_id_display || recordToDelete?.employee})? This action is permanent and cannot be undone.
+                    </p>
+                </div>
+            </AppModal>
 
-                {/* Disbursement Confirmation Modal */}
-                <DisbursementConfirmModal
-                    show={showDisbursementModal}
-                    onHide={() => setShowDisbursementModal(false)}
-                    employeeCount={selectedEmployeesForDisbursement.length}
-                    onSubmit={confirmDisbursement}
-                />
+            {/* Outstanding Items Modal */}
+            <OutstandingItemsModal
+                show={showOutstandingModal}
+                onHide={() => {
+                    setShowOutstandingModal(false);
+                    setSelectedOutstandingItems([]);
+                    setSelectedEmployeeForOutstanding('');
+                }}
+                employeeName={selectedEmployeeForOutstanding}
+                outstandingItems={selectedOutstandingItems}
+                formatCurrency={formatCurrency}
+            />
 
-                {/* Bulk Update Modal */}
-                <BulkUploadModal
-                    show={showBulkModal}
-                    onHide={() => setShowBulkModal(false)}
-                    title="Bulk Update Payroll Records"
-                    step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
-                    onDownloadTemplate={handleDownloadTemplate}
-                    onUpload={handleBulkUpload}
-                    submitting={submittingBulk}
-                    downloading={downloadingTemplate}
-                    error={modalError}
-                />
+            {/* Line Items Modal */}
+            <LineItemsModal
+                show={showLineItemsModal}
+                onHide={() => {
+                    setShowLineItemsModal(false);
+                    setSelectedRecordLineItems(null);
+                    setSelectedEmployeeName('');
+                }}
+                employeeName={selectedEmployeeName}
+                lineItems={selectedRecordLineItems}
+                formatCurrency={formatCurrency}
+                parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
+            />
 
-            </>
-        </PageAccessGuard>
+            {/* The same stepped modal the run page uses. Disbursing from the record
+                    sheet used to be an "are you sure?" that posted with no method, so which
+                    account the money left from depended on where you happened to press the
+                    button. One modal, one set of choices, either way in. */}
+            <PayrollDisbursementModal
+                show={showDisbursementModal}
+                onHide={() => setShowDisbursementModal(false)}
+                onSubmit={confirmDisbursement}
+                employees={disbursementCandidates}
+                roster={disbursementRoster}
+                companyId={companyId}
+                settings={disbursementSettings}
+                advices={advices}
+                submitting={isDisbursing}
+            />
+
+            {/* Bulk Update Modal */}
+            <BulkUploadModal
+                show={showBulkModal}
+                onHide={() => setShowBulkModal(false)}
+                title="Bulk Update Payroll Records"
+                step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
+                onDownloadTemplate={handleDownloadTemplate}
+                onUpload={handleBulkUpload}
+                submitting={submittingBulk}
+                downloading={downloadingTemplate}
+                error={modalError}
+            />
+
+        </>
+        </PageAccessGuard >
     );
 };
 

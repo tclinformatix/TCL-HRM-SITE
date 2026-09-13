@@ -5,14 +5,13 @@ import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import * as yup from 'yup'
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useNotificationContext } from '@/context/useNotificationContext'
+import { showToast } from '@/utils/toast'
 import { apiEndpoints, authUtils } from '@/utils/api'
 import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
 
 const useSignIn = () => {
   const [loading, setLoading] = useState(false)
   const { push } = useRouter()
-  const { showNotification } = useNotificationContext()
   const [redirectTo, setRedirectTo] = useState('/dashboards/analytics')
 
   // Get redirectTo parameter from URL
@@ -101,10 +100,7 @@ const useSignIn = () => {
         localStorage.removeItem('pending_user_id')
 
         // Show success notification
-        showNotification({
-          message: 'Successfully logged in. Redirecting....',
-          variant: 'success',
-        })
+        showToast('Successfully logged in. Redirecting...', 'success')
 
         // Redirect to dashboard or intended page
         setTimeout(() => {
@@ -116,10 +112,7 @@ const useSignIn = () => {
           // User needs email verification
           localStorage.setItem('pending_user_id', result.user_id)
 
-          showNotification({
-            message: result.message || 'Please verify your email. A new verification code has been sent.',
-            variant: 'warning',
-          })
+          showToast(result.message || 'Please verify your email. A new verification code has been sent.', 'warning')
 
           // Redirect to email verification page
           setTimeout(() => {
@@ -132,16 +125,10 @@ const useSignIn = () => {
             message: 'Invalid password',
           })
 
-          showNotification({
-            message: 'Invalid credentials. Please check your password.',
-            variant: 'danger',
-          })
+          showToast('Invalid credentials. Please check your password.', 'danger')
         } else {
           // Other 401 errors
-          showNotification({
-            message: result.error || 'Authentication failed',
-            variant: 'danger',
-          })
+          showToast(result.error || 'Authentication failed', 'danger')
         }
       } else if (response.status === 404) {
         // User not found
@@ -153,23 +140,14 @@ const useSignIn = () => {
           message: errorMessage,
         })
 
-        showNotification({
-          message: result.error || errorMessage,
-          variant: 'danger',
-        })
+        showToast(result.error || errorMessage, 'danger')
       } else {
         // Other error responses
-        showNotification({
-          message: result.error || 'An unexpected error occurred',
-          variant: 'danger',
-        })
+        showToast(result.error || 'An unexpected error occurred', 'danger')
       }
     } catch (error) {
       // console.error('Login error:', error);
-      showNotification({
-        message: 'Network error. Please check your connection and try again.',
-        variant: 'danger',
-      })
+      showToast('Network error. Please check your connection and try again.', 'danger')
     } finally {
       setLoading(false)
     }

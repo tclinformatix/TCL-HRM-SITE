@@ -25,6 +25,7 @@ const RaisedRequisitionFilters = ({
   onCreateClick = () => {},
   canAuditViewModel = false,
   onOpenHistory = () => {},
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -133,21 +134,18 @@ const RaisedRequisitionFilters = ({
       </Row>
 
       {/* Action Buttons */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showCreate={canCreate}
-            onCreate={onCreateClick}
-            createLabel="Raise Requisition"
-            createDisabled={!company}
-            showReset={true}
-            onReset={onClearFilters}
-            resetDisabled={activeFilterCount === 0}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Raise Requisition"
+        createDisabled={!company}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

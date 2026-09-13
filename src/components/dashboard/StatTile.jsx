@@ -19,30 +19,33 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * @param {string} [variant]  bootstrap color (primary/success/danger/warning/info/secondary/purple)
  * @param {string} [href]     deep-link target
  * @param {function} [onClick]
+ * @param {boolean} [active]  the filter this tile represents is currently applied
  */
-const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '', compact = false }) => {
+const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '', compact = false, active = false }) => {
   const [hover, setHover] = useState(false)
   const clickable = !!(href || onClick)
 
   const cardStyle = {
     transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-    borderRadius: '10px',
-    backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.025)`,
-    border: `1px solid rgba(var(--bs-${variant}-rgb), 0.15)`,
-    borderLeft: `3px solid var(--bs-${variant})`,
+    borderRadius: '12px',
+    backgroundColor: 'var(--bs-card-bg)',
+    border: `1px solid rgba(var(--bs-${variant}-rgb), ${active ? 0.45 : 0.2})`,
     cursor: clickable ? 'pointer' : 'default',
-    transform: hover && clickable ? 'translateY(-3px)' : 'none',
-    boxShadow: hover && clickable
-      ? '0 12px 20px -8px rgba(0, 0, 0, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.04)'
-      : '0 2px 4px rgba(0, 0, 0, 0.02)',
+    transform: hover && clickable ? 'translateY(-2px)' : 'none',
+    boxShadow: active
+      ? `0 0 0 2px rgba(var(--bs-${variant}-rgb), 0.25)`
+      : hover && clickable
+        ? '0 8px 20px -4px rgba(0, 0, 0, 0.2)'
+        : 'none',
   }
 
-  const iconSize = compact ? '28px' : '32px'
+  const iconSize = compact ? '30px' : '36px'
   const iconStyle = {
     width: iconSize,
     height: iconSize,
     borderRadius: '8px',
     backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.12)`,
+    border: `1px solid rgba(var(--bs-${variant}-rgb), 0.25)`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -87,7 +90,22 @@ const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick,
     return <Link href={href} className="text-decoration-none d-block h-100">{inner}</Link>
   }
   if (onClick) {
-    return <div role="button" onClick={onClick} className="h-100">{inner}</div>
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={active}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onClick(e)
+          }
+        }}
+        className="h-100">
+        {inner}
+      </div>
+    )
   }
   return inner
 }

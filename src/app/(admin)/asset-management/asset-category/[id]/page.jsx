@@ -18,7 +18,6 @@ import { useAssetTableConfig } from '../../asset/hooks/useAssetTableConfig'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { assetCategoryApi } from '../utils/assetCategoryApi'
 import { showToast } from '@/utils/toast'
-import useUrlFilter from '@/hooks/useUrlFilter'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
@@ -48,9 +47,7 @@ const AssetCategoryDetailsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const categoryId = params?.id
-  const patchUrl = useUrlFilter()
-
-  const parentCompanyId = searchParams?.get('company_id') || searchParams?.get('companyId')
+  const parentCompanyId = searchParams?.get('company') || searchParams?.get('company_id') || searchParams?.get('companyId')
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, can: categoryCan } = useModulePermissions('asset-category', [
@@ -193,7 +190,7 @@ const AssetCategoryDetailsPage = () => {
     company: parentCompanyId || category?.company_id || category?.company?.id || category?.company || '',
     router,
     can: subCategoryCan,
-    onView: (row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}`),
+    onView: (row) => router.push(`/asset-management/asset-sub-category/${row.id}?company=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}`),
     onDelete: (row) => {
       setSelectedSubCategory(row)
       setShowSubCategoryDeleteModal(true)
@@ -367,10 +364,6 @@ const AssetCategoryDetailsPage = () => {
       })
 
       const resolvedCompanyId = details?.company
-      if (resolvedCompanyId && !parentCompanyId) {
-        patchUrl('company_id', resolvedCompanyId)
-      }
-
       const companyId = parentCompanyId || resolvedCompanyId
       if (companyId) {
         const utils = await assetCategoryApi.getUtils(companyId)
@@ -414,14 +407,14 @@ const AssetCategoryDetailsPage = () => {
   const handleBack = useCallback(() => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
     const params = new URLSearchParams()
-    if (companyId) params.set('company_id', String(companyId))
+    if (companyId) params.set('company', String(companyId))
     router.push(`/asset-management/asset-category?${params.toString()}`)
   }, [parentCompanyId, category, router])
 
   const handleDeleteSuccess = useCallback(() => {
     const companyId = parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''
     const params = new URLSearchParams()
-    if (companyId) params.set('company_id', String(companyId))
+    if (companyId) params.set('company', String(companyId))
     router.push(`/asset-management/asset-category?${params.toString()}`)
   }, [parentCompanyId, category, router])
 
@@ -625,12 +618,12 @@ const AssetCategoryDetailsPage = () => {
   }, [requirementLevels])
 
   // ── Render loading state ───────────────────────────────────────────────────
-  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
+  if (permissionsLoading || pageLoading || fieldReqPermissionsLoading || !category) {
     return (
       <LoadingComponent
         subName="Asset Management"
         title="Asset Category Details"
-        message={permissionsLoading || fieldReqPermissionsLoading ? 'Checking Permissions...' : 'Loading details...'}
+        message="Loading details…"
       />
     )
   }
@@ -939,7 +932,7 @@ const AssetCategoryDetailsPage = () => {
                   fetchSubCategories(1, size, activeSubCategoriesSearch.current)
                 }}
                 onPageChange={(p) => fetchSubCategories(p, subCategoriesPageSize, activeSubCategoriesSearch.current)}
-                onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
+                onRowClick={(row) => router.push(`/asset-management/asset-sub-category/${row.id}?company=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
                 searchActions={
                   subCategoryCan.create && (
                     <AppButton
@@ -978,7 +971,7 @@ const AssetCategoryDetailsPage = () => {
                   fetchAssets(1, size, activeAssetsSearch.current)
                 }}
                 onPageChange={(p) => fetchAssets(p, assetsPageSize, activeAssetsSearch.current)}
-                onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company_id=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
+                onRowClick={(row) => router.push(`/asset-management/asset/${row.id}?company=${parentCompanyId || category?.company_id || category?.company?.id || category?.company || ''}&from=asset-category&source_id=${categoryId}`)}
                 searchActions={
                   assetCan.create && (
                     <AppButton

@@ -11,6 +11,9 @@ import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import ResetButton from '@/components/ui/buttons/ResetButton'
 import { useChequeTableConfig } from '../hooks/useChequeTableConfig'
 import ChequeModal from '../modals/ChequeModal'
 import ChequeActionModal from '../modals/ChequeActionModal'
@@ -24,7 +27,18 @@ import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import { chequeApi } from '../utils/chequeApi'
 import { DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
-const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
+const ChequeTableSection = ({
+  mode = 'register',
+  companyId,
+  companyOptions,
+  onCompany,
+  bankAccount,
+  bankAccounts,
+  bankAccountOptions,
+  onBank,
+  uiPermissions,
+  showAlert,
+}) => {
   const isPdc = mode === 'pdc'
   const searchParams = useSearchParams()
 
@@ -197,8 +211,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     auditViewModel: uiPermissions.canAuditViewModel,
   }
 
-  const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
-
   const filterFieldMeta = useMemo(() => {
     return isPdc
       ? [{ key: 'direction', label: 'Direction', options: DIRECTIONS }]
@@ -209,16 +221,40 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   }, [isPdc])
 
   const appliedFilters = useMemo(() => {
-    return filterFieldMeta
+    const list = []
+    if (bankAccount) {
+      list.push({
+        key: 'bank',
+        label: 'Bank Account',
+        value: bankAccountOptions?.find((o) => String(o.value) === String(bankAccount))?.label ?? bankAccount,
+      })
+    }
+    filterFieldMeta
       .filter(({ key }) => activeFilters[key] !== '' && activeFilters[key] !== null && activeFilters[key] !== undefined)
-      .map(({ key, label, options }) => ({
-        key,
-        label,
-        value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
-      }))
-  }, [activeFilters, filterFieldMeta])
+      .forEach(({ key, label, options }) => {
+        list.push({
+          key,
+          label,
+          value: options.find((o) => String(o.value) === String(activeFilters[key]))?.label ?? activeFilters[key],
+        })
+      })
+    return list
+  }, [activeFilters, filterFieldMeta, bankAccount, bankAccountOptions])
 
-  const handleRemoveFilter = (key) => handleFilterChange(key, '')
+  const activeFilterCount = appliedFilters.length
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'bank') {
+      onBank?.('')
+    } else {
+      handleFilterChange(key, '')
+    }
+  }
+
+  const handleClearFilters = useCallback(() => {
+    setSearchText('')
+    patchUrl({ bank: '', direction: '', status: '', search: '', page: '1' })
+  }, [patchUrl, setSearchText])
 
   return (
     <ModuleStateGuard
@@ -228,10 +264,34 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
       subName="Accounting"
       title={isPdc ? 'PDC Register' : 'Cheque Register'}
     >
-      <div className="px-3 pt-3">
-        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
+      <div className="px-3 pt-2">
+        <FilterContainer
+          sticky={false}
+          activeFilterCount={activeFilterCount}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
+        >
           <Row className="g-2 align-items-end">
-            <Col md={3}>
+            <Col md={isPdc ? 4 : 3}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => onCompany?.(e.target.value)}
+                placeholder="Select company..."
+              />
+            </Col>
+            <Col md={isPdc ? 4 : 3}>
+              <UniversalSearchableDropdown
+                label="Bank Account"
+                options={bankAccountOptions}
+                value={bankAccount}
+                onChange={(e) => onBank?.(e.target.value)}
+                placeholder="All bank accounts"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={isPdc ? 4 : 3}>
               <UniversalSearchableDropdown
                 label="Direction"
                 options={DIRECTIONS}
@@ -254,8 +314,16 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
               </Col>
             )}
           </Row>
-          <Row className="mt-2">
-            <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          <Row className="mt-2" data-filter-actions="true">
+            <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 pb-1">
+              <ResetButton
+                onClick={handleClearFilters}
+                disabled={activeFilterCount === 0}
+              />
+              <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={recordActions.modelHistoryModal.show}
+              />
               {!isPdc && uiPermissions.canCreate && (
                 <RichActionDropdown
                   id="new-cheque-dropdown"
@@ -278,10 +346,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
                   ]}
                 />
               )}
-              <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={recordActions.modelHistoryModal.show}
-              />
             </Col>
           </Row>
         </FilterContainer>

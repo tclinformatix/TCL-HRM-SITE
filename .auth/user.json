@@ -1,0 +1,101 @@
+{
+  "cookies": [
+    {
+      "name": "__REBACK_NEXT_CONFIG__",
+      "value": "%7B%22theme%22%3A%22light%22%2C%22topbarTheme%22%3A%22light%22%2C%22menu%22%3A%7B%22theme%22%3A%22light%22%2C%22size%22%3A%22default%22%7D%7D",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1818586236,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "next-auth.csrf-token",
+      "value": "3f1bed56862ff1f89938cbaff85f373dfdd913ea6da0e69ada2748890d062073%7Cbd7c34360e3a9480117169d3e1416ff24832c444e84752cb25b4fc25dea67a1f",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "next-auth.callback-url",
+      "value": "http%3A%2F%2Flocalhost%3A3000",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:3000",
+      "localStorage": [
+        {
+          "name": "nextauth.message",
+          "value": "{\"event\":\"session\",\"data\":{\"trigger\":\"getSession\"},\"timestamp\":1787050238}"
+        },
+        {
+          "name": "user_id",
+          "value": "03fa41dc-54ec-440d-92cc-5b86466f3acf"
+        },
+        {
+          "name": "_backup_sec_refresh_token",
+          "value": "eyJkIjoiOTk5OTVlNmY3OTFmN2ZiZWVkN2NlZGFlZWRkZTBlOWU1OTVlZWRhZTA5N2MwZjllNmVhZTBmZWVkZGRlMGZlZWVkNmZhYzllZGQxZmRkNWZkZDFmZGM5ZWRkMWZkZDVmMGU1OTNmMWY1OWFlNTk1YzFmZWYxZTZjMmUyZTFmNWY2ZTJlMWY1ZjBkMGNhYzNmOGMyZjljOWU0ZDU5M2Y5ZWFlZDkxZjVmMWUyZThjMmY2ZjJmMWU2YzZkZWUxZjVmNmUyZTFmNWY4ZWVlZWM1ZmRkMWY3ZTllM2RlZmZjOWU4Y2RmZmM5ZThjZGZmYzllOGMxZTFmNWZkZGRlMGZlZTZlYWUwZmVlZGRkZTBmZWUzZGVmOWM5ZWRkMWZkZDVmZGQxZmRjOWVkZDFmN2YyZjFkNmYxZjBjNWRjZDNlYWUzZGM5MWY5ZWJlY2M0OWVmNDk2ZjNlN2Y1OWM5NDkxZjFkZWZjZWVmM2U0ZDljMmY3OTBjMmU1Yzc5M2QzZjdmM2QxZjJmMmZkZDNjOWM1YzdlZDkxZmVmMTkxZTBmOWUxZDFlOGNlZjRkOGM4YzllZWZjYzljMGY1ZDRkOGM5ZWVmNmZmYzBmZGQ3YzljNWNlZjJlMGU5ZTE5OGM4YzVjZmU2ZjU5MGY0OTJlNTk2ZmFlNmUwZjFmMWZjZGZjNWMzZjBjZmMwZmNkNWUwZjFjZWYwZDljNmYxZTE5MWU1YzVjZWUwZjBmNzk4YzFmNWM0ZjhjM2YxZmNmMmU5Y2VmZmVjYzhjM2YyOWVmOGM2Y2VlYWVjZjdmMGY4YzU5NWNiYzZmZmMwZjZkMTk0OTJmNGY0ZDljMGZkZDQ5MWY1YzVjNmY4YzBmMDlhZTNlMmZlZjJmZWRkZjFmMTkxZTllZWU0ZDNmMGY0OWZjMWUyZmVmNGRjZjBmNWQ0ZDJmOWVlZTBjZmMzZjc5OGMxZjVjNGY4YzY5NWNjZTZmM2Y3Y2ZlYWUxZTBmZWQ0OWZjNWNhZTBjY2YyZjFlNTk0OTllYWM0ZGFjMGYwOWQ5OWM1Y2VlNmVlYzZmY2YyZTNmNWM3OThjYWMwZjI5OGNmYzVjYmU4Yzc5ZWYxZTE5MWZhZWVjNmYyZjBmNjlmYzQ5NWZlYzZmZWMyZjBkOGM0OTdjZWVhZTFmZGYyOWVmMmY2Y2VjNTk5YzJmMGRhZTNmNWMyZDRkM2Y3ZjdkZWUxZTNmOGM2ZTBmYmU3ZGVlM2U2YzQ5ZWVlY2RmM2RiYzFmMWM4YzE5N2ZiZWZlYWVmYzJmZGY2ZTc5NWNlZWVmMGY3ZjBlYWUzZmFlN2YxOTNmN2ZlZDhjMWY1Y2JlMmUwZjdmMjkyZjJmN2ZmZThjNjkwZjRkYWU2OTZmZGNjYzljN2YxOTJmOWM5ZWRkMWY3ZjVmZWQxZmRjOWVkZDFmN2ZkZjQ5MmUzZWVmZGRkZTBmZWU3ZTBjMGZlZSIsInMiOiJwZ2QxbTg0byIsInYiOjF9"
+        },
+        {
+          "name": "iconify-count",
+          "value": "1"
+        },
+        {
+          "name": "iconify-version",
+          "value": "iconify2"
+        },
+        {
+          "name": "__REBACK_NEXT_CONFIG__",
+          "value": "{\"theme\":\"light\",\"topbarTheme\":\"light\",\"menu\":{\"theme\":\"light\",\"size\":\"default\"}}"
+        },
+        {
+          "name": "company_id",
+          "value": "2"
+        },
+        {
+          "name": "_backup_sec_access_token",
+          "value": "eyJkIjoiOTk1ZjQ5YWU4Y2ZjZWQ5ZTc5N2NlZDllZGQ1ZTBmYWUzZDdjMGViZTc5MWUwZjVmZWQxZmRjOWVkZDFmZGQ3YzQ5ZWVlYzllOGM5ZWZjOWU4Y2RlZWM5ZThjOWU0OTVmMGQyZTJmMGMwZjBkM2UyZjNlY2QzZjZmNmUyZTFmNWY2ZTJlMWY2Yzc5NGQyZmVmOGNlZTBmNWMwZDJlMGYwZjRmMmUxZTZmNmZlZjJmMWYyZWNkNjk1YzdlMmUxZjVmNmUyZTQ5N2ZkZGRlZmM5ZThjNWUwZTdjM2VlZTBmZWUzZWVlMGZlZTNlZWUwZmVlNmUyZWZjOWVkZDFmN2Y1ZmVkMWZkYzllZGQxZjdlN2M5Y2VlZWM5ZThjOWVmYzllOGNkZWVjOWU4Y2ZjMmU2ZjJlOGM4YzFjZmVhZWVkNWY1YzZlY2UxZjRkZWZhYzFjOWU4YzY5MGZlZDhjZmNhZWNlMGQ2OTZmM2Y4Y2VkNWZkZWQ5Njk3ZjQ5YWU2OWFlYmVlZmNmMmZlZjJmNTljZjljMGM1OWVmM2RjY2VjOGUxOWJjMWY1YzVjNGQ5YzZmZGQ0OTFmNmM1YzRkOWMwZjNkZmMyZTZmNGY4YzljMmYxZmNkZmM1Y2JlNTkzZjBmNTk1ZWVkNWY1YzBjY2YxZjFlMTkxZTBjYWUwYzhjM2YzZDFmMmUyZjllNGQ5YzFmY2Y1OTFlOWUyZTU5OWMzZjI5MmVmYzVjZWVlZjBmN2YwZTRkMmU3YzE5M2Q2OWRmN2QxOTFlM2ZmYzhjNjkwYzRkOGMxZjZjN2U0ZGNmM2YwOThjMmUyZmVmMGQ5YzNmMGQ4YzU5MGM2ZjRkOWMzZjA5MmVmYzVjYWU2ZjBmNmZjZTRkMmU5ZTZmNmYyZjNmZWRmY2ZjNWNiZThjOWM2ZjVkOGM1OTllMmY2ZjFmMGY1OWZjMmY2Y2VlZWYwZjdmMGYyZTNlOWUzZDU5M2Y3ZmVkYWU5YzFjYWU4Y2NmNWYxZjE5NDkwY2VjNmY0OTBmZWQxZmZjNWM0ZjhjM2YxZmRmOGMyZTdjZmVhZTFlMGZlZDQ5ZmM1Y2FlNmUwZjBmNWQ1OTFmMWM2ZDRkYWMwZjA5ZDk5YzVjZWUwY2NlNWNkZjRkMmY1Yzc5OGMzZjdmMjkxOTFlM2Y1YzRkOWMwZmNmOGMyZjVjMmQ0ZDNmN2Y3ZGVlMWUzZjhjNmUwZmJlN2RlZTNlNmM0OWVlZWNkZjNkYmMxZjFjOGMxOTdmYmVmZWFlZmMyZmRmNmU3OTVjZWVlZjBmN2YwZWFlM2ZhZTdmMTkzZjdmZWQ4YzFmNWNiZTJlMGY3ZjI5MmYyZjdmZmU4YzY5MGY0ZGFlNjk2ZmRjY2M5YzdmMTkyZjljOWVkZDFmN2Y1ZmVkMWZkYzllZGQxZjdmZGY0OTJlM2VlZmRkZGUwZmVlN2UwYzBmZWUiLCJzIjoiczVlZHQ3enciLCJ2IjoxfQ=="
+        },
+        {
+          "name": "employee_id",
+          "value": "TCL10001"
+        },
+        {
+          "name": "_backup_sec_access_token_time",
+          "value": "1787050237739"
+        },
+        {
+          "name": "_backup_sec_refresh_token_time",
+          "value": "1787050237740"
+        },
+        {
+          "name": "sec_stable_fp",
+          "value": "AA///p0+2KAAAABklEQVQDAOM1mi2eeZwmAAAAAElFTkSuQmCC"
+        },
+        {
+          "name": "user_data",
+          "value": "{\"id\":\"03fa41dc-54ec-440d-92cc-5b86466f3acf\",\"employee_id\":\"TCL10001\",\"company_id\":2,\"username\":\"TCL10001\",\"email\":null,\"is_staff\":false,\"is_active\":true,\"is_verified\":true,\"date_joined\":\"2026-06-17T11:00:30.307673+06:00\",\"last_login\":\"2026-08-18T16:50:37.694647+06:00\",\"is_employee\":true}"
+        },
+        {
+          "name": "username",
+          "value": "TCL10001"
+        },
+        {
+          "name": "iconify0",
+          "value": "{\"cached\":496402,\"provider\":\"\",\"data\":{\"prefix\":\"solar\",\"lastModified\":1786621757,\"aliases\":{},\"width\":24,\"height\":24,\"icons\":{\"eye-line-duotone\":{\"body\":\"<g fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"1.5\\\"><path d=\\\"M3.27489 15.2957C2.42496 14.1915 2 13.6394 2 12C2 10.3606 2.42496 9.80853 3.27489 8.70433C4.97196 6.49956 7.81811 4 12 4C16.1819 4 19.028 6.49956 20.7251 8.70433C21.575 9.80853 22 10.3606 22 12C22 13.6394 21.575 14.1915 20.7251 15.2957C19.028 17.5004 16.1819 20 12 20C7.81811 20 4.97196 17.5004 3.27489 15.2957Z\\\" opacity=\\\".5\\\"/><path d=\\\"M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z\\\"/></g>\"}}}}"
+        }
+      ]
+    }
+  ]
+}

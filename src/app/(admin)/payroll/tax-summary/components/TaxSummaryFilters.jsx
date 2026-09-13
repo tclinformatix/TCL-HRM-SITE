@@ -79,7 +79,7 @@ const TaxSummaryFilters = ({
         responseKey: 'locations',
         label: 'Location',
         valueKey: 'id',
-        labelKey: (loc) => `${loc.location_code} - ${loc.name}`,
+        labelKey: (loc) => `${loc.name}`,
       },
     },
     { syncUrl: false }

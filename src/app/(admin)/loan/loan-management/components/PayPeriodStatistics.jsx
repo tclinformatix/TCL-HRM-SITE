@@ -8,7 +8,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { useLoanRepaymentTableConfig } from '../hooks/useLoanRepaymentTableConfig';
 
-const PayPeriodStatistics = ({ statistics, loading, onView }) => {
+const PayPeriodStatistics = ({ statistics, loading, onView, onClose }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedLocation, setSelectedLocation] = useState('');
 
@@ -121,7 +121,7 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
                         </small>
                     </div>
                 </div>
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2 flex-wrap w-100 w-sm-auto justify-content-start justify-content-sm-end">
                     {locationOptions.length > 0 && (
                         <div style={{ width: '220px' }}>
                             <UniversalSearchableDropdown
@@ -141,6 +141,16 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
                         onChange={setSearchTerm}
                         placeholder="Search employee..."
                     />
+                    {onClose && (
+                        <button
+                            type="button"
+                            className="btn btn-link p-1 text-muted hover-danger text-decoration-none d-flex align-items-center ms-1"
+                            onClick={onClose}
+                            title="Close Analytics"
+                        >
+                            <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                        </button>
+                    )}
                 </div>
             </CardHeader>
             <CardBody className="p-3">

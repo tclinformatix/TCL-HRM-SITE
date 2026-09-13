@@ -1,6 +1,4 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import React, { useState, useEffect } from 'react'
 import { Card, CardBody, CardHeader, InputGroup, Form, Badge, Row, Col } from 'react-bootstrap'
@@ -8,6 +6,8 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import TableView from '@/components/table/TableView'
 import PaginationBar from '@/components/table/PaginationBar'
+import TableSearch from '@/components/table/TableSearch'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const TableStyles = () => (
@@ -17,8 +17,8 @@ const TableStyles = () => (
       text-underline-offset: 4px;
     }
     .quick-add-row {
-      background-color: #fcfcfc;
-      border-bottom: 1px solid #eee;
+      background-color: var(--bs-tertiary-bg);
+      border-bottom: 1px solid var(--bs-border-color);
     }
   `}</style>
 )
@@ -80,7 +80,7 @@ function MessFoodingCollectionTableSection({
   return (
     <Card className="border-0 shadow-sm">
       <TableStyles />
-      <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
+      <CardHeader className="py-2.5 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <div className="d-flex align-items-center gap-2">
             {company && payPeriod && header && canCreate && (
@@ -98,7 +98,7 @@ function MessFoodingCollectionTableSection({
             <small className="text-muted ms-2">
               {company && payPeriod && header && !loading && (
                 <>
-                  <span className="fw-semibold text-dark">{pagination.totalRecords}</span> records
+                  <span className="fw-semibold text-body">{pagination.totalRecords}</span> records
                 </>
               )}
             </small>
@@ -106,122 +106,108 @@ function MessFoodingCollectionTableSection({
 
           <div className="d-flex align-items-center gap-3">
             {company && payPeriod && header && !loading && (
-              <Badge bg="warning" className="bg-opacity-10 text-warning fs-13 py-1 px-2 border border-warning border-opacity-10">
+              <Badge bg="primary-subtle" className="text-primary border border-primary-subtle fs-13 py-1.5 px-3 rounded-pill fw-semibold font-monospace">
                 Total: {Number(grandTotalCollection).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </Badge>
             )}
 
             {!hideSearch && (
-              <div style={{ width: 320 }}>
-                <InputGroup size="sm">
-                  <InputGroup.Text className="bg-light border-end-0">
-                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                  </InputGroup.Text>
-                  <Form.Control
-                    className="border-start-0 bg-light"
-                    type="text"
-                    placeholder="Search by Employee..."
-                    value={searchText}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    disabled={!company || searchDisabled}
-                    autoComplete="off"
-                  />
-                  {searchText && (
-                    <AppButton variant="outline-secondary" onClick={onClearSearch}>
-                      <IconifyIcon icon="solar:close-circle-broken" />
-                    </AppButton>
-                  )}
-                </InputGroup>
-              </div>
+              <TableSearch
+                value={searchText}
+                onChange={onSearchChange}
+                placeholder="Search by Employee..."
+                disabled={!company || searchDisabled}
+                width={320}
+              />
             )}
           </div>
         </div>
       </CardHeader>
 
       <CardBody className="p-0">
-          {showQuickAdd && canCreate && (
-            <div className="quick-add-row px-3 py-2 border-bottom">
-              <Form onSubmit={handleSave}>
-                <Row className="g-2 align-items-center">
-                  <Col md={5}>
-                    <UniversalSearchableDropdown
-                      options={employeeOptions}
-                      value={quickAddData.employee}
-                      onChange={(e) => handleQuickAddChange('employee', e.target.value)}
-                      placeholder="Select Employee"
-                      showIcon={false}
-                      size="sm"
-                      hideLabel
-                    />
-                  </Col>
-                  <Col md={3}>
-                    <UniversalDatePicker
-                      type="date"
-                      size="sm"
-                      value={quickAddData.date}
-                      onChange={(e) => handleQuickAddChange('date', e.target.value)}
-                      min={selectedPeriodDetails?.start_date}
-                      max={selectedPeriodDetails?.end_date}
-                      required
-                    />
-                  </Col>
-                  <Col md={2}>
-                    <Form.Control
-                      type="number"
-                      size="sm"
-                      placeholder="Amount"
-                      value={quickAddData.amount}
-                      onChange={(e) => handleQuickAddChange('amount', e.target.value)}
-                      required
-                      min="0"
-                    />
-                  </Col>
-                  <Col md={2}>
-                    <AppButton 
-                      type="submit"
-                      variant="success" 
-                      size="sm" 
-                      className="w-100 fw-bold py-1" 
-                      disabled={submittingQuickAdd || !quickAddData.employee || !quickAddData.date || !quickAddData.amount}
-                    >
-                      {submittingQuickAdd ? (
-                        <span className="spinner-border spinner-border-sm" />
-                      ) : (
-                        "Save"
-                      )}
-                    </AppButton>
-                  </Col>
-                </Row>
-              </Form>
-            </div>
-          )}
+        {showQuickAdd && canCreate && (
+          <div className="quick-add-row px-3 py-2 border-bottom">
+            <Form onSubmit={handleSave}>
+              <Row className="g-2 align-items-center">
+                <Col md={5}>
+                  <UniversalSearchableDropdown
+                    options={employeeOptions}
+                    value={quickAddData.employee}
+                    onChange={(e) => handleQuickAddChange('employee', e.target.value)}
+                    placeholder="Select Employee"
+                    showIcon={false}
+                    size="sm"
+                    hideLabel
+                  />
+                </Col>
+                <Col md={3}>
+                  <UniversalDatePicker
+                    type="date"
+                    size="sm"
+                    value={quickAddData.date}
+                    onChange={(e) => handleQuickAddChange('date', e.target.value)}
+                    min={selectedPeriodDetails?.start_date}
+                    max={selectedPeriodDetails?.end_date}
+                    required
+                  />
+                </Col>
+                <Col md={2}>
+                  <Form.Control
+                    type="number"
+                    size="sm"
+                    placeholder="Amount"
+                    value={quickAddData.amount}
+                    onChange={(e) => handleQuickAddChange('amount', e.target.value)}
+                    required
+                    min="0"
+                  />
+                </Col>
+                <Col md={2}>
+                  <AppButton 
+                    type="submit"
+                    variant="success" 
+                    size="sm" 
+                    className="w-100 fw-bold py-1" 
+                    disabled={submittingQuickAdd || !quickAddData.employee || !quickAddData.date || !quickAddData.amount}
+                  >
+                    {submittingQuickAdd ? (
+                      <span className="spinner-border spinner-border-sm" />
+                    ) : (
+                      "Save"
+                    )}
+                  </AppButton>
+                </Col>
+              </Row>
+            </Form>
+          </div>
+        )}
 
-          <TableView
-            data={data}
-            columns={columns}
-            actions={actions}
-            loading={loading}
-            onRowClick={onRowClick}
-            rowClassName={rowClassName}
-            emptyText={
-              !company 
-                ? 'Select a company to load records.' 
-                : !payPeriod 
-                  ? 'Please select a Pay Period.' 
-                  : !header
-                    ? 'Please select a Mess Fooding Header.'
-                    : 'No records found.'
-            }
-            emptyAction={company && payPeriod && header && !loading ? emptyAction : null}
-          />
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={loading}
+          onRowClick={onRowClick}
+          rowClassName={rowClassName}
+          emptyText={
+            !company 
+              ? 'Select a company to load records.' 
+              : !payPeriod 
+                ? 'Please select a Pay Period.' 
+                : !header
+                  ? 'Please select a Mess Fooding Header.'
+                  : 'No records found.'
+          }
+          emptyAction={company && payPeriod && header && !loading ? emptyAction : null}
+        />
 
-          {company && payPeriod && header && !loading && data.length > 0 && (
-            <div className="p-3 border-top">
-              <PaginationBar info={pagination} onPageChange={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
-            </div>
-          )}
-        </CardBody>
-      </Card>
+        {company && payPeriod && header && !loading && data.length > 0 && (
+          <div className="p-3 border-top">
+            <PaginationBar info={pagination} onPageChange={onPageChange} pageSize={pageSize} onPageSizeChange={onPageSizeChange} />
+          </div>
+        )}
+      </CardBody>
+    </Card>
   )
 }
 

@@ -223,10 +223,10 @@ const EditLayerModal = ({
         </Col>
       </Row>
 
-      {loadingDetail || loadingEmployees ? (
+      {loadingDetail ? (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
-          <p className="mt-2 text-muted">Loading employees…</p>
+          <p className="mt-2 text-muted">Loading layer details…</p>
         </div>
       ) : (
         <SearchableCheckboxList
@@ -243,6 +243,7 @@ const EditLayerModal = ({
           hasMore={Boolean(hasMoreMap.employee)}
           onLoadMore={() => handleLoadMore('employee')}
           loadMoreLoading={loadingMoreMap.employee}
+          loading={loadingEmployees}
         />
       )}
 

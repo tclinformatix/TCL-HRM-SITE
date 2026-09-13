@@ -259,7 +259,7 @@ const EmployeeSalaryStructurePage = () => {
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-salary-structures', [
+    } = usePagePermissions('employee-salary-structure', [
         'view', 'create', 'update', 'delete'
     ]);
 
@@ -393,6 +393,8 @@ const EmployeeSalaryStructurePage = () => {
             fetchEmployeesWithoutStructure();
             fetchFilterData();
             fetchAllEmployees();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchAssignments, fetchRelatedData, fetchEmployeesWithoutStructure, fetchFilterData, fetchAllEmployees]);
 
@@ -922,7 +924,7 @@ const EmployeeSalaryStructurePage = () => {
     }
 
     return (
-        <PageAccessGuard featureName="employee-salary-structures" requiredAction="view">
+        <PageAccessGuard featureName="employee-salary-structure" requiredAction="view">
             <>
                 <PageTitle title="Employee Salary Structure Assignment" />
 

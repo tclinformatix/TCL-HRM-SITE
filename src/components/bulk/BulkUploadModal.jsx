@@ -53,6 +53,7 @@ const BulkUploadModal = ({
   onHide,
   api,
   company,
+  can = {},
   title = 'Bulk Upload',
   onCompleted,
   /** Extra query params passed to the template download (spec-specific context). */
@@ -77,19 +78,43 @@ const BulkUploadModal = ({
     [specs, specKey],
   )
 
+  const getFormatAllowed = useCallback((fmtKey) => {
+    // If backend provided formats array, check it
+    const entry = activeSpec?.formats?.find((item) => item.value === fmtKey)
+    if (entry) return entry
+
+    // Fallback: check UI permissions object
+    const permKey = fmtKey === 'xlsx' ? 'bulkUploadExcel' : fmtKey === 'csv' ? 'bulkUploadCsv' : 'bulkUploadJson'
+    if (can && can[permKey] !== undefined) {
+      return {
+        allowed: Boolean(can[permKey]),
+        reason: can[permKey] ? '' : 'You do not have permission for this format',
+      }
+    }
+
+    return { allowed: true, reason: '' }
+  }, [activeSpec, can])
+
   const formatState = useMemo(() => {
-    const entry = activeSpec?.formats?.find((item) => item.value === format)
-    return entry || { allowed: true, reason: '' }
-  }, [activeSpec, format])
+    return getFormatAllowed(format)
+  }, [getFormatAllowed, format])
 
   // Not one permission among the three. Worth detecting as its own case: three
   // identically greyed cards under a green button that cannot be pressed reads as a
   // broken screen, not as "you are not allowed to do this".
   const permissionBlock = useMemo(() => {
     const formats = activeSpec?.formats
-    if (!formats?.length || formats.some((entry) => entry.allowed)) return null
-    return formats.map((entry) => entry.action).filter(Boolean)
-  }, [activeSpec])
+    if (formats?.length) {
+      if (formats.some((entry) => entry.allowed)) return null
+      return formats.map((entry) => entry.action).filter(Boolean)
+    }
+
+    // Check with can
+    if (can && (can.bulkUploadExcel || can.bulkUploadCsv || can.bulkUploadJson)) {
+      return null
+    }
+    return ['bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json']
+  }, [activeSpec, can])
 
   // ── Load the feature's specs + per-format permissions ─────────────────────
   useEffect(() => {
@@ -109,13 +134,24 @@ const BulkUploadModal = ({
         if (allowed) setFormat(allowed.value)
       })
       .catch((err) => {
-        if (!cancelled) setOptionsError(err.message || 'Could not load the upload options.')
+        if (!cancelled) {
+          const msg = err.message || 'Could not load the upload options.'
+          setOptionsError(msg)
+          showToast(msg, 'danger')
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingOptions(false)
       })
     return () => { cancelled = true }
   }, [show, company, api])
+
+  // Toast on job error
+  useEffect(() => {
+    if (error) {
+      showToast(error, 'danger')
+    }
+  }, [error])
 
   // Fully reset when the modal closes, so reopening never shows a stale job.
   useEffect(() => {
@@ -246,9 +282,6 @@ const BulkUploadModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {error ? <Alert variant="danger" className="fs-13">{error}</Alert> : null}
-        {optionsError ? <Alert variant="danger" className="fs-13">{optionsError}</Alert> : null}
-
         {/* ── Choose: spec, format, template, file ───────────────────────── */}
         {stage === STAGE.CHOOSE ? (
           loadingOptions ? (
@@ -301,8 +334,8 @@ const BulkUploadModal = ({
               <div className="mb-1 fs-13 fw-semibold">Step 1 — pick a format and download the template</div>
               <div className="d-flex flex-wrap gap-2 mb-3">
                 {Object.entries(BULK_FORMATS).map(([key, meta]) => {
-                  const state = activeSpec?.formats?.find((item) => item.value === key)
-                  const allowed = state ? state.allowed : true
+                  const state = getFormatAllowed(key)
+                  const allowed = state.allowed
                   const selected = format === key
                   return (
                     <button

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -9,7 +10,9 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import useTabState from '@/hooks/useTabState'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
@@ -21,7 +24,7 @@ import EditAdvanceRequestModal from '../../employees/employee-salary-advance-req
 import RecoveryScheduleTab from '../salary-advance-management/components/RecoveryScheduleTab'
 import EmployeeAdvanceHistoryTab from '../salary-advance-management/components/EmployeeAdvanceHistoryTab'
 
-import PortfolioKpiTile from '../../loan/my-loans/components/PortfolioKpiTile'
+import KpiTile from '@/components/ui/KpiTile'
 import PendingRequestsTab from '../../loan/my-loans/components/PendingRequestsTab'
 import ActiveLoanSelector from '../../loan/my-loans/components/ActiveLoanSelector'
 
@@ -38,6 +41,7 @@ const FEATURE_NAME = 'my-advances'
  * endpoint the request page uses.
  */
 const MyAdvancesPage = () => {
+  const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view',
     'create',
@@ -57,6 +61,9 @@ const MyAdvancesPage = () => {
 
   const createModal = useModal()
   const editModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const openDetails = useCallback((id) => router.push(`/salary/my-advances/${id}`), [router])
 
   const loadPortfolio = useCallback(async () => {
     setLoading(true)
@@ -121,12 +128,16 @@ const MyAdvancesPage = () => {
     }
   }
 
-  const handleUpdate = async (formData) => {
-    if (!editRecord?.id) return
+  // EditAdvanceRequestModal calls back as (recordId, payload) — not (payload)
+  // like its loan counterpart. Taking a single argument here meant the record id
+  // arrived as the payload and the edited fields were dropped entirely.
+  const handleUpdate = async (recordId, payload) => {
+    const targetId = recordId || editRecord?.id
+    if (!targetId) return
     setSubmitting(true)
     setFormErrors({})
     try {
-      await employeeSalaryAdvanceRequestApi.update(editRecord.id, formData)
+      await employeeSalaryAdvanceRequestApi.update(targetId, payload)
       showToast('Advance request updated.', 'success')
       editModal.hide()
       setEditRecord(null)
@@ -142,30 +153,47 @@ const MyAdvancesPage = () => {
     }
   }
 
-  const handleSubmitForApproval = async (row) => {
-    setBusyId(row.id)
-    try {
-      await employeeSalaryAdvanceRequestApi.submit(row.id)
-      showToast('Request submitted for approval.', 'success')
-      await loadPortfolio()
-    } catch (err) {
-      showToast(err.message || 'Failed to submit the request.', 'danger')
-    } finally {
-      setBusyId(null)
-    }
+  // Submitting hands the request to an approver and takes it out of the
+  // applicant's control, so it asks first.
+  const handleSubmitForApproval = (row) => {
+    triggerConfirm({
+      actionName: 'Submit',
+      variant: 'primary',
+      message: `Send this ${formatCurrency(row.advance_amount)} advance request to your approvers? `
+        + 'Once submitted you can no longer edit or withdraw it yourself.',
+      onConfirm: async () => {
+        setBusyId(row.id)
+        try {
+          await employeeSalaryAdvanceRequestApi.submit(row.id)
+          showToast('Request submitted for approval.', 'success')
+          await loadPortfolio()
+        } catch (err) {
+          showToast(err.message || 'Failed to submit the request.', 'danger')
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
   }
 
-  const handleDelete = async (row) => {
-    setBusyId(row.id)
-    try {
-      await employeeSalaryAdvanceRequestApi.delete(row.id)
-      showToast('Request deleted.', 'success')
-      await loadPortfolio()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete the request.', 'danger')
-    } finally {
-      setBusyId(null)
-    }
+  const handleDelete = (row) => {
+    triggerConfirm({
+      actionName: 'Delete',
+      variant: 'danger',
+      message: `Delete this ${formatCurrency(row.advance_amount)} advance request? This cannot be undone.`,
+      onConfirm: async () => {
+        setBusyId(row.id)
+        try {
+          await employeeSalaryAdvanceRequestApi.delete(row.id)
+          showToast('Request deleted.', 'success')
+          await loadPortfolio()
+        } catch (err) {
+          showToast(err.message || 'Failed to delete the request.', 'danger')
+        } finally {
+          setBusyId(null)
+        }
+      },
+    })
   }
 
   const TABS = [
@@ -183,9 +211,7 @@ const MyAdvancesPage = () => {
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <>
-        <PageTitle title="My Advances" />
-
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div className="page-title-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>
             <h4 className="mb-0 fw-bold">My Salary Advances</h4>
             <small className="text-muted">
@@ -209,7 +235,7 @@ const MyAdvancesPage = () => {
 
         <Row className="g-2 mb-3">
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Outstanding"
               value={formatCurrency(summary?.total_outstanding)}
               icon="solar:wallet-money-broken"
@@ -218,7 +244,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Next Recovery"
               value={formatCurrency(nextDeduction?.total_due)}
               icon="solar:calendar-mark-broken"
@@ -227,7 +253,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Advanced"
               value={formatCurrency(summary?.total_taken)}
               icon="solar:card-send-broken"
@@ -236,7 +262,7 @@ const MyAdvancesPage = () => {
             />
           </Col>
           <Col xs={6} lg={3}>
-            <PortfolioKpiTile
+            <KpiTile
               label="Total Recovered"
               value={formatCurrency(summary?.total_recovered)}
               icon="solar:card-recive-broken"
@@ -261,6 +287,15 @@ const MyAdvancesPage = () => {
                     selectedId={selectedAdvance.id}
                     onSelect={setSelectedAdvanceId}
                   />
+                  <div className="d-flex justify-content-end mb-2">
+                    <AppButton
+                      variant="soft-secondary"
+                      size="sm"
+                      icon="solar:eye-broken"
+                      onClick={() => openDetails(selectedAdvance.id)}>
+                      View Advance Details
+                    </AppButton>
+                  </div>
                   <RecoveryScheduleTab
                     // `total_recovered` is what the schedule reads; the
                     // portfolio row calls the same figure `recovered_amount`.
@@ -287,6 +322,7 @@ const MyAdvancesPage = () => {
                 onEdit={handleEditOpen}
                 onSubmit={handleSubmitForApproval}
                 onDelete={handleDelete}
+                onView={(row) => openDetails(row.id)}
                 canUpdate={can.update}
                 canSubmit={can.submit}
                 canDelete={can.delete}
@@ -301,9 +337,9 @@ const MyAdvancesPage = () => {
                 title="My Advance History"
                 caption="Advances that are recovered, rejected or cancelled"
                 emptyMessage="No closed advances yet."
-                // Rows are not links here: the advance details page belongs to
-                // salary-advance-management, which an employee does not hold.
-                onRowClick={() => {}}
+                // Routed to the employee's own details page rather than the
+                // salary-advance-management one, which they do not hold.
+                onRowClick={openDetails}
               />
             )}
           </CardBody>
@@ -330,6 +366,8 @@ const MyAdvancesPage = () => {
           submitting={submitting}
           formErrors={formErrors}
         />
+
+        <ActionConfirmModal {...confirmModalProps} />
       </>
     </PageAccessGuard>
   )

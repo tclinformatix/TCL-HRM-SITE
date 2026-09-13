@@ -56,7 +56,7 @@ const PortfoliosList = ({
       ))}
 
       {portfolios.length > 0 && (
-        <div className="mt-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div className="mt-3 mb-3 d-flex align-items-center justify-content-center justify-content-sm-between flex-wrap gap-3 gap-sm-2">
           <small className="text-muted">
             Page <span className="fw-semibold text-dark">{portfolioPagination.currentPage}</span> of{' '}
             <span className="fw-semibold text-dark">{portfolioPagination.totalPage}</span>

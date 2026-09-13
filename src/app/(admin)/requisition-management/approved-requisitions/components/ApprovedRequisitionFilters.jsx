@@ -25,6 +25,7 @@ const ApprovedRequisitionFilters = ({
   onCompanyChange = () => {},
   projectOptions = [],
   priorityOptions = [],
+  preActions = null,
 }) => {
   const ensureDateTimeFormat = (val, defaultTime = '00:00:00') => {
     if (!val) return ''
@@ -172,16 +173,14 @@ const ApprovedRequisitionFilters = ({
       </Row>
 
       {/* Action Buttons Row */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showReset={true}
-            onReset={onClearFilters}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-          />
-        </Col>
-      </Row>
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+      />
     </FilterContainer>
   )
 }

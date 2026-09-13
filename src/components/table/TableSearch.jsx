@@ -15,7 +15,10 @@ const TableSearch = React.forwardRef(({
 }, ref) => {
   return (
     <div
-      style={{ width }}
+      style={{
+        width: typeof width === 'number' ? `${width}px` : width,
+        maxWidth: '100%',
+      }}
       ref={ref}
       className={`table-search-box ${className}`}
       {...props}

@@ -57,7 +57,7 @@ const TotalRequisitionsCard = ({
                 <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                   {/* Left Side: Name and Details, flex-grow with truncate support */}
                   <div className="text-truncate flex-grow-1 min-w-0 me-2">
-                    <span className="fw-semibold text-dark d-block text-truncate fs-12 item-name">
+                    <span className="fw-semibold text-body-emphasis d-block text-truncate fs-12 item-name">
                       {proj.project_name || 'Unnamed Project'}
                     </span>
                     <small className="text-muted fs-10 d-block text-truncate">
@@ -66,7 +66,7 @@ const TotalRequisitionsCard = ({
                   </div>
                   {/* Right Side: Currency amount, strictly no wrap or shrink */}
                   <div className="text-end flex-shrink-0">
-                    <span className="fw-semibold text-dark fs-11 d-block text-nowrap">
+                    <span className="fw-semibold text-body-emphasis fs-11 d-block text-nowrap font-monospace">
                       {formatVal(projAmount)}
                     </span>
                   </div>

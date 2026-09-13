@@ -56,6 +56,7 @@ const LockModal = ({
           className="me-1"
         />
       }
+      scrollable={false}
     >
       <div className="text-center mb-4">
         <IconifyIcon

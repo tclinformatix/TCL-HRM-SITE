@@ -7,7 +7,7 @@ import { useLayoutContext } from '@/context/useLayoutContext'
 
 const LeftSideBarToggle = () => {
   const {
-    menu: { size },
+    activeMenuSize: size,
     changeMenu: { size: changeMenuSize },
     toggleBackdrop,
   } = useLayoutContext()

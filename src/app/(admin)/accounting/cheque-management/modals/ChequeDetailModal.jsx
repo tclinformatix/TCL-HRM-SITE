@@ -5,8 +5,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { chequeApi } from '../utils/chequeApi'
 import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
-import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const Field = ({ label, children }) => (
   <div className="mb-2">
@@ -56,8 +56,12 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
         ) : (
           <>
             <div className="d-flex align-items-center gap-2 mb-3">
-              <Badge bg={STATUS_COLORS[cheque.status] || 'secondary'}>{cheque.status}</Badge>
-              <Badge bg={cheque.direction === 'ISSUED' ? 'primary' : 'info'}>{cheque.direction}</Badge>
+              <StatusBadge value={cheque.status} status_display={cheque.status_display} />
+              <StatusBadge
+                value={cheque.direction}
+                status_display={cheque.direction_display || (cheque.direction === 'ISSUED' ? 'Issued' : 'Received')}
+                variant={cheque.direction === 'ISSUED' ? 'primary' : 'info'}
+              />
               {cheque.is_post_dated && <Badge bg="warning">PDC</Badge>}
               <span className="ms-auto h5 mb-0">{fmt(cheque.amount)}</span>
             </div>
@@ -92,15 +96,15 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
 
             <button 
               type="button"
-              className="btn btn-light w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2 px-3 border shadow-none"
+              className="btn w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2.5 px-3 border border-secondary border-opacity-25 rounded-2 bg-light-subtle shadow-none text-body"
               onClick={() => setStatusExpanded(!statusExpanded)}
             >
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:history-broken" className="text-primary fs-18" />
-                <span className="fw-semibold text-dark">Status History</span>
-                <Badge bg="secondary-subtle" text="dark" className="ms-1 px-2 py-0.5 font-11">
+                <span className="fw-semibold text-body">Status History</span>
+                <span className="badge bg-secondary-subtle text-body border border-secondary-subtle px-2 py-0.5 font-11 rounded-pill">
                   {(cheque.status_history || []).length}
-                </Badge>
+                </span>
               </div>
               <IconifyIcon 
                 icon={statusExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
@@ -119,13 +123,13 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                         <div key={i} className="position-relative ps-4 pb-3">
                           {i !== cheque.status_history.length - 1 && (
                             <div 
-                              className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
+                              className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-secondary border-opacity-25" 
                               style={{ left: '9px', top: '24px' }}
                             />
                           )}
                           
                           <div 
-                            className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
+                            className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-body border border-2 border-${color}`}
                             style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
                           >
                             <div className={`rounded-circle bg-${color}`} style={{ width: '8px', height: '8px' }} />
@@ -135,17 +139,15 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                             <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
                               <span className="small text-muted fw-normal">{h.from_status || '—'}</span>
                               <IconifyIcon icon="solar:arrow-right-broken" className="text-muted" style={{ fontSize: '12px' }} />
-                              <Badge bg={color} className="fw-semibold px-2 py-1" style={{ fontSize: '11px' }}>
-                                {h.to_status}
-                              </Badge>
+                              <StatusBadge value={h.to_status} />
                               {h.action_note && (
-                                <span className="text-secondary small ms-2 bg-light px-2 py-0.5 rounded border border-light-subtle">
+                                <span className="text-secondary small ms-1 bg-body-tertiary px-2 py-0.5 rounded border border-secondary border-opacity-25">
                                   {h.action_note}
                                 </span>
                               )}
                             </div>
                             <div className="text-muted small d-flex align-items-center gap-2 flex-wrap">
-                              <span className="fw-medium text-dark">{h.acted_by_name || 'System'}</span>
+                              <span className="fw-medium text-body">{h.acted_by_name || 'System'}</span>
                               <span className="text-muted">·</span>
                               <span>{h.acted_at ? new Date(h.acted_at).toLocaleString() : ''}</span>
                             </div>
@@ -162,15 +164,15 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
               <>
                 <button 
                   type="button"
-                  className="btn btn-light w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2 px-3 border shadow-none"
+                  className="btn w-100 d-flex align-items-center justify-content-between text-start mt-4 mb-3 py-2.5 px-3 border border-secondary border-opacity-25 rounded-2 bg-light-subtle shadow-none text-body"
                   onClick={() => setPrintExpanded(!printExpanded)}
                 >
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:printer-broken" className="text-info fs-18" />
-                    <span className="fw-semibold text-dark">Print History</span>
-                    <Badge bg="secondary-subtle" text="dark" className="ms-1 px-2 py-0.5 font-11">
+                    <span className="fw-semibold text-body">Print History</span>
+                    <span className="badge bg-secondary-subtle text-body border border-secondary-subtle px-2 py-0.5 font-11 rounded-pill">
                       {printLogs.length}
-                    </Badge>
+                    </span>
                   </div>
                   <IconifyIcon 
                     icon={printExpanded ? "solar:alt-arrow-up-broken" : "solar:alt-arrow-down-broken"} 
@@ -186,12 +188,12 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                           <div key={p.id} className="position-relative ps-4 pb-3">
                             {idx !== printLogs.length - 1 && (
                               <div 
-                                className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
+                                className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-secondary border-opacity-25" 
                                 style={{ left: '9px', top: '24px' }}
                               />
                             )}
                             <div 
-                              className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
+                              className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-body border border-2 border-${color}`}
                               style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
                             >
                               <IconifyIcon icon={p.is_reprint ? 'solar:refresh-square-broken' : 'solar:printer-broken'} className={`text-${color}`} style={{ fontSize: '10px' }} />
@@ -213,7 +215,7 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                                 )}
                               </div>
                               <div className="text-muted small d-flex align-items-center gap-2 flex-wrap">
-                                <span className="fw-medium text-dark">{p.printed_by_name || 'System'}</span>
+                                <span className="fw-medium text-body">{p.printed_by_name || 'System'}</span>
                                 <span className="text-muted">·</span>
                                 <span>{p.printed_at ? new Date(p.printed_at).toLocaleString() : ''}</span>
                               </div>

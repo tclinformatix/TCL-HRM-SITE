@@ -7,9 +7,15 @@ import AppButton from '@/components/ui/AppButton'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
 import { directoryApi, userRoleApi } from '../../utils/permissionApi'
+
+const membersOf = (employees, roleId) =>
+  employees
+    .filter((row) => (row.role_ids || []).some((id) => String(id) === String(roleId)))
+    .map((row) => String(row.id))
 
 /**
  * Who holds this role.
@@ -17,42 +23,34 @@ import { directoryApi, userRoleApi } from '../../utils/permissionApi'
  * Replaces the dual-list transfer modal in the old `employee-role-assign` page
  * with the shared searchable picker, and stages add/remove into one diff
  * applied by a single bulk call.
+ *
+ * Membership comes from the permission directory, which already carries each
+ * person's role ids — it used to join the employee list to `user-role/fetch-all`
+ * in the browser, ~15s of requests before the picker appeared.
  */
-const RoleMembersTab = ({ roleId, roleName, can, onChanged }) => {
-  const [employees, setEmployees] = useState([])
-  const [assignments, setAssignments] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [selectedIds, setSelectedIds] = useState([])
+const RoleMembersTab = ({ roleId, roleName, onChanged }) => {
+  // Membership is saved through user-role/bulk-assign, guarded by
+  // employee-role-assign:create — the capability that unlocks editing here.
+  const { can } = useModulePermissions('employee-role-assign', ['create'])
+  const canAssign = Boolean(can?.create)
+
+  const [employees, setEmployees] = useState(() => directoryApi.peekPermissionDirectory()?.employees ?? [])
+  const [originalIds, setOriginalIds] = useState(() => membersOf(employees, roleId))
+  const [loading, setLoading] = useState(() => !directoryApi.peekPermissionDirectory())
+  const [selectedIds, setSelectedIds] = useState(originalIds)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true)
     try {
-      const [employeeData, assignmentData] = await Promise.all([
-        directoryApi.getEmployees(),
-        userRoleApi.getAll(),
-      ])
-      const employeeList = Array.isArray(employeeData)
-        ? employeeData
-        : (employeeData?.results ?? employeeData?.data ?? [])
-      const assignmentList = Array.isArray(assignmentData)
-        ? assignmentData
-        : (assignmentData?.results ?? [])
-
-      setEmployees(employeeList)
-      setAssignments(assignmentList)
+      const directory = await directoryApi.getPermissionDirectory()
+      const list = directory?.employees ?? []
+      setEmployees(list)
 
       // Current members become the initial selection, so the picker itself is
       // the diff surface: tick to add, untick to remove.
-      //
-      // Keyed by username (== employee id): `UserRole.user` is the HRMUser UUID,
-      // which the employee payload does not carry.
-      const current = assignmentList
-        .filter((row) =>
-          (row.roles_detail || []).some((role) => String(role.id) === String(roleId)),
-        )
-        .map((row) => String(row.username ?? row.user))
+      const current = membersOf(list, roleId)
+      setOriginalIds(current)
       setSelectedIds(current)
     } catch (err) {
       showToast(err.message || 'Failed to load members.', 'danger')
@@ -65,32 +63,15 @@ const RoleMembersTab = ({ roleId, roleName, can, onChanged }) => {
     load()
   }, [load])
 
-  const originalIds = useMemo(
-    () =>
-      assignments
-        .filter((row) =>
-          (row.roles_detail || []).some((role) => String(role.id) === String(roleId)),
-        )
-        .map((row) => String(row.username ?? row.user)),
-    [assignments, roleId],
-  )
-
   const items = useMemo(
     () =>
       employees.map((employee) => ({
         // Employee id doubles as the HRM username, which is what every
         // permission endpoint resolves against.
-        id: String(employee.employee_id ?? employee.id),
-        name:
-          employee.employee_full_name ||
-          `${employee.employee_first_name ?? ''} ${employee.employee_last_name ?? ''}`.trim() ||
-          employee.employee_id,
+        id: String(employee.id),
+        name: employee.name,
         badgeText: employee.employee_id ? `ID: ${employee.employee_id}` : undefined,
-        subtitle:
-          employee.employee_department_name ||
-          employee.department_name ||
-          employee.employee_designation_name ||
-          '',
+        subtitle: employee.department || employee.designation || '',
       })),
     [employees],
   )
@@ -165,7 +146,7 @@ const RoleMembersTab = ({ roleId, roleName, can, onChanged }) => {
                 </Badge>
               )}
             </span>
-            {changeCount > 0 && can?.update && (
+            {changeCount > 0 && canAssign && (
               <div className="d-flex gap-2">
                 <AppButton variant="soft-secondary" size="sm" onClick={() => setSelectedIds(originalIds)}>
                   Discard
@@ -189,7 +170,7 @@ const RoleMembersTab = ({ roleId, roleName, can, onChanged }) => {
             onSelectAll={selectAll}
             placeholder="Search employees by name, ID or department…"
             emptyText="No employees found."
-            disabled={!can?.update}
+            disabled={!canAssign}
             maxHeight="440px"
             labelText={`${selectedIds.length} selected`}
           />

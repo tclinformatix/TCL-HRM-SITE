@@ -220,10 +220,18 @@ export const useManualAttendanceTableConfig = ({
         render: (_, record) => {
           if (editingId === record.id) {
             if (editingData.status !== 'on_leave') return <span className="text-muted">—</span>
+
+            const employeeLeaveOptions = Array.isArray(record.employee_eligible_leave_policies)
+              ? record.employee_eligible_leave_policies.map((policy) => ({
+                value: policy.id,
+                label: policy.leave_type || '',
+              }))
+              : leaveTypes
+
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '150px' }}>
                 <UniversalSearchableDropdown
-                  options={leaveTypes}
+                  options={employeeLeaveOptions}
                   value={editingData.leave_id}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, leave_id: e.target.value }))}
                   placeholder="Select Leave"
@@ -384,6 +392,12 @@ export const useManualAttendanceTableConfig = ({
                   style={{ fontSize: '11px', resize: 'vertical' }}
                   value={editingData.manually_attendance_notes}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation()
+                      setEditingId(null)
+                    }
+                  }}
                   required
                   isInvalid={!hasRemarks}
                 />
@@ -406,14 +420,22 @@ export const useManualAttendanceTableConfig = ({
     () => [
       {
         key: 'save',
+        inline: true,
         title: 'Save Changes',
+        label: 'Save',
         icon: 'solar:diskette-broken',
         variant: 'soft-success',
+        visible: true,
         visibleWhen: (record) => record.id === editingId,
+        loading: () => submittingInline,
         onClick: (record) => onSaveInline(record),
         disabled: (record) => {
           if (submittingInline) return true
           if (!editingData.manually_attendance_notes || !editingData.manually_attendance_notes.trim()) return true
+
+          if (!record?.existing_record) {
+            return false
+          }
 
           const parseTime = (timeStr) => {
             if (!timeStr) return ''
@@ -446,9 +468,12 @@ export const useManualAttendanceTableConfig = ({
       },
       {
         key: 'cancel',
+        inline: true,
         title: 'Cancel',
+        label: 'Cancel',
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
+        visible: true,
         visibleWhen: (record) => record.id === editingId,
         onClick: () => setEditingId(null),
       },
@@ -484,7 +509,7 @@ export const useManualAttendanceTableConfig = ({
         visibleWhen: (record) => record.id !== editingId,
       },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory, companyId, company]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory, companyId, company, editingData]
   )
 
   return { columns, actions }

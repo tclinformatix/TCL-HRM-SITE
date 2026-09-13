@@ -14,14 +14,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isPublicFeature } from '../src/assets/data/publicFeatures.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(here, '..')
 
 // Menu keys everyone can reach without a grant; they are not permission features.
-const PUBLIC_MENU_ITEMS = ['analytics', 'settings']
-
-const isPublic = (key) => PUBLIC_MENU_ITEMS.includes(key)
+// The list is shared with the sidebar filter and the permission hooks so all three agree.
+const isPublic = isPublicFeature
 
 /**
  * Flatten MENU_ITEMS into the shape sync_menu_features consumes:

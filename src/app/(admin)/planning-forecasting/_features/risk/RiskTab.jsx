@@ -23,6 +23,7 @@ import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, co
 
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useChartTheme } from '@/components/dashboard/dashboardHelpers'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
@@ -531,22 +532,60 @@ const MatrixView = ({ projectCode, companyId }) => {
     risks.forEach((r) => { const p = r.probability_level, i = r.impact_level; if (grid[p] && grid[p][i] !== undefined) grid[p][i] += 1 })
     return [5, 4, 3, 2, 1].map((p) => ({ name: `P${p}`, data: [1, 2, 3, 4, 5].map((i) => ({ x: `I${i}`, y: grid[p][i] })) }))
   }, [risks])
+  
+  const { isDark } = useChartTheme()
+
   const options = useMemo(() => ({
-    chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
-    dataLabels: { enabled: true },
+    chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit', background: 'transparent' },
+    dataLabels: {
+      enabled: true,
+      style: {
+        fontSize: '12px',
+        fontWeight: '600',
+        colors: [isDark ? '#f8fafc' : '#1e293b'],
+      },
+    },
+    theme: {
+      mode: isDark ? 'dark' : 'light',
+    },
+    stroke: {
+      show: true,
+      width: 2,
+      colors: [isDark ? '#1a2232' : '#ffffff'],
+    },
     plotOptions: {
- heatmap: {
- radius: 4,
-colorScale: {
- ranges: [
-      { from: 0, to: 0, color: '#eef0f3' }, { from: 1, to: 1, color: '#5cc184' },
-      { from: 2, to: 3, color: '#f0934e' }, { from: 4, to: 999, color: '#e96767' },
-    ] 
-} 
-} 
-},
+      heatmap: {
+        radius: 4,
+        enableShades: false,
+        colorScale: {
+          ranges: [
+            { from: 0, to: 0, color: isDark ? '#1e293b' : '#eef0f3' },
+            { from: 1, to: 1, color: '#5cc184' },
+            { from: 2, to: 3, color: '#f0934e' },
+            { from: 4, to: 999, color: '#e96767' },
+          ],
+        },
+      },
+    },
+    xaxis: {
+      labels: {
+        style: {
+          colors: isDark ? '#94a3b8' : '#64748b',
+        },
+      },
+    },
+    yaxis: {
+      labels: {
+        style: {
+          colors: isDark ? '#94a3b8' : '#64748b',
+        },
+      },
+    },
+    tooltip: {
+      theme: isDark ? 'dark' : 'light',
+    },
     legend: { show: false },
-  }), [])
+  }), [isDark])
 
   return (
     <>

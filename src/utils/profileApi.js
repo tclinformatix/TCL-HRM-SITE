@@ -11,20 +11,25 @@ const getAuthHeaders = () => {
 };
 
 export const profileAPI = {
-    // Get full user profile details
-    async getUserDetails() {
+    // Get full user profile details from common properties
+    async getMyProfile() {
         try {
-            const response = await fetch(`${BaseURL}/api/auth/get-user-details/`, {
+            const response = await fetch(`${BaseURL}/api/system_manager/common-properties/my-profile/`, {
                 headers: getAuthHeaders(),
             });
 
             if (response.ok) {
                 return await response.json();
             }
-            throw new Error('Failed to fetch user details');
+            throw new Error('Failed to fetch profile details');
         } catch (error) {
             throw error;
         }
+    },
+
+    // Alias / backward compatibility
+    async getUserDetails() {
+        return this.getMyProfile();
     },
 
     // Get department details

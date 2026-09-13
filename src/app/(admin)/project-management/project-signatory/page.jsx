@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Col, Row } from "react-bootstrap";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
@@ -314,58 +315,70 @@ const ProjectSignatoryPage = () => {
             >
                 <PageTitle title="Project Signatory" />
 
-                <ProjectSignatoryFilters
-                    companyOptions={companies}
-                    company={company}
-                    onCompanyChange={onCompanyChange}
-                    fields={fields}
-                    onFilterChange={handleFilterChange}
-                    onResetFilters={handleClearFilters}
-                    activeFilterCount={activeFilterCount}
-                    appliedFilters={enrichedAppliedFilters}
-                    canCreate={can.create}
-                    canAuditViewModel={can.auditViewModel}
-                    onCreateClick={openCreate}
-                    onOpenHistory={recordActions.modelHistoryModal.show}
-                    utilsLoading={initLoading}
-                    selectedProjectCode={activeFilters.project || ""}
-                />
+                <Row className="mb-3">
+                    <Col xs={12}>
+                        <ProjectSignatoryFilters
+                            companyOptions={companies}
+                            company={company}
+                            onCompanyChange={onCompanyChange}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={enrichedAppliedFilters}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateClick={openCreate}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                            utilsLoading={initLoading}
+                            selectedProjectCode={activeFilters.project || ""}
+                        />
+                    </Col>
+                </Row>
 
                 {!activeFilters.project && (
-                    <InfoAlert>
-                        <strong>How project signatory layers work:</strong> Each Project has ordered approval layers.
-                        Layer 1 approves first, then Layer 2, and so on.
-                        Select a <strong>Company</strong>, then a <strong>Project</strong> to view and manage its signatory layers.
-                    </InfoAlert>
+                    <Row className="mb-3">
+                        <Col xs={12}>
+                            <InfoAlert>
+                                <strong>How project signatory layers work:</strong> Each Project has ordered approval layers.
+                                Layer 1 approves first, then Layer 2, and so on.
+                                Select a <strong>Company</strong>, then a <strong>Project</strong> to view and manage its signatory layers.
+                            </InfoAlert>
+                        </Col>
+                    </Row>
                 )}
 
-                <SmartTableSection
-                    title="Project Signatories List"
-                    company={company}
-                    data={itemsList}
-                    columns={columns}
-                    actions={actions}
-                    can={can}
-                    pagination={pagination}
-                    tableLoading={tableLoading}
-                    searchPlaceholder="Search by Name…"
-                    searchText={searchText}
-                    onSearchChange={setSearchText}
-                    pageSize={pageSize}
-                    onPageSizeChange={(size) => patchUrl({
-                        page_size: String(size),
-                        page: '1',
-                    })}
-                    onPageChange={(p) => patchUrl({ page: String(p) })}
-                    onRowClick={(r) => {
-                        if (can.view) {
-                            openView(r);
-                        }
-                    }}
-                    rowClassName="entity-list-row cursor-pointer"
-                    emptyText={!activeFilters.project ? "Select a Project to load signatory layers." : "No Signatory Layers found."}
-                    selectCompanyText="Select A Company To Load Layers."
-                />
+                <Row>
+                    <Col xs={12}>
+                        <SmartTableSection
+                            title="Project Signatories List"
+                            company={company}
+                            data={itemsList}
+                            columns={columns}
+                            actions={actions}
+                            can={can}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchPlaceholder="Search by Name…"
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            pageSize={pageSize}
+                            onPageSizeChange={(size) => patchUrl({
+                                page_size: String(size),
+                                page: '1',
+                             })}
+                            onPageChange={(p) => patchUrl({ page: String(p) })}
+                            onRowClick={(r) => {
+                                if (can.view) {
+                                    openView(r);
+                                }
+                            }}
+                            rowClassName="entity-list-row cursor-pointer"
+                            emptyText={!activeFilters.project ? "Select a Project to load signatory layers." : "No Signatory Layers found."}
+                            selectCompanyText="Select A Company To Load Layers."
+                        />
+                    </Col>
+                </Row>
 
                 <CreateLayerModal
                     show={createModal.open}

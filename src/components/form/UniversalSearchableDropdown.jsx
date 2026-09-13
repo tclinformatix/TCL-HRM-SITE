@@ -153,8 +153,9 @@ const UniversalSearchableDropdown = ({
 
       setLocalOptions(prev => {
         if (append) {
-          const existingIds = new Set(prev.map(o => String(o[valueKey])))
-          const filteredNew = newResults.filter(o => !existingIds.has(String(o[valueKey])))
+          const getOptId = (o) => String(o?.value ?? (typeof valueKey === 'function' ? valueKey(o) : (valueKey ? o?.[valueKey] : '')) ?? o?.id ?? '')
+          const existingIds = new Set(prev.map(getOptId))
+          const filteredNew = newResults.filter(o => !existingIds.has(getOptId(o)))
           return [...prev, ...filteredNew]
         }
         return newResults
@@ -172,22 +173,25 @@ const UniversalSearchableDropdown = ({
 
   const hasLoadedRef = useRef(false)
 
-  // Trigger initial load when dropdown is opened
+  // Trigger initial load or update state when dropdown is opened
   useEffect(() => {
     if (isOpen && fetchOptions) {
       if (!hasLoadedRef.current) {
         hasLoadedRef.current = true
         if (mappedOptions.length > 0) {
           setLocalOptions(mappedOptions)
-          setLocalHasMore(hasMore)
-          setLocalNextUrl(nextUrl)
+          setLocalHasMore(Boolean(hasMore))
+          setLocalNextUrl(nextUrl || null)
           setLocalPage(1)
         } else {
           loadData('', 1)
         }
+      } else if (!searchTerm && mappedOptions.length > 0) {
+        setLocalHasMore(Boolean(hasMore))
+        if (nextUrl) setLocalNextUrl(nextUrl)
       }
     }
-  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, searchTerm])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -206,11 +210,10 @@ const UniversalSearchableDropdown = ({
     if (!fetchOptions) return
     if (searchTimer.current) clearTimeout(searchTimer.current)
     if (!term) {
-      setLocalLoading(false)
-      setLocalOptions([])
-      setLocalPage(1)
-      setLocalHasMore(false)
-      setLocalNextUrl(null)
+      setLocalLoading(true)
+      searchTimer.current = setTimeout(() => {
+        loadData('', 1, false)
+      }, 100)
       return
     }
     // Show the loading state the moment a term is typed so the previous page's rows
@@ -265,14 +268,13 @@ const UniversalSearchableDropdown = ({
     }
 
     const viewportPadding = 8
-    const minMenuHeight = 180
     const preferredMenuHeight = 350
     const spaceBelow = window.innerHeight - rect.bottom - viewportPadding
     const spaceAbove = rect.top - viewportPadding
-    const openUpward = spaceBelow < minMenuHeight && spaceAbove > spaceBelow
+    const openUpward = spaceBelow < preferredMenuHeight && spaceAbove > spaceBelow
     setOpenUpward(openUpward)
 
-    const maxAvailableHeight = Math.max(1, openUpward ? spaceAbove : spaceBelow)
+    const maxAvailableHeight = Math.max(120, openUpward ? spaceAbove : spaceBelow)
     const computedMaxHeight = Math.min(preferredMenuHeight, maxAvailableHeight)
 
     // Use clientWidth (excludes scrollbar) so that CSS `right` in fixed positioning
@@ -312,7 +314,6 @@ const UniversalSearchableDropdown = ({
     const observer = new MutationObserver(applyTheme)
     observer.observe(document.documentElement, {
       attributes: true,
-      subtree: true,
       attributeFilter: ['data-bs-theme'],
     })
 
@@ -352,8 +353,8 @@ const UniversalSearchableDropdown = ({
       return
     }
 
-    const modalRoot = controlRef.current?.closest('.modal-content') || controlRef.current?.closest('.modal')
-    setResolvedPortalTarget(modalRoot || document.body)
+    const modalParent = dropdownRef.current?.closest('.modal')
+    setResolvedPortalTarget(modalParent || document.body)
   }, [renderInPortal, portalTarget, isOpen])
 
   // ── Sync external value ────────────────────────────────────────────────
@@ -774,7 +775,7 @@ const UniversalSearchableDropdown = ({
   // ── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <div className={`position-relative w-100 ${className}`} ref={dropdownRef}>
+    <div className={`position-relative w-100 ${className}`} style={{ minWidth: 0 }} ref={dropdownRef} data-name={name} name={name}>
       {/* Label */}
       {label &&
         (typeof label === 'string' ? (
@@ -788,8 +789,9 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
+        className={`form-control w-100 d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
         style={{
+          minWidth: 0,
           cursor: disabled ? 'not-allowed' : 'pointer',
           minHeight: size === 'sm' ? '31px' : compact ? '38px' : '42px',
           paddingTop: size === 'sm' ? '4px' : compact ? '6px' : '8px',
@@ -798,6 +800,7 @@ const UniversalSearchableDropdown = ({
           paddingRight: size === 'sm' ? '8px' : '12px',
           fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
           overflow: 'hidden',
+          backgroundImage: 'none',
           borderColor: isOpen ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
           boxShadow: isOpen ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
@@ -836,6 +839,7 @@ const UniversalSearchableDropdown = ({
               className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}
               style={{
+                minWidth: 0,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -844,17 +848,20 @@ const UniversalSearchableDropdown = ({
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block me-1" style={{ verticalAlign: 'middle' }} />}
               {selected.variant && (
                 <span
-                  className={`bg-${selected.variant} rounded-circle me-1.5`}
+                  className={`bg-${selected.variant} rounded-circle`}
                   style={{
                     width: '8px',
                     height: '8px',
                     display: 'inline-block',
                     verticalAlign: 'middle',
                     flexShrink: 0,
+                    marginRight: '6px',
                   }}
                 />
               )}
               <span style={{
+                display: 'inline-block',
+                maxWidth: '100%',
                 verticalAlign: 'middle',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',

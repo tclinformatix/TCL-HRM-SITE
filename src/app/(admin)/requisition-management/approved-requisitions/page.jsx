@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast'
 import ApprovedRequisitionFilters from './components/ApprovedRequisitionFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ApprovedRequisitionStats from './components/ApprovedRequisitionStats'
+import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { approvedRequisitionApi } from './utils/approvedRequisitionApi'
 import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from './modals/RaiseForPoModal'
@@ -38,13 +39,20 @@ const ApprovedRequisitionsPage = () => {
   const searchParams = useSearchParams()
 
   // 1. Permissions
-  const { loading: permissionsLoading, can: approvedPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'audit-view', 'audit-view-model'
+  // `approved-requisitions` is a menu key with only a `view` decorator behind it, so it has
+  // only a View permission to grant. The audit history this page opens is served by the
+  // requisition endpoints (`get_requisition_history` / `get_requisition_model_history`),
+  // which are guarded by `requisition-list`, so the two audit actions have to be read from
+  // there — asked of `approved-requisitions` they were always false.
+  const { loading: permissionsLoading, can: approvedPermissions } = useModulePermissions(FEATURE_NAME, ['view'])
+  const { loading: auditPermissionsLoading, can: requisitionPermissions } = useModulePermissions('requisition-list', [
+    'audit-view', 'audit-view-model'
   ])
   const { loading: raisedPermissionsLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
+  const [showStats, setShowStats] = useState(false)
 
   const fetchApprovedUtils = useCallback(async (companyId) => {
     const response = await approvedRequisitionApi.getManagementUtils(companyId)
@@ -230,11 +238,11 @@ const ApprovedRequisitionsPage = () => {
   const can = useMemo(
     () => ({
       view: approvedPermissions.view,
-      auditView: approvedPermissions.auditView,
-      auditViewModel: approvedPermissions.auditViewModel,
+      auditView: requisitionPermissions.auditView,
+      auditViewModel: requisitionPermissions.auditViewModel,
       raiseForPo: raisePermissions.create,
     }),
-    [approvedPermissions, raisePermissions]
+    [approvedPermissions, requisitionPermissions, raisePermissions]
   )
 
   const { columns, actions } = useRequisitionTableConfig({
@@ -256,7 +264,7 @@ const ApprovedRequisitionsPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || raisedPermissionsLoading || initLoading}
+        initLoading={permissionsLoading || auditPermissionsLoading || raisedPermissionsLoading || initLoading}
         subName="Requisition Management"
         title="Approved Requisitions"
       >
@@ -268,19 +276,27 @@ const ApprovedRequisitionsPage = () => {
               filters={activeFilters}
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
-              canAuditViewModel={approvedPermissions.auditViewModel}
+              canAuditViewModel={requisitionPermissions.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
               companyOptions={companyOptions}
               company={company}
               onCompanyChange={handleCompanyChange}
               projectOptions={projectOptions}
               priorityOptions={priorityOptions}
+              preActions={
+                <AnalyticsButton
+                  show={showStats}
+                  onClick={() => setShowStats((prev) => !prev)}
+                />
+              }
             />
 
             {/* ── Statistics Summary ──────────────────────────── */}
             <ApprovedRequisitionStats
               stats={statistics}
               isApprovedOnly={true}
+              isOpen={showStats}
+              onClose={() => setShowStats(false)}
               onProjectClick={(projectCode) => handleFilterChange('project', projectCode)}
               onPriorityClick={(priorityCode) => handleFilterChange('priority', priorityCode)}
               onRaisedForPOClick={(val) => handleFilterChange('raised_for_po', val)}

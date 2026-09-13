@@ -1,0 +1,277 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Row, Col, Alert, Form, Card, CardBody } from 'react-bootstrap';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
+import { showToast } from '@/utils/toast';
+import { employeeDetailAPI } from '../utils/employeeDetailApi';
+import HistoryButton from '@/components/ui/HistoryButton';
+import CardEditActions from '@/components/ui/CardEditActions';
+import { DetailsField } from '@/components/details/DetailsCard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { useLayoutContext } from '@/context/useLayoutContext';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
+
+const PoliceCaseTab = ({ employee, onRefresh }) => {
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
+
+    const { loading: permissionsLoading, can } = useModulePermissions('employee');
+
+    const [isEditingPolice, setIsEditingPolice] = useState(false);
+    const [submittingPolice, setSubmittingPolice] = useState(false);
+    const [showRecordHistoryModal, setShowRecordHistoryModal] = useState(false);
+    const [showModelHistoryModal, setShowModelHistoryModal] = useState(false);
+
+    const [policeForm, setPoliceForm] = useState({
+        police_case_history: false,
+        police_case_description: ''
+    });
+
+    if (!employee) return null;
+
+    const handleStartEditPolice = () => {
+        const info = employee.police_case_information || {};
+        setPoliceForm({
+            police_case_history: !!info.police_case_history,
+            police_case_description: info.police_case_description || ''
+        });
+        setIsEditingPolice(true);
+    };
+
+    const handleCancelEditPolice = () => {
+        setIsEditingPolice(false);
+    };
+
+    const handleSavePolice = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setSubmittingPolice(true);
+
+        try {
+            const hasPoliceInfo = !!employee.police_case_information;
+
+            if (policeForm.police_case_history) {
+                const desc = policeForm.police_case_description?.trim() || '';
+                if (desc.length < 10) {
+                    throw new Error('Case description is required and must be at least 10 characters long when case history is enabled.');
+                }
+            }
+
+            const body = {
+                police_case_history: policeForm.police_case_history,
+                police_case_description: policeForm.police_case_history ? policeForm.police_case_description.trim() : ''
+            };
+
+            if (hasPoliceInfo) {
+                await employeeDetailAPI.updatePoliceCase(employee.employee_id, body);
+            } else {
+                body.employee_id = employee.employee_id || employee.id;
+                await employeeDetailAPI.createPoliceCase(body);
+            }
+
+            showToast('Police case information updated successfully', 'success');
+            setIsEditingPolice(false);
+            if (onRefresh) {
+                await onRefresh();
+            }
+        } catch (err) {
+            console.error('Error saving police case info:', err);
+            showToast(err.message || 'Failed to save police case information', 'danger');
+        } finally {
+            setSubmittingPolice(false);
+        }
+    };
+
+    const renderPoliceHeaderActions = () => {
+        return (
+            <CardEditActions
+                isEditing={isEditingPolice}
+                onEdit={handleStartEditPolice}
+                onCancel={handleCancelEditPolice}
+                onSave={handleSavePolice}
+                submitting={submittingPolice}
+                canUpdate={can.update}
+                canCreate={can.create}
+                hasData={!!employee.police_case_information}
+                editLabel="Edit Info"
+                addLabel="Add Info"
+            />
+        );
+    };
+
+    const renderPoliceEditForm = () => {
+        return (
+            <Form onSubmit={handleSavePolice}>
+                <Row className="gy-3">
+                    <Col md={12}>
+                        <Form.Group className="border rounded p-3 bg-light bg-opacity-50">
+                            <Form.Check
+                                type="switch"
+                                id="police_case_history"
+                                label="Have any prior or current police case history?"
+                                checked={policeForm.police_case_history}
+                                onChange={(e) => setPoliceForm(prev => ({
+                                    ...prev,
+                                    police_case_history: e.target.checked,
+                                    police_case_description: e.target.checked ? prev.police_case_description : ''
+                                }))}
+                                className="fs-13 text-dark fw-semibold"
+                                disabled={submittingPolice}
+                            />
+                        </Form.Group>
+                    </Col>
+
+                    {policeForm.police_case_history && (
+                        <Col md={12}>
+                            <Form.Group>
+                                <Form.Label className="fw-semibold text-dark fs-13">Case Description *</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={3}
+                                    placeholder="Enter case details or description (minimum 10 characters)"
+                                    value={policeForm.police_case_description}
+                                    onChange={(e) => setPoliceForm(prev => ({ ...prev, police_case_description: e.target.value }))}
+                                    required={policeForm.police_case_history}
+                                    disabled={submittingPolice}
+                                />
+                            </Form.Group>
+                        </Col>
+                    )}
+                </Row>
+            </Form>
+        );
+    };
+
+    const info = employee.police_case_information || {};
+
+    if (!permissionsLoading && !can.view) {
+        return null;
+    }
+
+    return (
+        <div style={{
+            borderRadius: '8px',
+            border: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+            background: isDark ? '#1e293b' : '#ffffff',
+            overflow: 'hidden',
+        }}>
+            {/* Section header */}
+            <div style={{
+                padding: '12px 18px',
+                background: isDark ? '#1e293b' : '#fafafa',
+                borderBottom: isDark ? '1px solid #334155' : '1px solid #e5e7eb',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10
+            }}>
+                <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:shield-broken" className="fs-17 text-secondary" />
+                    <span style={{ fontWeight: 600, fontSize: '0.875rem', color: isDark ? '#f1f5f9' : '#111827' }}>
+                        Police Case Information
+                    </span>
+                </div>
+                <div className="d-flex flex-wrap gap-2 align-items-center">
+                    {!isEditingPolice && can.auditView && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowRecordHistoryModal(true)}
+                            label="Police History"
+                            type="button"
+                        />
+                    )}
+                    {!isEditingPolice && can.auditViewModel && (
+                        <HistoryButton
+                            variant="outline-secondary"
+                            size="xs"
+                            onClick={() => setShowModelHistoryModal(true)}
+                            label="Audit History"
+                            type="button"
+                        />
+                    )}
+                    {renderPoliceHeaderActions()}
+                </div>
+            </div>
+
+            {isEditingPolice ? (
+                <div className="p-3">
+                    {renderPoliceEditForm()}
+                </div>
+            ) : (
+                employee.police_case_information ? (
+                    <div style={{ padding: '16px 18px' }}>
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                            gap: '16px 20px'
+                        }}>
+                            <div>
+                                <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                    Police Case History
+                                </div>
+                                <span style={{
+                                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                                    padding: '4px 10px', borderRadius: '8px',
+                                    fontSize: '0.75rem', fontWeight: 700,
+                                    background: info.police_case_history
+                                        ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2')
+                                        : (isDark ? 'rgba(34,197,94,0.12)' : '#ecfdf5'),
+                                    color: info.police_case_history ? '#ef4444' : '#10b981',
+                                    border: info.police_case_history
+                                        ? (isDark ? '1px solid rgba(239,68,68,0.3)' : '1px solid #fecaca')
+                                        : (isDark ? '1px solid rgba(34,197,94,0.25)' : '1px solid #a7f3d0')
+                                 }}>
+                                    <IconifyIcon
+                                        icon={info.police_case_history ? "solar:danger-circle-bold" : "solar:check-circle-bold"}
+                                        style={{ fontSize: '0.85rem' }}
+                                    />
+                                    <span>{info.police_case_history ? 'Yes, Case Record Exists' : 'No Record (Clean)'}</span>
+                                </span>
+                            </div>
+
+                            {info.police_case_history && (
+                                <div style={{ gridColumn: 'span 2' }}>
+                                    <div style={{ fontSize: '0.65rem', fontWeight: 700, color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                                        Case Description
+                                    </div>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#1e293b' }}>
+                                        {info.police_case_description || <span style={{ color: isDark ? '#64748b' : '#94a3b8' }}>—</span>}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                ) : (
+                    <div style={{ padding: '20px 18px' }}>
+                        <Alert variant="info" className="mb-0">
+                            <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+                            Police case information has not been provided for this employee.
+                        </Alert>
+                    </div>
+                )
+            )}
+
+            {/* Employee Police Record History Modal */}
+            {showRecordHistoryModal && (
+                <RecordHistoryModal
+                    show={showRecordHistoryModal}
+                    onHide={() => setShowRecordHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseHistory(employee.employee_id)}
+                    modelName="Police Case Details"
+                />
+            )}
+
+            {/* Global Police Model History Modal */}
+            {showModelHistoryModal && (
+                <HistoryViewModal
+                    show={showModelHistoryModal}
+                    onHide={() => setShowModelHistoryModal(false)}
+                    fetchData={() => employeeDetailAPI.getPoliceCaseModelHistory()}
+                    modelName="Police Case Details"
+                />
+            )}
+        </div>
+    );
+};
+
+export default PoliceCaseTab;

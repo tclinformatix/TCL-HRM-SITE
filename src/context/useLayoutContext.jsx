@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { toggleDocumentAttribute } from '@/utils/layout';
 import useQueryParams from '@/hooks/useQueryParams';
 import useLocalStorage from '@/hooks/useLocalStorage';
+import useViewPort from '@/hooks/useViewPort';
 
 const ThemeContext = createContext(undefined);
 
@@ -38,6 +39,11 @@ const LayoutProvider = ({ children }) => {
 
   const [settings, setSettings] = useLocalStorage('__REBACK_NEXT_CONFIG__', INIT_STATE, override);
   const [showBackdrop, setShowBackdrop] = useState(false);
+  const { width } = useViewPort();
+
+  const activeMenuSize = useMemo(() => {
+    return width <= 1140 ? 'hidden' : settings.menu.size;
+  }, [width, settings.menu.size]);
 
   // Update settings
   const updateSettings = useCallback((_newSettings) =>
@@ -46,6 +52,7 @@ const LayoutProvider = ({ children }) => {
 
   // Update theme mode
   const changeTheme = useCallback((newTheme) => {
+    toggleDocumentAttribute('data-bs-theme', newTheme);
     updateSettings({ theme: newTheme });
   }, [updateSettings]);
 
@@ -81,15 +88,8 @@ const LayoutProvider = ({ children }) => {
     toggleDocumentAttribute('data-bs-theme', settings.theme);
     toggleDocumentAttribute('data-topbar-color', settings.topbarTheme);
     toggleDocumentAttribute('data-menu-color', settings.menu.theme);
-    toggleDocumentAttribute('data-menu-size', settings.menu.size);
-
-    return () => {
-      toggleDocumentAttribute('data-bs-theme', settings.theme, true);
-      toggleDocumentAttribute('data-topbar-color', settings.topbarTheme, true);
-      toggleDocumentAttribute('data-menu-color', settings.menu.theme, true);
-      toggleDocumentAttribute('data-menu-size', settings.menu.size, true);
-    };
-  }, [settings]);
+    toggleDocumentAttribute('data-menu-size', activeMenuSize);
+  }, [settings, activeMenuSize]);
 
   // Reset settings to initial state
   const resetSettings = useCallback(() => updateSettings(INIT_STATE), [updateSettings, INIT_STATE]);
@@ -97,6 +97,7 @@ const LayoutProvider = ({ children }) => {
   const contextValue = useMemo(
     () => ({
       ...settings,
+      activeMenuSize,
       themeMode: settings.theme,
       changeTheme,
       changeTopbarTheme,
@@ -107,7 +108,7 @@ const LayoutProvider = ({ children }) => {
       toggleBackdrop,
       resetSettings
     }),
-    [settings, changeTheme, changeTopbarTheme, changeMenuTheme, changeMenuSize, toggleBackdrop, resetSettings]
+    [settings, activeMenuSize, changeTheme, changeTopbarTheme, changeMenuTheme, changeMenuSize, toggleBackdrop, resetSettings]
   );
 
   return (

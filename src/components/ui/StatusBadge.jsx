@@ -52,7 +52,7 @@ const STATUS_VARIANTS = {
   paid: 'success',
 
   // Awaiting action
-  
+  unpaid: 'warning',
   to_be_paid: 'warning',
   current: 'info',
   past: 'success',
@@ -140,6 +140,11 @@ const STATUS_VARIANTS = {
   archived: 'dark',
   reversed: 'dark',
 
+  // Employee statuses
+  resigned: 'info',
+  terminated: 'danger',
+  retired: 'secondary',
+
   // Attendance statuses
   present: 'success',
   absent: 'danger',
@@ -154,6 +159,7 @@ const STATUS_VARIANTS = {
 }
 
 const CUSTOM_LABELS = {
+  unpaid: 'Unpaid',
   to_be_paid: 'To Be Paid',
   current: 'Current',
   past: 'Paid',
@@ -175,6 +181,7 @@ const CUSTOM_LABELS = {
   po_approved: 'PO Approved',
   viewed: 'Viewed',
   published: 'Published',
+  active: 'Active',
   deleted: 'Deleted',
   inactive: 'Inactive',
   pending_inspection: 'Pending Inspection',
@@ -217,7 +224,7 @@ const prettify = (v) => {
   if (CUSTOM_LABELS[lowercaseVal]) {
     return CUSTOM_LABELS[lowercaseVal]
   }
-  return String(v ?? '')
+  return lowercaseVal
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
@@ -250,6 +257,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const label = status_display || prettify(normalizedValue)
   return (
     <Badge
+      bg={false}
       className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
       style={{
         fontSize: '11px',
@@ -259,12 +267,13 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
       }}
     >
       <span
-        className={`bg-${bg} rounded-circle me-1`}
+        className={`bg-${bg} rounded-circle`}
         style={{
           width: '5px',
           height: '5px',
           display: 'inline-block',
           opacity: 0.85,
+          marginRight: '6px',
         }}
       />
       <span>{label}</span>

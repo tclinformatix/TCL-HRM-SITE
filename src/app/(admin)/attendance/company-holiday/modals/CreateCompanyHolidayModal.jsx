@@ -1,12 +1,11 @@
 'use client'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
 
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 const DAYS_OF_WEEK = [
   { value: 'monday', label: 'Monday' },
@@ -170,10 +169,11 @@ const CreateCompanyHolidayModal = ({
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault()
     if (!validateForm()) return
+    const locId = formData.location ? Number(formData.location) : null
     onSubmit({
       ...formData,
-      company: parseInt(formData.company),
-      location: formData.location ? parseInt(formData.location) : null
+      company: Number(formData.company),
+      location: locId && !isNaN(locId) ? locId : null
     })
   }
 
@@ -208,7 +208,8 @@ const CreateCompanyHolidayModal = ({
             <UniversalSearchableDropdown
               options={locations}
               value={formData.location}
-              onChange={(val) => {
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
                 setFormData(prev => ({ ...prev, location: val }))
                 if (formErrors.location) setFormErrors(prev => ({ ...prev, location: '' }))
               }}

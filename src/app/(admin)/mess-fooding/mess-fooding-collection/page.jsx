@@ -50,6 +50,8 @@ function MessFoodingCollectionPage() {
   const [records, setRecords] = useState([])
   const [grandTotalDebited, setGrandTotalDebited] = useState(0)
   const [grandTotalCredited, setGrandTotalCredited] = useState(0)
+  // What payroll actually withheld, as opposed to what the sheet charged. See the summary.
+  const [grandTotalCollected, setGrandTotalCollected] = useState(0)
   const [tableLoading, setTableLoading] = useState(false)
 
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
@@ -136,6 +138,7 @@ function MessFoodingCollectionPage() {
       setRecords(data.results || [])
       setGrandTotalDebited(data.grand_total_debited || 0)
       setGrandTotalCredited(data.grand_total_credited || 0)
+      setGrandTotalCollected(data.grand_total_collected_by_payroll || 0)
       setPagination({
         currentPage: data.current_page || 1,
         totalPage: data.total_pages || 1,
@@ -643,6 +646,7 @@ function MessFoodingCollectionPage() {
               <MessFoodingCollectionSummary
                 debited={grandTotalDebited}
                 credited={grandTotalCredited}
+                collected={grandTotalCollected}
                 onShowDisbursementSummary={handleShowDisbursementSummary}
               />
             )}

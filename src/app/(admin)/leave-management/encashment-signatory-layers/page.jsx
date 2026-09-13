@@ -297,6 +297,8 @@ const EncashmentSignatoryLayerPage = () => {
             fetchCompanies();
             fetchEmployees();
             fetchAllSignatoryLayers();
+        } else if (!permissionsLoading && !uiPermissions.canView) {
+            setLoading(false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchCompanies, fetchEmployees, fetchAllSignatoryLayers]);
 

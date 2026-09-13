@@ -25,6 +25,7 @@ const ItemSubCategoryFilters = ({
   onBulkUpload,
   onBulkHistory,
   canExport = false,
+  preActions = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && k !== 'company' && v !== '' && v !== null && v !== undefined).length
@@ -72,36 +73,33 @@ const ItemSubCategoryFilters = ({
         </Col>
       </Row>
 
-      {/* Action Buttons in a separate row */}
-      <Row className="mt-2">
-        <Col xs={12}>
-          <FilterActionButtons
-            showReset
-            onReset={onClearFilters}
-            resetDisabled={activeFilterCount === 0}
-            showHistory={canAuditViewModel}
-            onHistory={onOpenHistory}
-            showCreate={canCreate}
-            onCreate={onCreateClick}
-            createLabel="Create Subcategory"
-            createDisabled={!company}
-          >
-            <BulkActionsDropdown
-              can={can}
-              onUpload={onBulkUpload}
-              onHistory={onBulkHistory}
-              disabled={!company}
-            />
-            <ExportButtons
-              slug="item-subcategory"
-              companyId={company}
-              filters={filters.category_id ? { category_id: filters.category_id } : {}}
-              canExport={canExport}
-              disabled={!company}
-            />
-          </FilterActionButtons>
-        </Col>
-      </Row>
+      {/* Action Buttons */}
+      <FilterActionButtons
+        preActions={preActions}
+        showReset
+        onReset={onClearFilters}
+        resetDisabled={activeFilterCount === 0}
+        showHistory={canAuditViewModel}
+        onHistory={onOpenHistory}
+        showCreate={canCreate}
+        onCreate={onCreateClick}
+        createLabel="Create Subcategory"
+        createDisabled={!company}
+      >
+        <BulkActionsDropdown
+          can={can}
+          onUpload={onBulkUpload}
+          onHistory={onBulkHistory}
+          disabled={!company}
+        />
+        <ExportButtons
+          slug="item-subcategory"
+          companyId={company}
+          filters={filters.category_id ? { category_id: filters.category_id } : {}}
+          canExport={canExport}
+          disabled={!company}
+        />
+      </FilterActionButtons>
     </FilterContainer>
   )
 }

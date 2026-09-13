@@ -317,12 +317,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   return (
     <div>
-      {/* Filters row inside tab */}
-      <Card className="rs-card rs-filter-card mb-4">
+      {/* --- Filter & Action Toolbar --- */}
+      <Card className="rs-card mb-3">
         <Card.Body className="p-3">
           <Row className="g-3 align-items-end">
-            {/* Project Filter with UniversalSearchableDropdown */}
-            <Col md={3}>
+            {/* Project Filter */}
+            <Col xs={12} md={6} lg={3}>
               <UniversalSearchableDropdown
                 options={projectDropdownOptions}
                 value={selectedProjectFilter}
@@ -336,8 +336,8 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
               />
             </Col>
 
-            {/* Header Type Filter with UniversalSearchableDropdown */}
-            <Col md={3}>
+            {/* Header Type Filter */}
+            <Col xs={12} md={6} lg={3}>
               <UniversalSearchableDropdown
                 options={headerDropdownOptions}
                 value={selectedHeaderTypeFilter}
@@ -351,22 +351,26 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
               />
             </Col>
 
-            {/* Local Search Input Consistent with Asset Management styling */}
-            <Col md={3}>
+            {/* Search Input */}
+            <Col xs={12} md={6} lg={3}>
               <Form.Group controlId="dailySiteSearch">
-                <Form.Label className="small fw-semibold text-muted mb-1 d-block">Search Requisition</Form.Label>
+                <Form.Label className="small fw-semibold text-muted mb-1 d-block">Search Requisitions</Form.Label>
                 <InputGroup size="sm">
-                  <InputGroup.Text className="bg-light border-end-0">
-                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                  <InputGroup.Text>
+                    <IconifyIcon icon="solar:magnifer-broken" />
                   </InputGroup.Text>
                   <Form.Control
-                    className="border-start-0 bg-light"
-                    placeholder="search using header type, requiistio no, project name..."
+                    placeholder="Search header, req no, remarks..."
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                   />
                   {searchText && (
-                    <AppButton variant="outline-secondary" size="sm" onClick={() => setSearchText('')}>
+                    <AppButton
+                      variant="outline-secondary"
+                      size="sm"
+                      onClick={() => setSearchText('')}
+                      className="px-2"
+                    >
                       <IconifyIcon icon="solar:close-circle-broken" />
                     </AppButton>
                   )}
@@ -374,7 +378,8 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
               </Form.Group>
             </Col>
 
-            <Col md={3} className="d-flex justify-content-end mt-2 mt-md-0 flex-wrap gap-2">
+            {/* Action Buttons */}
+            <Col xs={12} md={6} lg={3} className="d-flex justify-content-lg-end flex-wrap gap-2">
               {permissions.canExport && (
                 <>
                   <AppButton
@@ -382,25 +387,43 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     size="sm"
                     onClick={() => handleExport('pdf')}
                     disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:file-text-broken" />
-                    PDF Export
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:file-text-bold-duotone" className="fs-16" />
+                    PDF
                   </AppButton>
                   <AppButton
                     variant="soft-success"
                     size="sm"
                     onClick={() => handleExport('excel')}
                     disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:document-broken" />
-                    Excel Export
+                    className="d-flex align-items-center gap-1"
+                  >
+                    <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
+                    Excel
                   </AppButton>
                 </>
               )}
               {permissions.canAuditViewModel && (
-                <AppButton variant="secondary" size="sm" onClick={() => setShowModelHistoryModal(true)} className="d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:history-broken" />
-                  Model History
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  onClick={() => setShowModelHistoryModal(true)}
+                  className="d-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:history-bold-duotone" className="fs-16" />
+                  History
+                </AppButton>
+              )}
+              {permissions.canCreate && (
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowCreateModal(true)}
+                  className="d-flex align-items-center gap-1"
+                >
+                  <IconifyIcon icon="solar:add-circle-bold-duotone" className="fs-16" />
+                  Add Item
                 </AppButton>
               )}
             </Col>
@@ -408,82 +431,114 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         </Card.Body>
       </Card>
 
-      {permissions.canCreate && (
-        <div className="d-flex justify-content-end mb-3">
-          <AppButton variant="primary" size="sm" onClick={() => setShowCreateModal(true)} className="d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:add-circle-broken" />
-            Add Requisition
-          </AppButton>
-        </div>
-      )}
-
-      {/* Main List Area */}
+      {/* --- Main List Area --- */}
       {loading ? (
-        <div className="text-center py-5">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-2 text-muted small">Loading daily site requisitions...</p>
-        </div>
+        <Card className="rs-card">
+          <Card.Body>
+            <div className="rs-state-box">
+              <Spinner animation="border" variant="primary" className="mb-2" />
+              <div className="rs-state-desc mb-0">Loading daily site requisitions...</div>
+            </div>
+          </Card.Body>
+        </Card>
       ) : groupedProjects.length === 0 ? (
-        <Card className="rs-card rs-empty-card py-5 text-center">
-          <Card.Body className="px-3">
-            <IconifyIcon icon="solar:box-broken" className="fs-60 text-muted mb-3" />
-            <h5 className="fw-semibold text-body">No daily site requisitions found</h5>
-            <p className="text-muted small mb-0">There are no line items added for this date or matching your filter parameters.</p>
+        <Card className="rs-card">
+          <Card.Body>
+            <div className="rs-state-box">
+              <div className="rs-state-icon-container">
+                <IconifyIcon icon="solar:box-minimalistic-bold-duotone" className="fs-36" />
+              </div>
+              <h5 className="rs-state-title">No Daily Site Requisitions Found</h5>
+              <p className="rs-state-desc">
+                No requisition line items have been added for {date} or matching your current filters.
+              </p>
+              {permissions.canCreate && (
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowCreateModal(true)}
+                  className="d-inline-flex align-items-center gap-1.5"
+                >
+                  <IconifyIcon icon="solar:add-circle-bold-duotone" className="fs-18" />
+                  Add First Requisition Item
+                </AppButton>
+              )}
+            </div>
           </Card.Body>
         </Card>
       ) : (
-        <div className="d-flex flex-column gap-4">
-          {groupedProjects.map((projectGroup) => (
-            <Card key={projectGroup.project_id} className="rs-card rs-project-card overflow-hidden">
-              <Card.Body className="p-0">
-                {projectGroup.header_types.map((headerGroup, idx) => (
-                  <div key={headerGroup.header_type} className={`p-3 ${idx > 0 ? 'border-top' : ''}`}>
-                    <DailySiteReportTable
-                      title={headerGroup.header_type_display}
-                      data={headerGroup.line_items.map((item) => ({
-                        ...item,
-                        project_name: projectGroup.project_name,
-                        project_id: projectGroup.project_id,
-                      }))}
-                      columns={columns}
-                      actions={actions}
-                      loading={false}
-                      onRowClick={handleRowClick}
-                      emptyText="No daily site requisition items found in this section."
-                    />
-                  </div>
-                ))}
-                <div className="px-3 pb-3">
-                  {(() => {
-                    const projectTotals = resolveProjectTotals(projectGroup)
-                    const hasActions = actions.length > 0
-                    const footerCells = [
-                      { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-                      { content: formatAmount(projectTotals.amount), align: 'end', className: 'fw-semibold' },
-                      { content: formatAmount(projectTotals.paid), align: 'end', className: 'fw-semibold' },
-                      { content: formatAmount(projectTotals.due), align: 'end', className: 'fw-semibold rs-grand-total-due' },
-                      { content: formatAmount(projectTotals.approved), align: 'end', className: 'fw-semibold' },
-                      { content: '—', className: 'text-muted' },
-                      ...(hasActions ? [{ content: null }] : []),
-                    ]
+        <div className="d-flex flex-column gap-3">
+          {groupedProjects.map((projectGroup) => {
+            const projectTotals = resolveProjectTotals(projectGroup)
+            const hasActions = actions.length > 0
+            const footerCells = [
+              { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
+              { content: formatAmount(projectTotals.amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
+              { content: formatAmount(projectTotals.paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
+              { content: formatAmount(projectTotals.due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
+              { content: formatAmount(projectTotals.approved), align: 'end', className: 'fw-semibold' },
+              { content: '—', className: 'text-muted' },
+              ...(hasActions ? [{ content: null }] : []),
+            ]
 
-                    return (
-                      <BorderedTable
+            return (
+              <Card key={projectGroup.project_id} className="rs-card rs-project-card overflow-hidden">
+                {/* Project Card Header */}
+                <div className="rs-project-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:buildings-bold-duotone" className="text-primary fs-20" />
+                    <h6 className="mb-0 fw-bold fs-15 text-body">{projectGroup.project_name || 'Project'}</h6>
+                    {projectGroup.project_code && (
+                      <span className="badge bg-secondary-subtle text-body border border-secondary-subtle font-monospace">
+                        {projectGroup.project_code}
+                      </span>
+                    )}
+                  </div>
+                  <div className="d-flex align-items-center gap-2 small">
+                    <span className="text-muted">Total:</span>
+                    <span className="fw-bold text-primary font-monospace">৳{formatAmount(projectTotals.amount)}</span>
+                    <span className="text-muted ms-2">Paid:</span>
+                    <span className="fw-bold text-success font-monospace">৳{formatAmount(projectTotals.paid)}</span>
+                    <span className="text-muted ms-2">Due:</span>
+                    <span className="fw-bold text-danger font-monospace">৳{formatAmount(projectTotals.due)}</span>
+                  </div>
+                </div>
+
+                <Card.Body className="p-3">
+                  {projectGroup.header_types.map((headerGroup, idx) => (
+                    <div key={headerGroup.header_type} className={idx > 0 ? 'mt-3 pt-3 border-top' : ''}>
+                      <DailySiteReportTable
+                        title={headerGroup.header_type_display}
+                        data={headerGroup.line_items.map((item) => ({
+                          ...item,
+                          project_name: projectGroup.project_name,
+                          project_id: projectGroup.project_id,
+                        }))}
                         columns={columns}
-                        data={[]}
                         actions={actions}
                         loading={false}
-                        footerCells={footerCells}
-                        className="rs-table rs-grand-total"
-                        showHeader={false}
-                        showEmpty={false}
+                        onRowClick={handleRowClick}
+                        emptyText="No daily site requisition items found in this section."
                       />
-                    )
-                  })()}
-                </div>
-              </Card.Body>
-            </Card>
-          ))}
+                    </div>
+                  ))}
+
+                  <div className="mt-3">
+                    <BorderedTable
+                      columns={columns}
+                      data={[]}
+                      actions={actions}
+                      loading={false}
+                      footerCells={footerCells}
+                      className="rs-table rs-grand-total"
+                      showHeader={false}
+                      showEmpty={false}
+                    />
+                  </div>
+                </Card.Body>
+              </Card>
+            )
+          })}
         </div>
       )}
 

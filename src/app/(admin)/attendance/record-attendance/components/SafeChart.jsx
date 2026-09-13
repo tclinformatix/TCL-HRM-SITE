@@ -4,6 +4,28 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Doughnut, Bar, PolarArea } from 'react-chartjs-2'
+import {
+  Chart as ChartJS,
+  ArcElement,
+  BarElement,
+  CategoryScale,
+  Legend,
+  LinearScale,
+  PointElement,
+  RadialLinearScale,
+  Title,
+  Tooltip,
+} from 'chart.js'
+
+// Registration lives with the only component that renders a Chart.js chart.
+// It used to sit in the attendance records page, which imports this component
+// only indirectly (page -> EmployeeReportModal -> SafeChart) — so deleting the
+// page's own unused chart code would have taken the registration with it and
+// broken the employee report's chart with no error anywhere.
+ChartJS.register(
+  CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend,
+  ArcElement, RadialLinearScale, PointElement,
+)
 
 const SafeChart = ({ chartConfig, type, height = 350 }) => {
   const chartRef = useRef(null)

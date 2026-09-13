@@ -249,9 +249,6 @@ const OvertimeTypePage = () => {
         if (!formData.overtime_name.trim()) {
             errors.overtime_name = 'Overtime name is required';
         }
-        if (!formData.overtime_code.trim()) {
-            errors.overtime_code = 'Overtime code is required';
-        }
         if (!formData.rate_multiplier || formData.rate_multiplier <= 0) {
             errors.rate_multiplier = 'Rate multiplier must be greater than 0';
         }
@@ -901,18 +898,22 @@ const OvertimeTypePage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Overtime Code <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Overtime Code</Form.Label>
+                                    {/* Derived from the name by the server and read-only
+                                        on the serializer — anything typed here was sent
+                                        and silently discarded, so the operator saw a
+                                        different code than the one they entered. */}
                                     <Form.Control
                                         type="text"
                                         name="overtime_code"
                                         value={formData.overtime_code}
-                                        onChange={handleInputChange}
-                                        placeholder="e.g., REG_OT"
-                                        isInvalid={!!formErrors.overtime_code}
+                                        placeholder="Generated from the overtime name"
+                                        readOnly
+                                        disabled
                                     />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.overtime_code}
-                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Generated from the overtime name, and kept unique within the company.
+                                    </Form.Text>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -1073,18 +1074,22 @@ const OvertimeTypePage = () => {
                         <Row>
                             <Col md={6}>
                                 <Form.Group className="mb-3">
-                                    <Form.Label>Overtime Code <span className="text-danger">*</span></Form.Label>
+                                    <Form.Label>Overtime Code</Form.Label>
+                                    {/* Derived from the name by the server and read-only
+                                        on the serializer — anything typed here was sent
+                                        and silently discarded, so the operator saw a
+                                        different code than the one they entered. */}
                                     <Form.Control
                                         type="text"
                                         name="overtime_code"
                                         value={formData.overtime_code}
-                                        onChange={handleInputChange}
-                                        placeholder="e.g., REG_OT"
-                                        isInvalid={!!formErrors.overtime_code}
+                                        placeholder="Generated from the overtime name"
+                                        readOnly
+                                        disabled
                                     />
-                                    <Form.Control.Feedback type="invalid">
-                                        {formErrors.overtime_code}
-                                    </Form.Control.Feedback>
+                                    <Form.Text className="text-muted">
+                                        Generated from the overtime name, and kept unique within the company.
+                                    </Form.Text>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>

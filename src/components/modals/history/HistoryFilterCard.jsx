@@ -20,11 +20,11 @@ const HistoryFilterCard = ({
   loading,
 }) => {
   return (
-    <Card className="mb-3 shadow-sm rounded-3 history-filter-card">
+    <Card className="mb-3 shadow-none border rounded-3 bg-body-tertiary">
       <Card.Header className="py-2.5 bg-transparent border-bottom-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span className="fw-semibold text-body d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:filter-broken" className="fs-18 text-primary" />
-          Filter History Audit
+        <span className="fw-semibold text-body fs-13 d-flex align-items-center gap-1.5">
+          <IconifyIcon icon="solar:filter-outline" className="fs-16 text-secondary" />
+          Filter Audit History
         </span>
       </Card.Header>
 

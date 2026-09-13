@@ -1,11 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, CardHeader, InputGroup, Form, Badge } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { Card, CardBody, CardHeader, Badge } from 'react-bootstrap'
 import TableView from '@/components/table/TableView'
 import PaginationBar from '@/components/table/PaginationBar'
+import TableSearch from '@/components/table/TableSearch'
 
 const TableStyles = () => (
   <style jsx global>{`
@@ -40,47 +39,33 @@ function MessFoodingDisbursementTableSection({
   return (
     <Card className="border-0 shadow-sm">
       <TableStyles />
-      <CardHeader className="py-2 border-bottom bg-light bg-opacity-50">
+      <CardHeader className="py-2.5 border-bottom">
         <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
           <small className="text-muted">
             {company && payPeriod && !loading && (
               <>
-                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                <span className="fw-semibold text-dark">{pagination.totalPage}</span> —{' '}
-                <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
+                Page <span className="fw-semibold text-body">{pagination.currentPage}</span> of{' '}
+                <span className="fw-semibold text-body">{pagination.totalPage}</span> —{' '}
+                <span className="fw-semibold text-body">{pagination.totalRecords}</span> total record{pagination.totalRecords !== 1 ? 's' : ''}
               </>
             )}
           </small>
 
           <div className="d-flex align-items-center gap-3">
             {company && payPeriod && !loading && (
-              <Badge bg="warning" className="bg-opacity-10 text-warning fs-13 py-1 px-2 border border-warning border-opacity-10">
+              <Badge bg="primary-subtle" className="text-primary border border-primary-subtle fs-13 py-1.5 px-3 rounded-pill fw-semibold font-monospace">
                 Total: {Number(grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
               </Badge>
             )}
 
             {!hideSearch && (
-              <div style={{ width: 320 }}>
-                <InputGroup size="sm shadow-sm">
-                  <InputGroup.Text className="bg-light border-end-0">
-                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                  </InputGroup.Text>
-                  <Form.Control
-                    className="border-start-0 bg-light"
-                    type="text"
-                    placeholder="Search by Company, Location or Period..."
-                    value={searchText}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    disabled={!company || searchDisabled}
-                    autoComplete="off"
-                  />
-                  {searchText && (
-                    <AppButton variant="outline-secondary" onClick={onClearSearch}>
-                      <IconifyIcon icon="solar:close-circle-broken" />
-                    </AppButton>
-                  )}
-                </InputGroup>
-              </div>
+              <TableSearch
+                value={searchText}
+                onChange={onSearchChange}
+                placeholder="Search by Company, Location or Period..."
+                disabled={!company || searchDisabled}
+                width={320}
+              />
             )}
           </div>
         </div>

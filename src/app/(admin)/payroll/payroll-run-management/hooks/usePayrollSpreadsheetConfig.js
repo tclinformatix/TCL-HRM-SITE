@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
+import { carriedToNextPeriod } from '../utils/deductionOrder';
 
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
@@ -14,7 +15,7 @@ const formatCellNumber = (amount) => {
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
  */
-export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord } = {}) => {
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating } = {}) => {
     return useMemo(() => {
         const columns = [
             // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
@@ -69,6 +70,20 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 renderCell: (r) => r.employee_name
             },
             {
+                // The location the employee is *paid* against — the backend resolves it as
+                // salary location falling back to working location, which is the same rule
+                // that decides which run they belong to. Filtering and bulk disbursement
+                // key off this value.
+                key: 'employee_location_short',
+                header: 'Location',
+                category: 'info',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell static-cell fw-medium text-muted',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_location_short || '—'
+            },
+            {
                 key: 'employee_designation',
                 header: 'Designation',
                 category: 'info',
@@ -77,6 +92,16 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 alignClass: 'static-cell text-muted',
                 rowSpan: 1,
                 renderCell: (r) => r.employee_designation || '—'
+            },
+            {
+                key: 'employee_working_location',
+                header: 'Location',
+                category: 'info',
+                isStatic: true,
+                minWidth: 180,
+                alignClass: 'static-cell text-muted text-wrap',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_working_location || '—'
             },
             {
                 key: 'employee_joining_date',
@@ -118,14 +143,26 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 90,
                 alignClass: 'excel-center-cell fw-medium text-muted static-cell',
                 rowSpan: 1,
-                renderCell: (r, { hasRowWarning, rowError }) => (
-                    <div className="d-flex align-items-center justify-content-center" title={rowError || ''}>
+                renderCell: (r, { hasRowWarning, rowError, rowNotice }) => (
+                    <div className="d-flex align-items-center justify-content-center" title={rowError || rowNotice || ''}>
                         {hasRowWarning && (
-                            <IconifyIcon 
-                                icon="solar:danger-triangle-bold-duotone" 
-                                className="text-danger me-1 align-middle" 
-                                width="14" 
-                                height="14" 
+                            <IconifyIcon
+                                icon="solar:danger-triangle-bold-duotone"
+                                className="text-danger me-1 align-middle"
+                                width="14"
+                                height="14"
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        {/* Advisory, not an error: the day counts add up, only the per-type
+                            leave split is incomplete. Distinct icon and colour so it is not
+                            mistaken for a row that refuses to save. */}
+                        {!hasRowWarning && rowNotice && (
+                            <IconifyIcon
+                                icon="solar:info-circle-bold-duotone"
+                                className="text-warning me-1 align-middle"
+                                width="14"
+                                height="14"
                                 style={{ cursor: 'help' }}
                             />
                         )}
@@ -195,6 +232,66 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 80,
                 rowSpan: 1
             },
+            // Working days no attendance record covers. Derived, never editable: the
+            // backend takes it from whatever the five editable counts leave over, so an
+            // operator recording a day by hand watches this fall as it should. It exists
+            // because those days used to be counted as Present, which made a month the
+            // attendance sync never ran for read as full attendance for everybody.
+            {
+                key: 'days_unrecorded',
+                header: 'Unrecorded',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 95,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_unrecorded) || 0;
+                    // Whether these days cost anything is a company policy — the
+                    // 'unrecorded' attendance pay rule, which is at full pay unless
+                    // somebody changed it — so the tooltip reports what this row actually
+                    // shows rather than promising the salary is unaffected.
+                    const deducted = parseFloat(r.attendance_deductions?.['Unrecorded Deduction']) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className={deducted > 0 ? 'text-danger fw-medium' : 'text-warning fw-medium'}
+                            title={
+                                deducted > 0
+                                    ? `Working days with no attendance record at all. Your company's Unrecorded attendance pay rule deducts for them — ${formatCellNumber(deducted)} on this row. Record the attendance for this period to clear it.`
+                                    : "Working days with no attendance record at all. Not counted as present or absent, and your company's Unrecorded attendance pay rule leaves them at full pay, so the salary is unaffected. Record the attendance for this period to clear it."
+                            }
+                        >
+                            {total}
+                        </span>
+                    );
+                }
+            },
+            // On Leave and Unpaid complete the day-sum identity the sheet validates against:
+            //   present + half + late + absent + on_leave + unrecorded + holiday + unpaid
+            //     == total days
+            // Both were previously invisible, which made a flagged row unexplainable — the
+            // operator could see the mismatch but not the two terms causing it.
+            {
+                key: 'days_on_leave',
+                header: 'On Leave',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.days_on_leave) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span title="Approved leave taken on a working day. The Leave columns split this by type.">
+                            {total}
+                        </span>
+                    );
+                }
+            },
             {
                 key: 'holiday',
                 header: 'Holiday',
@@ -208,6 +305,28 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     return total === 0 ? (
                         <span className="text-muted opacity-40">0</span>
                     ) : total;
+                }
+            },
+            {
+                key: 'unpaid_days',
+                header: 'Unpaid',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 85,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = parseFloat(r.unpaid_days) || 0;
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : (
+                        <span
+                            className="text-info"
+                            title="Working days the employee was not employed for — before joining or after exit. Prorated off the salary, not deducted as absence."
+                        >
+                            {total}
+                        </span>
+                    );
                 }
             },
             {
@@ -394,6 +513,48 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.total_income)
         });
 
+        // Arrears already owed when the period opened (read-only, rowSpan: 1)
+        //
+        // Sits between Total Income and the deductions so the row reads "you owed this much
+        // coming in, here is what we could take". Until this existed the debt was invisible
+        // in the month it was owed: the columns on the far right are what *this* month
+        // carried out, and "Paid Outstanding …" is only what was actually collected — so an
+        // employee whose salary was already spent showed a 555,555 advance nowhere at all.
+        //
+        // A balance, not a deduction: it is deliberately outside the group the Total column
+        // sums, and it is never editable.
+        if (dynamicKeys.arrearsOwed && Array.isArray(dynamicKeys.arrearsOwed)) {
+            dynamicKeys.arrearsOwed.forEach(k => {
+                columns.push({
+                    key: `arrears_owed_${k}`,
+                    header: k,
+                    category: 'arrears_owed',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
+                    minWidth: 120,
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(r.arrears_owed_at_period_start?.[k])
+                });
+            });
+
+            if (dynamicKeys.arrearsOwed.length > 0) {
+                columns.push({
+                    key: 'total_arrears_owed',
+                    header: 'Total Owed (৳)',
+                    category: 'arrears_owed',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+                    minWidth: 120,
+                    rowSpan: 1,
+                    renderCell: (r) => {
+                        const total = Object.values(r.arrears_owed_at_period_start || {})
+                            .reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                        return formatCellNumber(total);
+                    }
+                });
+            }
+        }
+
         // Dynamic Regular Deductions (Writable, rowSpan: 1)
         if (dynamicKeys.regularDeductions && Array.isArray(dynamicKeys.regularDeductions)) {
             dynamicKeys.regularDeductions.forEach(k => {
@@ -491,16 +652,25 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             }
         });
 
-        // Total Deductions (rowSpan: 2)
+        // Total (rowSpan: 2)
+        //
+        // The deductions taken *after* Total Income — which is what this position means and
+        // what the PDF and Excel sheets have always called "Total". It used to render
+        // `total_deductions`, which is gross-based: it counts the attendance deductions the
+        // Total Income column to the left has already netted off. On a 150,000 salary with
+        // 130,000 of unrecorded days it read 150,000 beside deduction columns summing to
+        // 20,000. `total_income - total === net_salary`, exactly as
+        // `gross_salary - total_deductions === net_salary`; the two totals are different
+        // numbers and this column wants the first one.
         columns.push({
             key: 'total_deductions',
-            header: 'Total Deductions (৳)',
+            header: 'Total (৳)',
             category: 'total_deductions',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCellNumber(r.total_deductions)
+            renderCell: (r) => formatCellNumber(r.total)
         });
 
         // Net Wages (rowSpan: 2)
@@ -515,18 +685,29 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.net_salary)
         });
 
-        // Dynamic Outstanding This Month (Read-only static cells, rowSpan: 1)
+        // What this month could not collect and is handing to the next one (read-only).
+        //
+        // Both halves of it: this month's own shortfall *and* the part of the brought-forward
+        // balance the salary could not clear. The record only stores the first, so a month
+        // that billed nothing new - because the recovery was already in arrears and correctly
+        // not re-billed - read 0 here while still owing the remainder. See
+        // `carriedToNextPeriod`.
+        //
+        // The header drops the "Outstanding " prefix because with the group label above it
+        // that read as a debt owed *now*, in the very month the shortfall arose — the
+        // opposite of what it is. What is owed coming in is the Outstanding Brought Forward
+        // group, further left.
         if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
             dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
                 columns.push({
                     key: `outstanding_current_${k}`,
-                    header: k,
+                    header: k.replace(/^Outstanding /, ''),
                     category: 'outstanding_this_month',
                     isStatic: true,
                     alignClass: 'excel-num-cell-calc static-cell',
                     minWidth: 110,
                     rowSpan: 1,
-                    renderCell: (r) => formatCellNumber(r.outstanding_deductions_for_current_month?.[k])
+                    renderCell: (r) => formatCellNumber(carriedToNextPeriod(r)[k])
                 });
             });
         }
@@ -534,14 +715,14 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // Total Outstanding Current Month (rowSpan: 1)
         columns.push({
             key: 'total_outstanding_current_month',
-            header: 'Total Outstanding (৳)',
+            header: 'Total Carried Forward (৳)',
             category: 'outstanding_this_month',
             isStatic: true,
             alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {
-                const total = Object.values(r.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                const total = Object.values(carriedToNextPeriod(r)).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
                 return formatCellNumber(total);
             }
         });
@@ -672,7 +853,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 2
         });
 
-        // Action Column (Delete Row) (rowSpan: 2, conditional)
+        // Action Column (Recalculate & Delete Row) (rowSpan: 2, conditional)
         if (!isReadOnly) {
             columns.push({
                 key: 'action',
@@ -683,22 +864,38 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 alignClass: 'excel-center-cell static-cell',
                 rowSpan: 2,
                 renderCell: (r) => (
-                    <button
-                        type="button"
-                        className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center mx-auto"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (handleDeleteRecord) handleDeleteRecord(r);
-                        }}
-                        title="Delete Record"
-                        style={{ transition: 'all 0.2s' }}
-                    >
-                        <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
-                    </button>
+                    <div className="d-flex align-items-center justify-content-center gap-1">
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-link text-primary p-1 d-flex align-items-center justify-content-center"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (handleRecalculateRecord) handleRecalculateRecord(r);
+                            }}
+                            title="Recalculate Record"
+                            disabled={isRecalculating || isCalculating}
+                            style={{ transition: 'all 0.2s' }}
+                        >
+                            <IconifyIcon icon="solar:restart-broken" width="16" height="16" />
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-link text-danger p-1 d-flex align-items-center justify-content-center"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (handleDeleteRecord) handleDeleteRecord(r);
+                            }}
+                            title="Delete Record"
+                            disabled={isRecalculating || isCalculating}
+                            style={{ transition: 'all 0.2s' }}
+                        >
+                            <IconifyIcon icon="solar:trash-bin-trash-broken" width="16" height="16" />
+                        </button>
+                    </div>
                 )
             });
         }
 
         return columns;
-    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord]);
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing, isReadOnly, handleDeleteRecord, handleRecalculateRecord, isRecalculating, isCalculating]);
 };

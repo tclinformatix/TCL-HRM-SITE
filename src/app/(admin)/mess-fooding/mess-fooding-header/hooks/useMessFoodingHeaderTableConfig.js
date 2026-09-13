@@ -28,6 +28,36 @@ export const useMessFoodingHeaderTableConfig = ({
         label: 'Status',
         width: '150px',
       },
+      {
+        // "Collected" as a status only says a payroll run charged this header. It does not
+        // say how much reached the ledger, and a voucher that is still awaiting posting or
+        // has since been reversed looks identical to one that is posted. This column is the
+        // difference, at a glance; the detail page breaks it down per run.
+        key: 'payroll_collections',
+        label: 'Collected by Payroll',
+        width: '220px',
+        render: (collections) => {
+          const rows = collections || []
+          if (!rows.length) return <span className="text-muted">—</span>
+
+          const total = rows.reduce((sum, c) => sum + Number(c.amount || 0), 0)
+          const unposted = rows.filter((c) => c.voucher_status !== 'POSTED').length
+          return (
+            <div>
+              <div className="fw-semibold">
+                {total.toLocaleString(undefined, {
+                  minimumFractionDigits: 2, maximumFractionDigits: 2,
+                })}
+              </div>
+              <small className={unposted ? 'text-warning' : 'text-success'}>
+                {unposted
+                  ? `${unposted} of ${rows.length} voucher(s) not posted`
+                  : `${rows.length} voucher(s) posted`}
+              </small>
+            </div>
+          )
+        },
+      },
     ],
     [],
   )

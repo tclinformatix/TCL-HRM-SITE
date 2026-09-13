@@ -217,13 +217,7 @@ const EmployeeDocuments = ({ employee }) => {
                     <div className="text-center py-4">
                         <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                         <h6 className="text-muted">No Documents</h6>
-                        <p className="text-muted mb-3">No documents have been uploaded for this employee.</p>
-                        {/* <Link href={`/employees/${employee.employee_id}/edit`}>
-                            <AppButton variant="primary" size="sm">
-                                <IconifyIcon icon="solar:upload-broken" className="me-1" />
-                                Upload Documents
-                            </AppButton>
-                        </Link> */}
+                        <p className="text-muted mb-0">No documents have been uploaded for this employee.</p>
                     </div>
                 )}
 
