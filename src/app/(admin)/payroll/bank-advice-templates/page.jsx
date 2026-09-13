@@ -1,12 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
+import BackButton from '@/components/ui/BackButton'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterContainer from '@/components/ui/FilterContainer'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -80,6 +79,10 @@ const BankAdviceTemplatesPage = () => {
 
   const inEditor = editing !== undefined
 
+  useEffect(() => {
+    document.title = 'NEXORA | Bank Advice Templates'
+  }, [])
+
   return (
     <PageAccessGuard featureName={FEATURE} requiredAction="view">
       <ModuleStateGuard
@@ -89,22 +92,28 @@ const BankAdviceTemplatesPage = () => {
         subName="Bank Advice"
         title="Bank Advice Templates"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Bank Advice Templates" />
+        <div className="page-title-box">
+          <div className="d-flex align-items-center gap-2">
+            <BackButton
+              fallbackUrl="/payroll/bank-advice"
+              onClick={() => router.push('/payroll/bank-advice')}
+            />
+            <h4 className="mb-0 fw-semibold">Bank Advice Templates</h4>
+          </div>
+        </div>
 
         <FilterContainer>
-          <div style={{ minWidth: '260px', maxWidth: '340px' }}>
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={handleCompanyChange}
-            />
-          </div>
-          <AppButton
-            variant="light"
-            icon="solar:letter-broken"
-            onClick={() => router.push('/payroll/bank-advice')}>
-            Bank Advices
-          </AppButton>
+          <Row className="g-2">
+            <Col xs={12} sm={6} md={4} lg={3}>
+              <CompanyFilter
+                options={companyOptions}
+                value={companyId}
+                onChange={handleCompanyChange}
+                valueKey="id"
+                labelKey="name"
+              />
+            </Col>
+          </Row>
         </FilterContainer>
 
         {!companyId ? (
