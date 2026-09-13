@@ -144,13 +144,14 @@ const SearchableFilterDropdown = ({
 
   // Normalize selected IDs into an array of strings
   const selectedIds = useMemo(() => {
+    if (value === 'all') return [];
     if (Array.isArray(value)) {
-      return value.map(String).filter(Boolean);
+      return value.map(String).filter((s) => Boolean(s) && s !== 'all');
     }
     if (typeof value === 'string' && value.trim()) {
-      return value.split(',').map((s) => s.trim()).filter(Boolean);
+      return value.split(',').map((s) => s.trim()).filter((s) => Boolean(s) && s !== 'all');
     }
-    if (value !== undefined && value !== null && value !== '') {
+    if (value !== undefined && value !== null && value !== '' && value !== 'all') {
       return [String(value)];
     }
     return [];

@@ -143,9 +143,11 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 values[key] = fieldConf.value;
             } else if (syncUrl && fieldConf?.queryParamKey) {
                 const urlParam = searchParams.get(fieldConf.queryParamKey);
-                if (urlParam !== null && urlParam !== undefined) {
+                if (urlParam === 'all') {
+                    values[key] = '';
+                } else if (urlParam !== null && urlParam !== undefined && urlParam !== '') {
                     values[key] = urlParam;
-                } else if (fieldConf.defaultValue !== undefined) {
+                } else if (urlParam === null && fieldConf.defaultValue !== undefined) {
                     values[key] = fieldConf.defaultValue;
                 } else {
                     values[key] = (fieldConf.queryParamKey === 'company_id' ? searchParams.get('company') : '') || '';
@@ -716,8 +718,16 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     // Unified URL patch and recursive clear handler
     const handleFilterChange = useCallback((queryParamKey, value) => {
         if (!syncUrl) return;
+        const fieldKey = Object.keys(configRef.current).find((k) => configRef.current[k].queryParamKey === queryParamKey);
+        const fieldConf = fieldKey ? configRef.current[fieldKey] : null;
+
+        let patchedValue = value;
+        if ((!value || value === '') && fieldConf && fieldConf.defaultValue !== undefined) {
+            patchedValue = 'all';
+        }
+
         const patch = {
-            [queryParamKey]: value,
+            [queryParamKey]: patchedValue,
             page: '1',
         };
         getDependentKeysToClear(queryParamKey).forEach((descKey) => {
@@ -732,15 +742,20 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         lastPatchedSearchRef.current = '';
         if (!syncUrl) return;
 
+        const patch = {};
         const keysToReset = ['search', 'page'];
         Object.keys(configRef.current).forEach((key) => {
             const fieldConf = configRef.current[key];
             if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
-                keysToReset.push(fieldConf.queryParamKey);
+                if (fieldConf.defaultValue !== undefined) {
+                    patch[fieldConf.queryParamKey] = fieldConf.defaultValue;
+                } else {
+                    keysToReset.push(fieldConf.queryParamKey);
+                }
             }
         });
 
-        patchUrl({}, keysToReset);
+        patchUrl(patch, keysToReset);
     }, [patchUrl, syncUrl]);
 
     const optionMaps = useMemo(() => {
