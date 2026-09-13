@@ -14,7 +14,7 @@
  * active the breakdown describes that location, matching what is on screen.
  */
 
-import { DEDUCTION_FAMILY_ORDER, mergeDeductionOrder, orderWithinFamily } from './deductionOrder';
+import { DEDUCTION_FAMILY_ORDER, mergeDeductionOrder, orderWithinFamily, carriedToNextPeriod } from './deductionOrder';
 
 /** Human labels for the deduction families, in waterfall order. */
 export const FAMILY_LABELS = {
@@ -31,11 +31,16 @@ const toNumber = (value) => {
     return Number.isNaN(num) ? 0 : num;
 };
 
-/** Sum one `{description: amount}` field across records, per description. */
+/**
+ * Sum one `{description: amount}` field across records, per description.
+ *
+ * `field` may also be a function taking the record, for a blob that is derived rather than
+ * stored — see `carriedToNextPeriod`.
+ */
 const sumByKey = (records, field, keys) => {
     const totals = new Map();
     records.forEach((record) => {
-        const blob = record?.[field] || {};
+        const blob = (typeof field === 'function' ? field(record) : record?.[field]) || {};
         Object.entries(blob).forEach(([key, amount]) => {
             totals.set(key, (totals.get(key) || 0) + toNumber(amount));
         });
@@ -70,8 +75,9 @@ export const buildSummaryBreakdown = (records = []) => {
     }).filter((group) => group.rows.length > 0);
 
     // What this month could not collect and pushed into the next one. Reported separately:
-    // it is not a deduction taken, it is one that could not be.
-    const carriedForward = sumByKey(records, 'outstanding_deductions_for_current_month');
+    // it is not a deduction taken, it is one that could not be. Derived rather than read off
+    // the record, so arrears brought in and only part-paid are counted too.
+    const carriedForward = sumByKey(records, carriedToNextPeriod);
 
     return {
         earnings,
@@ -81,6 +87,11 @@ export const buildSummaryBreakdown = (records = []) => {
         // the sheet's "Total" column. The per-family subtotals above must reconcile to
         // this, which is the entire point of showing them.
         deductionsTotal: sumField(records, 'total_deductions'),
+        // The sheet's "Total" column: the same deductions minus attendance, because the
+        // Total Income figure below has already taken those off. This is what the
+        // Income/Deductions/Net trio has to use, or it reports attendance twice and the
+        // three numbers do not tie.
+        afterIncomeTotal: sumField(records, 'total'),
         carriedForward,
         carriedForwardTotal: carriedForward.reduce((sum, row) => sum + row.amount, 0),
         grossPay: sumField(records, 'gross_salary'),

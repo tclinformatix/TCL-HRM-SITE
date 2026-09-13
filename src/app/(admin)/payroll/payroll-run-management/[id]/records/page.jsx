@@ -18,7 +18,7 @@ import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
-import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward } from '../../utils/deductionOrder';
+import { mergeDeductionOrder, orderWithinFamily, orderCarriedForward, carriedToNextPeriod } from '../../utils/deductionOrder';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
 import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
@@ -471,7 +471,22 @@ const PayrollRunRecordsPage = () => {
             }
         }
 
+        // Only these two are modelled here, and the rest of the dict has to survive.
+        //
+        // This used to *replace* the dict with exactly these two keys, which silently
+        // dropped every other attendance deduction the server had computed — 'Half Day
+        // Deduction', 'Unpaid Leave Deduction', 'Unpaid Days (Not Employed)',
+        // 'Unrecorded Deduction' — the moment an operator touched any cell on the row. The
+        // optimistic net then disagreed with the server's by exactly the amount erased,
+        // and the row showed the wrong figure until the save round-tripped.
+        //
+        // Those descriptions are priced by configurable AttendancePayrollRule rows, so
+        // reimplementing them here would be a second source of truth for the same policy.
+        // Carrying the server's values through unchanged is the honest thing to do: absent
+        // and late are the only two counts editable on this sheet, so they are the only two
+        // an edit can move.
         updated.attendance_deductions = {
+            ...(updated.attendance_deductions || {}),
             'Absent Deduction': absentDeduction,
             'Late Deduction': lateDeduction
         };
@@ -484,8 +499,11 @@ const PayrollRunRecordsPage = () => {
         const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
-        const attDeductions = (parseFloat(updated.attendance_deductions?.['Absent Deduction']) || 0) +
-            (parseFloat(updated.attendance_deductions?.['Late Deduction']) || 0);
+        // Every attendance key, not just the two modelled above — the server's
+        // `calculate_total_deductions` sums the whole dict, and summing a subset here is
+        // what made the net on screen differ from the net that was saved.
+        const attDeductions = Object.values(updated.attendance_deductions || {})
+            .reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
@@ -496,6 +514,17 @@ const PayrollRunRecordsPage = () => {
         updated.total_deductions = Math.max(0, totalDeductions).toFixed(2);
         updated.net_salary = Math.max(0, gross - totalDeductions).toFixed(2);
         updated.total_income = Math.max(0, gross - attDeductions);
+
+        // The Total column: deductions taken after Total Income, i.e. everything except
+        // attendance, which Total Income has already netted off. Summed from the same five
+        // dicts the server's `get_total` sums rather than derived as
+        // `totalDeductions - attDeductions`, so the identity does not quietly depend on two
+        // subtractions agreeing. Without this the column kept the server's stale `total`
+        // through every optimistic edit.
+        updated.total = Math.max(
+            0,
+            loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions,
+        );
 
         return updated;
     };
@@ -544,7 +573,8 @@ const PayrollRunRecordsPage = () => {
             const subObjectFields = [
                 'allowances', 'overtime', 'bonuses', 'remaining_amount_after_company_tax_policy',
                 'attendance_deductions', 'regular_deductions', 'tax_deductions', 'loan_deductions',
-                'advance_deductions', 'outstanding_deductions_for_current_month', 'outstanding_deductions'
+                'advance_deductions', 'outstanding_deductions_for_current_month', 'outstanding_deductions',
+                'arrears_owed_at_period_start'
             ];
             subObjectFields.forEach(field => {
                 updated[field] = updated[field] || {};
@@ -940,6 +970,7 @@ const PayrollRunRecordsPage = () => {
         const remainingTaxKeys = new Set();
         const regularDeductionKeys = new Set();
         const outstandingDeductionKeys = new Set();
+        const arrearsOwedKeys = new Set();
 
         records.forEach(r => {
             Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
@@ -953,13 +984,17 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.original_loan_deductions || {}).forEach(k => loanKeys.add(k));
             Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
             Object.keys(r.original_advance_deductions || {}).forEach(k => advanceKeys.add(k));
-            Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            // Everything handed to the next period, which includes arrears brought in and
+            // only part-paid. Keyed off the stored field alone, a month that billed nothing
+            // new and cleared part of an arrear produced no carry-forward column at all.
+            Object.keys(carriedToNextPeriod(r)).forEach(k => outstandingKeys.add(k));
             Object.keys(r.original_outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
             Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
             Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
             Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
             Object.keys(r.original_regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
             Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
+            Object.keys(r.arrears_owed_at_period_start || {}).forEach(k => arrearsOwedKeys.add(k));
         });
 
         // The deduction columns are ordered by what the backend reports, not by the order
@@ -981,7 +1016,10 @@ const PayrollRunRecordsPage = () => {
             leave: Array.from(leaveKeys),
             remainingTax: Array.from(remainingTaxKeys),
             regularDeductions: orderWithinFamily(Array.from(regularDeductionKeys), order.regular_deductions),
-            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions)
+            outstandingDeductions: orderWithinFamily(Array.from(outstandingDeductionKeys), order.outstanding_deductions),
+            // Same keys the carried-forward columns use, so they order the same way:
+            // "Outstanding X" belongs beside wherever X sits in the deduction order.
+            arrearsOwed: orderCarriedForward(Array.from(arrearsOwedKeys), order)
         };
     }, [records]);
 
@@ -1035,8 +1073,12 @@ const PayrollRunRecordsPage = () => {
                     leave: 'Leave',
                     allowance: 'Allowances & Benefits (৳)',
                     attendance_deductions: 'Attendance Deductions (৳)',
+                    arrears_owed: 'Outstanding Brought Forward (৳)',
                     other_deductions: 'Other Deductions (৳)',
-                    outstanding_this_month: 'Outstanding This Month (৳)'
+                    // What this month is handing to the next one. It used to read
+                    // "Outstanding This Month", which said the opposite: the shortfall is
+                    // not owed in the month it arises, it is owed in the month after.
+                    outstanding_this_month: 'Carried to Next Period (৳)'
                 };
 
                 groups.push({
@@ -1060,6 +1102,7 @@ const PayrollRunRecordsPage = () => {
         let totalGrossPay = 0;
         let totalIncome = 0;
         let totalDeductions = 0;
+        let totalAfterIncome = 0;
         let totalNetWages = 0;
 
         if (!isCalculating) {
@@ -1068,6 +1111,7 @@ const PayrollRunRecordsPage = () => {
                 totalGrossPay += Math.max(0, parseFloat(r.gross_salary) || 0);
                 totalIncome += Math.max(0, parseFloat(r.total_income) || 0);
                 totalDeductions += Math.max(0, parseFloat(r.total_deductions) || 0);
+                totalAfterIncome += Math.max(0, parseFloat(r.total) || 0);
                 totalNetWages += Math.max(0, parseFloat(r.net_salary) || 0);
             });
         }
@@ -1076,7 +1120,13 @@ const PayrollRunRecordsPage = () => {
             totalBaseSalary,
             totalGrossPay,
             totalIncome,
+            // Gross-based, attendance included. Kept because the deduction-family
+            // reconciliation in the breakdown below compares against it.
             totalDeductions,
+            // What the tiles show, because they sit in a row that reads Gross Pay → Total
+            // Income → deductions → Net Wages. Showing the gross-based total there counted
+            // the attendance deductions Total Income had already removed.
+            totalAfterIncome,
             totalNetWages
         };
     }, [filteredRecords, isCalculating]);
@@ -1782,8 +1832,12 @@ const PayrollRunRecordsPage = () => {
             ...dynamicKeys.advanceDeductions.map(k => `Advance: ${k}`),
             ...dynamicKeys.taxDeductions.map(k => `Tax: ${k}`),
             ...dynamicKeys.outstandingDeductions.map(k => `Outstanding: ${k}`),
+            ...dynamicKeys.arrearsOwed.map(k => `Owed: ${k}`),
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => `Carried: ${k.replace(/^Outstanding /, '')}`),
             'Gross Salary',
-            'Total Deductions',
+            'Total Income',
+            'Total Deductions (incl. attendance)',
+            'Total',
             'Net Salary',
             'Is Paid',
             'Payment Date',
@@ -1815,9 +1869,17 @@ const PayrollRunRecordsPage = () => {
             ...dynamicKeys.loanDeductions.map(k => parseFloat(r.loan_deductions?.[k]) || 0),
             ...dynamicKeys.advanceDeductions.map(k => parseFloat(r.advance_deductions?.[k]) || 0),
             ...dynamicKeys.taxDeductions.map(k => parseFloat(r.tax_deductions?.[k]) || 0),
-            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions_for_current_month?.[k]) || 0),
+            // The 'Outstanding: ...' headers come from `outstanding_deductions`, whose keys
+            // are 'Paid Outstanding X'. Reading them out of the carried-forward blob, keyed
+            // 'Outstanding X', matched nothing and exported a column of zeros. Each blob is
+            // now read with the keys it is actually keyed by.
+            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions?.[k]) || 0),
+            ...dynamicKeys.arrearsOwed.map(k => parseFloat(r.arrears_owed_at_period_start?.[k]) || 0),
+            ...dynamicKeys.outstandingDeductionsCurrentMonth.map(k => parseFloat(carriedToNextPeriod(r)[k]) || 0),
             parseFloat(r.gross_salary) || 0,
+            parseFloat(r.total_income) || 0,
             parseFloat(r.total_deductions) || 0,
+            parseFloat(r.total) || 0,
             parseFloat(r.net_salary) || 0,
             r.is_paid ? 'Yes' : 'No',
             r.payment_date || '—',
@@ -1959,6 +2021,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f5f3ff !important; /* Soft Purple */
                         color: #6d28d9 !important;
                     }
+                    .excel-table th.hdr-arrears_owed,
                     .excel-table th.hdr-outstanding_this_month, 
                     .excel-table th.hdr-outstanding_items, 
                     .excel-table th.hdr-line_items, 
@@ -2515,6 +2578,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: #2e1065 !important;
                         color: #a78bfa !important;
                     }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-arrears_owed,
                     html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_this_month, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_items, 
                     html[data-bs-theme='dark'] .excel-table th.hdr-line_items, 

@@ -20,6 +20,11 @@ const StatusDonut = ({
   totalLabel = 'Total',
   height = 270,
   valueFormatter = fmtAmount,
+  // The hole is ~40% of a card that is often a third of a row, so a figure
+  // that reads fine in the legend can overflow the ring. Callers whose totals
+  // run to nine figures pass a compact formatter here and keep the exact
+  // amounts in the legend, where there is room for them.
+  totalFormatter = null,
   emptyText = 'Nothing to show.',
   showDataLabels = true,
   legendShowsValues = false,
@@ -100,7 +105,7 @@ const StatusDonut = ({
                   fontFamily: CHART_FONT_FAMILY,
                   fontSize: '12px',
                   fontWeight: 600,
-                  formatter: () => valueFormatter(total),
+                  formatter: () => (totalFormatter || valueFormatter)(total),
                 },
               },
             },
@@ -109,7 +114,7 @@ const StatusDonut = ({
       },
     }
   }, [rows, isDark, cardBg, labelColor, textColor, totalLabel, valueFormatter,
-      showDataLabels, legendShowsValues])
+      totalFormatter, showDataLabels, legendShowsValues])
 
   return (
     <ChartCard

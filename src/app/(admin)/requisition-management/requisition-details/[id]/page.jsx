@@ -41,23 +41,29 @@ const RequisitionDetailsPage = () => {
   const searchParams = useSearchParams()
   const from = searchParams.get('from')
 
-  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition', [
+  // The requisition page and its endpoints are one feature, `requisition-list` — the menu
+  // key. The decorators used to name a second feature, `requisition`, that the menu never
+  // declared, so HRM created it under the ERP service root and the two drifted: the list
+  // page could only ever be granted View while every mutation checked a feature nobody
+  // could find in the matrix.
+  //
+  // Only the actions a decorator actually declares are asked for here. `approve`, `reject`
+  // and `excel_export` were in this list and no decorator anywhere declares them for any
+  // requisition feature, so they were permanently ungrantable. Submitting is guarded by
+  // `('requisition-list', 'update')` on the server (`submit_requisition`), so it keys off
+  // update rather than a `submit` action that does not exist.
+  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition-list', [
     'view',
     'create',
     'update',
     'delete',
     'audit-view',
     'audit-view-model',
-    'approve',
-    'reject',
-    'submit',
     'export',
-    'excel_export',
   ])
-  const { loading: listPermissionsLoading, can: canRequisitionList } = useModulePermissions('requisition-list', ['view'])
   const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
-  const permissionsLoading = reqPermissionsLoading || listPermissionsLoading || raisePermissionsLoading
+  const permissionsLoading = reqPermissionsLoading || raisePermissionsLoading
 
   const uiPermissions = useMemo(
     () => ({
@@ -67,15 +73,12 @@ const RequisitionDetailsPage = () => {
       canDelete: canRequisition?.delete,
       canAuditView: canRequisition?.auditView,
       canAuditViewModel: canRequisition?.auditViewModel,
-      canApprove: canRequisition?.approve,
-      canReject: canRequisition?.reject,
-      canSubmit: canRequisition?.submit,
+      canSubmit: canRequisition?.update,
       canExport: canRequisition?.export,
-      canExportExcel: canRequisition?.excel_export || canRequisition?.excelExport,
-      canViewRequisitionList: canRequisitionList?.view,
+      canViewRequisitionList: canRequisition?.view,
       canRaisePo: canRaise?.create,
     }),
-    [canRequisition, canRequisitionList, canRaise],
+    [canRequisition, canRaise],
   )
 
   // ── Modals ─────────────────────────────────────────────────────────────
@@ -436,7 +439,7 @@ const RequisitionDetailsPage = () => {
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <PageAccessGuard featureName="requisition" requiredAction="view">
+    <PageAccessGuard featureName="requisition-list" requiredAction="view">
       <>
         <PageTitle title="Requisition Details" />
 

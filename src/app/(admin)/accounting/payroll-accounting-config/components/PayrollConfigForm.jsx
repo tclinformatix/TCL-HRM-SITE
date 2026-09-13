@@ -63,8 +63,17 @@ const FIELD_GROUPS = [
                 required: true,
                 help: 'Carries each employee as a subsidiary, so per-person balances tie back.',
             }),
-            f('tax_payable', 'Tax Payable', 'accounts'),
+            f('tax_payable', 'Tax Payable', 'accounts', {
+                help: 'Carries each employee as a subsidiary, so withholding ties back per person.',
+            }),
             f('other_deductions_payable_default', 'Other Deductions Payable (default)', 'accounts'),
+            f('mess_fooding_payable', 'Mess Fooding Payable', 'accounts', {
+                help: 'What payroll withheld for meals, credited per cost centre. Use a liability '
+                    + 'if you collect from salary and settle with the caterer afterwards; use the '
+                    + 'mess advance asset if you pay the caterer first and recover from salary, so '
+                    + 'the credit clears that advance. Left empty it falls in with Other Deductions '
+                    + 'Payable, where it went before it had an account of its own.',
+            }),
         ],
     },
     {

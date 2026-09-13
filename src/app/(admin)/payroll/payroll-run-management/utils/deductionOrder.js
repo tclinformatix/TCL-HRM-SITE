@@ -94,3 +94,44 @@ export const orderCarriedForward = (keys = [], mergedOrder = {}) => {
     );
     return orderWithinFamily(keys, sourceOrder);
 };
+
+/**
+ * What a record actually hands to the next period, keyed like the carry-forward columns.
+ *
+ * Mirrors `calculation.outstanding.carried_to_next_period` on the backend, which is the
+ * authority — the exports, the PDF and the payslip all read it there. Two things are owed
+ * going out and the column used to show only the first:
+ *
+ *   - `outstanding_deductions_for_current_month` — what this month billed and could not
+ *     collect; and
+ *   - `arrears_owed_at_period_start` less the matching `"Paid <key>"` in
+ *     `outstanding_deductions` — what it was owed coming in and did not clear.
+ *
+ * Missing the second reads as zero in the month it matters most. A recovery carried whole
+ * out of one month is correctly not re-billed the next, so that month's own carry dict is
+ * empty — and a row showing 845 collected against 15,000 owed still announced that nothing
+ * was carried forward. The remainder is not lost; it stays on the earlier period's arrears
+ * row, which is why the brought-forward figure was right all along.
+ *
+ * Derived, never stored: the stored field is what raises the arrears row, so folding the
+ * unpaid brought-forward balance into it would owe the same taka twice.
+ */
+export const carriedToNextPeriod = (record = {}) => {
+    const carried = {};
+    const add = (key, amount) => {
+        if (amount > 0) carried[key] = (carried[key] || 0) + amount;
+    };
+
+    Object.entries(record.outstanding_deductions_for_current_month || {}).forEach(
+        ([key, value]) => add(key, parseFloat(value) || 0)
+    );
+
+    const paid = record.outstanding_deductions || {};
+    Object.entries(record.arrears_owed_at_period_start || {}).forEach(([key, value]) => {
+        // Never negative: a month can collect an arrear raised after the snapshot was taken,
+        // and crediting that against next month would understate the debt.
+        add(key, (parseFloat(value) || 0) - (parseFloat(paid[`Paid ${key}`]) || 0));
+    });
+
+    return carried;
+};

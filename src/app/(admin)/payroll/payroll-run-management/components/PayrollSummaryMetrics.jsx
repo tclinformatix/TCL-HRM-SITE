@@ -272,8 +272,12 @@ export const PayrollSummaryMetrics = ({
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Deduction</div>
+                        {/* The deductions taken after Total Income, which is the tile to the
+                            left. `totalDeductions` is gross-based and counts the attendance
+                            deductions Total Income has already netted off, so this row read
+                            20,000 → 150,000 → 0 on a salary with 130,000 of unrecorded days. */}
                         <div className={`fs-14 fw-bold font-monospace mt-1 metric-value ${isSyncing ? 'syncing-value' : (hasChanges ? 'draft-value' : '')}`}>
-                            {formatCurrency(summaryTotals.totalDeductions)}
+                            {formatCurrency(summaryTotals.totalAfterIncome)}
                             {isSyncing && (
                                 <IconifyIcon icon="solar:refresh-broken" className="ms-1 text-primary animate-spin" style={{ width: '12px', height: '12px', verticalAlign: 'middle' }} />
                             )}

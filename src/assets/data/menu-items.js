@@ -1822,6 +1822,12 @@ export const MENU_ITEMS = [
         url: '/permissions/employee-permissions',
         parentKey: 'permissions',
       },
+      {
+        key: 'default-permissions',
+        label: 'Default Permissions',
+        url: '/permissions/default-permissions',
+        parentKey: 'permissions',
+      },
     ],
   },
 
