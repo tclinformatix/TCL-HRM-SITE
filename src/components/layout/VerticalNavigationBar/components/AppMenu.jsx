@@ -47,6 +47,8 @@ const renderNavText = (label, key, item = {}) => {
 
 const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, toggleMenu }) => {
   const [open, setOpen] = useState(activeMenuItems.includes(item.key))
+  const [flyoutOffsetTop, setFlyoutOffsetTop] = useState(null)
+  const itemRef = useRef(null)
 
   useEffect(() => {
     setOpen(activeMenuItems.includes(item.key))
@@ -60,6 +62,27 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
     return false
   }
 
+  const handleMouseEnter = () => {
+    if (itemRef.current) {
+      const rect = itemRef.current.getBoundingClientRect()
+      const collapseEl = itemRef.current.querySelector('.collapse, .collapsing, .sub-navbar-nav')
+      const flyoutHeight = collapseEl ? collapseEl.offsetHeight || collapseEl.scrollHeight || 250 : 250
+      const spaceBelow = window.innerHeight - rect.top
+      const PADDING = 16
+
+      if (spaceBelow < flyoutHeight + PADDING) {
+        const overflowAmount = flyoutHeight + PADDING - spaceBelow
+        setFlyoutOffsetTop(-Math.min(overflowAmount, rect.top - PADDING))
+      } else {
+        setFlyoutOffsetTop(0)
+      }
+    }
+  }
+
+  const handleMouseLeave = () => {
+    setFlyoutOffsetTop(null)
+  }
+
   const getActiveClass = useCallback(
     (item) => {
       return activeMenuItems?.includes(item.key) ? 'active' : ''
@@ -68,7 +91,12 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
   )
 
   return (
-    <li className={className}>
+    <li
+      ref={itemRef}
+      className={className}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <div onClick={toggleMenuItem} aria-expanded={open} role="button" className={clsx(linkClassName)} title={item.label}>
         {item.icon && (
           <span className="nav-icon">
@@ -83,7 +111,7 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
         )}
       </div>
       <Collapse in={open}>
-        <div>
+        <div style={flyoutOffsetTop ? { transform: `translateY(${flyoutOffsetTop}px)` } : undefined}>
           <ul className={clsx(subMenuClassName)}>
             <li className="menu-flyout-title d-none">{item.label}</li>
             {(item.children || []).map((child, idx) => {

@@ -279,7 +279,10 @@
 // Sidenav Condensed
 html[data-menu-size='condensed'] {
   .main-nav {
-    position: absolute;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    height: 100vh;
     width: $main-nav-width-sm;
     min-width: $main-nav-width-sm;
     overflow: visible !important;
@@ -310,6 +313,11 @@ html[data-menu-size='condensed'] {
 
     .badge {
       display: none !important;
+    }
+
+    .scrollbar {
+      height: calc(100vh - #{$topbar-height}) !important;
+      overflow: visible !important;
     }
 
     .simplebar-mask,
@@ -400,9 +408,10 @@ html[data-menu-size='condensed'] {
           display: flex !important;
           align-items: center;
           position: absolute;
-          left: calc(100% + 10px);
+          left: 100%;
           top: 50%;
           transform: translateY(-50%);
+          margin-left: 8px;
           background: #1e293b;
           color: #ffffff;
           padding: 6px 12px;
@@ -427,16 +436,18 @@ html[data-menu-size='condensed'] {
           > .collapsing {
             display: block !important;
             position: absolute;
-            left: calc(100% + 6px);
+            left: 100%;
             top: 0;
+            padding-left: 8px;
             margin-top: 0;
             z-index: 1060;
-            height: inherit !important;
+            height: auto !important;
             transition: none !important;
             pointer-events: auto;
 
             > div > .sub-navbar-nav,
             > .sub-navbar-nav {
+              position: relative;
               padding: 6px 0;
               margin: 0;
               background: var(--#{$prefix}dropdown-bg, #ffffff);
@@ -453,8 +464,8 @@ html[data-menu-size='condensed'] {
                 position: absolute;
                 top: 0;
                 bottom: 0;
-                left: -16px;
-                width: 16px;
+                left: -20px;
+                width: 20px;
                 background: transparent;
               }
 
