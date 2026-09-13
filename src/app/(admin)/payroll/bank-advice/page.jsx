@@ -1,17 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Form } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
-import CompanyFilter from '@/components/ui/CompanyFilter'
-import FilterContainer from '@/components/ui/FilterContainer'
+import BankAdviceFilters from './components/BankAdviceFilters'
 import StatusBadge from '@/components/ui/StatusBadge'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -167,6 +164,12 @@ const BankAdviceListPage = () => {
     { key: 'export', label: 'Open Letter', icon: 'solar:printer-broken', onClick: openPdf },
   ], [openAdvice, openPdf])
 
+  const handleResetFilters = useCallback(() => {
+    setStatus('')
+    setFromDate('')
+    setToDate('')
+  }, [])
+
   return (
     <PageAccessGuard featureName={FEATURE} requiredAction="view">
       <ModuleStateGuard
@@ -178,46 +181,19 @@ const BankAdviceListPage = () => {
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
         <PageTitle title="Bank Advice" />
 
-        <FilterContainer>
-          <div style={{ minWidth: '240px', maxWidth: '320px' }}>
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={handleCompanyChange}
-            />
-          </div>
-          <div style={{ minWidth: '160px' }}>
-            <Form.Select
-              value={status}
-              style={{ height: 42 }}
-              onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All statuses</option>
-              {ADVICE_STATUSES.map((entry) => (
-                <option key={entry.value} value={entry.value}>{entry.label}</option>
-              ))}
-            </Form.Select>
-          </div>
-          <div style={{ minWidth: '150px' }}>
-            <UniversalDatePicker
-              type="date" style={{ height: 42 }} placeholder="From"
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-            />
-          </div>
-          <div style={{ minWidth: '150px' }}>
-            <UniversalDatePicker
-              type="date" style={{ height: 42 }} placeholder="To"
-              value={toDate}
-              onChange={(event) => setToDate(event.target.value)}
-            />
-          </div>
-          <AppButton
-            variant="light"
-            icon="solar:document-add-broken"
-            onClick={() => router.push('/payroll/bank-advice-templates')}>
-            Templates
-          </AppButton>
-        </FilterContainer>
+        <BankAdviceFilters
+          companyOptions={companyOptions}
+          companyId={companyId}
+          onCompanyChange={handleCompanyChange}
+          status={status}
+          onStatusChange={setStatus}
+          fromDate={fromDate}
+          onFromDateChange={setFromDate}
+          toDate={toDate}
+          onToDateChange={setToDate}
+          onResetFilters={handleResetFilters}
+          onTemplatesClick={() => router.push('/payroll/bank-advice-templates')}
+        />
 
         {!companyId ? (
           <Card>
