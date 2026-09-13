@@ -98,7 +98,7 @@ function extractItemsFromNode(node) {
             id: props.id || props.key || Math.random().toString(),
             label: props.label || 'Action',
             category: 'record',
-            customRender: () => element,
+            customRender: () => React.cloneElement(element, { asDropdownItem: true }),
           })
         } else {
           dropdownItems.push({
@@ -111,7 +111,7 @@ function extractItemsFromNode(node) {
             onClick: props.onClick,
             visible: props.visible !== false,
             category: variant.includes('danger') ? 'danger' : 'record',
-            customRender: (!labelText && !extractedIcon) ? () => element : undefined,
+            customRender: (!labelText && !extractedIcon) ? () => React.cloneElement(element, { asDropdownItem: true }) : undefined,
           })
         }
       } else {
