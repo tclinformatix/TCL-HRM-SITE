@@ -205,7 +205,7 @@ const EmployeeListPage = () => {
                             columns={columns}
                             actions={actions}
                             can={can}
-                            searchPlaceholder="Search by employee ID, name..."
+                            searchPlaceholder="Search by ID, name, phone, department..."
                             pagination={pagination}
                             tableLoading={tableLoading}
                             searchText={searchText}
