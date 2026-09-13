@@ -1,15 +1,14 @@
 'use client'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
-
-import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
-import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { useEffect, useRef, useState } from 'react'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { PRIORITY_OPTIONS } from '../utils/helper'
 import { requisitionApi } from '../utils/requisitionApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import { useModulePermissions } from '@/hooks/useModulePermissions'
+import { showToast } from '@/utils/toast'
 import { costCenterApi } from '../../../accounting/accounting-configuration/utils/costCenterApi'
 import { warehouseApi } from '../../../inventory-management/warehouse-management/utils/warehouseApi'
 
@@ -30,6 +29,10 @@ const toCostCenterOpt = (c) => ({
   value: c.id,
   label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
 })
+const toEmployeeOpt = (e) => ({
+  value: String(e.employee_id),
+  label: `${e.employee_full_name} (${e.employee_id})`,
+})
 
 // ── Component ───────────────────────────────────────────────────────────────
 const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
@@ -40,16 +43,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   const [fromWarehouses, setFromWarehouses] = useState([])
   const [toWarehouses, setToWarehouses] = useState([])
   const [employees, setEmployees] = useState([])
-  const [selectedEmployeeOpt, setSelectedEmployeeOpt] = useState(null)
-  const [employeeLoading, setEmployeeLoading] = useState(false)
   const [loadingBase, setLoadingBase] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState('')
 
   // Company-wide warehouses kept for the "To Store" fallback when the project
   // selection is cleared (From Store always uses this list).
   const companyWarehousesRef = useRef([])
-  const employeeSearchTimer = useRef(null)
 
   // Inline-create permissions
   const { can: ccPerms } = useModulePermissions('accounting-configuration', ['create'])
@@ -57,14 +56,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
 
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
 
-  // ── Load base dropdowns when modal opens (employees are search-driven) ─────
+  // ── Load base dropdowns when modal opens ─────────────────────────────────────
   useEffect(() => {
     if (!show) return
     setForm(EMPTY_FORM)
-    setError('')
     setCostCenters([])
     setEmployees([])
-    setSelectedEmployeeOpt(null)
 
     let cancelled = false
     const load = async () => {
@@ -77,6 +74,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
         const companyWhs = (utilsData.company_warehouse || []).map(toWarehouseOpt)
         const toWhs = (utilsData.warehouse || []).map(toWarehouseOpt)
         const ccs = utilsData.cost_center || []
+        const emps = (utilsData.employees || []).map(toEmployeeOpt)
 
         const idMap = {}
         projs.forEach((p) => {
@@ -95,6 +93,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
         setFromWarehouses(companyWhs)
         setToWarehouses(toWhs.length ? toWhs : companyWhs)
         setCostCenters(ccs.map(toCostCenterOpt))
+        setEmployees(emps)
       } catch {
         // silent — user can still try submitting
       } finally {
@@ -134,47 +133,6 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
     }
   }, [form.project, companyId, show])
 
-  // ── Employee search (debounced, on-demand, fuzzy on the backend) ───────────
-  const doEmployeeSearch = useCallback(
-    async (term) => {
-      if (!companyId) return
-      setEmployeeLoading(true)
-      try {
-        const list = await requisitionApi.searchEmployees(companyId, term)
-        setEmployees(
-          (list || []).map((e) => ({
-            value: e.employee_id,
-            label: `${e.employee_full_name} (${e.employee_id})`,
-          })),
-        )
-      } catch {
-        setEmployees([])
-      } finally {
-        setEmployeeLoading(false)
-      }
-    },
-    [companyId],
-  )
-
-  const handleEmployeeSearch = useCallback(
-    (term) => {
-      if (employeeSearchTimer.current) clearTimeout(employeeSearchTimer.current)
-      employeeSearchTimer.current = setTimeout(() => doEmployeeSearch(term), 300)
-    },
-    [doEmployeeSearch],
-  )
-
-  useEffect(() => () => employeeSearchTimer.current && clearTimeout(employeeSearchTimer.current), [])
-
-  // Keep the picked employee visible even after the option list changes on a
-  // subsequent search (the dropdown resolves its label from `options`).
-  const employeeOptions = useMemo(() => {
-    if (!selectedEmployeeOpt) return employees
-    return employees.some((o) => o.value === selectedEmployeeOpt.value)
-      ? employees
-      : [selectedEmployeeOpt, ...employees]
-  }, [employees, selectedEmployeeOpt])
-
   // ── Inline create handlers ─────────────────────────────────────────────────
   const handleCreateCostCenter = async (values) => {
     const payload = {
@@ -207,7 +165,6 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setError('')
     setSubmitting(true)
     try {
       const payload = {
@@ -225,9 +182,10 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
       Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k])
 
       const created = await requisitionApi.create(payload)
+      showToast('Requisition created successfully.', 'success')
       onCreated(created.id || created.requisition?.id)
     } catch (err) {
-      setError(err.message || 'Failed to create requisition.')
+      showToast(err.message || 'Failed to create requisition.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -243,12 +201,6 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
 
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-          {error && (
-            <Alert variant="danger" className="py-2 mb-3">
-              {error}
-            </Alert>
-          )}
-
           <Row className="g-3">
             {/* Project */}
             <Col md={12}>
@@ -354,24 +306,17 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
               />
             </Col>
 
-
-            {/* Requested By (on-demand employee search) */}
+            {/* Requested By (employee options from utils) */}
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Requested By"
                 required
                 name="requested_by"
                 value={form.requested_by}
-                onChange={(e, opt) => {
-                  set('requested_by', e.target.value)
-                  setSelectedEmployeeOpt(e.target.value ? opt || null : null)
-                }}
-                options={employeeOptions}
-                loading={employeeLoading}
-                serverSearch
-                onSearchChange={handleEmployeeSearch}
-                placeholder="Search employee…"
-                emptyPlaceholder="Type to search employees…"
+                onChange={(e) => set('requested_by', e.target.value)}
+                options={employees}
+                loading={loadingBase}
+                placeholder="Select Employee..."
                 disabled={disabled}
                 showIcon={false}
               />
