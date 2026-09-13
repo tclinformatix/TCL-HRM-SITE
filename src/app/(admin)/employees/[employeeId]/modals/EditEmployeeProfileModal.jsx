@@ -48,37 +48,37 @@ const EditEmployeeProfileModal = ({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
-    const [form, setForm] = useState({
-        employee_first_name: '',
-        employee_middle_name: '',
-        employee_last_name: '',
-        employee_company: '',
-        employee_department: '',
-        employee_designation: '',
-        employee_appointment_location: '',
-        employee_working_location: '',
-        employee_salary_location: '',
-        employee_status: 'Active',
-        employee_hiring_date: '',
-        employee_joining_date: '',
-        employee_resigned_date: '',
-        employee_termination_date: '',
-        employee_retired_date: '',
-        employee_inactive_date: ''
-    });
+    const [form, setForm] = useState(() => ({
+        employee_first_name: employee?.employee_first_name || '',
+        employee_middle_name: employee?.employee_middle_name || '',
+        employee_last_name: employee?.employee_last_name || '',
+        employee_company: employee?.employee_company != null ? employee.employee_company.toString() : '',
+        employee_department: employee?.employee_department != null ? employee.employee_department.toString() : '',
+        employee_designation: employee?.employee_designation != null ? employee.employee_designation.toString() : '',
+        employee_appointment_location: employee?.employee_appointment_location != null ? employee.employee_appointment_location.toString() : '',
+        employee_working_location: employee?.employee_working_location != null ? employee.employee_working_location.toString() : '',
+        employee_salary_location: employee?.employee_salary_location != null ? employee.employee_salary_location.toString() : '',
+        employee_status: employee?.employee_status || 'Active',
+        employee_hiring_date: formatDateForInput(employee?.employee_hiring_date),
+        employee_joining_date: formatDateForInput(employee?.employee_joining_date),
+        employee_resigned_date: formatDateForInput(employee?.employee_resigned_date),
+        employee_termination_date: formatDateForInput(employee?.employee_termination_date),
+        employee_retired_date: formatDateForInput(employee?.employee_retired_date),
+        employee_inactive_date: formatDateForInput(employee?.employee_inactive_date)
+    }));
 
     useEffect(() => {
-        if (show && employee) {
+        if (employee) {
             setForm({
                 employee_first_name: employee.employee_first_name || '',
                 employee_middle_name: employee.employee_middle_name || '',
                 employee_last_name: employee.employee_last_name || '',
-                employee_company: employee.employee_company?.toString() || '',
-                employee_department: employee.employee_department?.toString() || '',
-                employee_designation: employee.employee_designation?.toString() || '',
-                employee_appointment_location: employee.employee_appointment_location?.toString() || '',
-                employee_working_location: employee.employee_working_location?.toString() || '',
-                employee_salary_location: employee.employee_salary_location?.toString() || '',
+                employee_company: employee.employee_company != null ? employee.employee_company.toString() : '',
+                employee_department: employee.employee_department != null ? employee.employee_department.toString() : '',
+                employee_designation: employee.employee_designation != null ? employee.employee_designation.toString() : '',
+                employee_appointment_location: employee.employee_appointment_location != null ? employee.employee_appointment_location.toString() : '',
+                employee_working_location: employee.employee_working_location != null ? employee.employee_working_location.toString() : '',
+                employee_salary_location: employee.employee_salary_location != null ? employee.employee_salary_location.toString() : '',
                 employee_status: employee.employee_status || 'Active',
                 employee_hiring_date: formatDateForInput(employee.employee_hiring_date),
                 employee_joining_date: formatDateForInput(employee.employee_joining_date),
@@ -138,11 +138,11 @@ const EditEmployeeProfileModal = ({
     const designationsList = dropdownOptions.designation || [];
     const departmentsList = dropdownOptions.department || [];
 
-    // Track previous company to detect changes and reset dependent fields
-    const prevCompanyRef = useRef(null);
+    // Track previous company to detect user changes and reset dependent fields
+    const prevCompanyRef = useRef(form.employee_company);
     useEffect(() => {
         if (show) {
-            if (prevCompanyRef.current !== null && prevCompanyRef.current !== form.employee_company) {
+            if (prevCompanyRef.current && prevCompanyRef.current !== form.employee_company) {
                 setForm(p => ({
                     ...p,
                     employee_department: '',
@@ -154,9 +154,9 @@ const EditEmployeeProfileModal = ({
             }
             prevCompanyRef.current = form.employee_company;
         } else {
-            prevCompanyRef.current = null;
+            prevCompanyRef.current = employee?.employee_company != null ? employee.employee_company.toString() : '';
         }
-    }, [show, form.employee_company]);
+    }, [show, form.employee_company, employee]);
 
     const getLocationOptions = () => locationsList.map(l => ({
         value: l.id?.toString(),
@@ -310,7 +310,7 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={companiesList}
+                                    options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_company}
@@ -321,6 +321,10 @@ const EditEmployeeProfileModal = ({
                                     hasMore={hasMoreMap.company}
                                     loadingMore={loadingMoreMap.company}
                                     onLoadMore={() => loadMoreData('company')}
+                                    initialOption={employee?.employee_company ? {
+                                        value: employee.employee_company.toString(),
+                                        label: employee.employee_company_name || 'Selected Company'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>
@@ -329,7 +333,7 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={departmentsList}
+                                    options={departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_department}
@@ -340,6 +344,10 @@ const EditEmployeeProfileModal = ({
                                     hasMore={hasMoreMap.department}
                                     loadingMore={loadingMoreMap.department}
                                     onLoadMore={() => loadMoreData('department')}
+                                    initialOption={employee?.employee_department ? {
+                                        value: employee.employee_department.toString(),
+                                        label: employee.employee_department_name || 'Selected Department'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>
@@ -348,7 +356,7 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={designationsList}
+                                    options={designationsList.map(d => ({ value: d.id?.toString(), label: d.title || d.name }))}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_designation}
@@ -359,6 +367,10 @@ const EditEmployeeProfileModal = ({
                                     hasMore={hasMoreMap.designation}
                                     loadingMore={loadingMoreMap.designation}
                                     onLoadMore={() => loadMoreData('designation')}
+                                    initialOption={employee?.employee_designation ? {
+                                        value: employee.employee_designation.toString(),
+                                        label: employee.employee_designation_name || 'Selected Designation'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>
@@ -489,6 +501,10 @@ const EditEmployeeProfileModal = ({
                                     placeholder="Select Location"
                                     name="employee_appointment_location"
                                     disabled={isSubmitting}
+                                    initialOption={employee?.employee_appointment_location ? {
+                                        value: employee.employee_appointment_location.toString(),
+                                        label: employee.employee_appointment_location_name || 'Selected Location'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>
@@ -505,6 +521,10 @@ const EditEmployeeProfileModal = ({
                                     placeholder="Select Location"
                                     name="employee_working_location"
                                     disabled={isSubmitting}
+                                    initialOption={employee?.employee_working_location ? {
+                                        value: employee.employee_working_location.toString(),
+                                        label: employee.employee_working_location_name || 'Selected Location'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>
@@ -521,6 +541,10 @@ const EditEmployeeProfileModal = ({
                                     placeholder="Select Location"
                                     name="employee_salary_location"
                                     disabled={isSubmitting}
+                                    initialOption={employee?.employee_salary_location ? {
+                                        value: employee.employee_salary_location.toString(),
+                                        label: employee.employee_salary_location_name || 'Selected Location'
+                                    } : null}
                                 />
                             </Form.Group>
                         </Col>

@@ -130,7 +130,7 @@ const BasicInfoTab = ({
     const prevCompanyRef = useRef(null);
     useEffect(() => {
         if (isEditingBasic) {
-            if (prevCompanyRef.current !== null && prevCompanyRef.current !== basicForm.employee_company) {
+            if (prevCompanyRef.current && prevCompanyRef.current !== basicForm.employee_company) {
                 setBasicForm(p => ({
                     ...p,
                     employee_department: '',
@@ -183,12 +183,12 @@ const BasicInfoTab = ({
             employee_first_name: employee.employee_first_name || '',
             employee_middle_name: employee.employee_middle_name || '',
             employee_last_name: employee.employee_last_name || '',
-            employee_company: employee.employee_company?.toString() || '',
-            employee_department: employee.employee_department?.toString() || '',
-            employee_designation: employee.employee_designation?.toString() || '',
-            employee_appointment_location: employee.employee_appointment_location?.toString() || '',
-            employee_working_location: employee.employee_working_location?.toString() || '',
-            employee_salary_location: employee.employee_salary_location?.toString() || '',
+            employee_company: employee.employee_company != null ? employee.employee_company.toString() : '',
+            employee_department: employee.employee_department != null ? employee.employee_department.toString() : '',
+            employee_designation: employee.employee_designation != null ? employee.employee_designation.toString() : '',
+            employee_appointment_location: employee.employee_appointment_location != null ? employee.employee_appointment_location.toString() : '',
+            employee_working_location: employee.employee_working_location != null ? employee.employee_working_location.toString() : '',
+            employee_salary_location: employee.employee_salary_location != null ? employee.employee_salary_location.toString() : '',
             employee_status: employee.employee_status || 'Active',
             employee_hiring_date: formatDateForInput(employee.employee_hiring_date),
             employee_joining_date: formatDateForInput(employee.employee_joining_date),
@@ -547,6 +547,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.company}
                                             loadingMore={loadingMoreMap.company}
                                             onLoadMore={() => loadMoreData('company')}
+                                            initialOption={employee?.employee_company ? {
+                                                value: employee.employee_company.toString(),
+                                                label: employee.employee_company_name || 'Selected Company'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -565,6 +569,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.department}
                                             loadingMore={loadingMoreMap.department}
                                             onLoadMore={() => loadMoreData('department')}
+                                            initialOption={employee?.employee_department ? {
+                                                value: employee.employee_department.toString(),
+                                                label: employee.employee_department_name || 'Selected Department'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -572,7 +580,7 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={designationsList.map(d => ({ value: d.id?.toString(), label: d.title }))}
+                                            options={designationsList.map(d => ({ value: d.id?.toString(), label: d.title || d.name }))}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_designation}
@@ -583,6 +591,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.designation}
                                             loadingMore={loadingMoreMap.designation}
                                             onLoadMore={() => loadMoreData('designation')}
+                                            initialOption={employee?.employee_designation ? {
+                                                value: employee.employee_designation.toString(),
+                                                label: employee.employee_designation_name || 'Selected Designation'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -603,6 +615,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
                                             onLoadMore={() => loadMoreData('location')}
+                                            initialOption={employee?.employee_appointment_location ? {
+                                                value: employee.employee_appointment_location.toString(),
+                                                label: employee.employee_appointment_location_name || 'Selected Location'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -621,6 +637,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
                                             onLoadMore={() => loadMoreData('location')}
+                                            initialOption={employee?.employee_working_location ? {
+                                                value: employee.employee_working_location.toString(),
+                                                label: employee.employee_working_location_name || 'Selected Location'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -639,6 +659,10 @@ const BasicInfoTab = ({
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
                                             onLoadMore={() => loadMoreData('location')}
+                                            initialOption={employee?.employee_salary_location ? {
+                                                value: employee.employee_salary_location.toString(),
+                                                label: employee.employee_salary_location_name || 'Selected Location'
+                                            } : null}
                                         />
                                     </Form.Group>
                                 </Col>
