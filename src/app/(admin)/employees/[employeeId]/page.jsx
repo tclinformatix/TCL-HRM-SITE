@@ -93,7 +93,7 @@ const EmployeeDetailsPage = () => {
     const activeTab = searchParams.get('tab') || 'personal_info';
 
     // ✅ PERMISSIONS: Hook for employee-list permissions using standardized useModulePermissions
-    const { loading: permissionsLoading, can } = useModulePermissions('employee-list', [
+    const { loading: permissionsLoading, can } = useModulePermissions('employee', [
         'view',
         'update',
         'delete',
@@ -170,7 +170,7 @@ const EmployeeDetailsPage = () => {
             if (!employeeResponse || forceRefetch) {
                 // Fetch the basic profile data from `/api/employee/employee/{employeeId}/detail/`
                 employeeResponse = await employeeApi.getById(employeeId);
-                
+
                 // Initialize placeholders for all tab structures if they don't exist
                 if (!employeeResponse.personal_information) employeeResponse.personal_information = null;
                 if (!employeeResponse.contact_information) employeeResponse.contact_information = null;
@@ -833,166 +833,166 @@ const EmployeeDetailsPage = () => {
                 )
             ) : (
                 <>
-                <DetailsPageHeader
-                    record={employeeData}
-                    can={can}
-                    modelName="Employee"
-                    title={employeeData ? `${employeeData.contact_information?.employee_id_details?.employee_full_name || [employeeData.employee_first_name, employeeData.employee_middle_name, employeeData.employee_last_name].filter(Boolean).join(' ')}` : 'Employee Details'}
-                    subTitle={employeeData ? `Employee ID: ${employeeData.employee_id}` : ''}
-                    fallbackUrl="/employees/employee-hierarchy"
-                    canDelete={uiPermissions.canDelete}
-                    onDelete={handleHeaderDelete}
-                    deleteMessage="Are you sure you want to permanently delete this employee?"
-                    extraDropdownItems={[
-                        {
-                            id: 'export-payroll',
-                            label: 'Export Payroll',
-                            icon: 'solar:document-broken',
-                            iconColor: 'text-primary',
-                            visible: uiPermissions.canExport,
-                            onClick: handlePayrollExportModalOpen
-                        },
-                        {
-                            id: 'attendance-reports',
-                            label: 'Attendance Reports',
-                            icon: 'solar:chart-broken',
-                            iconColor: 'text-info',
-                            visible: uiPermissions.canExport,
-                            onClick: () => handleAttendanceReportClick(employeeId)
-                        }
-                    ]}
-                />
+                    <DetailsPageHeader
+                        record={employeeData}
+                        can={can}
+                        modelName="Employee"
+                        title={employeeData ? `${employeeData.contact_information?.employee_id_details?.employee_full_name || [employeeData.employee_first_name, employeeData.employee_middle_name, employeeData.employee_last_name].filter(Boolean).join(' ')}` : 'Employee Details'}
+                        subTitle={employeeData ? `Employee ID: ${employeeData.employee_id}` : ''}
+                        fallbackUrl="/employees/employee-hierarchy"
+                        canDelete={uiPermissions.canDelete}
+                        onDelete={handleHeaderDelete}
+                        deleteMessage="Are you sure you want to permanently delete this employee?"
+                        extraDropdownItems={[
+                            {
+                                id: 'export-payroll',
+                                label: 'Export Payroll',
+                                icon: 'solar:document-broken',
+                                iconColor: 'text-primary',
+                                visible: uiPermissions.canExport,
+                                onClick: handlePayrollExportModalOpen
+                            },
+                            {
+                                id: 'attendance-reports',
+                                label: 'Attendance Reports',
+                                icon: 'solar:chart-broken',
+                                iconColor: 'text-info',
+                                visible: uiPermissions.canExport,
+                                onClick: () => handleAttendanceReportClick(employeeId)
+                            }
+                        ]}
+                    />
 
-                {/* ✅ DELETE: Delete loading overlay */}
-                {deleteLoading && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant="warning" className="d-flex align-items-center justify-content-center">
-                                <div className="spinner-border spinner-border-sm me-2" role="status" />
-                                Deleting employee... Please wait.
-                            </Alert>
+                    {/* ✅ DELETE: Delete loading overlay */}
+                    {deleteLoading && (
+                        <Row>
+                            <Col xl={12}>
+                                <Alert variant="warning" className="d-flex align-items-center justify-content-center">
+                                    <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                    Deleting employee... Please wait.
+                                </Alert>
+                            </Col>
+                        </Row>
+                    )}
+
+
+
+                    <Row className="gy-4 align-items-start">
+                        {/* Left Column: Sidebar Profile */}
+                        <Col lg={4}>
+                            <EmployeeProfileCard
+                                employee={employeeData}
+                                uiPermissions={uiPermissions}
+                                onRefresh={() => fetchEmployeeDetails(true)}
+                                activeTab={activeTab}
+                            />
+                        </Col>
+
+                        {/* Right Column: Information & Statistics */}
+                        <Col lg={8}>
+                            <EmployeeInformationTabs
+                                employee={employeeData}
+                                salaryStructureData={salaryStructureData}
+                                salaryStructureLoading={salaryStructureLoading}
+                                workScheduleData={workScheduleData}
+                                hasSchedule={!!workScheduleData}
+                                onRefresh={() => fetchEmployeeDetails(true)}
+                                uiPermissions={uiPermissions}
+                            />
                         </Col>
                     </Row>
-                )}
 
+                    {/* Status Change History Section in separate row */}
+                    <Row className="mt-4">
+                        <Col xl={12}>
+                            <EmployeeStatusHistoryCard
+                                employeeId={employeeData?.employee_id}
+                            />
+                        </Col>
+                    </Row>
 
+                    {/* ✅ MODAL: Delete Confirmation Modal for sidebar button */}
+                    <DeleteConfirmationModal
+                        show={showDeleteModal}
+                        onHide={handleCancelDelete}
+                        onConfirm={handleConfirmDelete}
+                        loading={deleteLoading}
+                        employeeName={getEmployeeName()}
+                        employeeId={employeeData?.employee_id}
+                    />
 
-                <Row className="gy-4 align-items-start">
-                    {/* Left Column: Sidebar Profile */}
-                    <Col lg={4}>
-                        <EmployeeProfileCard
-                            employee={employeeData}
-                            uiPermissions={uiPermissions}
-                            onRefresh={() => fetchEmployeeDetails(true)}
-                            activeTab={activeTab}
-                        />
-                    </Col>
+                    {/* Attendance Report Selection Modal */}
+                    <ReportSelectionModal
+                        show={showAttendanceReportSelectionModal}
+                        onHide={() => setShowAttendanceReportSelectionModal(false)}
+                        selectedEmployeeForReport={employeeData?.employee_id}
+                        employeeData={[{
+                            employee_id: employeeData?.employee_id,
+                            employee_name: getEmployeeName(),
+                            employee_designation: employeeData?.employment_details?.designation || 'Not Assigned',
+                            employee_department: employeeData?.employment_details?.department || 'Not Assigned',
+                            employee_company: employeeData?.employment_details?.company || 'Not Assigned'
+                        }]}
+                        selectedDate={new Date().toISOString().split('T')[0]}
+                        onSelectReportType={handleAttendanceReportTypeSelection}
+                    />
 
-                    {/* Right Column: Information & Statistics */}
-                    <Col lg={8}>
-                        <EmployeeInformationTabs
-                            employee={employeeData}
-                            salaryStructureData={salaryStructureData}
-                            salaryStructureLoading={salaryStructureLoading}
-                            workScheduleData={workScheduleData}
-                            hasSchedule={!!workScheduleData}
-                            onRefresh={() => fetchEmployeeDetails(true)}
-                            uiPermissions={uiPermissions}
-                        />
-                    </Col>
-                </Row>
+                    {/* Employee Attendance Report Display Modal */}
+                    <EmployeeReportModal
+                        show={showEmployeeAttendanceReportModal}
+                        onHide={() => {
+                            setShowEmployeeAttendanceReportModal(false);
+                            setShowAttendanceReportSelectionModal(true);
+                        }}
+                        reportData={attendanceReportData}
+                        loading={attendanceReportLoading}
+                        onNotesView={(notes) => showToast(notes, 'info')}
+                        onExportReport={handleExportReport}
+                        uiPermissions={uiPermissions}
+                        submitting={attendanceExportLoading}
+                    />
 
-                {/* Status Change History Section in separate row */}
-                <Row className="mt-4">
-                    <Col xl={12}>
-                        <EmployeeStatusHistoryCard
-                            employeeId={employeeData?.employee_id}
-                        />
-                    </Col>
-                </Row>
+                    {/* Custom Range Export Modal */}
+                    <CustomRangeExportModal
+                        show={showAttendanceCustomRangeModal}
+                        onHide={() => {
+                            setShowAttendanceCustomRangeModal(false);
+                            setShowAttendanceReportSelectionModal(true);
+                        }}
+                        customRangeType="employee"
+                        selectedEmployeeForReport={employeeData?.employee_id}
+                        employeeData={[{
+                            employee_id: employeeData?.employee_id,
+                            employee_full_name: getEmployeeName()
+                        }]}
+                        companies={[{
+                            id: employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || '',
+                            name: employeeData?.employment_details?.company || 'Not Assigned'
+                        }]}
+                        selectedCompany={employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || ''}
+                        uiPermissions={uiPermissions}
+                        onSubmit={({ startDate, endDate, format }) => {
+                            exportCustomRangeAttendance(
+                                employeeData.employee_id,
+                                format,
+                                startDate,
+                                endDate
+                            );
+                        }}
+                        submitting={attendanceExportLoading}
+                    />
 
-                {/* ✅ MODAL: Delete Confirmation Modal for sidebar button */}
-                <DeleteConfirmationModal
-                    show={showDeleteModal}
-                    onHide={handleCancelDelete}
-                    onConfirm={handleConfirmDelete}
-                    loading={deleteLoading}
-                    employeeName={getEmployeeName()}
-                    employeeId={employeeData?.employee_id}
-                />
-
-                {/* Attendance Report Selection Modal */}
-                <ReportSelectionModal
-                    show={showAttendanceReportSelectionModal}
-                    onHide={() => setShowAttendanceReportSelectionModal(false)}
-                    selectedEmployeeForReport={employeeData?.employee_id}
-                    employeeData={[{
-                        employee_id: employeeData?.employee_id,
-                        employee_name: getEmployeeName(),
-                        employee_designation: employeeData?.employment_details?.designation || 'Not Assigned',
-                        employee_department: employeeData?.employment_details?.department || 'Not Assigned',
-                        employee_company: employeeData?.employment_details?.company || 'Not Assigned'
-                    }]}
-                    selectedDate={new Date().toISOString().split('T')[0]}
-                    onSelectReportType={handleAttendanceReportTypeSelection}
-                />
-
-                {/* Employee Attendance Report Display Modal */}
-                <EmployeeReportModal
-                    show={showEmployeeAttendanceReportModal}
-                    onHide={() => {
-                        setShowEmployeeAttendanceReportModal(false);
-                        setShowAttendanceReportSelectionModal(true);
-                    }}
-                    reportData={attendanceReportData}
-                    loading={attendanceReportLoading}
-                    onNotesView={(notes) => showToast(notes, 'info')}
-                    onExportReport={handleExportReport}
-                    uiPermissions={uiPermissions}
-                    submitting={attendanceExportLoading}
-                />
-
-                {/* Custom Range Export Modal */}
-                <CustomRangeExportModal
-                    show={showAttendanceCustomRangeModal}
-                    onHide={() => {
-                        setShowAttendanceCustomRangeModal(false);
-                        setShowAttendanceReportSelectionModal(true);
-                    }}
-                    customRangeType="employee"
-                    selectedEmployeeForReport={employeeData?.employee_id}
-                    employeeData={[{
-                        employee_id: employeeData?.employee_id,
-                        employee_full_name: getEmployeeName()
-                    }]}
-                    companies={[{
-                        id: employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || '',
-                        name: employeeData?.employment_details?.company || 'Not Assigned'
-                    }]}
-                    selectedCompany={employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || ''}
-                    uiPermissions={uiPermissions}
-                    onSubmit={({ startDate, endDate, format }) => {
-                        exportCustomRangeAttendance(
-                            employeeData.employee_id,
-                            format,
-                            startDate,
-                            endDate
-                        );
-                    }}
-                    submitting={attendanceExportLoading}
-                />
-
-                {/* Payroll Export Modal */}
-                <PayrollExportModal
-                    show={showPayrollExportModal}
-                    onHide={handlePayrollExportModalClose}
-                    employeeName={getEmployeeName()}
-                    employeeId={employeeData?.employee_id}
-                    uiPermissions={uiPermissions}
-                    onSubmit={handlePayrollExportDownload}
-                    submitting={payrollExportLoading}
-                />
-            </>
+                    {/* Payroll Export Modal */}
+                    <PayrollExportModal
+                        show={showPayrollExportModal}
+                        onHide={handlePayrollExportModalClose}
+                        employeeName={getEmployeeName()}
+                        employeeId={employeeData?.employee_id}
+                        uiPermissions={uiPermissions}
+                        onSubmit={handlePayrollExportDownload}
+                        submitting={payrollExportLoading}
+                    />
+                </>
             )}
         </PageAccessGuard>
     );
