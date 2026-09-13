@@ -289,6 +289,12 @@ export const MENU_ITEMS = [
         parentKey: 'employees',
       },
       {
+        key: 'employee-reports',
+        label: 'Employee Reports',
+        url: '/employees/employee-reports',
+        parentKey: 'employees',
+      },
+      {
         key: 'employee',
         label: 'Employee',
         parentKey: 'employees',
