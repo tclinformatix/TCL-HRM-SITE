@@ -799,7 +799,7 @@ const EmployeeDetailsPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName="employee-list" requiredAction="view" loadingComponent={<LoadingComponent message="Loading details…" />}>
+        <PageAccessGuard featureName="employee" requiredAction="view" loadingComponent={<LoadingComponent message="Loading details…" />}>
             {permissionsLoading || loading || !employeeData ? (
                 error ? (
                     <>
