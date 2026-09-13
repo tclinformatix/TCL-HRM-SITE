@@ -74,30 +74,16 @@ const StatusDonut = ({
               }
             : {}),
         },
-        // Slices below 8% have no room for text inside their arc without overlapping
-        // adjacent slice percentages. We hide labels for small slices and let users
-        // see their exact percentage & value in the tooltip or legend.
+        // A one-percent slice has no room for a label inside it: ApexCharts pushes
+        // it past the arc and the card clips it. Callers with thin slices turn
+        // these off and read the numbers from the legend instead.
         dataLabels: {
           enabled: showDataLabels,
-          formatter: (val) => (Number(val) >= 8 ? `${Number(val).toFixed(0)}%` : ''),
-          style: {
-            fontFamily: CHART_FONT_FAMILY,
-            fontWeight: '600',
-            fontSize: '11px',
-            colors: ['#ffffff'],
-          },
-          dropShadow: {
-            enabled: true,
-            top: 1,
-            left: 1,
-            blur: 2,
-            color: '#000000',
-            opacity: 0.6,
-          },
+          formatter: (val) => `${Number(val).toFixed(1)}%`,
+          style: { fontFamily: CHART_FONT_FAMILY, fontWeight: 'bold' },
+          dropShadow: { enabled: false },
         },
-        tooltip: {
-          y: { formatter: (val) => valueFormatter(val) },
-        },
+        tooltip: { y: { formatter: (val) => valueFormatter(val) } },
         plotOptions: {
           pie: {
             donut: {
@@ -106,18 +92,18 @@ const StatusDonut = ({
                 show: true,
                 value: {
                   show: true,
-                  fontSize: '15px',
+                  fontSize: '18px',
                   fontFamily: CHART_FONT_FAMILY,
-                  fontWeight: '700',
+                  fontWeight: 'bold',
                   color: textColor,
-                  formatter: (val) => (totalFormatter || valueFormatter)(val),
+                  formatter: (val) => valueFormatter(val),
                 },
                 total: {
                   show: true,
                   label: totalLabel,
                   color: labelColor,
                   fontFamily: CHART_FONT_FAMILY,
-                  fontSize: '11px',
+                  fontSize: '12px',
                   fontWeight: 600,
                   formatter: () => (totalFormatter || valueFormatter)(total),
                 },

@@ -348,7 +348,13 @@ const UniversalSearchableDropdown = ({
       return
     }
 
-    setResolvedPortalTarget(portalTarget || document.body)
+    if (portalTarget) {
+      setResolvedPortalTarget(portalTarget)
+      return
+    }
+
+    const modalParent = dropdownRef.current?.closest('.modal')
+    setResolvedPortalTarget(modalParent || document.body)
   }, [renderInPortal, portalTarget, isOpen])
 
   // ── Sync external value ────────────────────────────────────────────────

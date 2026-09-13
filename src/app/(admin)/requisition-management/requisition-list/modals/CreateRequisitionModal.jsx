@@ -194,7 +194,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   const disabled = loadingBase || submitting
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" backdrop="static" scrollable>
+    <Modal show={show} onHide={onHide} size="lg" backdrop="static" scrollable enforceFocus={false}>
       <Modal.Header closeButton>
         <Modal.Title>Create Requisition</Modal.Title>
       </Modal.Header>
