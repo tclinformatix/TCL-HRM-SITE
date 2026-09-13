@@ -30,6 +30,7 @@ const DownloadApplicationButton = ({
   disabled = false,
   variant = 'soft-primary',
   label = 'Download Application',
+  asDropdownItem = false,
 }) => {
   const [options, setOptions] = useState(null)
   const [loading, setLoading] = useState(false)

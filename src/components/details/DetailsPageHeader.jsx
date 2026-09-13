@@ -79,7 +79,10 @@ function extractItemsFromNode(node) {
         }
       }
 
-      if (hasOnClick || labelText || extractedIcon) {
+      // Check if element has onClick or identifiable label / icon
+      const isCustomActionComponent = !!(props.basePath || props.recordId || props.label || props.title || hasOnClick)
+
+      if (hasOnClick || labelText || extractedIcon || isCustomActionComponent) {
         let iconColor = ''
         const variant = String(props.variant || '')
         if (variant.includes('danger')) iconColor = 'text-danger'
@@ -89,18 +92,28 @@ function extractItemsFromNode(node) {
         else if (variant.includes('secondary')) iconColor = 'text-secondary'
         else if (variant.includes('primary')) iconColor = 'text-primary'
 
-        dropdownItems.push({
-          id: props.id || props.key || labelText || Math.random().toString(),
-          label: labelText || 'Action',
-          icon: extractedIcon,
-          iconColor: iconColor,
-          disabled: props.disabled,
-          loading: props.loading,
-          onClick: props.onClick,
-          visible: props.visible !== false,
-          category: variant.includes('danger') ? 'danger' : 'record',
-          customRender: (!labelText && !extractedIcon) ? () => element : undefined,
-        })
+        if (!hasOnClick && !labelText && !extractedIcon) {
+          // If it's a custom composite component (like DownloadApplicationButton), render it as customRender item
+          dropdownItems.push({
+            id: props.id || props.key || Math.random().toString(),
+            label: props.label || 'Action',
+            category: 'record',
+            customRender: () => element,
+          })
+        } else {
+          dropdownItems.push({
+            id: props.id || props.key || labelText || Math.random().toString(),
+            label: labelText || 'Action',
+            icon: extractedIcon,
+            iconColor: iconColor,
+            disabled: props.disabled,
+            loading: props.loading,
+            onClick: props.onClick,
+            visible: props.visible !== false,
+            category: variant.includes('danger') ? 'danger' : 'record',
+            customRender: (!labelText && !extractedIcon) ? () => element : undefined,
+          })
+        }
       } else {
         rawNodes.push(element)
       }

@@ -19,6 +19,7 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { formatCurrency } from '@/utils/numberFormatter'
 import formatDate from '@/utils/formatDate'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 
 import { employeeSalaryAdvanceRequestApi } from '../../../employees/employee-salary-advance-request/utils/employeeSalaryAdvanceRequestApi'
 import EditAdvanceRequestModal from '../../../employees/employee-salary-advance-request/modals/EditAdvanceRequestModal'
@@ -187,25 +188,25 @@ const MyAdvanceDetailsPage = () => {
           // No audit trail here: the model-history endpoints sit behind
           // salary-advance-management, which an employee does not hold.
           showHistory={false}
-          postActions={(
-            <>
-              {can.submit && details?.can_submit && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  icon="solar:plain-broken"
-                  loading={busy}
-                  disabled={busy}
-                  onClick={handleSubmitForApproval}>
-                  Submit for Approval
-                </AppButton>
-              )}
-              <DownloadApplicationButton
-                basePath="/api/service_payroll/salary-advances/employee"
-                recordId={details?.id}
-              />
-            </>
-          )}
+          exportLabel="Download Application"
+          onExportPdf={() => {
+            openPdfPreview({
+              path: `/api/service_payroll/salary-advances/employee/${details?.id}/application/pdf/`,
+            })
+          }}
+          postActions={
+            can.submit && details?.can_submit ? (
+              <AppButton
+                variant="primary"
+                size="sm"
+                icon="solar:plain-broken"
+                loading={busy}
+                disabled={busy}
+                onClick={handleSubmitForApproval}>
+                Submit for Approval
+              </AppButton>
+            ) : null
+          }
           subTitle={details ? `Applied ${formatDate(details.advance_date, '—')} | ${formatCurrency(details.advance_amount)}` : ''}
         />
 

@@ -21,6 +21,7 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { formatCurrency } from '@/utils/numberFormatter'
 import formatDate from '@/utils/formatDate'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 
 import { employeeLoanApi } from '../../../employees/employee-loan-request/utils/employeeLoanApi'
 import EditEmployeeLoanModal from '../../../employees/employee-loan-request/modals/EditEmployeeLoanModal'
@@ -237,25 +238,25 @@ const MyLoanDetailsPage = () => {
           // No audit trail here: the model-history endpoints sit behind
           // loan-management, which a borrower does not hold.
           showHistory={false}
-          postActions={(
-            <>
-              {can.submit && details?.can_submit && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  icon="solar:plain-broken"
-                  loading={busy}
-                  disabled={busy}
-                  onClick={handleSubmitForApproval}>
-                  Submit for Approval
-                </AppButton>
-              )}
-              <DownloadApplicationButton
-                basePath="/api/service_payroll/loan/employee"
-                recordId={details?.id}
-              />
-            </>
-          )}
+          exportLabel="Download Application"
+          onExportPdf={() => {
+            openPdfPreview({
+              path: `/api/service_payroll/loan/employee/${details?.id}/application/pdf/`,
+            })
+          }}
+          postActions={
+            can.submit && details?.can_submit ? (
+              <AppButton
+                variant="primary"
+                size="sm"
+                icon="solar:plain-broken"
+                loading={busy}
+                disabled={busy}
+                onClick={handleSubmitForApproval}>
+                Submit for Approval
+              </AppButton>
+            ) : null
+          }
           subTitle={details ? `Applied ${formatDate(details.loan_date, '—')} | ${formatCurrency(details.loan_amount)}` : ''}
         />
 
