@@ -199,7 +199,7 @@ export const MENU_ITEMS = [
     icon: 'ri:team-line',
     children: [
       {
-        key: 'employee-list',
+        key: 'employee',
         label: 'Employee List',
         url: '/employees/employee-list',
         parentKey: 'employees',
