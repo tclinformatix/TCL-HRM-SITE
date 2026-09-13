@@ -541,6 +541,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_company}
+                                            initialLabel={employee.employee_company_name || getCompanyName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
                                             placeholder="Select Company"
                                             name="employee_company"
@@ -559,6 +560,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_department}
+                                            initialLabel={employee.employee_department_name || getDepartmentName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_department: e.target.value }))}
                                             placeholder="Select Department"
                                             name="employee_department"
@@ -577,6 +579,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_designation}
+                                            initialLabel={employee.employee_designation_name || getDesignationName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_designation: e.target.value }))}
                                             placeholder="Select Designation"
                                             name="employee_designation"
@@ -597,6 +600,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_appointment_location}
+                                            initialLabel={employee.employee_appointment_location_name || getAppointmentLocationName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_appointment_location"
@@ -615,6 +619,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_working_location}
+                                            initialLabel={employee.employee_working_location_name || getWorkingLocationName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_working_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_working_location"
@@ -633,6 +638,7 @@ const BasicInfoTab = ({
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_salary_location}
+                                            initialLabel={employee.employee_salary_location_name || getSalaryLocationName()}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_salary_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_salary_location"
