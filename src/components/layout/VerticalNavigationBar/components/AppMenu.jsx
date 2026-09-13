@@ -235,10 +235,11 @@ const MenuItem = ({ item, className, linkClassName }) => {
   const [tooltipPos, setTooltipPos] = useState(null)
   const itemRef = useRef(null)
 
+  const isSubNavItem = Boolean(className?.includes('sub-nav-item'))
   const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
 
   const handleMouseEnter = () => {
-    if (isCondensed && itemRef.current) {
+    if (isCondensed && !isSubNavItem && itemRef.current) {
       const rect = itemRef.current.getBoundingClientRect()
       setTooltipPos({
         position: 'fixed',
@@ -273,7 +274,7 @@ const MenuItem = ({ item, className, linkClassName }) => {
       onMouseLeave={handleMouseLeave}
     >
       <MenuItemLink item={item} className={linkClassName} />
-      {isCondensed && isHovered && tooltipPos && typeof document !== 'undefined' && ReactDOM.createPortal(
+      {isCondensed && !isSubNavItem && isHovered && tooltipPos && typeof document !== 'undefined' && ReactDOM.createPortal(
         <div style={tooltipPos} className="condensed-item-tooltip">
           {item.label}
         </div>,
@@ -284,6 +285,8 @@ const MenuItem = ({ item, className, linkClassName }) => {
 }
 
 const MenuItemLink = ({ item, className }) => {
+  const isSubLink = Boolean(className?.includes('sub-nav-link'))
+
   // For external links, use default anchor tag behavior
   if (item.target === '_blank' || item.url?.startsWith('http')) {
     return (
@@ -292,7 +295,7 @@ const MenuItemLink = ({ item, className }) => {
         target={item.target}
         className={clsx(className, { disabled: item.isDisabled })}
         rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-        title={item.label}>
+        title={isSubLink ? undefined : item.label}>
         {item.icon && (
           <span className="nav-icon">
             <IconifyIcon icon={item.icon} />
@@ -311,7 +314,7 @@ const MenuItemLink = ({ item, className }) => {
       href={item.url ?? '#'}
       className={clsx(className, { disabled: item.isDisabled })}
       role="menuitem"
-      title={item.label}
+      title={isSubLink ? undefined : item.label}
       prefetch={false}>
       {item.icon && (
         <span className="nav-icon">
