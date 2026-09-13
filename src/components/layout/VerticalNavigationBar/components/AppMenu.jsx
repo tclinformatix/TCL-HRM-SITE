@@ -45,10 +45,15 @@ const renderNavText = (label, key, item = {}) => {
   return <span className="nav-text">{label}</span>
 }
 
+import ReactDOM from 'react-dom'
+import Link from 'next/link'
+
 const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName, activeMenuItems, toggleMenu }) => {
   const [open, setOpen] = useState(activeMenuItems.includes(item.key))
-  const [flyoutOffsetTop, setFlyoutOffsetTop] = useState(null)
+  const [isHovered, setIsHovered] = useState(false)
+  const [flyoutStyle, setFlyoutStyle] = useState(null)
   const itemRef = useRef(null)
+  const flyoutRef = useRef(null)
 
   useEffect(() => {
     setOpen(activeMenuItems.includes(item.key))
@@ -62,25 +67,68 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
     return false
   }
 
-  const handleMouseEnter = () => {
-    if (itemRef.current) {
-      const rect = itemRef.current.getBoundingClientRect()
-      const collapseEl = itemRef.current.querySelector('.collapse, .collapsing, .sub-navbar-nav')
-      const flyoutHeight = collapseEl ? collapseEl.offsetHeight || collapseEl.scrollHeight || 250 : 250
-      const spaceBelow = window.innerHeight - rect.top
-      const PADDING = 16
-
-      if (spaceBelow < flyoutHeight + PADDING) {
-        const overflowAmount = flyoutHeight + PADDING - spaceBelow
-        setFlyoutOffsetTop(-Math.min(overflowAmount, rect.top - PADDING))
-      } else {
-        setFlyoutOffsetTop(0)
-      }
+  const updateFlyoutPosition = () => {
+    if (!itemRef.current) return
+    const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
+    if (!isCondensed) {
+      setFlyoutStyle(null)
+      return
     }
+
+    const rect = itemRef.current.getBoundingClientRect()
+    const PADDING = 12
+    const itemCount = item.children?.length || 1
+    const estimatedHeight = itemCount * 38 + 52
+    const windowHeight = window.innerHeight
+
+    let topPos = rect.top
+    if (rect.top + estimatedHeight + PADDING > windowHeight) {
+      topPos = Math.max(PADDING, windowHeight - estimatedHeight - PADDING)
+    }
+
+    const availableHeight = windowHeight - topPos - PADDING
+
+    setFlyoutStyle({
+      position: 'fixed',
+      left: `${rect.right + 6}px`,
+      top: `${topPos}px`,
+      maxHeight: `${availableHeight}px`,
+      zIndex: 9999,
+      minWidth: '240px',
+      maxWidth: '290px',
+      display: 'flex',
+      flexDirection: 'column',
+    })
   }
 
-  const handleMouseLeave = () => {
-    setFlyoutOffsetTop(null)
+  const handleMouseEnter = () => {
+    setIsHovered(true)
+    updateFlyoutPosition()
+  }
+
+  const handleMouseLeave = (e) => {
+    // Safely check if moving into the portal flyout
+    if (
+      flyoutRef.current &&
+      e.relatedTarget &&
+      e.relatedTarget instanceof Node &&
+      flyoutRef.current.contains(e.relatedTarget)
+    ) {
+      return
+    }
+    setIsHovered(false)
+  }
+
+  const handleFlyoutMouseLeave = (e) => {
+    if (
+      itemRef.current &&
+      e.relatedTarget &&
+      e.relatedTarget instanceof Node &&
+      itemRef.current.contains(e.relatedTarget)
+    ) {
+      return
+    }
+    setIsHovered(false)
   }
 
   const getActiveClass = useCallback(
@@ -89,6 +137,8 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
     },
     [activeMenuItems],
   )
+
+  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
 
   return (
     <li
@@ -110,10 +160,47 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
           <span className={`badge badge-pill text-end bg-${item.badge.variant}`}>{item.badge.text}</span>
         )}
       </div>
-      <Collapse in={open}>
-        <div style={flyoutOffsetTop ? { transform: `translateY(${flyoutOffsetTop}px)` } : undefined}>
-          <ul className={clsx(subMenuClassName)}>
-            <li className="menu-flyout-title d-none">{item.label}</li>
+
+      {/* Standard sidebar collapse for normal full-width sidebar */}
+      {!isCondensed && (
+        <Collapse in={open}>
+          <div>
+            <ul className={clsx(subMenuClassName)}>
+              <li className="menu-flyout-title d-none">{item.label}</li>
+              {(item.children || []).map((child, idx) => {
+                return (
+                  <Fragment key={child.key + idx}>
+                    {child.children ? (
+                      <MenuItemWithChildren
+                        item={child}
+                        linkClassName={clsx('nav-link', getActiveClass(child))}
+                        activeMenuItems={activeMenuItems}
+                        className="sub-nav-item"
+                        subMenuClassName="nav sub-navbar-nav"
+                        toggleMenu={toggleMenu}
+                      />
+                    ) : (
+                      <MenuItem item={child} className="sub-nav-item" linkClassName={clsx('sub-nav-link', getActiveClass(child))} />
+                    )}
+                  </Fragment>
+                )
+              })}
+            </ul>
+          </div>
+        </Collapse>
+      )}
+
+      {/* Portal-rendered Flyout for condensed sidebar (completely immune to scroll clipping) */}
+      {isCondensed && isHovered && flyoutStyle && typeof document !== 'undefined' && ReactDOM.createPortal(
+        <div
+          ref={flyoutRef}
+          style={flyoutStyle}
+          className="condensed-flyout-portal"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={handleFlyoutMouseLeave}
+        >
+          <ul className={clsx(subMenuClassName, 'condensed-flyout-menu flex-column')}>
+            <li className="menu-flyout-title">{item.label}</li>
             {(item.children || []).map((child, idx) => {
               return (
                 <Fragment key={child.key + idx}>
@@ -133,21 +220,65 @@ const MenuItemWithChildren = ({ item, className, linkClassName, subMenuClassName
               )
             })}
           </ul>
-        </div>
-      </Collapse>
+        </div>,
+        document.body,
+      )}
     </li>
   )
 }
 
 const MenuItem = ({ item, className, linkClassName }) => {
+  const [isHovered, setIsHovered] = useState(false)
+  const [tooltipPos, setTooltipPos] = useState(null)
+  const itemRef = useRef(null)
+
+  const isCondensed = typeof document !== 'undefined' && document.documentElement.getAttribute('data-menu-size') === 'condensed'
+
+  const handleMouseEnter = () => {
+    if (isCondensed && itemRef.current) {
+      const rect = itemRef.current.getBoundingClientRect()
+      setTooltipPos({
+        position: 'fixed',
+        left: `${rect.right + 10}px`,
+        top: `${rect.top + rect.height / 2}px`,
+        transform: 'translateY(-50%)',
+        zIndex: 9999,
+        background: '#1e293b',
+        color: '#ffffff',
+        padding: '6px 12px',
+        borderRadius: '6px',
+        fontSize: '12px',
+        fontWeight: 500,
+        whiteSpace: 'nowrap',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.22)',
+        pointerEvents: 'none',
+      })
+      setIsHovered(true)
+    }
+  }
+
+  const handleMouseLeave = () => {
+    setIsHovered(false)
+    setTooltipPos(null)
+  }
+
   return (
-    <li className={className}>
+    <li
+      ref={itemRef}
+      className={className}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <MenuItemLink item={item} className={linkClassName} />
+      {isCondensed && isHovered && tooltipPos && typeof document !== 'undefined' && ReactDOM.createPortal(
+        <div style={tooltipPos} className="condensed-item-tooltip">
+          {item.label}
+        </div>,
+        document.body,
+      )}
     </li>
   )
 }
-
-import Link from 'next/link'
 
 const MenuItemLink = ({ item, className }) => {
   // For external links, use default anchor tag behavior
