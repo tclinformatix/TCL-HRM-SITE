@@ -76,6 +76,7 @@ const EmployeeListPage = () => {
             label: 'Status',
             valueKey: 'id',
             labelKey: 'name',
+            defaultValue: 'Active',
         },
     }), []);
 

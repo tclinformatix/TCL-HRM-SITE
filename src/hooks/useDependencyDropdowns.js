@@ -133,7 +133,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         return isNaN(size) || size <= 0 ? defaultPageSize : size;
     }, [searchParams, defaultPageSize, syncUrl]);
 
-    // Track active field values derived either from config override or URL params
+    // Track active field values derived either from config override, URL params, or defaultValue
     const prevDepValuesRef = useRef({});
     const depValues = useMemo(() => {
         const values = {};
@@ -142,7 +142,16 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             if (fieldConf && fieldConf.value !== undefined && fieldConf.value !== '') {
                 values[key] = fieldConf.value;
             } else if (syncUrl && fieldConf?.queryParamKey) {
-                values[key] = searchParams.get(fieldConf.queryParamKey) || (fieldConf.queryParamKey === 'company_id' ? searchParams.get('company') : '') || '';
+                const urlParam = searchParams.get(fieldConf.queryParamKey);
+                if (urlParam !== null && urlParam !== undefined) {
+                    values[key] = urlParam;
+                } else if (fieldConf.defaultValue !== undefined) {
+                    values[key] = fieldConf.defaultValue;
+                } else {
+                    values[key] = (fieldConf.queryParamKey === 'company_id' ? searchParams.get('company') : '') || '';
+                }
+            } else if (fieldConf?.defaultValue !== undefined) {
+                values[key] = fieldConf.defaultValue;
             } else {
                 values[key] = '';
             }
@@ -588,8 +597,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
             if (fieldConf.queryParamKey) {
-                const val = searchParams.get(fieldConf.queryParamKey);
-                if (val) {
+                const val = depValues[key];
+                if (val !== undefined && val !== null && val !== '') {
                     filters[fieldConf.queryParamKey] = val;
                 }
             }
@@ -599,7 +608,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             filters.search = searchVal;
         }
         return filters;
-    }, [config, searchParams, syncUrl]);
+    }, [config, depValues, searchParams, syncUrl]);
 
     // Dynamically calculate applied filter badges based on config and options (excluding company context)
     const appliedFilters = useMemo(() => {
