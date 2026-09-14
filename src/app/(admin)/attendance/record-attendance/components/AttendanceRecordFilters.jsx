@@ -53,6 +53,20 @@ const AttendanceRecordFilters = ({
                     />
                 </Col>
 
+                <Col xs={12} md={2}>
+                    <Form.Group>
+                        <Form.Label className="mb-2">Date <span className="text-danger">*</span></Form.Label>
+                        <UniversalDatePicker
+                            type="date"
+                            value={date}
+                            onChange={(e) => onDateChange(e.target.value)}
+                            max={new Date().toISOString().split('T')[0]}
+                            style={{ height: '38px' }}
+                            required
+                        />
+                    </Form.Group>
+                </Col>
+
                 {locationField && (
                     <Col xs={12} md={2}>
                         <UniversalSearchableDropdown
@@ -103,20 +117,6 @@ const AttendanceRecordFilters = ({
                         showIcon={false}
                         isClearable
                     />
-                </Col>
-
-                <Col xs={12} md={2}>
-                    <Form.Group>
-                        <Form.Label className="mb-2">Date <span className="text-danger">*</span></Form.Label>
-                        <UniversalDatePicker
-                            type="date"
-                            value={date}
-                            onChange={(e) => onDateChange(e.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
-                            style={{ height: '38px' }}
-                            required
-                        />
-                    </Form.Group>
                 </Col>
             </Row>
 
