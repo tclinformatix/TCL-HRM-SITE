@@ -692,6 +692,30 @@ const EmployeeDetailsPage = () => {
         }
     }, [exportEmployeePDF, exportEmployeeExcel]);
 
+    const handleRefreshAttendanceReport = useCallback(() => {
+        if (!employeeData?.employee_id || !attendanceReportData) return;
+        const employeeId = employeeData.employee_id;
+        const reportType = attendanceReportData.report_type;
+
+        let activeDate = new Date().toISOString().split('T')[0];
+        if (reportType === 'daily') {
+            activeDate = attendanceReportData.report_date?.date || activeDate;
+        } else if (reportType === 'weekly') {
+            activeDate = attendanceReportData.report_period?.week_start || activeDate;
+        } else if (reportType === 'monthly') {
+            activeDate = attendanceReportData.report_period?.start_date || activeDate;
+        }
+
+        if (reportType === 'monthly') {
+            const month = activeDate.slice(0, 7);
+            fetchEmployeeMonthlyReport(employeeId, month);
+        } else if (reportType === 'weekly') {
+            fetchEmployeeWeeklyReport(employeeId, activeDate);
+        } else {
+            fetchEmployeeDailyReport(employeeId, activeDate);
+        }
+    }, [employeeData, attendanceReportData, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport]);
+
     const getStatusColor = useCallback((status) => {
         if (!status) return 'light';
         const colors = {
@@ -950,6 +974,7 @@ const EmployeeDetailsPage = () => {
                         onExportReport={handleExportReport}
                         uiPermissions={uiPermissions}
                         submitting={attendanceExportLoading}
+                        onRefresh={handleRefreshAttendanceReport}
                     />
 
                     {/* Custom Range Export Modal */}

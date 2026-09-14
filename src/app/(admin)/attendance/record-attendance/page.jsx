@@ -600,13 +600,24 @@ const AttendanceRecordPage = () => {
   const handleRefreshEmployeeReport = useCallback(() => {
     if (!selectedEmployeeForReport || !reportData) return
     const employeeId = selectedEmployeeForReport
-    if (reportData.report_type === 'monthly') {
-      const month = selectedDate.slice(0, 7)
+    const reportType = reportData.report_type
+
+    let activeDate = selectedDate
+    if (reportType === 'daily') {
+      activeDate = reportData.report_date?.date || selectedDate
+    } else if (reportType === 'weekly') {
+      activeDate = reportData.report_period?.week_start || selectedDate
+    } else if (reportType === 'monthly') {
+      activeDate = reportData.report_period?.start_date || selectedDate
+    }
+
+    if (reportType === 'monthly') {
+      const month = activeDate.slice(0, 7)
       fetchEmployeeMonthlyReport(employeeId, month)
-    } else if (reportData.report_type === 'weekly') {
-      fetchEmployeeWeeklyReport(employeeId, selectedDate)
+    } else if (reportType === 'weekly') {
+      fetchEmployeeWeeklyReport(employeeId, activeDate)
     } else {
-      fetchEmployeeDailyReport(employeeId, selectedDate)
+      fetchEmployeeDailyReport(employeeId, activeDate)
     }
   }, [selectedEmployeeForReport, reportData, selectedDate, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport])
 
