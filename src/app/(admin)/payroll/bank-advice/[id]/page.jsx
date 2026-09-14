@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
@@ -27,8 +26,6 @@ import bankAdviceApi, { statusTone } from '@/utils/bankAdviceApi'
  * what payroll calculated — which is the whole reason the rows are stored rather
  * than the PDF. To change who is on it, delete the draft and raise it again.
  */
-const FEATURE = 'bank-advice'
-
 const BankAdviceDetailsPage = () => {
   const router = useRouter()
   const params = useParams()
@@ -36,7 +33,7 @@ const BankAdviceDetailsPage = () => {
   const adviceId = params?.id
   const companyId = searchParams?.get('company')
 
-  const { can, loading: permissionsLoading } = useModulePermissions(FEATURE)
+  const { can, loading: permissionsLoading } = useModulePermissions()
 
   const [advice, setAdvice] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -134,196 +131,195 @@ const BankAdviceDetailsPage = () => {
   )
 
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || loading}
-        subName="Bank Advice"
-        title={advice?.reference_no || 'Bank Advice'}
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title={`Bank Advice ${advice?.reference_no || ''}`} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || loading}
+      subName="Bank Advice"
+      title={advice?.reference_no || 'Bank Advice'}
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title={`Bank Advice ${advice?.reference_no || ''}`} />
 
-        <DetailsPageHeader
-          record={advice}
-          can={can}
-          api={{ delete: () => bankAdviceApi.remove(advice.id) }}
-          modelName="Bank Advice"
-          onBack={goBack}
-          // Deleting an issued advice is refused server-side — the bank holds a
-          // copy. Hiding the button says the same thing before the round trip.
-          canDelete={can.delete && isDraft}
-          onDeleteSuccess={goBack}
-          extraActions={extraActions}
-        />
+      <DetailsPageHeader
+        record={advice}
+        can={can}
+        api={{ delete: () => bankAdviceApi.remove(advice.id) }}
+        modelName="Bank Advice"
+        onBack={goBack}
+        // Deleting an issued advice is refused server-side — the bank holds a
+        // copy. Hiding the button says the same thing before the round trip.
+        canDelete={can.delete && isDraft}
+        onDeleteSuccess={goBack}
+        extraActions={extraActions}
+      />
 
-        {missingAccounts.length > 0 && (
-          <div className="alert alert-warning d-flex align-items-start gap-2 fs-13">
-            <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 mt-1" />
-            <div>
-              <div className="fw-semibold">
-                {missingAccounts.length} employee{missingAccounts.length === 1 ? ' has' : 's have'}
-                {' '}no bank account number on record.
-              </div>
-              The bank cannot credit those rows. Add the account numbers on the employee’s
-              payment method, then raise the advice again.
+      {missingAccounts.length > 0 && (
+        <div className="alert alert-warning d-flex align-items-start gap-2 fs-13">
+          <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18 mt-1" />
+          <div>
+            <div className="fw-semibold">
+              {missingAccounts.length} employee{missingAccounts.length === 1 ? ' has' : 's have'}
+              {' '}no bank account number on record.
             </div>
+            The bank cannot credit those rows. Add the account numbers on the employee’s
+            payment method, then raise the advice again.
           </div>
-        )}
+        </div>
+      )}
 
-        <Row className="g-3">
-          <Col lg={8}>
-            <DetailsCard title="Advice">
-              <DetailsField label="Reference No" value={advice?.reference_no} fontMonospace />
-              <DetailsField label="Advice Date" value={formatDate(advice?.advice_date, '—')} />
-              <DetailsField label="Purpose" value={advice?.purpose} />
-              <DetailsField
-                label="Status"
-                value={<StatusBadge
-                  value={advice?.status}
-                  status_display={advice?.status_display}
-                  variant={statusTone(advice?.status)}
-                />}
-              />
-              <DetailsField label="Bank" value={advice?.bank_name} />
-              <DetailsField label="Branch" value={advice?.branch_name} />
-              <DetailsField label="Debit Account" value={advice?.company_account_no} fontMonospace />
-              <DetailsField label="Addressed To" value={advice?.recipient_designation} />
-              <DetailsField label="Signed By" value={advice?.signatory_name} />
-              <DetailsField label="Designation" value={advice?.signatory_designation} />
-              <DetailsField
-                label="Locations"
-                value={(advice?.location_names || []).join(', ') || 'Selected employees'}
-              />
-              <DetailsField label="Layout" value={advice?.template_name || 'Built-in'} />
-            </DetailsCard>
-          </Col>
+      <Row className="g-3">
+        <Col lg={8}>
+          <DetailsCard title="Advice">
+            <DetailsField label="Reference No" value={advice?.reference_no} fontMonospace />
+            <DetailsField label="Advice Date" value={formatDate(advice?.advice_date, '—')} />
+            <DetailsField label="Purpose" value={advice?.purpose} />
+            <DetailsField
+              label="Status"
+              value={<StatusBadge
+                value={advice?.status}
+                status_display={advice?.status_display}
+                variant={statusTone(advice?.status)}
+              />}
+            />
+            <DetailsField label="Bank" value={advice?.bank_name} />
+            <DetailsField label="Branch" value={advice?.branch_name} />
+            <DetailsField label="Debit Account" value={advice?.company_account_no} fontMonospace />
+            <DetailsField label="Addressed To" value={advice?.recipient_designation} />
+            <DetailsField label="Signed By" value={advice?.signatory_name} />
+            <DetailsField label="Designation" value={advice?.signatory_designation} />
+            <DetailsField
+              label="Locations"
+              value={(advice?.location_names || []).join(', ') || 'Selected employees'}
+            />
+            <DetailsField label="Layout" value={advice?.template_name || 'Built-in'} />
+          </DetailsCard>
+        </Col>
 
-          <Col lg={4}>
-            <Card className="h-100">
-              <CardBody>
-                <h6 className="fw-bold mb-3">Payroll</h6>
-                <Row className="g-2">
-                  <DetailsField
-                    label="Pay Period" xl={12} lg={12} sm={12}
-                    value={advice?.pay_period_name}
-                  />
-                  <DetailsField
-                    label="Payroll Run" xl={12} lg={12} sm={12}
-                    value={advice?.run_name}
-                  />
-                  <DetailsField
-                    label="Payment Batch" xl={12} lg={12} sm={12} fontMonospace
-                    value={advice?.disbursement_batch_seq || 'Not disbursed yet'}
-                  />
-                </Row>
-                <AppButton
-                  variant="outline-primary"
-                  className="w-100 mt-2"
-                  icon="solar:arrow-right-up-broken"
-                  disabled={!advice?.payroll_run}
-                  onClick={() => router.push(
-                    `/payroll/payroll-run-management/${advice.payroll_run}`)}>
-                  Open Payroll Run
-                </AppButton>
+        <Col lg={4}>
+          <Card className="h-100">
+            <CardBody>
+              <h6 className="fw-bold mb-3">Payroll</h6>
+              <Row className="g-2">
+                <DetailsField
+                  label="Pay Period" xl={12} lg={12} sm={12}
+                  value={advice?.pay_period_name}
+                />
+                <DetailsField
+                  label="Payroll Run" xl={12} lg={12} sm={12}
+                  value={advice?.run_name}
+                />
+                <DetailsField
+                  label="Payment Batch" xl={12} lg={12} sm={12} fontMonospace
+                  value={advice?.disbursement_batch_seq || 'Not disbursed yet'}
+                />
+              </Row>
+              <AppButton
+                variant="outline-primary"
+                className="w-100 mt-2"
+                icon="solar:arrow-right-up-broken"
+                disabled={!advice?.payroll_run}
+                onClick={() => router.push(
+                  `/payroll/payroll-run-management/${advice.payroll_run}`)}>
+                Open Payroll Run
+              </AppButton>
 
-                <hr />
+              <hr />
 
-                <div className="d-flex justify-content-between align-items-center">
-                  <span className="text-muted fs-13">Employees</span>
-                  <span className="fw-bold">{lines.length}</span>
-                </div>
-                <div className="d-flex justify-content-between align-items-center mt-1">
-                  <span className="text-muted fs-13">Total</span>
-                  <span className="fw-bold text-primary font-monospace">
-                    {formatCurrency(advice?.total_amount)}
-                  </span>
-                </div>
-                <div className="text-muted fs-12 mt-2 fst-italic">
-                  {advice?.amount_in_words}
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        <Card className="mt-3">
-          <CardBody>
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <div>
-                <h6 className="fw-bold mb-0">Schedule</h6>
-                <span className="text-muted fs-12">
-                  What the bank was told to credit, as it stood when the advice was raised.
+              <div className="d-flex justify-content-between align-items-center">
+                <span className="text-muted fs-13">Employees</span>
+                <span className="fw-bold">{lines.length}</span>
+              </div>
+              <div className="d-flex justify-content-between align-items-center mt-1">
+                <span className="text-muted fs-13">Total</span>
+                <span className="fw-bold text-primary font-monospace">
+                  {formatCurrency(advice?.total_amount)}
                 </span>
               </div>
-              <AppButton variant="light" icon="solar:printer-broken" onClick={openPdf}>
-                Open Letter
-              </AppButton>
-            </div>
+              <div className="text-muted fs-12 mt-2 fst-italic">
+                {advice?.amount_in_words}
+              </div>
+            </CardBody>
+          </Card>
+        </Col>
+      </Row>
 
-            <div className="table-responsive">
-              <Table bordered hover size="sm" className="fs-13 mb-0">
-                <thead className="table-light">
+      <Card className="mt-3">
+        <CardBody>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h6 className="fw-bold mb-0">Schedule</h6>
+              <span className="text-muted fs-12">
+                What the bank was told to credit, as it stood when the advice was raised.
+              </span>
+            </div>
+            <AppButton variant="light" icon="solar:printer-broken" onClick={openPdf}>
+              Open Letter
+            </AppButton>
+          </div>
+
+          <div className="table-responsive">
+            <Table bordered hover size="sm" className="fs-13 mb-0">
+              <thead className="table-light">
+                <tr>
+                  <th className="text-center">S/L</th>
+                  <th>Employee ID</th>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Project</th>
+                  <th>A/C Number</th>
+                  <th className="text-end">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.length === 0 ? (
                   <tr>
-                    <th className="text-center">S/L</th>
-                    <th>Employee ID</th>
-                    <th>Name</th>
-                    <th>Designation</th>
-                    <th>Project</th>
-                    <th>A/C Number</th>
-                    <th className="text-end">Amount</th>
+                    <td colSpan={7} className="text-center text-muted py-4">
+                      This advice has no employees on it.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {lines.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center text-muted py-4">
-                        This advice has no employees on it.
+                ) : (
+                  lines.map((line) => (
+                    <tr key={line.id}>
+                      <td className="text-center">{line.serial}</td>
+                      <td className="font-monospace">{line.employee_code || '—'}</td>
+                      <td>{line.employee_name || '—'}</td>
+                      <td>{line.designation || '—'}</td>
+                      <td>{line.project_code || '—'}</td>
+                      <td className={`font-monospace ${line.account_number ? '' : 'text-danger'}`}>
+                        {line.account_number || 'Missing'}
                       </td>
+                      <td className="text-end font-monospace">{formatCurrency(line.amount)}</td>
                     </tr>
-                  ) : (
-                    lines.map((line) => (
-                      <tr key={line.id}>
-                        <td className="text-center">{line.serial}</td>
-                        <td className="font-monospace">{line.employee_code || '—'}</td>
-                        <td>{line.employee_name || '—'}</td>
-                        <td>{line.designation || '—'}</td>
-                        <td>{line.project_code || '—'}</td>
-                        <td className={`font-monospace ${line.account_number ? '' : 'text-danger'}`}>
-                          {line.account_number || 'Missing'}
-                        </td>
-                        <td className="text-end font-monospace">{formatCurrency(line.amount)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                {lines.length > 0 && (
-                  <tfoot>
-                    <tr className="fw-bold table-light">
-                      <td colSpan={6} className="text-end">Total</td>
-                      <td className="text-end font-monospace">
-                        {formatCurrency(advice?.total_amount)}
-                      </td>
-                    </tr>
-                  </tfoot>
+                  ))
                 )}
-              </Table>
-            </div>
-          </CardBody>
-        </Card>
+              </tbody>
+              {lines.length > 0 && (
+                <tfoot>
+                  <tr className="fw-bold table-light">
+                    <td colSpan={6} className="text-end">Total</td>
+                    <td className="text-end font-monospace">
+                      {formatCurrency(advice?.total_amount)}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </Table>
+          </div>
+        </CardBody>
+      </Card>
 
-        <ActionConfirmModal
-          show={Boolean(confirm)}
-          onHide={() => !acting && setConfirm(null)}
-          onConfirm={runAction}
-          actionName={confirm?.actionName || 'Confirm'}
-          message={confirm?.message || ''}
-          itemName={advice?.reference_no || ''}
-          variant={confirm?.variant}
-          submitting={acting}
-        />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      <ActionConfirmModal
+        show={Boolean(confirm)}
+        onHide={() => !acting && setConfirm(null)}
+        onConfirm={runAction}
+        actionName={confirm?.actionName || 'Confirm'}
+        message={confirm?.message || ''}
+        itemName={advice?.reference_no || ''}
+        variant={confirm?.variant}
+        submitting={acting}
+      />
+    </ModuleStateGuard>
   )
 }
 

@@ -2,7 +2,6 @@
 
 import { useState, useCallback } from 'react';
 import { Col, Row, Card, CardBody, CardHeader, CardTitle, Badge, Table } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
@@ -29,8 +28,7 @@ import EditPayrollSettingsModal from './modals/EditPayrollSettingsModal';
  * which is why this renders one only when it is used standalone.
  */
 export function GeneralPayrollSettingsTab({ isTab = false }) {
-    const FEATURE_NAME = 'payroll-settings';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions('payroll-settings');
 
     // Static Choices from utils API
     const [choices, setChoices] = useState({
@@ -154,12 +152,12 @@ export function GeneralPayrollSettingsTab({ isTab = false }) {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                initLoading={permissionsLoading || initLoading || (fetchingSettings && !settings)}
-                subName="Payroll"
-                title="Payroll Settings"
-            >
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || initLoading || (fetchingSettings && !settings)}
+            subName="Payroll"
+            title="Payroll Settings"
+        >
                 {!isTab && <PageTitle title="Payroll Settings" />}
 
                 {/* Standardized Filters and Actions */}
@@ -477,7 +475,6 @@ export function GeneralPayrollSettingsTab({ isTab = false }) {
                 {/* Audit & Reset Action Dialogs */}
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
-        </PageAccessGuard>
     );
 }
 

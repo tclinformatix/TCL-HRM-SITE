@@ -6,8 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -52,16 +51,8 @@ const RequisitionDetailsPage = () => {
   // requisition feature, so they were permanently ungrantable. Submitting is guarded by
   // `('requisition-list', 'update')` on the server (`submit_requisition`), so it keys off
   // update rather than a `submit` action that does not exist.
-  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition-list', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-    'export',
-  ])
-  const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
+  const { loading: reqPermissionsLoading, can: canRequisition } = useModulePermissions('requisition-list')
+  const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase')
 
   const permissionsLoading = reqPermissionsLoading || raisePermissionsLoading
 
@@ -427,20 +418,13 @@ const RequisitionDetailsPage = () => {
   )
 
   // ── Loading gate ───────────────────────────────────────────────────────
-  if (permissionsLoading || loadingDetail) {
-    return (
-      <LoadingComponent
-        subName="Requisition Management"
-        title="Requisition Details"
-        message={permissionsLoading ? 'Checking permissions…' : 'Loading requisition…'}
-      />
-    )
-  }
-
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <PageAccessGuard featureName="requisition-list" requiredAction="view">
-      <>
+    <ModuleStateGuard
+      canView={canRequisition.view}
+      initLoading={permissionsLoading || loadingDetail}
+      title="Requisition Details"
+      subName="Requisition Management"
+    >
         <PageTitle title="Requisition Details" />
 
         {requisition && (
@@ -907,8 +891,7 @@ const RequisitionDetailsPage = () => {
           submitting={raisingForPo}
           error={raiseForPoError}
         />
-      </>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

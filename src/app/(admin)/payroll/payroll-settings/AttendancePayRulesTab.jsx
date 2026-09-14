@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import AppButton from '@/components/ui/AppButton'
@@ -44,11 +43,10 @@ const rowsOf = (payload) =>
  * to the navigation tree or the permission matrix.
  */
 export const AttendancePayRulesTab = ({ isTab = false }) => {
-    const FEATURE_NAME = 'payroll-settings'
     const searchParams = useSearchParams()
     const [submitting, setSubmitting] = useState(false)
 
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+    const { loading: permissionsLoading, can } = useModulePermissions('payroll-settings')
 
     const [company, setCompany] = useState(() => searchParams.get('company') || '')
     const [choices, setChoices] = useState({ status_choices: {}, mode_choices: {} })
@@ -193,140 +191,139 @@ export const AttendancePayRulesTab = ({ isTab = false }) => {
     const modeOptions = useMemo(() => toOptions(choices.mode_choices), [choices.mode_choices])
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Payroll"
-                title="Attendance Pay Rules"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-                {!isTab && <PageTitle title="Attendance Pay Rules" />}
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Payroll"
+            title="Attendance Pay Rules"
+            message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+            {!isTab && <PageTitle title="Attendance Pay Rules" />}
 
-                <Row>
-                    <Col xl={12}>
-                        <InfoAlert alignStart>
-                            These rules decide what a day of each attendance status is worth.
-                            A rule is matched against the pay period&apos;s start date, so a
-                            closed period always recalculates with the rule it was originally
-                            paid under. Where several rules could apply, the narrowest wins:
-                            <strong> location + department</strong> beats{' '}
-                            <strong>department</strong>, which beats <strong>location</strong>,
-                            which beats <strong>company-wide</strong> — decided separately for
-                            each status.
-                        </InfoAlert>
+            <Row>
+                <Col xl={12}>
+                    <InfoAlert alignStart>
+                        These rules decide what a day of each attendance status is worth.
+                        A rule is matched against the pay period&apos;s start date, so a
+                        closed period always recalculates with the rule it was originally
+                        paid under. Where several rules could apply, the narrowest wins:
+                        <strong> location + department</strong> beats{' '}
+                        <strong>department</strong>, which beats <strong>location</strong>,
+                        which beats <strong>company-wide</strong> — decided separately for
+                        each status.
+                    </InfoAlert>
 
-                        <AttendancePayRuleFilters
-                            companies={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyFilterChange}
-                            statusOptions={statusOptions}
-                            status={activeFilters.status || ''}
-                            onStatusChange={(value) => handleFilterChange('status', value)}
-                            locationOptions={locationOptions}
-                            locationId={activeFilters.location_id || ''}
-                            onLocationChange={(value) => handleFilterChange('location_id', value)}
-                            locationLoading={locationLoading}
-                            onLocationSearch={onLocationSearch}
-                            departmentOptions={departmentOptions}
-                            departmentId={activeFilters.department_id || ''}
-                            onDepartmentChange={(value) => handleFilterChange('department_id', value)}
-                            departmentLoading={departmentLoading}
-                            onDepartmentSearch={onDepartmentSearch}
-                            isActive={activeFilters.is_active || ''}
-                            onIsActiveChange={(value) => handleFilterChange('is_active', value)}
-                            onResetFilters={handleClearFilters}
-                            isResetDisabled={activeFilterCount === 0}
-                            canCreate={can.create}
-                            onCreateClick={createModal.show}
-                            canAuditViewModel={can.auditViewModel}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            preActions={
-                                company ? (
-                                    <AppButton
-                                        variant="soft-primary"
-                                        icon="solar:eye-broken"
-                                        onClick={previewModal.show}
-                                        style={{ height: '34px' }}>
-                                        Preview Deductions
-                                    </AppButton>
-                                ) : null
-                            }
-                        />
+                    <AttendancePayRuleFilters
+                        companies={companies}
+                        company={company}
+                        onCompanyChange={handleCompanyFilterChange}
+                        statusOptions={statusOptions}
+                        status={activeFilters.status || ''}
+                        onStatusChange={(value) => handleFilterChange('status', value)}
+                        locationOptions={locationOptions}
+                        locationId={activeFilters.location_id || ''}
+                        onLocationChange={(value) => handleFilterChange('location_id', value)}
+                        locationLoading={locationLoading}
+                        onLocationSearch={onLocationSearch}
+                        departmentOptions={departmentOptions}
+                        departmentId={activeFilters.department_id || ''}
+                        onDepartmentChange={(value) => handleFilterChange('department_id', value)}
+                        departmentLoading={departmentLoading}
+                        onDepartmentSearch={onDepartmentSearch}
+                        isActive={activeFilters.is_active || ''}
+                        onIsActiveChange={(value) => handleFilterChange('is_active', value)}
+                        onResetFilters={handleClearFilters}
+                        isResetDisabled={activeFilterCount === 0}
+                        canCreate={can.create}
+                        onCreateClick={createModal.show}
+                        canAuditViewModel={can.auditViewModel}
+                        onOpenHistory={recordActions.modelHistoryModal.show}
+                        preActions={
+                            company ? (
+                                <AppButton
+                                    variant="soft-primary"
+                                    icon="solar:eye-broken"
+                                    onClick={previewModal.show}
+                                    style={{ height: '34px' }}>
+                                    Preview Deductions
+                                </AppButton>
+                            ) : null
+                        }
+                    />
 
-                        <SmartTableSection
-                            title="Attendance Pay Rules"
-                            columns={columns}
-                            data={rules}
-                            actions={actions}
-                            can={can}
-                            company={company}
-                            loading={tableLoading}
-                            pagination={pagination}
-                            onPageChange={handlePageChange}
-                            onPageSizeChange={handlePageSizeChange}
-                            onCreateClick={createModal.show}
-                            searchPlaceholder={searchPlaceholder}
-                            searchText={searchText}
-                            searchValue={searchText}
-                            onSearchChange={setSearchText}
-                            emptyText={
-                                // "none configured" and "none match your filters" are
-                                // different facts, and showing the first while a filter
-                                // is applied reads as data loss.
-                                activeFilterCount > 0 || searchText
-                                    ? 'No attendance pay rules match these filters.'
-                                    : 'No attendance pay rules for this company yet.'
-                            }
-                            showSerial={true}
-                            striped={false}
-                            bordered={true}
-                        />
-                    </Col>
-                </Row>
+                    <SmartTableSection
+                        title="Attendance Pay Rules"
+                        columns={columns}
+                        data={rules}
+                        actions={actions}
+                        can={can}
+                        company={company}
+                        loading={tableLoading}
+                        pagination={pagination}
+                        onPageChange={handlePageChange}
+                        onPageSizeChange={handlePageSizeChange}
+                        onCreateClick={createModal.show}
+                        searchPlaceholder={searchPlaceholder}
+                        searchText={searchText}
+                        searchValue={searchText}
+                        onSearchChange={setSearchText}
+                        emptyText={
+                            // "none configured" and "none match your filters" are
+                            // different facts, and showing the first while a filter
+                            // is applied reads as data loss.
+                            activeFilterCount > 0 || searchText
+                                ? 'No attendance pay rules match these filters.'
+                                : 'No attendance pay rules for this company yet.'
+                        }
+                        showSerial={true}
+                        striped={false}
+                        bordered={true}
+                    />
+                </Col>
+            </Row>
 
-                <CreateAttendancePayRuleModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    companyId={company}
-                    statusOptions={statusOptions}
-                    modeOptions={modeOptions}
-                    locationOptions={locationOptions}
-                    locationLoading={locationLoading}
-                    onLocationSearch={onLocationSearch}
-                    departmentOptions={departmentOptions}
-                    departmentLoading={departmentLoading}
-                    onDepartmentSearch={onDepartmentSearch}
-                    submitting={submitting}
-                />
+            <CreateAttendancePayRuleModal
+                show={createModal.open}
+                onHide={createModal.hide}
+                onSubmit={handleCreate}
+                companies={companies}
+                companyId={company}
+                statusOptions={statusOptions}
+                modeOptions={modeOptions}
+                locationOptions={locationOptions}
+                locationLoading={locationLoading}
+                onLocationSearch={onLocationSearch}
+                departmentOptions={departmentOptions}
+                departmentLoading={departmentLoading}
+                onDepartmentSearch={onDepartmentSearch}
+                submitting={submitting}
+            />
 
-                <EditAttendancePayRuleModal
-                    show={editModal.open}
-                    onHide={handleCloseEdit}
-                    onSubmit={handleUpdate}
-                    record={editingRecord}
-                    statusOptions={statusOptions}
-                    modeOptions={modeOptions}
-                    locationOptions={locationOptions}
-                    locationLoading={locationLoading}
-                    onLocationSearch={onLocationSearch}
-                    departmentOptions={departmentOptions}
-                    departmentLoading={departmentLoading}
-                    onDepartmentSearch={onDepartmentSearch}
-                    submitting={submitting}
-                />
+            <EditAttendancePayRuleModal
+                show={editModal.open}
+                onHide={handleCloseEdit}
+                onSubmit={handleUpdate}
+                record={editingRecord}
+                statusOptions={statusOptions}
+                modeOptions={modeOptions}
+                locationOptions={locationOptions}
+                locationLoading={locationLoading}
+                onLocationSearch={onLocationSearch}
+                departmentOptions={departmentOptions}
+                departmentLoading={departmentLoading}
+                onDepartmentSearch={onDepartmentSearch}
+                submitting={submitting}
+            />
 
-                <PreviewAttendancePayRuleModal
-                    show={previewModal.open}
-                    onHide={previewModal.hide}
-                    companyId={company}
-                />
+            <PreviewAttendancePayRuleModal
+                show={previewModal.open}
+                onHide={previewModal.hide}
+                companyId={company}
+            />
 
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            <ModuleActionModals recordActions={recordActions} />
+        </ModuleStateGuard>
     )
 }
 

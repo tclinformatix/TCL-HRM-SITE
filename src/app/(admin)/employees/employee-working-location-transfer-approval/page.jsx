@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import formatDate from '@/utils/formatDate';
@@ -143,23 +143,24 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
 
     // ✅ PERMISSIONS: Hook for employee-working-location-transfer-approval permissions
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-working-location-transfer-approval', ['view', 'approve', 'reject', 'override']);
+    } = useModulePermissions();
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canOverride: hasPermission('override'),
-        canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject', 'override']),
+        canView: can.view,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canOverride: can.override,
+        canManage: Boolean(can.approve || can.reject),
+        isReadOnly: can.view && !(can.approve || can.reject || can.override),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // Single Approval View States
     const router = useRouter();
@@ -638,30 +639,21 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
 
     const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
-    // If permissions are still loading
-    if (permissionsLoading) {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Spinner animation="border" variant="primary" />
-            </div>
-        );
-    }
-
     // Single View Mode
     if (singleViewMode) {
         if (loading) {
             return (
-                <PageAccessGuard featureName="employee-working-location-transfer-approval" requiredAction="view">
+                <ModuleStateGuard canView={can.view} initLoading={true} title="Transfer Approval Details" subName="Approval">
                     <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
                         <Spinner animation="border" variant="primary" />
                     </div>
-                </PageAccessGuard>
+                </ModuleStateGuard>
             );
         }
 
         if (notFound) {
             return (
-                <PageAccessGuard featureName="employee-working-location-transfer-approval" requiredAction="view">
+                <ModuleStateGuard canView={can.view} initLoading={false} title="Transfer Approval Details" subName="Approval">
                     <div className="container py-5">
                         <Alert variant="warning">
                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -672,12 +664,12 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                             Back to Approvals
                         </AppButton>
                     </div>
-                </PageAccessGuard>
+                </ModuleStateGuard>
             );
         }
 
         return (
-            <PageAccessGuard featureName="employee-working-location-transfer-approval" requiredAction="view">
+            <ModuleStateGuard canView={can.view} initLoading={permissionsLoading || loading} title="Transfer Approval Details" subName="Approval">
                 <Row>
                     <Col>
                         <Card className="shadow">
@@ -1348,13 +1340,13 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                         </Card>
                     </Col>
                 </Row>
-            </PageAccessGuard>
+            </ModuleStateGuard>
         );
     }
 
     // Main List View
     return (
-        <PageAccessGuard featureName="employee-working-location-transfer-approval" requiredAction="view">
+        <ModuleStateGuard canView={can.view} initLoading={permissionsLoading || loading} title="Employee Working Location Transfer Approvals" subName="Approval">
             <>
                 <PageTitle
                     title="Employee Working Location Transfer Approvals"
@@ -2225,7 +2217,7 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

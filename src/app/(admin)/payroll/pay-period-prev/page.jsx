@@ -2,14 +2,15 @@
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 
+
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, ProgressBar } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const PayPeriodManagementPage = () => {
@@ -68,22 +69,20 @@ const PayPeriodManagementPage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
         loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('pay-period', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions('pay-period');
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -705,56 +704,14 @@ const PayPeriodManagementPage = () => {
         return Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
     };
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Pay Period Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Pay Period Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Loading pay periods...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="pay-period" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Pay Period Management"
+            subName="Payroll"
+        >
             <>
-                <PageTitle title="Pay Period Management" />
-
                 {/* Alert */}
                 {alert.show && (
                     <Row>
@@ -1899,7 +1856,7 @@ const PayPeriodManagementPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

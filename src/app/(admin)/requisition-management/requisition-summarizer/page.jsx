@@ -8,12 +8,11 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import LoadingComponent from '@/components/ui/LoadingComponent'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 
 import { summarizerApi } from './utils/summarizerApi'
@@ -60,53 +59,35 @@ const RequisitionSummarizerPage = () => {
   const [loadingLookups, setLoadingLookups] = useState(false)
 
   // --- Permissions ---
-  const {
-    loading: tsPermLoading,
-    hasPermission: hasTsPermission,
-    isSuperUser: isTsSuper,
-  } = usePagePermissions('top-sheet', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export'])
-
-  const {
-    loading: dsPermLoading,
-    hasPermission: hasDsPermission,
-    isSuperUser: isDsSuper,
-  } = usePagePermissions('daily-site-requisitions', [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'audit-view',
-    'audit-view-model',
-    'export',
-    'excel_export',
-  ])
+  const { loading: tsPermLoading, can: tsCan, isSuperUser: isTsSuper } = useModulePermissions('top-sheet')
+  const { loading: dsPermLoading, can: dsCan, isSuperUser: isDsSuper } = useModulePermissions('daily-site-requisitions')
 
   const tsPermissions = useMemo(
     () => ({
-      canView: hasTsPermission('view'),
-      canCreate: hasTsPermission('create'),
-      canUpdate: hasTsPermission('update'),
-      canDelete: hasTsPermission('delete'),
-      canAuditView: hasTsPermission('audit-view'),
-      canAuditViewModel: hasTsPermission('audit-view-model'),
-      canExport: hasTsPermission('export') || hasTsPermission('excel_export'),
+      canView: tsCan.view,
+      canCreate: tsCan.create,
+      canUpdate: tsCan.update,
+      canDelete: tsCan.delete,
+      canAuditView: tsCan.audit_view || tsCan.view,
+      canAuditViewModel: tsCan.audit_view_model || tsCan.view,
+      canExport: tsCan.export || tsCan.excel_export,
       isSuperUser: isTsSuper,
     }),
-    [hasTsPermission, isTsSuper],
+    [tsCan, isTsSuper],
   )
 
   const dsPermissions = useMemo(
     () => ({
-      canView: hasDsPermission('view'),
-      canCreate: hasDsPermission('create'),
-      canUpdate: hasDsPermission('update'),
-      canDelete: hasDsPermission('delete'),
-      canAuditView: hasDsPermission('audit-view'),
-      canAuditViewModel: hasDsPermission('audit-view-model'),
-      canExport: hasDsPermission('export') || hasDsPermission('excel_export'),
+      canView: dsCan.view,
+      canCreate: dsCan.create,
+      canUpdate: dsCan.update,
+      canDelete: dsCan.delete,
+      canAuditView: dsCan.audit_view || dsCan.view,
+      canAuditViewModel: dsCan.audit_view_model || dsCan.view,
+      canExport: dsCan.export || dsCan.excel_export,
       isSuperUser: isDsSuper,
     }),
-    [hasDsPermission, isDsSuper],
+    [dsCan, isDsSuper],
   )
 
   const permissionsLoading = tsPermLoading || dsPermLoading
@@ -161,12 +142,13 @@ const RequisitionSummarizerPage = () => {
     }))
   }, [companies])
 
-  if (permissionsLoading) {
-    return <LoadingComponent />
-  }
-
   return (
-    <PageAccessGuard featureName="top-sheet" requiredAction="view">
+    <ModuleStateGuard
+      canView={tsCan.view || dsCan.view}
+      initLoading={permissionsLoading}
+      title="Requisition Summarizer"
+      subName="Requisition Management"
+    >
       <div className="container-fluid px-0 requisition-summarizer-page">
         <PageTitle title="Requisition Summarizer" />
         {/* --- Top Filter Control Bar --- */}
@@ -254,7 +236,7 @@ const RequisitionSummarizerPage = () => {
           </Tabs>
         </div>
       </div>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

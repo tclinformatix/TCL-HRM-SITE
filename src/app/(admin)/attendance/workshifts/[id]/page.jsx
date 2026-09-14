@@ -3,9 +3,8 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { Card, CardBody, CardHeader, Col, Row, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
 import useUrlFilter from '@/hooks/useUrlFilter';
@@ -28,9 +27,7 @@ const WorkShiftDetailsPage = () => {
     const workShiftId = params?.id;
 
     // Permissions
-    const { loading: permissionsLoading, can: canWorkShift } = useModulePermissions('workshifts', [
-        'view', 'update', 'delete', 'audit-view',
-    ]);
+    const { loading: permissionsLoading, can: canWorkShift } = useModulePermissions();
 
     // URL Search & Pagination
     const page = searchParams.get('page') || '1';
@@ -123,21 +120,13 @@ const WorkShiftDetailsPage = () => {
         }
     };
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Attendance"
-                title="Work Shift Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-            />
-        );
-    }
-
-    const start = details?.start_time ? moment(details.start_time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A') : '—';
-    const end = details?.end_time ? moment(details.end_time, ['HH:mm:ss', 'HH:mm']).format('hh:mm A') : '—';
-
     return (
-        <PageAccessGuard featureName="workshifts" requiredAction="view">
+        <ModuleStateGuard
+            canView={canWorkShift.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Work Shift Details"
+            subName="Attendance"
+        >
             <PageTitle title="Work Shift Details" />
 
             <DetailsPageHeader
@@ -273,7 +262,7 @@ const WorkShiftDetailsPage = () => {
             />
 
             <ModuleActionModals recordActions={recordActions} />
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

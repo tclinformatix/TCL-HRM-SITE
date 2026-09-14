@@ -4,9 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -28,32 +27,9 @@ import KpiTile from '@/components/ui/KpiTile'
 import PendingRequestsTab from './components/PendingRequestsTab'
 import ActiveLoanSelector from './components/ActiveLoanSelector'
 
-const FEATURE_NAME = 'my-loans'
-
-/**
- * My Loans — the borrower's own view of the loan module.
- *
- * The management pages answer "what is the state of this loan I picked". This
- * answers the questions the borrower actually has: what do I still owe, what
- * comes out of my next payslip, where has my application got to, and can I
- * apply for another. All of it from one call (`loan/employee/my-portfolio/`),
- * because a page that renders four spinners in sequence is the thing it is
- * replacing.
- *
- * Applying goes through the same CreateEmployeeLoanModal and the same
- * `loan/employee/create/` endpoint as the request page, so there is one create
- * path and one set of validations — including the loan type's amount and
- * installment ceilings — no matter which page the applicant came from.
- */
 const MyLoansPage = () => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view',
-    'create',
-    'update',
-    'delete',
-    'submit',
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [portfolio, setPortfolio] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -208,15 +184,13 @@ const MyLoansPage = () => {
     { eventKey: 'history', label: 'History', icon: 'solar:history-broken', badge: history.length },
   ]
 
-  if (permissionsLoading) {
-    return (
-      <LoadingComponent subName="Loan" title="My Loans" message="Checking Permissions..." />
-    )
-  }
-
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <>
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading}
+      title="My Loans"
+      subName="Loan"
+    >
         <div className="page-title-box d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>
             <h4 className="mb-0 fw-bold">My Loans</h4>
@@ -380,8 +354,7 @@ const MyLoansPage = () => {
         />
 
         <ActionConfirmModal {...confirmModalProps} />
-      </>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

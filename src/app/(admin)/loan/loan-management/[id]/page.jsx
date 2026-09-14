@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
@@ -69,19 +68,7 @@ const LoanDetailsPage = () => {
   const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
 
   // ── Permissions ───────────────────────────────────────────────────────────
-  const { loading: permissionsLoading, can } = useModulePermissions('loan-management', [
-    'view',
-    'update',
-    'delete',
-    'audit-view',
-    'submit',
-    'export',
-    'excel_export',
-    // Paying money out is its own permission on the backend and always has been; the page
-    // was gating the button on `update` instead, so somebody who could edit a loan was
-    // offered a button the API would refuse.
-    'disburse',
-  ]);
+  const { loading: permissionsLoading, can } = useModulePermissions();
 
   const [details, setDetails] = useState(null);
   const [pageLoading, setPageLoading] = useState(true);
@@ -117,8 +104,6 @@ const LoanDetailsPage = () => {
   const nothingLeftToPay = disbursements !== null
     && parseFloat(disbursements?.outstanding_to_disburse ?? 0) <= 0;
   const canDisburse = can.disburse && disbursableStatus && !nothingLeftToPay;
-
-
 
   const loadStats = useCallback(async (loanId) => {
     if (!loanId) return;
@@ -291,16 +276,6 @@ const LoanDetailsPage = () => {
     router.push(fallbackUrl);
   }, [fallbackUrl, router]);
 
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Payroll Services"
-        title="Loan Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    );
-  }
-
   const progress = details ? (((parseFloat(details.total_paid) || 0) / (parseFloat(details.loan_amount) || 1)) * 100) : 0;
 
   // The statistics endpoint is the authority for the schedule and the history;
@@ -314,349 +289,352 @@ const LoanDetailsPage = () => {
   const subTabs = hasAmortization ? [...BASE_SUB_TABS, AMORTIZATION_TAB] : BASE_SUB_TABS;
 
   return (
-    <PageAccessGuard featureName="loan-management" requiredAction="view">
-      <>
-        <PageTitle title="Loan Details" />
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading || pageLoading}
+      title="Loan Details"
+      subName="Payroll Services"
+    >
+      <PageTitle title="Loan Details" />
 
-        <DetailsPageHeader
-          record={{
-            ...details,
-            id: details?.id,
-          }}
-          title={details?.employee_details?.employee_full_name || details?.employee_name || 'Loan Request'}
-          can={can}
-          api={loanApi}
-          modelName="Loan"
-          isHrm={true}
-          setIsEditing={editModal.show}
-          fallbackUrl={fallbackUrl}
-          onDeleteSuccess={handleDeleteSuccess}
-          onWorkflowSuccess={loadRequest}
-          historyFetchData={() => loanApi.getHistory(requestId)}
-          historyModelName={`Loan #${details?.id}`}
-          canUpdate={can.update && details?.can_edit}
-          canDelete={can.delete && details?.can_delete}
-          exportLabel="Download Loan Statement"
-          onExportPdf={handleDownloadStatement}
-          // postActions, not extraActions: extraActions renders *before* the
-          // shared action strip, which put the application download to the left
-          // of Audit History. Here it lands last, as the rightmost button.
-          postActions={(
-            <>
-              {/* Only for a loan that is approved and not yet fully paid out. A loan is
-                  recovered from salary only once this has happened.
-                  ACTIVE belongs here too: a partially disbursed loan is ACTIVE and still has
-                  money owed to the employee, and leaving it out hid the button on exactly
-                  the loans that most needed it. Compared case-insensitively because the
-                  status arrives from two serializers that do not agree on casing. */}
-              {canDisburse && (
-                <AppButton
-                  variant="success"
-                  size="sm"
-                  icon="solar:card-send-broken"
-                  onClick={disburseModal.show}
-                  // Shown disabled rather than omitted when the outstanding amount could
-                  // not be read. A missing button reads as "this loan cannot be disbursed";
-                  // a disabled one with a reason reads as what it is.
-                  disabled={disbursementsLoading || Boolean(disbursementsError)}
-                  title={disbursementsError
-                    ? `${disbursementsError} Reload the page to try again.`
-                    : undefined}>
-                  Disburse
-                </AppButton>
-              )}
-              <DownloadApplicationButton
-                basePath="/api/service_payroll/loan"
-                recordId={details?.id}
-              />
-            </>
-          )}
-          subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
-        />
+      <DetailsPageHeader
+        record={{
+          ...details,
+          id: details?.id,
+        }}
+        title={details?.employee_details?.employee_full_name || details?.employee_name || 'Loan Request'}
+        can={can}
+        api={loanApi}
+        modelName="Loan"
+        isHrm={true}
+        setIsEditing={editModal.show}
+        fallbackUrl={fallbackUrl}
+        onDeleteSuccess={handleDeleteSuccess}
+        onWorkflowSuccess={loadRequest}
+        historyFetchData={() => loanApi.getHistory(requestId)}
+        historyModelName={`Loan #${details?.id}`}
+        canUpdate={can.update && details?.can_edit}
+        canDelete={can.delete && details?.can_delete}
+        exportLabel="Download Loan Statement"
+        onExportPdf={handleDownloadStatement}
+        // postActions, not extraActions: extraActions renders *before* the
+        // shared action strip, which put the application download to the left
+        // of Audit History. Here it lands last, as the rightmost button.
+        postActions={(
+          <>
+            {/* Only for a loan that is approved and not yet fully paid out. A loan is
+                recovered from salary only once this has happened.
+                ACTIVE belongs here too: a partially disbursed loan is ACTIVE and still has
+                money owed to the employee, and leaving it out hid the button on exactly
+                the loans that most needed it. Compared case-insensitively because the
+                status arrives from two serializers that do not agree on casing. */}
+            {canDisburse && (
+              <AppButton
+                variant="success"
+                size="sm"
+                icon="solar:card-send-broken"
+                onClick={disburseModal.show}
+                // Shown disabled rather than omitted when the outstanding amount could
+                // not be read. A missing button reads as "this loan cannot be disbursed";
+                // a disabled one with a reason reads as what it is.
+                disabled={disbursementsLoading || Boolean(disbursementsError)}
+                title={disbursementsError
+                  ? `${disbursementsError} Reload the page to try again.`
+                  : undefined}>
+                Disburse
+              </AppButton>
+            )}
+            <DownloadApplicationButton
+              basePath="/api/service_payroll/loan"
+              recordId={details?.id}
+            />
+          </>
+        )}
+        subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
+      />
 
-        {/* At-a-glance figures. These are the questions someone opens a loan to
-            answer, so they sit above the detail cards rather than below them. */}
-        <Row className="g-2 mb-3">
-          <Col xs={6} lg={3}>
-            <KpiTile
+      {/* At-a-glance figures. These are the questions someone opens a loan to
+          answer, so they sit above the detail cards rather than below them. */}
+      <Row className="g-2 mb-3">
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Loan Amount"
+            value={formatCurrency(details?.loan_amount)}
+            icon="solar:card-send-broken"
+            variant="primary"
+            sub={`${details?.total_installments || 0} installments`}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Recovered"
+            value={formatCurrency(details?.total_paid)}
+            icon="solar:card-recive-broken"
+            variant="success"
+            sub={`${progress.toFixed(1)}% repaid`}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Outstanding"
+            value={formatCurrency(details?.remaining_balance)}
+            icon="solar:wallet-money-broken"
+            variant={parseFloat(details?.remaining_balance) > 0 ? 'danger' : 'success'}
+            sub={parseFloat(details?.remaining_balance) > 0 ? 'still to recover' : 'fully repaid'}
+          />
+        </Col>
+        <Col xs={6} lg={3}>
+          <KpiTile
+            label="Per Period"
+            value={formatCurrency(details?.installment_amount)}
+            icon="solar:calendar-mark-broken"
+            variant="info"
+            sub={details?.repayment_start_date
+              ? `from ${formatDate(details.repayment_start_date, '—')}`
+              : 'no start date set'}
+          />
+        </Col>
+      </Row>
+
+      <Row className="g-3">
+        {/* Employee Information */}
+        <Col md={6}>
+          <DetailsCard title="Employee Information">
+            <DetailsField
+              label="Employee Name"
+              value={details?.employee_details?.employee_full_name || details?.employee_name}
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
+              label="Employee ID"
+              value={details?.employee_details?.employee_id || details?.employee}
+              fontMonospace
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
+              label="Designation"
+              value={details?.employee_details?.designation}
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
+              label="Department"
+              value={details?.employee_details?.department}
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
+              label="Company"
+              value={details?.employee_details?.company_name}
+              xl={12} lg={12} md={12} sm={12}
+            />
+          </DetailsCard>
+        </Col>
+
+        {/* Loan Details */}
+        <Col md={6}>
+          <DetailsCard title="Loan Details">
+            <DetailsField
+              label="Loan Type"
+              value={details?.loan_type_name}
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
+              label="Loan Date"
+              value={formatDate(details?.loan_date, '—')}
+              xl={6} lg={6} md={12} sm={12}
+            />
+            <DetailsField
               label="Loan Amount"
               value={formatCurrency(details?.loan_amount)}
-              icon="solar:card-send-broken"
-              variant="primary"
-              sub={`${details?.total_installments || 0} installments`}
+              xl={6} lg={6} md={12} sm={12}
             />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Recovered"
-              value={formatCurrency(details?.total_paid)}
-              icon="solar:card-recive-broken"
-              variant="success"
-              sub={`${progress.toFixed(1)}% repaid`}
+            <DetailsField
+              label="Interest Rate"
+              value={details?.interest_rate !== undefined ? `${details.interest_rate}%` : '0%'}
+              xl={6} lg={6} md={12} sm={12}
             />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Outstanding"
-              value={formatCurrency(details?.remaining_balance)}
-              icon="solar:wallet-money-broken"
-              variant={parseFloat(details?.remaining_balance) > 0 ? 'danger' : 'success'}
-              sub={parseFloat(details?.remaining_balance) > 0 ? 'still to recover' : 'fully repaid'}
-            />
-          </Col>
-          <Col xs={6} lg={3}>
-            <KpiTile
-              label="Per Period"
-              value={formatCurrency(details?.installment_amount)}
-              icon="solar:calendar-mark-broken"
-              variant="info"
-              sub={details?.repayment_start_date
-                ? `from ${formatDate(details.repayment_start_date, '—')}`
-                : 'no start date set'}
-            />
-          </Col>
-        </Row>
+            <DetailsField
+              label="Status"
+              xl={12} lg={12} md={12} sm={12}
+            >
+              <StatusBadge value={details?.status} />
+            </DetailsField>
+          </DetailsCard>
+        </Col>
+      </Row>
 
-        <Row className="g-3">
-          {/* Employee Information */}
-          <Col md={6}>
-            <DetailsCard title="Employee Information">
+      {/* Creator Information */}
+      {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+        <Row className="g-3 mt-1">
+          <Col md={12}>
+            <DetailsCard title="Creator Information">
               <DetailsField
-                label="Employee Name"
-                value={details?.employee_details?.employee_full_name || details?.employee_name}
-                xl={6} lg={6} md={12} sm={12}
+                label="Name"
+                value={details.created_by_info.employee_full_name}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
                 label="Employee ID"
-                value={details?.employee_details?.employee_id || details?.employee}
+                value={details.created_by_info.employee_id}
                 fontMonospace
-                xl={6} lg={6} md={12} sm={12}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
                 label="Designation"
-                value={details?.employee_details?.designation}
-                xl={6} lg={6} md={12} sm={12}
+                value={details.created_by_info.employee_designation}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
                 label="Department"
-                value={details?.employee_details?.department}
-                xl={6} lg={6} md={12} sm={12}
+                value={details.created_by_info.employee_department}
+                xl={3} lg={3} md={6} sm={12}
               />
-              <DetailsField
-                label="Company"
-                value={details?.employee_details?.company_name}
-                xl={12} lg={12} md={12} sm={12}
-              />
-            </DetailsCard>
-          </Col>
-
-          {/* Loan Details */}
-          <Col md={6}>
-            <DetailsCard title="Loan Details">
-              <DetailsField
-                label="Loan Type"
-                value={details?.loan_type_name}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Loan Date"
-                value={formatDate(details?.loan_date, '—')}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Loan Amount"
-                value={formatCurrency(details?.loan_amount)}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Interest Rate"
-                value={details?.interest_rate !== undefined ? `${details.interest_rate}%` : '0%'}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Status"
-                xl={12} lg={12} md={12} sm={12}
-              >
-                <StatusBadge value={details?.status} />
-              </DetailsField>
             </DetailsCard>
           </Col>
         </Row>
+      )}
 
-        {/* Creator Information */}
-        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
-          <Row className="g-3 mt-1">
-            <Col md={12}>
-              <DetailsCard title="Creator Information">
-                <DetailsField
-                  label="Name"
-                  value={details.created_by_info.employee_full_name}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Employee ID"
-                  value={details.created_by_info.employee_id}
-                  fontMonospace
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Designation"
-                  value={details.created_by_info.employee_designation}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Department"
-                  value={details.created_by_info.employee_department}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-              </DetailsCard>
-            </Col>
-          </Row>
-        )}
+      <Row className="g-3 mt-1">
+        {/* Repayment terms. The running totals deliberately are not repeated
+            here — they are in the strip above and the schedule below. */}
+        <Col md={12}>
+          <DetailsCard title="Repayment Terms">
+            <DetailsField
+              label="Repayment Start Date"
+              value={formatDate(details?.repayment_start_date, '—')}
+              xl={3} lg={3} md={6} sm={12}
+            />
+            <DetailsField
+              label="Total Installments"
+              value={details?.total_installments}
+              xl={3} lg={3} md={6} sm={12}
+            />
+            <DetailsField
+              label="Installment Amount"
+              value={formatCurrency(details?.installment_amount)}
+              xl={3} lg={3} md={6} sm={12}
+            />
+            <DetailsField
+              label="Interest Rate"
+              value={details?.interest_rate !== undefined ? `${details.interest_rate}%` : '0%'}
+              xl={3} lg={3} md={6} sm={12}
+            />
+          </DetailsCard>
+        </Col>
 
-        <Row className="g-3 mt-1">
-          {/* Repayment terms. The running totals deliberately are not repeated
-              here — they are in the strip above and the schedule below. */}
+        {/* What the loan is for. An approver judging a request needs the
+            applicant's own words, not just the figures. */}
+        {(details?.purpose_display || details?.purpose || details?.reason) && (
           <Col md={12}>
-            <DetailsCard title="Repayment Terms">
-              <DetailsField
-                label="Repayment Start Date"
-                value={formatDate(details?.repayment_start_date, '—')}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Total Installments"
-                value={details?.total_installments}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Installment Amount"
-                value={formatCurrency(details?.installment_amount)}
-                xl={3} lg={3} md={6} sm={12}
-              />
-              <DetailsField
-                label="Interest Rate"
-                value={details?.interest_rate !== undefined ? `${details.interest_rate}%` : '0%'}
-                xl={3} lg={3} md={6} sm={12}
-              />
-            </DetailsCard>
-          </Col>
-
-          {/* What the loan is for. An approver judging a request needs the
-              applicant's own words, not just the figures. */}
-          {(details?.purpose_display || details?.purpose || details?.reason) && (
-            <Col md={12}>
-              <DetailsCard title="Purpose & Reason">
-                {(details?.purpose_display || details?.purpose) && (
-                  <DetailsField
-                    label="Purpose"
-                    value={details.purpose_display || details.purpose}
-                    xl={3} lg={3} md={6} sm={12}
-                  />
-                )}
-                {details?.reason && (
-                  <DetailsField label="Applicant’s Reason" xl={12} lg={12} md={12} sm={12}>
-                    <p
-                      className="fw-normal mb-0 p-2 rounded fs-13"
-                      style={{ whiteSpace: 'pre-wrap', background: 'var(--bs-tertiary-bg)' }}>
-                      {details.reason}
-                    </p>
-                  </DetailsField>
-                )}
-              </DetailsCard>
-            </Col>
-          )}
-
-          {/* Remarks */}
-          {details?.remarks && (
-            <Col md={12}>
-              <DetailsCard title="Additional Remarks">
+            <DetailsCard title="Purpose & Reason">
+              {(details?.purpose_display || details?.purpose) && (
                 <DetailsField
-                  label="Remarks"
-                  xl={12} lg={12} md={12} sm={12}
-                >
+                  label="Purpose"
+                  value={details.purpose_display || details.purpose}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+              )}
+              {details?.reason && (
+                <DetailsField label="Applicant’s Reason" xl={12} lg={12} md={12} sm={12}>
                   <p
                     className="fw-normal mb-0 p-2 rounded fs-13"
                     style={{ whiteSpace: 'pre-wrap', background: 'var(--bs-tertiary-bg)' }}>
-                    {details.remarks}
+                    {details.reason}
                   </p>
                 </DetailsField>
-              </DetailsCard>
-            </Col>
-          )}
-
-        </Row>
-
-        {/* Where the money went, and the ledger entry it produced. Says so explicitly when
-            nothing has been disbursed yet — approval authorises paying, it does not pay. */}
-        <Row className="g-3 mt-1">
-          <Col md={12}>
-            <DisbursementVouchersCard
-              data={disbursements}
-              companyId={companyId}
-              loading={disbursementsLoading}
-              title="Disbursement & Ledger Voucher"
-              onVoid={handleVoidDisbursement}
-              voiding={voiding}
-              canVoid={can.disburse}
-            />
-          </Col>
-        </Row>
-
-        {/* Employee Loan Statistics Tabs */}
-        <Col md={12} className="mt-3">
-          <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
-            <CardTabs tabs={subTabs} activeKey={activeTab} onSelect={setActiveTab} />
-            <CardBody className="p-3">
-              {activeTab === 'amortization' ? (
-                <AmortizationScheduleTab data={amortization} loading={amortizationLoading} />
-              ) : activeTab === 'current' ? (
-                <RepaymentScheduleTab
-                  loan={currentLoan}
-                  breakdown={periodBreakdown}
-                  loading={statsLoading}
-                  companyId={companyId}
-                />
-              ) : (
-                <EmployeeLoanHistoryTab
-                  loans={otherLoans}
-                  summary={lifetimeSummary}
-                  companyId={companyId}
-                  loading={statsLoading}
-                />
               )}
-            </CardBody>
-          </Card>
+            </DetailsCard>
+          </Col>
+        )}
+
+        {/* Remarks */}
+        {details?.remarks && (
+          <Col md={12}>
+            <DetailsCard title="Additional Remarks">
+              <DetailsField
+                label="Remarks"
+                xl={12} lg={12} md={12} sm={12}
+              >
+                <p
+                  className="fw-normal mb-0 p-2 rounded fs-13"
+                  style={{ whiteSpace: 'pre-wrap', background: 'var(--bs-tertiary-bg)' }}>
+                  {details.remarks}
+                </p>
+              </DetailsField>
+            </DetailsCard>
+          </Col>
+        )}
+
+      </Row>
+
+      {/* Where the money went, and the ledger entry it produced. Says so explicitly when
+          nothing has been disbursed yet — approval authorises paying, it does not pay. */}
+      <Row className="g-3 mt-1">
+        <Col md={12}>
+          <DisbursementVouchersCard
+            data={disbursements}
+            companyId={companyId}
+            loading={disbursementsLoading}
+            title="Disbursement & Ledger Voucher"
+            onVoid={handleVoidDisbursement}
+            voiding={voiding}
+            canVoid={can.disburse}
+          />
         </Col>
+      </Row>
 
-        {/* Modal wrappers */}
-        <DisburseModal
-          show={disburseModal.open}
-          onHide={disburseModal.hide}
-          onConfirm={handleDisburse}
-          submitting={disbursing}
-          title="Disburse Loan"
-          companyId={companyId}
-          sources={loanPaymentSources}
-          subject={{
-            outstanding: disbursements?.outstanding_to_disburse ?? details?.loan_amount,
-            employeeName: details?.employee_details?.employee_full_name || details?.employee_name,
-            employeeId: details?.employee_details?.employee_id || details?.employee,
-          }}
-        />
+      {/* Employee Loan Statistics Tabs */}
+      <Col md={12} className="mt-3">
+        <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
+          <CardTabs tabs={subTabs} activeKey={activeTab} onSelect={setActiveTab} />
+          <CardBody className="p-3">
+            {activeTab === 'amortization' ? (
+              <AmortizationScheduleTab data={amortization} loading={amortizationLoading} />
+            ) : activeTab === 'current' ? (
+              <RepaymentScheduleTab
+                loan={currentLoan}
+                breakdown={periodBreakdown}
+                loading={statsLoading}
+                companyId={companyId}
+              />
+            ) : (
+              <EmployeeLoanHistoryTab
+                loans={otherLoans}
+                summary={lifetimeSummary}
+                companyId={companyId}
+                loading={statsLoading}
+              />
+            )}
+          </CardBody>
+        </Card>
+      </Col>
 
-        <EditLoanModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          onSubmit={handleUpdate}
-          companies={companies}
-          preselectedCompany={details?.company_id}
-          submitting={updating}
-          formErrors={formErrors}
-          record={details}
-        />
-      </>
-    </PageAccessGuard>
+      {/* Modal wrappers */}
+      <DisburseModal
+        show={disburseModal.open}
+        onHide={disburseModal.hide}
+        onConfirm={handleDisburse}
+        submitting={disbursing}
+        title="Disburse Loan"
+        companyId={companyId}
+        sources={loanPaymentSources}
+        subject={{
+          outstanding: disbursements?.outstanding_to_disburse ?? details?.loan_amount,
+          employeeName: details?.employee_details?.employee_full_name || details?.employee_name,
+          employeeId: details?.employee_details?.employee_id || details?.employee,
+        }}
+      />
+
+      <EditLoanModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        onSubmit={handleUpdate}
+        companies={companies}
+        preselectedCompany={details?.company_id}
+        submitting={updating}
+        formErrors={formErrors}
+        record={details}
+      />
+    </ModuleStateGuard>
   );
 };
 

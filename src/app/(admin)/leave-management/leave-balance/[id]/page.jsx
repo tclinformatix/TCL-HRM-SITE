@@ -6,9 +6,7 @@ import { Badge, Col, Row } from 'react-bootstrap';
 import { showToast } from '@/utils/toast';
 import formatDateText from '@/utils/formatDateText';
 
-// Core Architecture & Guards
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -21,8 +19,6 @@ import { useModal } from '@/hooks/useModalView';
 import EditLeaveBalanceModal from '../modals/EditLeaveBalanceModal';
 import { leaveBalanceApi } from '../utils/leaveBalanceApi';
 
-const FEATURE_NAME = 'leave-balance';
-
 const LeaveBalanceDetailsPage = () => {
     const params = useParams();
     const router = useRouter();
@@ -30,13 +26,7 @@ const LeaveBalanceDetailsPage = () => {
     const companyIdFromUrl = searchParams.get('company_id') || searchParams.get('company');
 
     const id = params?.id;
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'delete',
-        'audit-view',
-        'audit-view-model',
-    ]);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -95,23 +85,13 @@ const LeaveBalanceDetailsPage = () => {
         }
     };
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Leave Management"
-                title="Leave Balance Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading Balance Details...'}
-            />
-        );
-    }
-
-    const emp = details?.employee;
-    const empName = emp?.employee_full_name || emp?.name || `Employee (${emp?.employee_id || '—'})`;
-    const policyName = details?.leave_policy?.leave_type || 'Leave Policy';
-    const headerTitle = `${empName} — ${policyName} (${details?.year || ''})`;
-
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Leave Balance Details"
+            subName="Leave Management"
+        >
             {details && (
                 <>
                     <DetailsPageHeader
@@ -273,7 +253,7 @@ const LeaveBalanceDetailsPage = () => {
                     />
                 </>
             )}
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

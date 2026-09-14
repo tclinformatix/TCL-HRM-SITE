@@ -6,8 +6,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -16,23 +16,24 @@ const TerminationApprovalAdminPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('termination-approval', ['view', 'create', 'approve', 'reject', 'reverse']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canReverse: hasPermission('reverse'),
-        canManage: hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'approve', 'reject', 'reverse']),
+        canView: can.view,
+        canCreate: can.create,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canReverse: can.reverse,
+        canManage: Boolean(can.create || can.approve || can.reject || can.reverse),
+        isReadOnly: can.view && !(can.create || can.approve || can.reject || can.reverse),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // States
     const [activeTab, setActiveTab] = useTabState('tab', 'pending-resignations');
@@ -477,53 +478,13 @@ const TerminationApprovalAdminPage = () => {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const currentApprovals = filteredApprovals.slice(startIndex, endIndex);
-
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Termination Approval Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Termination Approval Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Loading termination approval data...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="termination-approval" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Termination Approval Management"
+            subName="Approval"
+        >
             <>
                 <PageTitle title="Termination Approval Management" />
 
@@ -1240,7 +1201,7 @@ const TerminationApprovalAdminPage = () => {
                     </Modal.Footer>
                 </Modal >
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

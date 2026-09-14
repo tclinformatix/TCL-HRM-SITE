@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
@@ -21,11 +20,10 @@ import WorkShiftFilters from './components/WorkShiftFilters';
 import CreateWorkShiftModal from './modals/CreateWorkShiftModal';
 
 const WorkShiftsPage = () => {
-    const FEATURE_NAME = 'workshifts';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(() => ({
@@ -149,65 +147,64 @@ const WorkShiftsPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Attendance"
-                title="Work Shifts"
-            >
-                <PageTitle title="Work Shifts" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Attendance"
+            title="Work Shifts"
+        >
+            <PageTitle title="Work Shifts" />
 
-                <Row>
-                    <Col xl={12}>
-                        <WorkShiftFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            utilsLoading={tableLoading}
-                        />
+            <Row>
+                <Col xl={12}>
+                    <WorkShiftFilters
+                        companyOptions={companies}
+                        company={company}
+                        onCompanyChange={handleCompanyChange}
+                        fields={fields}
+                        onFilterChange={handleFilterChange}
+                        onResetFilters={handleClearFilters}
+                        activeFilterCount={activeFilterCount}
+                        appliedFilters={appliedFilters}
+                        canCreate={can.create}
+                        canAuditViewModel={can.auditViewModel}
+                        onCreateClick={createModal.show}
+                        onOpenHistory={recordActions.modelHistoryModal.show}
+                        utilsLoading={tableLoading}
+                    />
 
-                        <SmartTableSection
-                            data={workShifts}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            searchPlaceholder="search by name, location name, department name"
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={recordActions.handleView}
-                        />
-                    </Col>
-                </Row>
+                    <SmartTableSection
+                        data={workShifts}
+                        columns={columns}
+                        actions={actions}
+                        can={can}
+                        pagination={pagination}
+                        tableLoading={tableLoading}
+                        searchText={searchText}
+                        onSearchChange={setSearchText}
+                        pageSize={pageSize}
+                        searchPlaceholder="search by name, location name, department name"
+                        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                        onPageChange={(p) => patchUrl({ page: String(p) })}
+                        company={company}
+                        onRowClick={recordActions.handleView}
+                    />
+                </Col>
+            </Row>
 
-                <CreateWorkShiftModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
+            <CreateWorkShiftModal
+                show={createModal.open}
+                onHide={createModal.hide}
+                onSubmit={handleCreate}
+                companies={companies}
+                preselectedCompany={company}
+                submitting={submitting}
+            />
 
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            <ModuleActionModals recordActions={recordActions} />
+        </ModuleStateGuard>
     );
 };
 

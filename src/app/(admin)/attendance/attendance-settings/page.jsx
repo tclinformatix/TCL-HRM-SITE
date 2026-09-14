@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
@@ -19,8 +18,7 @@ import CreateAttendanceSettingsModal from './modals/CreateAttendanceSettingsModa
 import EditAttendanceSettingsModal from './modals/EditAttendanceSettingsModal';
 
 export default function AttendanceSettingsPage() {
-    const FEATURE_NAME = 'attendance-settings';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // Dynamic choices from utils API
     const [choices, setChoices] = useState({
@@ -128,13 +126,13 @@ export default function AttendanceSettingsPage() {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                initLoading={permissionsLoading || initLoading || (fetchingSettings && !settings)}
-                subName="Attendance"
-                title="Attendance Settings"
-            >
-                <PageTitle title="Attendance Settings" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || initLoading || (fetchingSettings && !settings)}
+            subName="Attendance"
+            title="Attendance Settings"
+        >
+            <PageTitle title="Attendance Settings" />
 
                 {/* Standardized Filters and Actions */}
                 <AttendanceSettingsFilters
@@ -190,6 +188,5 @@ export default function AttendanceSettingsPage() {
                 {/* Audit & Reset Action Dialogs */}
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
-        </PageAccessGuard>
     );
 }

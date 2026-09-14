@@ -6,8 +6,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const LoanTypePage = () => {
@@ -76,26 +76,22 @@ const LoanTypePage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
         loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('loan-types', [
-        'view', 'create', 'update', 'delete', 'approve', 'analysis'
-    ]);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canApprove: hasPermission('approve'),
-        canAnalysis: hasPermission('analysis'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canApprove: can.approve,
+        canAnalysis: can.analysis,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -449,50 +445,13 @@ const LoanTypePage = () => {
         }).format(amount);
     };
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Loan Type Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Loan Type Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Loading loan types...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="loan-types" requiredAction="view">
-            <>
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Loan Type Management"
+            subName="Payroll Services"
+        >
                 <PageTitle title="Loan Type Management" />
 
                 {/* Alert */}
@@ -1623,8 +1582,7 @@ const LoanTypePage = () => {
                         font-size: 3rem;
                     }
                 `}</style>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

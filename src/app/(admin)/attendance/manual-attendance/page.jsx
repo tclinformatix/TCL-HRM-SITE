@@ -3,7 +3,6 @@
 import { useMemo, useState, useEffect } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import { useModal } from '@/hooks/useModalView'
@@ -25,11 +24,10 @@ import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
 const ManualAttendancePage = () => {
-  const FEATURE_NAME = 'manual-attendance'
   const searchParams = useSearchParams()
 
   // 1. RBAC Permissions
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, ['view', 'create', 'update', 'audit-view', 'audit-view-model', 'bulk-upload'])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   // 2. Cascading Dropdown Schema
   const dropdownFields = useMemo(
@@ -599,22 +597,22 @@ const ManualAttendancePage = () => {
   }, [dataList, searchText])
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <>
-        <style>{`
-          .text-underline-hover:hover {
-            text-decoration: underline !important;
-            text-underline-offset: 4px;
-          }
-        `}</style>
-        <ModuleStateGuard
-          apiError={apiError}
-          setApiError={setApiError}
-          initLoading={permissionsLoading || initLoading}
-          subName="Attendance"
-          title="Manual Attendance"
-        >
-          <PageTitle title="Manual Attendance" />
+    <>
+      <style>{`
+        .text-underline-hover:hover {
+          text-decoration: underline !important;
+          text-underline-offset: 4px;
+        }
+      `}</style>
+      <ModuleStateGuard
+        canView={can.view}
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Attendance"
+        title="Manual Attendance"
+      >
+        <PageTitle title="Manual Attendance" />
 
           <Row>
             <Col xl={12}>
@@ -713,10 +711,9 @@ const ManualAttendancePage = () => {
             title="Bulk Upload Attendance"
           />
 
-          <ModuleActionModals recordActions={recordActions} />
-        </ModuleStateGuard>
-      </>
-    </PageAccessGuard>
+        <ModuleActionModals recordActions={recordActions} />
+      </ModuleStateGuard>
+    </>
   )
 }
 

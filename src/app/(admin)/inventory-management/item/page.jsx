@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
@@ -36,13 +35,10 @@ const ItemsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Load parent item permissions
-  const { loading: permissionsLoading, can } = useModulePermissions('item', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
-  ])
-  const { loading: categoryPermissionsLoading, can: categoryCan } = useModulePermissions('item-category', ['create'])
-  const { loading: subCategoryPermissionsLoading, can: subCategoryCan } = useModulePermissions('item-sub-category', ['create'])
-  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
+  const { loading: permissionsLoading, can } = useModulePermissions()
+  const { loading: categoryPermissionsLoading, can: categoryCan } = useModulePermissions('item-category')
+  const { loading: subCategoryPermissionsLoading, can: subCategoryCan } = useModulePermissions('item-sub-category')
+  const { can: reportsCan } = useModulePermissions('inventory-reports')
 
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
@@ -387,15 +383,15 @@ const ItemsPage = () => {
   }, [columns, isSelectionMode])
 
   return (
-    <PageAccessGuard featureName="item" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || categoryPermissionsLoading || subCategoryPermissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Items"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Items" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || categoryPermissionsLoading || subCategoryPermissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Items"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title="Items" />
         <Row>
           <Col xl={12}>
             <ItemFilters
@@ -540,8 +536,7 @@ const ItemsPage = () => {
         />
 
         <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

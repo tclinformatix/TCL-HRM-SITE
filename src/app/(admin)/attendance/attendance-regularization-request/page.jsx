@@ -7,8 +7,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Modal, InputGroup, Alert, Badge, Tab, Tabs, Dropdown, ProgressBar, Table, Spinner, OverlayTrigger, Tooltip, ButtonGroup } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import useTabState from '@/hooks/useTabState';
 import { useSearchParams, useRouter } from 'next/navigation';
 import BaseURL from '@/components/utils/BaseURL';
@@ -33,25 +33,26 @@ const AttendanceRegularizationPage = () => {
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('attendance-regularization-request', ['view', 'create', 'update', 'approve', 'reject', 'pending_request']);
+    } = useModulePermissions();
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canManagePendingRequests: hasPermission('pending_request'),
-        canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'approve', 'reject', 'pending_request']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canManagePendingRequests: can['pending_request'],
+        canManage: Boolean(can.approve || can.reject),
+        isReadOnly: can.view && !(can.create || can.update || can.approve || can.reject || can['pending_request']),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -1167,30 +1168,13 @@ const AttendanceRegularizationPage = () => {
                         </Card>
                     </Col>
                 </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Regularization Requests" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading regularization requests...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="attendance-regularization-request" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Regularization Requests"
+            subName="Attendance"
+        >
             <>
                 <PageTitle title="Regularization Requests" />
 
@@ -3021,7 +3005,7 @@ const AttendanceRegularizationPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

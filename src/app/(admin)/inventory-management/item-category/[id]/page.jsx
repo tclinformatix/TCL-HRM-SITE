@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
@@ -302,16 +301,16 @@ const ItemCategoryDetailsPage = () => {
   )
 
   return (
-    <PageAccessGuard featureName="item-category" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Item Category Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || pageLoading}
+      subName="Inventory Management"
+      title="Item Category Details"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
+      <PageTitle title={isEditing ? 'Edit Item Category' : 'Item Category Details'} />
 
       <DetailsPageHeader
         record={details}
@@ -544,7 +543,6 @@ const ItemCategoryDetailsPage = () => {
       )}
 
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

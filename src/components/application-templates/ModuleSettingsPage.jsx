@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import CardTabs from '@/components/ui/CardTabs'
@@ -101,90 +100,89 @@ const ModuleSettingsPage = ({ moduleConfig }) => {
   const inEditor = editing !== undefined
 
   return (
-    <PageAccessGuard featureName={featureName} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName={subName}
-        title={title}
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title={title} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName={subName}
+      title={title}
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title={title} />
 
-        <FilterContainer>
-          <div style={{ minWidth: '260px', maxWidth: '340px' }}>
-            <CompanyFilter
-              options={companyOptions}
-              value={companyId}
-              onChange={handleCompanyChange}
-            />
-          </div>
-        </FilterContainer>
-
-        {!companyId ? (
-          <Card>
-            <CardBody className="text-center py-5 text-muted">
-              Select a company to configure its {moduleConfig.noun.toLowerCase()} settings.
-            </CardBody>
-          </Card>
-        ) : inEditor ? (
-          <TemplateEditor
-            template={editing}
-            moduleConfig={moduleConfig}
-            companyId={companyId}
-            catalogue={catalogue}
-            canUpdate={editing ? can.update : can.create}
-            onCancel={() => setEditing(undefined)}
-            onSaved={async () => {
-              await refresh()
-              setEditing(undefined)
-            }}
+      <FilterContainer>
+        <div style={{ minWidth: '260px', maxWidth: '340px' }}>
+          <CompanyFilter
+            options={companyOptions}
+            value={companyId}
+            onChange={handleCompanyChange}
           />
-        ) : (
-          <Card>
-            <CardBody className="p-0">
-              <div className="px-3 pt-3">
-                <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
-              </div>
-              <div className="p-3">
-                {activeTab === 'general' ? (
-                  <GeneralSettingsCard
-                    moduleConfig={moduleConfig}
-                    companyId={companyId}
-                    settings={settings}
-                    canUpdate={can.update || can.create}
-                    onSaved={setSettings}
-                  />
-                ) : !catalogue ? (
-                  <div className="text-center py-5 text-muted">
-                    <div className="spinner-border spinner-border-sm me-2" /> Loading the editor…
-                  </div>
-                ) : (
-                  <TemplateListTab
-                    templates={templates}
-                    loading={loadingTemplates}
-                    moduleConfig={moduleConfig}
-                    can={can}
-                    enforceDefault={Boolean(settings?.enforce_default_template)}
-                    onEdit={setEditing}
-                    onCreate={() => setEditing(null)}
-                    onRefresh={refresh}
-                  />
-                )}
-              </div>
-            </CardBody>
-          </Card>
-        )}
+        </div>
+      </FilterContainer>
 
-        {activeTab === 'templates' && !inEditor && templates.length > 0 && (
-          <div className="text-muted fs-12 mt-2 d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
-            The Download Application button on a {moduleConfig.noun.toLowerCase()} uses the default
-            template{settings?.enforce_default_template ? '' : ', unless the user picks another'}.
-          </div>
-        )}
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      {!companyId ? (
+        <Card>
+          <CardBody className="text-center py-5 text-muted">
+            Select a company to configure its {moduleConfig.noun.toLowerCase()} settings.
+          </CardBody>
+        </Card>
+      ) : inEditor ? (
+        <TemplateEditor
+          template={editing}
+          moduleConfig={moduleConfig}
+          companyId={companyId}
+          catalogue={catalogue}
+          canUpdate={editing ? can.update : can.create}
+          onCancel={() => setEditing(undefined)}
+          onSaved={async () => {
+            await refresh()
+            setEditing(undefined)
+          }}
+        />
+      ) : (
+        <Card>
+          <CardBody className="p-0">
+            <div className="px-3 pt-3">
+              <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
+            </div>
+            <div className="p-3">
+              {activeTab === 'general' ? (
+                <GeneralSettingsCard
+                  moduleConfig={moduleConfig}
+                  companyId={companyId}
+                  settings={settings}
+                  canUpdate={can.update || can.create}
+                  onSaved={setSettings}
+                />
+              ) : !catalogue ? (
+                <div className="text-center py-5 text-muted">
+                  <div className="spinner-border spinner-border-sm me-2" /> Loading the editor…
+                </div>
+              ) : (
+                <TemplateListTab
+                  templates={templates}
+                  loading={loadingTemplates}
+                  moduleConfig={moduleConfig}
+                  can={can}
+                  enforceDefault={Boolean(settings?.enforce_default_template)}
+                  onEdit={setEditing}
+                  onCreate={() => setEditing(null)}
+                  onRefresh={refresh}
+                />
+              )}
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
+      {activeTab === 'templates' && !inEditor && templates.length > 0 && (
+        <div className="text-muted fs-12 mt-2 d-flex align-items-center gap-1">
+          <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+          The Download Application button on a {moduleConfig.noun.toLowerCase()} uses the default
+          template{settings?.enforce_default_template ? '' : ', unless the user picks another'}.
+        </div>
+      )}
+    </ModuleStateGuard>
   )
 }
 

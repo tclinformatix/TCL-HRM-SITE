@@ -4,9 +4,8 @@ import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { Row, Col, Table, Form, Spinner, Dropdown } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
@@ -49,8 +48,7 @@ const PayrollRunDetailsPage = () => {
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
 
-    const FEATURE_NAME = 'payroll-run-management';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    const { loading: permissionsLoading, can } = useModulePermissions(undefined, [
         'view',
         'create',
         'update',
@@ -511,10 +509,6 @@ const PayrollRunDetailsPage = () => {
         </AppButton>
     ) : null;
 
-    if (permissionsLoading || pageLoading) {
-        return <LoadingComponent />;
-    }
-
     const netPay = isCalculating ? 0 : (parseFloat(details?.total_net_pay) || 0);
     const deductions = isCalculating ? 0 : (parseFloat(details?.total_deductions) || 0);
     const grossPay = isCalculating ? 0 : (parseFloat(details?.total_gross_pay) || 0);
@@ -648,9 +642,13 @@ const PayrollRunDetailsPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <>
-                <PageTitle title="Payroll Run Details" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Payroll Run Details"
+            subName="Payroll"
+        >
+            <PageTitle title="Payroll Run Details" />
 
                 {isCalculating && (
                     <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
@@ -1254,8 +1252,7 @@ const PayrollRunDetailsPage = () => {
                     no longer routes through ActionConfirmModal — and no longer needs the
                     re-show hook that used to bring the selection back after cancelling. */}
                 <ActionConfirmModal {...confirmModalProps} />
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

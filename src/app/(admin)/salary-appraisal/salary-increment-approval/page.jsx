@@ -7,8 +7,8 @@ import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Ale
 import AppButton from '@/components/ui/AppButton';
 import ResetButton from '@/components/ui/buttons/ResetButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -18,21 +18,22 @@ const SalaryIncrementApprovalsPage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-increment-approval', ['view', 'approve', 'reject']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
+        canView: can.view,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canManage: Boolean(can.approve || can.reject),
+        isReadOnly: can.view && !(can.approve || can.reject),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // Single Approval View States
     const router = useRouter();
@@ -346,19 +347,11 @@ const SalaryIncrementApprovalsPage = () => {
         }
     }, [selectedApproval, recommendedPercentage, currentEmployeeAssignment]);
 
-    if (permissionsLoading || loading) {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Spinner animation="border" variant="primary" />
-            </div>
-        );
-    }
-
     // Single View Mode
     if (singleViewMode) {
         if (approvalNotFound) {
             return (
-                <PageAccessGuard featureName="salary-increment-approval" requiredAction="view">
+                <ModuleStateGuard canView={can.view} initLoading={false} title="Approval Not Found" subName="Salary Appraisal">
                     <div className="container-fluid">
                         <Alert variant="warning" className="text-center">
                             <h4>Approval Not Found</h4>
@@ -368,7 +361,7 @@ const SalaryIncrementApprovalsPage = () => {
                             </AppButton>
                         </Alert>
                     </div>
-                </PageAccessGuard>
+                </ModuleStateGuard>
             );
         }
 
@@ -381,7 +374,7 @@ const SalaryIncrementApprovalsPage = () => {
         }
 
         return (
-            <PageAccessGuard featureName="salary-increment-approval" requiredAction="view">
+            <ModuleStateGuard canView={can.view} initLoading={permissionsLoading || loading} title="Salary Increment Approvals" subName="Salary Appraisal">
                 <div className="container-fluid">
                     <PageTitle
                         title="Salary Increment Approvals"
@@ -715,13 +708,13 @@ const SalaryIncrementApprovalsPage = () => {
                         </CardBody>
                     </Card>
                 </div>
-            </PageAccessGuard>
+            </ModuleStateGuard>
         );
     }
 
     // Regular List View
     return (
-        <PageAccessGuard featureName="salary-increment-approval" requiredAction="view">
+        <ModuleStateGuard canView={can.view} initLoading={permissionsLoading || loading} title="Salary Increment Approvals" subName="Salary Appraisal">
             <>
                 <PageTitle
                     title="Salary Increment Approvals"
@@ -1490,7 +1483,7 @@ const SalaryIncrementApprovalsPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

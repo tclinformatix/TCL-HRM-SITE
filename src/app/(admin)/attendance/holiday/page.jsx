@@ -1,9 +1,7 @@
 'use client';
 
 import PageTitle from '@/components/ui/PageTitle';
-import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
 import { useMemo } from 'react';
@@ -14,8 +12,9 @@ import EmployeeSpecificHolidayTab from '../employee-specific-holiday/EmployeeSpe
 const HolidayManagementPage = () => {
     // Parent feature level permissions
     const {
+        can,
         loading: permissionsLoading,
-    } = usePagePermissions('holiday', ['view']);
+    } = useModulePermissions();
 
     // Company Holiday tab permissions
     const { can: canCompanyHoliday } = useModulePermissions('company-holiday', ['view']);
@@ -46,48 +45,31 @@ const HolidayManagementPage = () => {
 
     const [activeTab, setActiveTab] = useTabState('tab', defaultTab);
 
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Holiday Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Loading permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="holiday" requiredAction="view">
-            <>
-                <PageTitle title="Holiday Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading}
+            title="Holiday Management"
+            subName="Attendance"
+        >
+            <PageTitle title="Holiday Management" />
 
-                <div className="mb-3">
-                    <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <div className="mb-3">
+                <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            </div>
+
+            {activeTab === 'company-holiday' && (
+                <div className="mt-3">
+                    <CompanyHolidayTab isTab={true} />
                 </div>
+            )}
 
-                {activeTab === 'company-holiday' && (
-                    <div className="mt-3">
-                        <CompanyHolidayTab isTab={true} />
-                    </div>
-                )}
-
-                {activeTab === 'employee-specific-holiday' && (
-                    <div className="mt-3">
-                        <EmployeeSpecificHolidayTab isTab={true} />
-                    </div>
-                )}
-            </>
-        </PageAccessGuard>
+            {activeTab === 'employee-specific-holiday' && (
+                <div className="mt-3">
+                    <EmployeeSpecificHolidayTab isTab={true} />
+                </div>
+            )}
+        </ModuleStateGuard>
     );
 };
 

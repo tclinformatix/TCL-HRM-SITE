@@ -3,8 +3,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -16,21 +16,22 @@ const SalaryIncrementSignatoryPage = () => {
 
     // Permissions
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-increment-signatory-layer', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // State Management
     const [signatoryLayers, setSignatoryLayers] = useState([]);
@@ -448,44 +449,13 @@ const SalaryIncrementSignatoryPage = () => {
         }
     }, [formData.company_id, fetchAvailableEmployees]);
 
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Signatory Layer Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Checking permissions...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Signatory Layer Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading signatory layers...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="salary-increment-signatory-layer" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Signatory Layer Management"
+            subName="Salary Appraisal"
+        >
             <>
                 <PageTitle title="Signatory Layer Management" />
 
@@ -1186,7 +1156,7 @@ const SalaryIncrementSignatoryPage = () => {
                     .fs-48 { font-size: 3rem; }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

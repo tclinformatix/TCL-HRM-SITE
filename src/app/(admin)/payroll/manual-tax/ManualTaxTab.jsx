@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -181,14 +180,14 @@ export const ManualTaxTab = ({ isTab = false }) => {
   }
 
   return (
-    <PageAccessGuard featureName="manual-tax" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Payroll Management"
-        title="Manual Tax"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Payroll Management"
+      title="Manual Tax"
+    >
         {!isTab && <PageTitle title="Manual Tax" />}
 
         <Row>
@@ -262,6 +261,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
 
         <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
+
+export default ManualTaxTab

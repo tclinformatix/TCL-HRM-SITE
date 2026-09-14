@@ -3,8 +3,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -19,20 +19,22 @@ const CompanySalaryAppraisalPage = () => {
 
     // Permissions
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('auto-created-appraisals', ['view', 'delete', 'approve', 'reject']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canDelete: hasPermission('delete'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
+        canView: can.view,
+        canDelete: can.delete,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canManage: Boolean(can.delete || can.approve || can.reject),
         isSuperUser: isSuperUser
-    }), [hasPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // State Management
     const [appraisals, setAppraisals] = useState([]);
@@ -557,26 +559,13 @@ const CompanySalaryAppraisalPage = () => {
         }
     }, [showApplyModal, applyFormData.final_company_id, lookupData]);
 
-    if (permissionsLoading || loading) {
-        return (
-            <>
-                <PageTitle title="Auto-Created Appraisals" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">{permissionsLoading ? 'Checking permissions...' : 'Loading appraisals...'}</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="auto-created-appraisals" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Auto-Created Appraisals"
+            subName="Salary Appraisal"
+        >
             <>
                 <PageTitle title="Auto Created Appraisals" />
 
@@ -1453,7 +1442,7 @@ const CompanySalaryAppraisalPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { showToast } from '@/utils/toast';
 
 // Core Architecture & Guards
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 
@@ -27,15 +26,10 @@ import { leaveBalanceApi } from './utils/leaveBalanceApi';
 import { useLeaveBalanceTableConfig } from './hooks/useLeaveBalanceTableConfig';
 
 const LeaveBalancesPage = () => {
-    const FEATURE_NAME = 'leave-balance';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-        []
-    );
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(
@@ -212,15 +206,15 @@ const LeaveBalancesPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Leave Management"
-                title="Leave Balances"
-            >
-                <PageTitle title="Leave Balances" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Leave Management"
+            title="Leave Balances"
+        >
+            <PageTitle title="Leave Balances" />
 
                 <Row>
                     <Col xl={12}>
@@ -288,8 +282,7 @@ const LeaveBalancesPage = () => {
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

@@ -6,8 +6,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const SearchableEmployeeDropdown = ({
@@ -188,26 +188,20 @@ const PaymentMethodManagementPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('payment-method-management', [
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions(undefined, [
         'view', 'create', 'update', 'delete', 'assign'
     ]);
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canAssign: hasPermission('assign'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canAssign: can.assign,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -1199,49 +1193,14 @@ const PaymentMethodManagementPage = () => {
     //     }
     // }, [filters.employeeId, fetchPaymentMethods]);
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Payment Method Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Payment Method Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading payment methods...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="payment-method-management" requiredAction="view">
-            <>
-                <PageTitle title="Payment Method Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Payment Method Management"
+            subName="Payroll"
+        >
+            <PageTitle title="Payment Method Management" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -1781,8 +1740,7 @@ const PaymentMethodManagementPage = () => {
     background-color: #e9ecef;
 }
     `}</style>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

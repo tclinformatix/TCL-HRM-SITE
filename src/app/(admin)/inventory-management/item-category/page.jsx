@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
@@ -29,11 +28,8 @@ const ItemCategoryPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('item-category', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
-  ])
-  const { can: reportsCan } = useModulePermissions('inventory-reports', ['export'])
+  const { loading: permissionsLoading, can } = useModulePermissions()
+  const { can: reportsCan } = useModulePermissions('inventory-reports')
 
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
   const [showStats, setShowStats] = useState(false)
@@ -144,16 +140,16 @@ const ItemCategoryPage = () => {
   })
 
   return (
-    <PageAccessGuard featureName="item-category" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Item Category"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title="Item Category" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Item Category"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
+      <PageTitle title="Item Category" />
         <Row>
           <Col xl={12}>
             <ItemCategoryFilters
@@ -247,7 +243,6 @@ const ItemCategoryPage = () => {
         {/* Reusable Action Modals (Delete / History / Model History) */}
         <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

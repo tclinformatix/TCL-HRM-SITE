@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -17,9 +16,7 @@ const BatchPage = () => {
   const searchParams = useSearchParams()
 
   // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('batch', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
@@ -43,13 +40,13 @@ const BatchPage = () => {
   const itemOptions = useOpt(items, 'id', (item) => `${item.name} (${item.sku || 'N/A'})`)
 
   return (
-    <PageAccessGuard featureName="batch" requiredAction="view">
-      <ModuleStateGuard
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Batch"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Batch"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
         <PageTitle title="Batch Management" />
         <Row>
           <Col xl={12}>
@@ -86,7 +83,6 @@ const BatchPage = () => {
           </Col>
         </Row>
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

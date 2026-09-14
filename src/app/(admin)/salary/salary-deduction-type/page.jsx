@@ -6,8 +6,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const DeductionTypeManagementPage = () => {
@@ -89,22 +89,23 @@ const DeductionTypeManagementPage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('salary-deduction-type', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -827,53 +828,13 @@ const DeductionTypeManagementPage = () => {
         }).format(amount);
     };
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Deduction Type Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Deduction Type Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <div className="spinner-border text-primary" role="status">
-                                        <span className="visually-hidden">Loading...</span>
-                                    </div>
-                                    <span className="ms-2">Loading deduction types...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="salary-deduction-type" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Deduction Type Management"
+            subName="Salary"
+        >
             <>
                 <PageTitle title="Deduction Type Management" />
 
@@ -2230,7 +2191,7 @@ const DeductionTypeManagementPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

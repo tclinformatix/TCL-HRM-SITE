@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -24,15 +23,10 @@ import { leavePolicyApi } from './utils/leavePolicyApi';
 import { useLeavePolicyTableConfig } from './hooks/useLeavePolicyTableConfig';
 
 const LeavePolicyPage = () => {
-    const FEATURE_NAME = 'leave-policy';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-        []
-    );
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(
@@ -153,15 +147,15 @@ const LeavePolicyPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Leave Management"
-                title="Leave Policies"
-            >
-                <PageTitle title="Leave Policies" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Leave Management"
+            title="Leave Policies"
+        >
+            <PageTitle title="Leave Policies" />
 
                 <Row>
                     <Col xl={12}>
@@ -215,8 +209,7 @@ const LeavePolicyPage = () => {
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

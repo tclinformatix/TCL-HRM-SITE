@@ -6,33 +6,27 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const PayrollRecordManagementPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('payroll-record-management', [
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions(undefined, [
         'view', 'update', 'export', 'analysis'
     ]);
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canUpdate: hasPermission('update'),
-        canExport: hasPermission('export'),
-        canAnalysis: hasPermission('analysis'),
-        canManage: hasAnyPermission(['update']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['update']),
+        canView: can.view,
+        canUpdate: can.update,
+        canExport: can.export,
+        canAnalysis: can.analysis,
+        canManage: Boolean(can.update),
+        isReadOnly: can.view && !can.update,
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // States
     const [loading, setLoading] = useState(true);
@@ -495,49 +489,14 @@ const PayrollRecordManagementPage = () => {
         }
     }, [filters.locationId]);
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Payroll Record Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Payroll Record Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading payroll records...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="payroll-record-management" requiredAction="view">
-            <>
-                <PageTitle title="Payroll Record Management" />
+        <ModuleStateGuard
+            canView={uiPermissions.canView}
+            initLoading={permissionsLoading || loading}
+            title="Payroll Record Management"
+            subName="Payroll"
+        >
+            <PageTitle title="Payroll Record Management" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -1549,8 +1508,7 @@ const PayrollRecordManagementPage = () => {
                         </div>
                     </Modal.Footer>
                 </Modal>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

@@ -4,11 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageTitle from '@/components/ui/PageTitle';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import StatusBadge from '@/components/ui/StatusBadge';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useModal } from '@/hooks/useModalView';
@@ -24,9 +23,7 @@ const LeavePolicyDetailsPage = () => {
     const companyId = searchParams.get('company_id');
 
     const id = params?.id;
-    const { loading: permissionsLoading, can } = useModulePermissions('leave-policy', [
-        'view', 'update', 'delete', 'audit-view',
-    ]);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -83,18 +80,13 @@ const LeavePolicyDetailsPage = () => {
 
 
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Leave Management"
-                title="Leave Policy Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading Policy Details...'}
-            />
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="leave-policy" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Leave Policy Details"
+            subName="Leave Management"
+        >
             <PageTitle title={details?.leave_type || 'Leave Policy Details'} />
 
             {details && (
@@ -261,7 +253,7 @@ const LeavePolicyDetailsPage = () => {
                     />
                 </>
             )}
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

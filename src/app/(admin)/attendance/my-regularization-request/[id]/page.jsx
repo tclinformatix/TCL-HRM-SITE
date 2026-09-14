@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
@@ -25,9 +24,7 @@ const MyRegularizationRequestDetailsPage = () => {
     const requestId = params?.id;
     const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
 
-    const FEATURE_NAME = 'attendance-regularization-request';
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'submit'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -73,17 +70,13 @@ const MyRegularizationRequestDetailsPage = () => {
 
     const fallbackUrl = `/attendance/my-regularization-request?company_id=${companyId}`;
 
-    if (pageLoading || permissionsLoading) {
-        return <LoadingComponent />;
-    }
-
-    const reg = details?.regularization_details || {};
-    const att = details?.attendance_details || {};
-    const emp = details?.employee_details || {};
-    const apr = details?.approval_details || {};
-
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={pageLoading || permissionsLoading}
+            title="Regularization Request Details"
+            subName="Regularization"
+        >
             <PageTitle title="Regularization Request Details" />
 
             <DetailsPageHeader
@@ -275,7 +268,7 @@ const MyRegularizationRequestDetailsPage = () => {
                 record={details}
                 submitting={updating}
             />
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

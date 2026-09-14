@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -31,7 +30,7 @@ const RequisitionReportsPage = () => {
   const router = useRouter()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
-  const { can, loading: permissionsLoading } = useModulePermissions('requisition-reports', ['view', 'export'])
+  const { can, loading: permissionsLoading } = useModulePermissions()
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
@@ -153,15 +152,15 @@ const RequisitionReportsPage = () => {
   useEffect(() => { loadPreview() }, [loadPreview])
 
   return (
-    <PageAccessGuard featureName="requisition-reports" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Requisition Management"
-        title="Requisition Reports"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Requisition Reports" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Requisition Management"
+      title="Requisition Reports"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title="Requisition Reports" />
 
         <Card>
           <CardBody className="p-3">
@@ -227,8 +226,7 @@ const RequisitionReportsPage = () => {
             )}
           </CardBody>
         </Card>
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

@@ -206,6 +206,7 @@ const VendorBillPage = () => {
 
   return (
     <ModuleStateGuard
+      canView={can.view}
       apiError={apiError}
       setApiError={setApiError}
       initLoading={permissionsLoading || initLoading}

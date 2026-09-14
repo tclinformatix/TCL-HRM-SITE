@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -21,17 +20,13 @@ import BulkUploadModal from '@/components/bulk/BulkUploadModal';
 import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const EmployeeListPage = () => {
-    const FEATURE_NAME = 'employee';
     const router = useRouter();
     const [showExportModal, setShowExportModal] = useState(false);
     const bulkUploadModal = useModal();
     const bulkHistoryModal = useModal();
 
-    // ── 1. RBAC Permissions ──────────────────────────────────────────────────
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export',
-        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
-    ]);
+    // ── 1. RBAC Permissions (Auto-inferred from route with all standard actions) ──
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // ── 2. Cascading Dropdown Schema ──────────────────────────────────────────
     const dropdownFields = useMemo(() => ({
@@ -167,15 +162,14 @@ const EmployeeListPage = () => {
     });
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Employee Management"
-                title="Employee List"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-            >
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Employee Management"
+            title="Employee List"
+        >
                 <PageTitle title="Employee List" />
 
                 <Row>
@@ -257,7 +251,6 @@ const EmployeeListPage = () => {
                     title="Employee Bulk Upload History"
                 />
             </ModuleStateGuard>
-        </PageAccessGuard>
     );
 };
 

@@ -4,8 +4,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav, ProgressBar } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -18,22 +18,23 @@ const EmployeeSalaryIncrementPage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-salary-increment-request', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const [hasActiveSalaryAssignment, setHasActiveSalaryAssignment] = useState(false);
 
@@ -503,26 +504,13 @@ const EmployeeSalaryIncrementPage = () => {
         setFilteredRequests(filtered);
     }, [incrementRequests, searchTerm, selectedYear]);
 
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="My Salary Increment Requests" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading your salary information...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="employee-salary-increment-request" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="My Salary Increment Requests"
+            subName="Salary Appraisal"
+        >
             <>
                 <PageTitle title="My Salary Increment Requests" />
 
@@ -1409,7 +1397,7 @@ const EmployeeSalaryIncrementPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

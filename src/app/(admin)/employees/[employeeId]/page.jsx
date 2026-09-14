@@ -29,10 +29,9 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import Link from 'next/link';
 import BaseURL from '@/components/utils/BaseURL';
 import dynamic from 'next/dynamic';
@@ -92,16 +91,8 @@ const EmployeeDetailsPage = () => {
     const employeeId = params.employeeId;
     const activeTab = searchParams.get('tab') || 'personal_info';
 
-    // ✅ PERMISSIONS: Hook for employee-list permissions using standardized useModulePermissions
-    const { loading: permissionsLoading, can } = useModulePermissions('employee', [
-        'view',
-        'update',
-        'delete',
-        'export',
-        'excel_export',
-        'audit-view',
-        'audit-view-model'
-    ]);
+    // ✅ PERMISSIONS: Standardized useModulePermissions hook
+    const { loading: permissionsLoading, can, isSuperUser } = useModulePermissions();
 
     // ✅ PERMISSIONS: UI permissions object (mapped for backwards compatibility)
     const uiPermissions = useMemo(() => ({
@@ -113,8 +104,8 @@ const EmployeeDetailsPage = () => {
         canAuditView: can.auditView,
         canAuditViewModel: can.auditViewModel,
         isReadOnly: can.view && !can.update && !can.delete,
-        isSuperUser: false
-    }), [can]);
+        isSuperUser: isSuperUser
+    }), [can, isSuperUser]);
 
     // Sub-module permissions will be verified locally inside each tab component on mount.
 
@@ -823,7 +814,13 @@ const EmployeeDetailsPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName="employee" requiredAction="view" loadingComponent={<LoadingComponent message="Loading details…" />}>
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || (loading && !employeeData && !error)}
+            apiError={error}
+            title="Employee Details"
+            subName="Employee"
+        >
             {permissionsLoading || loading || !employeeData ? (
                 error ? (
                     <>
@@ -1021,7 +1018,7 @@ const EmployeeDetailsPage = () => {
                     />
                 </>
             )}
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

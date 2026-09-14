@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, Col, Row } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import FilterContainer from '@/components/ui/FilterContainer'
@@ -33,9 +32,7 @@ import ReasonAccountModal from './components/ReasonAccountModal'
 const AdjustmentReasonAccountsPage = () => {
   const [apiError, setApiError] = useState(null)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('adjustment-reason-accounts', [
-    'view', 'create', 'update', 'delete',
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [accounts, setAccounts] = useState([])
   const [rows, setRows] = useState([])
@@ -123,15 +120,15 @@ const AdjustmentReasonAccountsPage = () => {
   const mappedCount = rows.filter((r) => r.gl_account).length
 
   return (
-    <PageAccessGuard featureName="adjustment-reason-accounts" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Adjustment Reason Accounts"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading…'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Adjustment Reason Accounts"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading…'}
+    >
         <PageTitle title="Adjustment Reason Accounts" />
 
         <FilterContainer activeFilterCount={0}>
@@ -203,8 +200,7 @@ const AdjustmentReasonAccountsPage = () => {
           itemName={activeRow?.reason_code_display || ''}
           submitting={deleting}
         />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

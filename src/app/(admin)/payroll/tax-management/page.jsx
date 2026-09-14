@@ -2,8 +2,7 @@
 
 import PageTitle from '@/components/ui/PageTitle';
 import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
 import { useMemo } from 'react';
@@ -14,9 +13,7 @@ import { ManualTaxTab } from '../manual-tax/ManualTaxTab';
 
 const TaxManagementPage = () => {
     // Permissions for the general tax-management page access
-    const {
-        loading: permissionsLoading,
-    } = usePagePermissions('tax-management', ['view']);
+    const { can, canView, loading: permissionsLoading } = useModulePermissions();
 
     // Tax Summary tab permissions
     const { can: canTaxSummary } = useModulePermissions('tax-summary', ['view']);
@@ -48,54 +45,37 @@ const TaxManagementPage = () => {
 
     const [activeTab, setActiveTab] = useTabState('tab', 'tax-summary');
 
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Tax Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Loading tax data...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="tax-management" requiredAction="view">
-            <>
-                <PageTitle title="Tax Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading}
+            title="Tax Management"
+            subName="Payroll"
+        >
+            <PageTitle title="Tax Management" />
 
-                <div className="mb-3">
-                    <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <div className="mb-3">
+                <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            </div>
+
+            {activeTab === 'tax-summary' && (
+                <div className="mt-3">
+                    <TaxSummaryTab isTab={true} />
                 </div>
+            )}
 
-                {activeTab === 'tax-summary' && (
-                    <div className="mt-3">
-                        <TaxSummaryTab isTab={true} />
-                    </div>
-                )}
+            {activeTab === 'tax-brackets' && (
+                <div className="mt-3">
+                    <TaxBracketsTab isTab={true} />
+                </div>
+            )}
 
-                {activeTab === 'tax-brackets' && (
-                    <div className="mt-3">
-                        <TaxBracketsTab isTab={true} />
-                    </div>
-                )}
-
-                {activeTab === 'manual-tax' && (
-                    <div className="mt-3">
-                        <ManualTaxTab isTab={true} />
-                    </div>
-                )}
-            </>
-        </PageAccessGuard>
+            {activeTab === 'manual-tax' && (
+                <div className="mt-3">
+                    <ManualTaxTab isTab={true} />
+                </div>
+            )}
+        </ModuleStateGuard>
     );
 };
 

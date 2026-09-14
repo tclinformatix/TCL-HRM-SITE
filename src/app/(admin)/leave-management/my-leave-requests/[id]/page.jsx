@@ -4,9 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Row, Col, Badge, Modal } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import StatusBadge from '@/components/ui/StatusBadge';
 import KpiTile from '@/components/ui/KpiTile';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
@@ -22,7 +21,6 @@ import EditLeaveRequestModal from '../modals/EditLeaveRequestModal';
 import LeaveSignatoryModal from '../../employee-leave-management/modals/LeaveSignatoryModal';
 import AppButton from '@/components/ui/AppButton';
 
-const FEATURE_NAME = 'my-leave-requests';
 const LIST_URL = '/leave-management/my-leave-requests';
 
 const getDocInfo = (doc, idx) => {
@@ -84,14 +82,7 @@ const MyLeaveRequestDetailsPage = () => {
     const router = useRouter();
     const leaveId = params?.id;
 
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'delete',
-        'cancel',
-        'export',
-        'audit-view',
-    ]);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -147,16 +138,6 @@ const MyLeaveRequestDetailsPage = () => {
         router.push(LIST_URL);
     }, [router]);
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Leave Management"
-                title="Leave Request"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
-            />
-        );
-    }
-
     const policy = details?.leave_policy || {};
     const createdBy = details?.created_by || {};
     const approvals = Array.isArray(details?.approvals) ? details.approvals : [];
@@ -188,7 +169,13 @@ const MyLeaveRequestDetailsPage = () => {
     );
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Leave Request Details"
+            subName="Leave Management"
+        >
+            <PageTitle title="Leave Request Details" />
             <div className="details-anim-container">
                 <style dangerouslySetInnerHTML={{
                     __html: `
@@ -533,7 +520,7 @@ const MyLeaveRequestDetailsPage = () => {
                     </Modal.Footer>
                 </Modal>
             </div>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

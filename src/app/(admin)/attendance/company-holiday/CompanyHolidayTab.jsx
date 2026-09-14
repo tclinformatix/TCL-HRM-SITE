@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -215,15 +214,15 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
   })
 
   return (
-    <PageAccessGuard featureName="company-holiday" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Company Holiday"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Attendance"
+      title="Company Holiday"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
         {!isTab && <PageTitle title="Company Holiday" />}
 
         <Row>
@@ -299,7 +298,6 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
         {/* Global Action Modals */}
         <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

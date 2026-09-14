@@ -4,8 +4,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Nav } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -257,22 +257,23 @@ const EmployeeWorkingLocationTransferPage = () => {
 
     // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('employee-working-location-transfer', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -764,7 +765,12 @@ const EmployeeWorkingLocationTransferPage = () => {
     }, [formData.employee, employees]);
 
     return (
-        <PageAccessGuard featureName="employee-working-location-transfer" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Employee Working Location Transfer"
+            subName="Transfer"
+        >
             <>
                 <PageTitle
                     title="Employee Working Location Transfer"
@@ -1855,7 +1861,7 @@ const EmployeeWorkingLocationTransferPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

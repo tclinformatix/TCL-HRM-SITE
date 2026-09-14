@@ -8,8 +8,7 @@ import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
-import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { MENU_ITEMS } from '@/config/navigationRegistry'
 
 import { scrollTableToTop } from '@/utils/scrollUtils'
 

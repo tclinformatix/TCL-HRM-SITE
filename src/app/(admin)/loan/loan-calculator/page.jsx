@@ -10,7 +10,7 @@ import CardTabs from '@/components/ui/CardTabs';
 import PageTitle from '@/components/ui/PageTitle';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
@@ -76,8 +76,8 @@ const EmptyState = ({ icon, title, message }) => (
 );
 
 const LoanCalculatorPage = () => {
-    const { loading: permissionsLoading, can } = useModulePermissions('loan-calculator', ['view', 'calculate']);
-    const { can: loanCan } = useModulePermissions('loan-management', ['create']);
+    const { loading: permissionsLoading, can } = useModulePermissions();
+    const { can: loanCan } = useModulePermissions('loan-management');
 
     const [activeTab, setActiveTab] = useTabState('tab', 'installment');
     const [loading, setLoading] = useState(false);
@@ -377,17 +377,7 @@ const LoanCalculatorPage = () => {
     };
 
     // ── Render ────────────────────────────────────────────────────────────────
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Loan Calculator" />
-                <Card><CardBody className="text-center py-5">
-                    <Spinner animation="border" variant="primary" />
-                    <span className="ms-2">Checking permissions…</span>
-                </CardBody></Card>
-            </>
-        );
-    }
+
 
     const methodField = (form) => (
         <>
@@ -426,8 +416,12 @@ const LoanCalculatorPage = () => {
     );
 
     return (
-        <PageAccessGuard featureName="loan-calculator" requiredAction="view">
-            <>
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading}
+            title="Loan Calculator"
+            subName="Loans"
+        >
                 <PageTitle title="Loan Calculator" />
 
                 <Row className="mb-3">
@@ -772,7 +766,7 @@ const LoanCalculatorPage = () => {
                     </CardBody>
                 </Card>
 
-                <CreateLoanModal
+            <CreateLoanModal
                     show={applyModal.open}
                     onHide={applyModal.hide}
                     onSubmit={handleApplySubmit}
@@ -782,8 +776,7 @@ const LoanCalculatorPage = () => {
                     formErrors={applyErrors}
                     initialValues={applySeed}
                 />
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

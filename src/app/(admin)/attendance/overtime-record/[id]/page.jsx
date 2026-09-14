@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Modal, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -26,13 +25,7 @@ const OvertimeRecordDetailsPage = () => {
   const requestId = params?.id
 
   // ── Permissions ───────────────────────────────────────────────────────────
-  const { loading: permissionsLoading, can } = useModulePermissions('overtime-record', [
-    'view',
-    'update',
-    'delete',
-    'audit-view',
-    'approve',
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [record, setRecord] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -115,43 +108,13 @@ const OvertimeRecordDetailsPage = () => {
     router.push(fallbackUrl)
   }, [fallbackUrl, router])
 
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Attendance"
-        title="Overtime Record Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
-  }
-
-  const extraActions = (
-    <div className="d-flex flex-wrap gap-2">
-      {record?.can_approve && can.approve && (
-        <AppButton
-          variant="success"
-          size="sm"
-          onClick={() => openApprovalModal('APPROVED')}
-          icon="solar:check-circle-broken"
-        >
-          Approve
-        </AppButton>
-      )}
-      {record?.can_reject && can.approve && (
-        <AppButton
-          variant="danger"
-          size="sm"
-          onClick={() => openApprovalModal('REJECTED')}
-          icon="solar:close-circle-broken"
-        >
-          Reject
-        </AppButton>
-      )}
-    </div>
-  )
-
   return (
-    <PageAccessGuard featureName="overtime-record" requiredAction="view">
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading || pageLoading}
+      title="Overtime Record Details"
+      subName="Attendance"
+    >
       <>
         <PageTitle title="Overtime Record Details" />
 
@@ -327,7 +290,7 @@ const OvertimeRecordDetailsPage = () => {
           </Form>
         </Modal>
       </>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

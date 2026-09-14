@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import useModulePermissions from '@/hooks/useModulePermissions';
 import { showToast } from '@/utils/toast';
 
 /**
@@ -10,27 +10,24 @@ import { showToast } from '@/utils/toast';
  * tracks the submit grant and the SignatoryCard does the rest.
  */
 export const usePageSetup = () => {
-    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-        'vendor-bill',
-        ['view', 'create', 'update', 'submit', 'reject', 'reverse', 'audit-view', 'audit-view-model']
-    );
+    const { loading: permissionsLoading, can, isSuperUser } = useModulePermissions('vendor-bill');
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canSubmit: hasPermission('submit'),
-        canReject: hasPermission('reject'),
-        canReverse: hasPermission('reverse'),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canSubmit: can.submit,
+        canReject: can.reject,
+        canReverse: can.reverse,
         // Approval runs through the signatory engine, not a vendor-bill endpoint.
-        canApprove: hasPermission('submit'),
-        canOverride: hasPermission('submit'),
+        canApprove: can.submit,
+        canOverride: can.submit,
         // No delete endpoint on VendorBillViewSet.
         canDelete: false,
-        canAuditView: hasPermission('audit-view') || hasPermission('view'),
-        canAuditViewModel: hasPermission('audit-view-model') || hasPermission('view'),
+        canAuditView: can.audit_view || can.view,
+        canAuditViewModel: can.audit_view_model || can.view,
         isSuperUser,
-    }), [hasPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const showAlert = useCallback((message, type = 'success') => {
         showToast(message, type);

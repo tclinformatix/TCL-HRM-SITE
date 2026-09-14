@@ -6,8 +6,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Inpu
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -16,22 +16,20 @@ const PayrollApprovalPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // Permissions
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('payroll-approval', ['view', 'approve', 'reject']);
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions(undefined, [
+        'view',
+        'approve',
+        'reject'
+    ]);
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject']),
+        canView: can.view,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canManage: Boolean(can.approve || can.reject),
+        isReadOnly: can.view && !(can.approve || can.reject),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // State Management
     const [allApprovals, setAllApprovals] = useState([]);
@@ -567,46 +565,14 @@ const PayrollApprovalPage = () => {
         }
     }, [permissionsLoading, uiPermissions.canView, fetchAllApprovals, singleViewMode]);
 
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Payroll Approvals" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Checking permissions...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Payroll Approvals" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading payroll approvals...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="payroll-approval" requiredAction="view">
-            <>
-                <PageTitle title="Payroll Approvals" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Payroll Approvals"
+            subName="Payroll"
+        >
+            <PageTitle title="Payroll Approvals" />
 
                 {/* Alert */}
                 {alert.show && (
@@ -1651,8 +1617,7 @@ const PayrollApprovalPage = () => {
                         </AppButton>
                     </Modal.Footer>
                 </Modal>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

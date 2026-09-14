@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -192,15 +191,15 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
   })
 
   return (
-    <PageAccessGuard featureName="overtime-record" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Overtime Record"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Attendance"
+      title="Overtime Record"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
         {!isTab && <PageTitle title="Overtime Record" />}
 
         <Row>
@@ -271,7 +270,6 @@ export const OvertimeRecordTab = ({ isTab = true }) => {
         {/* Action confirmation and audit modals */}
         <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

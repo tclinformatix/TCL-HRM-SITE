@@ -2,21 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { MENU_ITEMS } from '@/assets/data/menu-items';
-
-const findMenuItemByUrl = (items, pathname) => {
-  if (!items) return null;
-  for (const item of items) {
-    if (item.url === pathname) {
-      return item;
-    }
-    if (item.children) {
-      const found = findMenuItemByUrl(item.children, pathname);
-      if (found) return found;
-    }
-  }
-  return null;
-};
+import { MENU_ITEMS, findMenuItemByUrl } from '@/config/navigationRegistry';
 
 const getTitleFromPathname = (pathname) => {
   if (!pathname || pathname === '/') return '';

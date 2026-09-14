@@ -8,8 +8,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, Dropdown } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import useTabState from '@/hooks/useTabState';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
@@ -19,38 +19,30 @@ const HRSalaryAppraisalPage = () => {
     const API_BASE_URL = BaseURL;
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
-    // ✅ PERMISSIONS - Updated with new permissions
+    // ✅ PERMISSIONS
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('hr-salary-appraisal', [
-        'view',
-        'approve',
-        'delete',
-        'create',
-        'update',
-        'export',
-        'excel_export',
-        'view_salary_requests',
-        'view_salary_appraisals'
-    ]);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canApprove: hasPermission('approve'),
-        canDelete: hasPermission('delete'),
-        canExport: hasPermission('export'),
-        canExportExcel: hasPermission('excel_export'),
-        canViewSalaryRequests: hasPermission('view_salary_requests'),
-        canViewSalaryAppraisals: hasPermission('view_salary_appraisals'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject', 'delete']),
+        canView: can.view,
+        canApprove: can.approve,
+        canDelete: can.delete,
+        canExport: can.export,
+        canExportExcel: can.excelExport || can.excel_export,
+        canViewSalaryRequests: can.viewSalaryRequests || can.view_salary_requests,
+        canViewSalaryAppraisals: can.viewSalaryAppraisals || can.view_salary_appraisals,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canManage: Boolean(can.create || can.update || can.delete || can.approve),
+        isReadOnly: can.view && !(can.create || can.update || can.delete || can.approve),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // Single View Mode
     const router = useRouter();
@@ -1002,7 +994,12 @@ const HRSalaryAppraisalPage = () => {
     }));
 
     return (
-        <PageAccessGuard featureName="hr-salary-appraisal" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="HR Salary Appraisal"
+            subName="Salary Appraisal"
+        >
             <>
                 <PageTitle title="HR Salary Appraisal" subName="Salary Appraisal" />
 
@@ -2696,7 +2693,7 @@ const HRSalaryAppraisalPage = () => {
                     }
                 `}</style>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

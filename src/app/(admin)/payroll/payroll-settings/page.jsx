@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import PageTitle from '@/components/ui/PageTitle';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import CardTabs from '@/components/ui/CardTabs';
 import useTabState from '@/hooks/useTabState';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -31,8 +31,7 @@ import { AttendancePayRulesTab } from './AttendancePayRulesTab';
  * reads.
  */
 const PayrollSettingsPage = () => {
-    const FEATURE_NAME = 'payroll-settings';
-    const { can } = useModulePermissions(FEATURE_NAME, ['view']);
+    const { can, canView, loading: permissionsLoading } = useModulePermissions();
 
     const SUB_TABS = useMemo(
         () => [
@@ -55,27 +54,30 @@ const PayrollSettingsPage = () => {
     const [activeTab, setActiveTab] = useTabState('tab', 'general');
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <>
-                <PageTitle title="Payroll Settings" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading}
+            title="Payroll Settings"
+            subName="Payroll"
+        >
+            <PageTitle title="Payroll Settings" />
 
-                <div className="mb-3">
-                    <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <div className="mb-3">
+                <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            </div>
+
+            {activeTab === 'general' && (
+                <div className="mt-3">
+                    <GeneralPayrollSettingsTab isTab={true} />
                 </div>
+            )}
 
-                {activeTab === 'general' && (
-                    <div className="mt-3">
-                        <GeneralPayrollSettingsTab isTab={true} />
-                    </div>
-                )}
-
-                {activeTab === 'attendance-rules' && (
-                    <div className="mt-3">
-                        <AttendancePayRulesTab isTab={true} />
-                    </div>
-                )}
-            </>
-        </PageAccessGuard>
+            {activeTab === 'attendance-rules' && (
+                <div className="mt-3">
+                    <AttendancePayRulesTab isTab={true} />
+                </div>
+            )}
+        </ModuleStateGuard>
     );
 };
 

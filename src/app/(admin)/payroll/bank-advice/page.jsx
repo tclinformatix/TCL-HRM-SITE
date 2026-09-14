@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import BankAdviceFilters from './components/BankAdviceFilters'
@@ -29,11 +28,9 @@ import bankAdviceApi, {
  * it. So this page lists, filters and prints; the Generate button lives on the
  * payroll run, which is the only place that knows who is being paid.
  */
-const FEATURE = 'bank-advice'
-
 const BankAdviceListPage = () => {
   const router = useRouter()
-  const { can, loading: permissionsLoading } = useModulePermissions(FEATURE)
+  const { can, loading: permissionsLoading } = useModulePermissions()
 
   const [advices, setAdvices] = useState([])
   const [tableLoading, setTableLoading] = useState(false)
@@ -171,64 +168,63 @@ const BankAdviceListPage = () => {
   }, [])
 
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Bank Advice"
-        title="Bank Advice"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Bank Advice" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Bank Advice"
+      title="Bank Advice"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title="Bank Advice" />
 
-        <BankAdviceFilters
-          companyOptions={companyOptions}
-          companyId={companyId}
-          onCompanyChange={handleCompanyChange}
-          status={status}
-          onStatusChange={setStatus}
-          fromDate={fromDate}
-          onFromDateChange={setFromDate}
-          toDate={toDate}
-          onToDateChange={setToDate}
-          onResetFilters={handleResetFilters}
-          onTemplatesClick={() => router.push('/payroll/bank-advice-templates')}
-        />
+      <BankAdviceFilters
+        companyOptions={companyOptions}
+        companyId={companyId}
+        onCompanyChange={handleCompanyChange}
+        status={status}
+        onStatusChange={setStatus}
+        fromDate={fromDate}
+        onFromDateChange={setFromDate}
+        toDate={toDate}
+        onToDateChange={setToDate}
+        onResetFilters={handleResetFilters}
+        onTemplatesClick={() => router.push('/payroll/bank-advice-templates')}
+      />
 
-        {!companyId ? (
-          <Card>
-            <CardBody className="text-center py-5 text-muted">
-              Select a company to see the salary advices it has issued.
-            </CardBody>
-          </Card>
-        ) : (
-          <>
-            <SmartTableSection
-              data={advices}
-              columns={columns}
-              actions={actions}
-              can={can}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              searchPlaceholder="Search by reference number"
-              company={companyId}
-              onRowClick={openAdvice}
-              title="Bank Advices"
-              titleIcon="solar:letter-broken"
-              recordCount={advices.length}
-              emptyText="No advices match these filters."
-              className="mt-3"
-            />
-            <div className="text-muted fs-12 mt-2 d-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
-              An advice is raised from an approved payroll run — open the run and use
-              Generate Bank Advice, so the schedule matches what payroll calculated.
-            </div>
-          </>
-        )}
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      {!companyId ? (
+        <Card>
+          <CardBody className="text-center py-5 text-muted">
+            Select a company to see the salary advices it has issued.
+          </CardBody>
+        </Card>
+      ) : (
+        <>
+          <SmartTableSection
+            data={advices}
+            columns={columns}
+            actions={actions}
+            can={can}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            searchPlaceholder="Search by reference number"
+            company={companyId}
+            onRowClick={openAdvice}
+            title="Bank Advices"
+            titleIcon="solar:letter-broken"
+            recordCount={advices.length}
+            emptyText="No advices match these filters."
+            className="mt-3"
+          />
+          <div className="text-muted fs-12 mt-2 d-flex align-items-center gap-1">
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+            An advice is raised from an approved payroll run — open the run and use
+            Generate Bank Advice, so the schedule matches what payroll calculated.
+          </div>
+        </>
+      )}
+    </ModuleStateGuard>
   )
 }
 

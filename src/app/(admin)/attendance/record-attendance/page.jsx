@@ -8,7 +8,7 @@ import Button from '@/components/ui/AppButton'
 import AnalyticsButton from '@/components/ui/AnalyticsButton'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams, usePathname } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { showToast } from '@/utils/toast'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -32,31 +32,33 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import AttendanceAnalyticsSection from './components/analytics/AttendanceAnalyticsSection'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const AttendanceRecordPage = () => {
   const {
+    can,
+    canView,
     loading: permissionsLoading,
     hasPermission,
     hasAnyPermission,
     isSuperUser,
-  } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance', 'audit-view', 'audit-view-model'])
+  } = useModulePermissions()
 
   const uiPermissions = useMemo(
     () => ({
-      canView: hasPermission('view'),
-      canSync: hasPermission('update'),
-      canExport: hasPermission('export'),
-      canExportExcel: hasPermission('excel_export'),
-      canReport: hasPermission('export'),
-      canLockUnlockAttendance: hasPermission('lock_unlock_attendance'),
-      canAuditView: hasPermission('audit-view'),
-      canAuditViewModel: hasPermission('audit-view-model'),
-      canManage: hasAnyPermission(),
-      isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
+      canView: can.view,
+      canSync: Boolean(can.update),
+      canExport: Boolean(can.export),
+      canExportExcel: Boolean(can.excel_export),
+      canReport: Boolean(can.export),
+      canLockUnlockAttendance: Boolean(can['lock_unlock_attendance']),
+      canAuditView: Boolean(can['audit-view']),
+      canAuditViewModel: Boolean(can['audit-view-model']),
+      canManage: Boolean(can.update || can.export || can['lock_unlock_attendance']),
+      isReadOnly: can.view && !(can.update || can.export),
       isSuperUser: isSuperUser,
     }),
-    [hasPermission, hasAnyPermission, isSuperUser],
+    [can, isSuperUser],
   )
 
   const [showReportSelectionModal, setShowReportSelectionModal] = useState(false)
@@ -1131,14 +1133,14 @@ const AttendanceRecordPage = () => {
     )
   }, [showStats])
 
-  if (permissionsLoading) {
-    return <LoadingComponent />
-  }
-
-  return (
-    // PERMISSIONS: PageAccessGuard wrapper
-    <PageAccessGuard featureName="record-attendance" requiredAction="view">
-      <>
+    return (
+      <ModuleStateGuard
+        canView={can.view}
+        initLoading={permissionsLoading}
+        title="Record Attendance"
+        subName="Attendance"
+      >
+        <>
         <style>{`
                     .text-underline-hover:hover {
                         text-decoration: underline !important;
@@ -1417,7 +1419,7 @@ const AttendanceRecordPage = () => {
           }
         `}</style>
       </>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

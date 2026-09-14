@@ -3,7 +3,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -51,17 +50,12 @@ const extractPagination = (data, pageNum = 1) => {
 };
 
 const SignatoryLayersPage = () => {
-    const FEATURE_NAME = 'leave-signatory-layers';
     const router = useRouter();
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
-        []
-    );
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Active Drill-Down State from URL
     const tabParam = searchParams.get('tab') || '';
@@ -613,139 +607,138 @@ const SignatoryLayersPage = () => {
     ]);
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading}
-                subName="Leave Management"
-                title="Signatory Layers"
-            >
-                <PageTitle title="Signatory Layers" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading}
+            subName="Leave Management"
+            title="Signatory Layers"
+        >
+            <PageTitle title="Signatory Layers" />
 
-                {/* Progressive Breadcrumb Navigation Bar (3 Steps) */}
-                <SignatoryBreadcrumbNav
-                    currentStep={currentStep}
-                    companyName={resolvedCompanyName || (companyId ? `Company #${companyId}` : '')}
-                    locationName={resolvedLocationName || (locationId ? `Location #${locationId}` : '')}
-                    onStepSelect={handleStepSelect}
-                    onBack={handleBack}
+            {/* Progressive Breadcrumb Navigation Bar (3 Steps) */}
+            <SignatoryBreadcrumbNav
+                currentStep={currentStep}
+                companyName={resolvedCompanyName || (companyId ? `Company #${companyId}` : '')}
+                locationName={resolvedLocationName || (locationId ? `Location #${locationId}` : '')}
+                onStepSelect={handleStepSelect}
+                onBack={handleBack}
+            />
+
+            {/* Main Content Area */}
+            <Row>
+                <Col xl={12}>
+                    {currentStep <= 2 ? (
+                        /* Step 1 & 2: Standard SmartTableSection */
+                        <SmartTableSection
+                            key={currentStep}
+                            title={activeTableConfig.title}
+                            titleIcon={activeTableConfig.titleIcon}
+                            data={dataList}
+                            columns={activeTableConfig.columns}
+                            actions={activeTableConfig.actions}
+                            searchPlaceholder={activeTableConfig.searchPlaceholder}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={handleSearchChange}
+                            pageSize={pageSize}
+                            onPageChange={handlePageChange}
+                            onPageSizeChange={handlePageSizeChange}
+                            onRowClick={activeTableConfig.onRowClick}
+                            emptyText={activeTableConfig.emptyText}
+                            showSerial={true}
+                            asDropdown={false}
+                            isNavigation={false}
+                            rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
+                        />
+                    ) : (
+                        /* Step 3: Collapsible Leave Types & Signatory Layers Accordion */
+                        <LeaveTypeLayersAccordion
+                            leaveTypes={leaveTypesList}
+                            layersByPolicy={layersByPolicy}
+                            policyLoadingMap={policyLoadingMap}
+                            loading={tableLoading}
+                            can={can}
+                            pagination={pagination}
+                            pageSize={pageSize}
+                            onPageChange={handlePageChange}
+                            onPageSizeChange={handlePageSizeChange}
+                            onViewLayer={handleViewLayer}
+                            onEditLayer={handleOpenEdit}
+                            onDeleteLayer={recordActions.openDelete}
+                            onHistoryLayer={recordActions.openHistory}
+                            onOpenSignatoriesModal={handleOpenSignatoriesModal}
+                            onCreateLayerForPolicy={handleCreateLayerForPolicy}
+                            onFetchPolicyLayers={fetchPolicyLayers}
+                            onBulkCreateClick={bulkCreateModal.show}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                            navigatingRowId={navigatingRowId}
+                            searchText={searchText}
+                            departmentId={departmentId}
+                        />
+                    )}
+                </Col>
+            </Row>
+
+            {/* Create Signatory Layer Modal */}
+            {createModal.open && (
+                <CreateSignatoryLayerModal
+                    show={createModal.open}
+                    onHide={() => {
+                        createModal.hide();
+                        setPreselectedPolicyForModal('');
+                    }}
+                    onSubmit={handleCreate}
+                    preselectedCompany={companyId}
+                    preselectedLocation={locationId}
+                    preselectedPolicy={preselectedPolicyForModal}
+                    submitting={submitting}
                 />
+            )}
 
-                {/* Main Content Area */}
-                <Row>
-                    <Col xl={12}>
-                        {currentStep <= 2 ? (
-                            /* Step 1 & 2: Standard SmartTableSection */
-                            <SmartTableSection
-                                key={currentStep}
-                                title={activeTableConfig.title}
-                                titleIcon={activeTableConfig.titleIcon}
-                                data={dataList}
-                                columns={activeTableConfig.columns}
-                                actions={activeTableConfig.actions}
-                                searchPlaceholder={activeTableConfig.searchPlaceholder}
-                                pagination={pagination}
-                                tableLoading={tableLoading}
-                                searchText={searchText}
-                                onSearchChange={handleSearchChange}
-                                pageSize={pageSize}
-                                onPageChange={handlePageChange}
-                                onPageSizeChange={handlePageSizeChange}
-                                onRowClick={activeTableConfig.onRowClick}
-                                emptyText={activeTableConfig.emptyText}
-                                showSerial={true}
-                                asDropdown={false}
-                                isNavigation={false}
-                                rowLoading={(record) => String(record?.id) === String(navigatingRowId)}
-                            />
-                        ) : (
-                            /* Step 3: Collapsible Leave Types & Signatory Layers Accordion */
-                            <LeaveTypeLayersAccordion
-                                leaveTypes={leaveTypesList}
-                                layersByPolicy={layersByPolicy}
-                                policyLoadingMap={policyLoadingMap}
-                                loading={tableLoading}
-                                can={can}
-                                pagination={pagination}
-                                pageSize={pageSize}
-                                onPageChange={handlePageChange}
-                                onPageSizeChange={handlePageSizeChange}
-                                onViewLayer={handleViewLayer}
-                                onEditLayer={handleOpenEdit}
-                                onDeleteLayer={recordActions.openDelete}
-                                onHistoryLayer={recordActions.openHistory}
-                                onOpenSignatoriesModal={handleOpenSignatoriesModal}
-                                onCreateLayerForPolicy={handleCreateLayerForPolicy}
-                                onFetchPolicyLayers={fetchPolicyLayers}
-                                onBulkCreateClick={bulkCreateModal.show}
-                                onOpenHistory={recordActions.modelHistoryModal.show}
-                                navigatingRowId={navigatingRowId}
-                                searchText={searchText}
-                                departmentId={departmentId}
-                            />
-                        )}
-                    </Col>
-                </Row>
-
-                {/* Create Signatory Layer Modal */}
-                {createModal.open && (
-                    <CreateSignatoryLayerModal
-                        show={createModal.open}
-                        onHide={() => {
-                            createModal.hide();
-                            setPreselectedPolicyForModal('');
-                        }}
-                        onSubmit={handleCreate}
-                        preselectedCompany={companyId}
-                        preselectedLocation={locationId}
-                        preselectedPolicy={preselectedPolicyForModal}
-                        submitting={submitting}
-                    />
-                )}
-
-                {/* Edit Signatory Layer Modal */}
-                {editModal.open && (
-                    <EditSignatoryLayerModal
-                        show={editModal.open}
-                        onHide={() => {
-                            editModal.hide();
-                            setEditingRecord(null);
-                        }}
-                        onSubmit={handleUpdate}
-                        record={editingRecord}
-                        companyId={companyId}
-                        submitting={submitting}
-                    />
-                )}
-
-                {/* Bulk Create Signatory Layers Modal */}
-                {bulkCreateModal.open && (
-                    <BulkCreateSignatoryLayersModal
-                        show={bulkCreateModal.open}
-                        onHide={bulkCreateModal.hide}
-                        onSubmit={handleBulkCreate}
-                        preselectedCompany={companyId}
-                        preselectedLocation={locationId}
-                        preselectedDepartment={departmentId}
-                        submitting={submitting}
-                    />
-                )}
-
-                {/* Signatory List Details Modal */}
-                <SignatoryListModal
-                    show={showSignatoryModal}
-                    onHide={handleCloseSignatoriesModal}
-                    layerData={signatoryModalData}
+            {/* Edit Signatory Layer Modal */}
+            {editModal.open && (
+                <EditSignatoryLayerModal
+                    show={editModal.open}
+                    onHide={() => {
+                        editModal.hide();
+                        setEditingRecord(null);
+                    }}
+                    onSubmit={handleUpdate}
+                    record={editingRecord}
+                    companyId={companyId}
+                    submitting={submitting}
                 />
+            )}
 
-                {/* Standard Record Actions Modals */}
-                <ModuleActionModals
-                    recordActions={recordActions}
-                    deleteSubmitting={recordActions.deleteConfirmModal.submitting}
+            {/* Bulk Create Signatory Layers Modal */}
+            {bulkCreateModal.open && (
+                <BulkCreateSignatoryLayersModal
+                    show={bulkCreateModal.open}
+                    onHide={bulkCreateModal.hide}
+                    onSubmit={handleBulkCreate}
+                    preselectedCompany={companyId}
+                    preselectedLocation={locationId}
+                    preselectedDepartment={departmentId}
+                    submitting={submitting}
                 />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            )}
+
+            {/* Signatory List Details Modal */}
+            <SignatoryListModal
+                show={showSignatoryModal}
+                onHide={handleCloseSignatoriesModal}
+                layerData={signatoryModalData}
+            />
+
+            {/* Standard Record Actions Modals */}
+            <ModuleActionModals
+                recordActions={recordActions}
+                deleteSubmitting={recordActions.deleteConfirmModal.submitting}
+            />
+        </ModuleStateGuard>
     );
 };
 

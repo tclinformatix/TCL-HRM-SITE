@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalButton'
@@ -21,9 +20,7 @@ const DebitNoteDetailsPage = () => {
   const searchParams = useSearchParams()
   const debitNoteId = params?.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('debit-note', [
-    'view', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions('debit-note')
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -68,15 +65,15 @@ const DebitNoteDetailsPage = () => {
   const statusLabel = details?.status_display || details?.status
 
   return (
-    <PageAccessGuard featureName="debit-note" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Debit Note Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || pageLoading}
+      subName="Inventory Management"
+      title="Debit Note Details"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
         <PageTitle title="Debit Note Details" />
 
       <DetailsPageHeader
@@ -154,7 +151,6 @@ const DebitNoteDetailsPage = () => {
 
 
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

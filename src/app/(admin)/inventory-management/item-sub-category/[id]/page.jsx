@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
@@ -24,10 +23,8 @@ const ItemSubCategoryDetailsPage = () => {
 
 
 
-  const { loading: subcategoryPermissionsLoading, can: subcategoryCan } = useModulePermissions('item-sub-category', [
-    'view', 'update', 'delete', 'audit-view'
-  ])
-  const { loading: itemPermissionsLoading, can: itemCan } = useModulePermissions('item', ['create'])
+  const { loading: subcategoryPermissionsLoading, can: subcategoryCan } = useModulePermissions('item-sub-category')
+  const { loading: itemPermissionsLoading, can: itemCan } = useModulePermissions('item')
 
   const permissionsLoading = subcategoryPermissionsLoading || itemPermissionsLoading
 
@@ -208,16 +205,16 @@ const ItemSubCategoryDetailsPage = () => {
   )
 
   return (
-    <PageAccessGuard featureName="item-sub-category" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Item Subcategory Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || pageLoading}
+      subName="Inventory Management"
+      title="Item Subcategory Details"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
+      <PageTitle title={isEditing ? 'Edit Item Subcategory' : 'Item Subcategory Details'} />
 
       <DetailsPageHeader
         record={details}
@@ -334,7 +331,6 @@ const ItemSubCategoryDetailsPage = () => {
         </Row>
       )}
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

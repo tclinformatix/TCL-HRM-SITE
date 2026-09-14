@@ -1,4 +1,4 @@
-import { MENU_ITEMS } from '@/assets/data/menu-items';
+import { MENU_ITEMS } from '@/config/navigationRegistry';
 
 // Helper to filter out menu items with hideInMenu: true recursively
 const filterHiddenMenuItems = (items) => {

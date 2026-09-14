@@ -1,165 +1,91 @@
-// components/guards/PageAccessGuard.jsx
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import Button from '@/components/ui/AppButton';
-import LoadingComponent from '@/components/ui/LoadingComponent';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useAppAccess } from '@/context/MenuPermissionContext';
 import { authManager } from '@/utils/secureTokenManager';
-import { Card, CardBody } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AccessDenied from './AccessDenied';
 
 const PageAccessGuard = ({
     children,
     featureName,
     requiredAction = 'view',
+    canView = null,
     companyId = null,
-    loadingComponent = null,
-    loadingMessage = 'Loading...',
     accessDeniedComponent = null,
     showRetry = true
 }) => {
     const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
-    const { checkPermission, loading, isSuperUser } = usePermissions();
-    const [accessState, setAccessState] = useState(() => (isSuper ? 'granted' : 'checking'));
-    const [retryCount, setRetryCount] = useState(0);
-    const [initialized, setInitialized] = useState(isSuper);
+    const { checkPermission, isSuperUser } = usePermissions();
+    const access = useAppAccess();
 
-    // Use ref to prevent multiple concurrent permission checks
+    // If canView prop is passed directly from useModulePermissions, use it synchronously!
+    const isGrantedSynchronously = isSuper || (canView === true) || (featureName && access.isPublicMenuItem(featureName));
+    const isDeniedSynchronously = (canView === false);
+
+    const [accessState, setAccessState] = useState(() => {
+        if (isGrantedSynchronously) return 'granted';
+        if (isDeniedSynchronously) return 'denied';
+        return 'checking';
+    });
+
     const checkingRef = useRef(false);
-    const currentFeature = useRef('');
 
-    // ✅ UPDATED: Stable checkAccess function with immediate superuser detection
     const checkAccess = useCallback(async () => {
-        // Prevent concurrent checks
-        if (checkingRef.current) {
+        if (isSuper || isSuperUser() || (featureName && access.isPublicMenuItem(featureName))) {
+            setAccessState('granted');
             return;
         }
 
+        if (canView !== null) {
+            setAccessState(canView ? 'granted' : 'denied');
+            return;
+        }
+
+        if (checkingRef.current) return;
+
         try {
             checkingRef.current = true;
-
-            // ✅ IMMEDIATE SUPERUSER CHECK - No API call needed
-            if (isSuper || isSuperUser()) {
-                setAccessState('granted');
-                setInitialized(true);
-                return;
-            }
-
             setAccessState('checking');
-
-            // ✅ REGULAR USER - Check permission via API
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
-
             setAccessState(hasAccess ? 'granted' : 'denied');
-            setInitialized(true);
-        } catch (error) {
+        } catch {
             setAccessState('error');
-            setInitialized(true);
         } finally {
             checkingRef.current = false;
         }
-    }, [featureName, requiredAction, companyId, checkPermission, isSuperUser]);
+    }, [featureName, requiredAction, companyId, canView, checkPermission, isSuperUser, access, isSuper]);
 
-    const handleRetry = useCallback(async () => {
-        setRetryCount(prev => prev + 1);
-        setAccessState('checking');
-        setInitialized(false);
-        try {
-            await authManager.ensureValidSession();
-        } catch (e) {
-            // continue to checkAccess to update state
-        }
-        checkAccess();
-    }, [checkAccess]);
-
-    // ✅ OPTIMIZED: Only run access check when feature actually changes
     useEffect(() => {
-        let mounted = true;
-
-        const initializeAccess = async () => {
-            if (!mounted) return;
-
-            if (featureName) {
-                // Only check if feature actually changed
-                if (currentFeature.current !== `${featureName}-${requiredAction}-${companyId}`) {
-                    currentFeature.current = `${featureName}-${requiredAction}-${companyId}`;
-                    setInitialized(false);
-                    await checkAccess();
-                }
-            } else {
-                if (mounted) {
-                    setAccessState('denied');
-                    setInitialized(true);
-                }
-            }
-        };
-
-        initializeAccess();
-
-        return () => {
-            mounted = false;
-            checkingRef.current = false;
-        };
-    }, [featureName, requiredAction, companyId, retryCount, checkAccess]);
-
-    // ✅ ACCESS DENIED STATE: User doesn't have required permission
-    if (accessState === 'denied') {
-        if (accessDeniedComponent) {
-            return accessDeniedComponent;
+        if (canView !== null) {
+            setAccessState(canView ? 'granted' : 'denied');
+        } else if (featureName) {
+            checkAccess();
         }
+    }, [featureName, requiredAction, companyId, canView, checkAccess]);
 
+    const handleRetry = useCallback(() => {
+        if (canView !== null) {
+            access.refreshAccess();
+        } else {
+            checkAccess();
+        }
+    }, [canView, access, checkAccess]);
+
+    // Access Denied View
+    if (accessState === 'denied' || isDeniedSynchronously) {
+        if (accessDeniedComponent) return accessDeniedComponent;
         return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:shield-warning-broken" className="fs-48 text-danger mb-3" />
-                        <h5 className="text-danger">Access Denied</h5>
-                        <p className="text-muted mb-3">
-                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {featureName}.
-                        </p>
-                        <div className="text-muted mb-3">
-                            <small>Required action: {requiredAction}</small>
-                        </div>
-                        {showRetry && (
-                            <Button variant="outline-primary" onClick={handleRetry}>
-                                <IconifyIcon icon="solar:refresh-broken" className="" />
-                                Check Again
-                            </Button>
-                        )}
-                    </CardBody>
-                </Card>
-            </div>
+            <AccessDenied
+                featureName={featureName || 'this module'}
+                requiredAction={requiredAction}
+                onRetry={showRetry ? handleRetry : null}
+                showRetry={showRetry}
+            />
         );
     }
 
-    // ✅ ERROR STATE: Connection/API issues
-    if (accessState === 'error') {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Card>
-                    <CardBody className="text-center py-5">
-                        <IconifyIcon icon="solar:wifi-router-minimalistic-broken" className="fs-48 text-warning mb-3" />
-                        <h5 className="text-warning">Connection Error</h5>
-                        <p className="text-muted mb-3">
-                            Unable to verify permissions for {featureName}. Please check your connection.
-                        </p>
-                        <div className="text-muted mb-3">
-                            <small>Required action: {requiredAction}</small>
-                        </div>
-                        {showRetry && (
-                            <Button variant="outline-warning" onClick={handleRetry}>
-                                <IconifyIcon icon="solar:refresh-broken" className="" />
-                                Try Again
-                            </Button>
-                        )}
-                    </CardBody>
-                </Card>
-            </div>
-        );
-    }
-
-    // ✅ Render children directly so child guards (ModuleStateGuard) maintain a single continuous loading state
+    // Render children directly
     return children;
 };
 

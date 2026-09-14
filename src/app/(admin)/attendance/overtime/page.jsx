@@ -1,9 +1,6 @@
 'use client';
 
 import PageTitle from '@/components/ui/PageTitle';
-import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
 import { useMemo } from 'react';
@@ -15,8 +12,9 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 const OvertimeManagementPage = () => {
     // Parent feature level permissions
     const {
+        can,
         loading: permissionsLoading,
-    } = usePagePermissions('overtime', ['view']);
+    } = useModulePermissions();
 
     // Overtime Type tab permissions
     const { can: canOvertimeType } = useModulePermissions('overtime-type', ['view']);
@@ -48,32 +46,30 @@ const OvertimeManagementPage = () => {
     const [activeTab, setActiveTab] = useTabState('tab', defaultTab);
 
     return (
-        <PageAccessGuard featureName="overtime" requiredAction="view">
-            <ModuleStateGuard
-                initLoading={permissionsLoading}
-                subName="Attendance"
-                title="Overtime Management"
-                message="Checking Permissions..."
-            >
-                <PageTitle title="Overtime Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading}
+            subName="Attendance"
+            title="Overtime Management"
+        >
+            <PageTitle title="Overtime Management" />
 
-                <div className="mb-3">
-                    <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <div className="mb-3">
+                <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            </div>
+
+            {activeTab === 'overtime-type' && (
+                <div className="mt-3">
+                    <OvertimeTypeTab isTab={true} />
                 </div>
+            )}
 
-                {activeTab === 'overtime-type' && (
-                    <div className="mt-3">
-                        <OvertimeTypeTab isTab={true} />
-                    </div>
-                )}
-
-                {activeTab === 'overtime-record' && (
-                    <div className="mt-3">
-                        <OvertimeRecordTab isTab={true} />
-                    </div>
-                )}
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            {activeTab === 'overtime-record' && (
+                <div className="mt-3">
+                    <OvertimeRecordTab isTab={true} />
+                </div>
+            )}
+        </ModuleStateGuard>
     );
 };
 

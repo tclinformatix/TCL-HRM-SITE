@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -35,12 +34,7 @@ const MaterialIssuePage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Permission settings. A custom action list REPLACES the hook's defaults, so the
-  // defaults are restated here rather than only the additions.
-  const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit', 'export',
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
@@ -208,16 +202,16 @@ const MaterialIssuePage = () => {
   }, [fetchList, selectedCompany, pageNo, pageSize, activeFilters])
 
   return (
-    <PageAccessGuard featureName="material-issue" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory"
-        title="Material Issue"
-        message="Initializing module…"
-      >
-        <PageTitle title="Material Issue" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory"
+      title="Material Issue"
+      message="Initializing module…"
+    >
+      <PageTitle title="Material Issue" />
 
       <Row>
         <Col xl={12}>
@@ -364,7 +358,6 @@ const MaterialIssuePage = () => {
         }}
       />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

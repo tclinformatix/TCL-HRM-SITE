@@ -4,9 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/ui/StatusBadge'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -29,53 +28,12 @@ import RepaymentScheduleTab from '../../loan-management/components/RepaymentSche
 import AmortizationScheduleTab from '../../loan-management/components/AmortizationScheduleTab'
 import KpiTile from '@/components/ui/KpiTile'
 
-const FEATURE_NAME = 'my-loans'
-const LIST_URL = '/loan/my-loans'
-
-const SCHEDULE_TAB = {
-  eventKey: 'schedule',
-  label: 'Repayment Schedule',
-  icon: 'solar:calendar-broken',
-}
-
-// Offered only when the loan actually has an amortization schedule — with
-// interest off, which is the default, no loan has one.
-const AMORTIZATION_TAB = {
-  eventKey: 'amortization',
-  label: 'Interest Breakdown',
-  icon: 'solar:chart-2-broken',
-}
-
-/**
- * My Loan details — the borrower's own view of one of their loans.
- *
- * The same record the Loan Management details page shows, minus everything that
- * belongs to whoever administers the loan rather than owes it: no disbursement
- * action, no ledger vouchers, no audit history, no employee-statistics call.
- * What it adds is the reason the page was asked for — the signatory chain, so an
- * applicant can see who still has to sign rather than watching a status sit at
- * PENDING with no explanation.
- *
- * Ownership is enforced server-side: `loan/employee/<id>/details/` 401s when the
- * loan is not the caller's, so the page reports that error rather than
- * re-implementing the rule.
- *
- * Two calls, in parallel. `details` carries the loan's own figures and the
- * signatory strip; the repayment schedule comes from the portfolio endpoint,
- * which is the only place `period_breakdown` is assembled — deliberately, so the
- * figures a borrower reads and the figures payroll deducts cannot drift apart.
- */
 const MyLoanDetailsPage = () => {
   const params = useParams()
   const router = useRouter()
   const loanId = params?.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-    'view',
-    'update',
-    'delete',
-    'submit',
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [details, setDetails] = useState(null)
   const [portfolio, setPortfolio] = useState(null)
@@ -194,14 +152,16 @@ const MyLoanDetailsPage = () => {
     router.push(LIST_URL)
   }, [router])
 
-  if (permissionsLoading || pageLoading) {
-    return (
-      <LoadingComponent
-        subName="Loan"
-        title="My Loan"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      />
-    )
+  const LIST_URL = '/loan/my-loans'
+  const SCHEDULE_TAB = {
+    eventKey: 'schedule',
+    label: 'Repayment Schedule',
+    icon: 'solar:calendar-broken',
+  }
+  const AMORTIZATION_TAB = {
+    eventKey: 'amortization',
+    label: 'Interest Breakdown',
+    icon: 'solar:chart-2-broken',
   }
 
   const taken = parseFloat(details?.loan_amount) || 0
@@ -218,8 +178,12 @@ const MyLoanDetailsPage = () => {
   const subTabs = hasAmortization ? [SCHEDULE_TAB, AMORTIZATION_TAB] : [SCHEDULE_TAB]
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <>
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading || pageLoading}
+      title="My Loan"
+      subName="Loan"
+    >
         <PageTitle title="My Loan" />
 
         <DetailsPageHeader
@@ -451,8 +415,7 @@ const MyLoanDetailsPage = () => {
         />
 
         <ActionConfirmModal {...confirmModalProps} />
-      </>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

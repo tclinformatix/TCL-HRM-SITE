@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -51,7 +50,7 @@ const InventoryReportsPage = () => {
   const router = useRouter()
   const pathname = usePathname()
   const patchUrl = useUrlFilter()
-  const { can, loading: permissionsLoading } = useModulePermissions('inventory-reports', ['view', 'export'])
+  const { can, loading: permissionsLoading } = useModulePermissions()
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
@@ -172,15 +171,15 @@ const InventoryReportsPage = () => {
   const Interactive = activeReport?.interactive
 
   return (
-    <PageAccessGuard featureName="inventory-reports" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Inventory Reports"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Inventory Reports" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Inventory Reports"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title="Inventory Reports" />
 
         <Card>
           <CardBody className="p-3">
@@ -254,8 +253,7 @@ const InventoryReportsPage = () => {
             )}
           </CardBody>
         </Card>
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

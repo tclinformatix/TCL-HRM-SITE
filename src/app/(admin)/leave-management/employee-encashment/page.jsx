@@ -5,8 +5,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal, ProgressBar } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -126,24 +126,18 @@ const EmployeeEncashmentPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS: Hook for employee-encashment permissions
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('employee-encashment', ['view', 'create', 'update', 'delete']);
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions();
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -519,22 +513,17 @@ const EmployeeEncashmentPage = () => {
         };
     }, [myEncashments]);
 
-    // ✅ RENDER: Loading State
-    if (permissionsLoading) {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Spinner animation="border" variant="primary" />
-            </div>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="employee-encashment" requiredAction="view">
-            <>
-                <PageTitle
-                    title="My Encashment Requests"
-                    subName="Leave Management"
-                />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="My Encashment Requests"
+            subName="Leave Management"
+        >
+            <PageTitle
+                title="My Encashment Requests"
+                subName="Leave Management"
+            />
 
                 {/* ✅ Alert */}
                 {alert.show && (
@@ -1125,8 +1114,7 @@ const EmployeeEncashmentPage = () => {
                         </AppButton>
                     </Modal.Footer>
                 </Modal>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

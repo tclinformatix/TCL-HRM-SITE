@@ -3,7 +3,6 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import CardTabs from '@/components/ui/CardTabs';
@@ -29,14 +28,9 @@ import { useMyLeaveRequestTableConfig } from './hooks/useMyLeaveRequestTableConf
 
 const MyLeaveRequestsPage = () => {
     const router = useRouter();
-    const FEATURE_NAME = 'my-leave-requests';
 
     // 1. RBAC Permissions
-    const customActions = useMemo(
-        () => ['view', 'create', 'update', 'delete', 'cancel', 'export', 'audit-view', 'audit-view-model'],
-        []
-    );
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(
@@ -249,15 +243,15 @@ const MyLeaveRequestsPage = () => {
     });
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Leave Management"
-                title="My Leave Requests"
-            >
-                <PageTitle title="My Leave Requests" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Leave Management"
+            title="My Leave Requests"
+        >
+            <PageTitle title="My Leave Requests" />
 
                 <Row>
                     <Col xl={12}>
@@ -356,7 +350,6 @@ const MyLeaveRequestsPage = () => {
                     submitting={cancelling}
                 />
             </ModuleStateGuard>
-        </PageAccessGuard>
     );
 };
 

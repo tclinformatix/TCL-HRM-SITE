@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -249,15 +248,15 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
   })
 
   return (
-    <PageAccessGuard featureName="employee-specific-holiday" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Attendance"
-        title="Employee Specific Holiday"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Attendance"
+      title="Employee Specific Holiday"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
         {!isTab && <PageTitle title="Employee Specific Holiday" />}
 
         <Row>
@@ -342,7 +341,6 @@ export const EmployeeSpecificHolidayTab = ({ isTab = true }) => {
         {/* Global Action Modals */}
         <ModuleActionModals recordActions={recordActions} />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

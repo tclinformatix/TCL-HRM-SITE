@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Nav, Tab } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
@@ -18,12 +17,10 @@ import PreviewTab from './components/PreviewTab'
 import ReconciliationListTab from './components/ReconciliationListTab'
 import ControlAccountsTab from './components/ControlAccountsTab'
 
-const FEATURE = 'inventory-gl-reconciliation'
-
 const GLReconciliationPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE, ['view', 'create', 'update', 'approve', 'export', 'audit-view-model'])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   const [apiError, setApiError] = useState(null)
   const [initLoading, setInitLoading] = useState(true)
@@ -115,14 +112,14 @@ const GLReconciliationPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={initLoading}
-        subName="Inventory Management"
-        title="Inventory GL Reconciliation"
-        message="Loading...">
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Inventory GL Reconciliation"
+      message="Loading...">
         <PageTitle title="Inventory GL Reconciliation" />
 
         <Card>
@@ -178,7 +175,6 @@ const GLReconciliationPage = () => {
           </CardBody>
         </Card>
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

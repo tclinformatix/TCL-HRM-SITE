@@ -5,10 +5,9 @@ import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
@@ -26,19 +25,12 @@ import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from '../approved-requisitions/modals/RaiseForPoModal'
 import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 
-const FEATURE_NAME = 'requisition-list'
-
 const RequisitionListPage = () => {
   const router = useRouter()
 
   // 1. Permissions
-  // Only the actions the ERP decorators declare for this feature. `approve` and `reject`
-  // were asked for here and no requisition endpoint is guarded by either, so they could
-  // never be granted to anybody and always read as false.
-  const { loading: permissionsLoading, can: reqPermissions } = useModulePermissions(FEATURE_NAME, [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export'
-  ])
-  const { loading: raisePermLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
+  const { loading: permissionsLoading, can: reqPermissions } = useModulePermissions()
+  const { loading: raisePermLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase')
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
@@ -213,14 +205,14 @@ const RequisitionListPage = () => {
   }, [router])
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || raisePermLoading || initLoading}
-        subName="Requisition Management"
-        title="Requisition List"
-      >
+    <ModuleStateGuard
+      canView={reqPermissions.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || raisePermLoading || initLoading}
+      subName="Requisition Management"
+      title="Requisition List"
+    >
         <PageTitle title="Requisition List" />
 
         <Row>
@@ -314,9 +306,8 @@ const RequisitionListPage = () => {
           error={raiseForPoError}
         />
 
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 

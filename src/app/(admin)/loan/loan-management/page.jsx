@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import PageTitle from '@/components/ui/PageTitle';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -36,12 +35,10 @@ import { makeSelectionColumn } from '@/components/table/SelectionColumn';
 import { loanPaymentSources } from '@/utils/paymentSourceApi';
 
 const LoanManagementPage = () => {
-    const FEATURE_NAME = 'loan-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export', 'disburse'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(() => ({
@@ -300,159 +297,157 @@ const LoanManagementPage = () => {
     );
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Payroll Services"
-                title="Loan Management"
-            >
-                <PageTitle title="Loan Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Payroll Services"
+            title="Loan Management"
+        >
+            <PageTitle title="Loan Management" />
 
-                {/* Filters & Table Container */}
-                <Row>
-                    <Col xl={12}>
-                        <LoanFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            canExport={can.export}
-                            onExportClick={() => router.push(`/loan/loan-reports${company ? `?company=${company}` : ''}`)}
-                            preActions={
-                                <>
+            {/* Filters & Table Container */}
+            <Row>
+                <Col xl={12}>
+                    <LoanFilters
+                        companyOptions={companies}
+                        company={company}
+                        onCompanyChange={handleCompanyChange}
+                        fields={fields}
+                        onFilterChange={handleFilterChange}
+                        onResetFilters={handleClearFilters}
+                        activeFilterCount={activeFilterCount}
+                        appliedFilters={appliedFilters}
+                        canCreate={can.create}
+                        canAuditViewModel={can.auditViewModel}
+                        onCreateClick={createModal.show}
+                        onOpenHistory={recordActions.modelHistoryModal.show}
+                        canExport={can.export}
+                        onExportClick={() => router.push(`/loan/loan-reports${company ? `?company=${company}` : ''}`)}
+                        preActions={
+                            <>
+                                <AnalyticsButton
+                                    show={showOverview}
+                                    onClick={() => setShowOverview((prev) => !prev)}
+                                    label="Loan Overview"
+                                    icon="solar:chart-square-bold"
+                                />
+                                {hasPayPeriod && (
                                     <AnalyticsButton
-                                        show={showOverview}
-                                        onClick={() => setShowOverview((prev) => !prev)}
-                                        label="Loan Overview"
-                                        icon="solar:chart-square-bold"
+                                        show={showStats}
+                                        onClick={() => setShowStats((prev) => !prev)}
+                                        label="Pay Period Detail"
+                                        icon="solar:calculator-bold-duotone"
                                     />
-                                    {hasPayPeriod && (
-                                        <AnalyticsButton
-                                            show={showStats}
-                                            onClick={() => setShowStats((prev) => !prev)}
-                                            label="Pay Period Detail"
-                                            icon="solar:calculator-bold-duotone"
-                                        />
-                                    )}
-                                </>
-                            }
-                        />
+                                )}
+                            </>
+                        }
+                    />
 
-                        {company && (
-                            <SmoothCollapse in={showOverview}>
-                                <div className="mb-3">
-                                    <BorrowingDashboardSection
-                                        moduleConfig={BORROWING_MODULES.LOAN}
-                                        company={company}
-                                        isOpen={true}
-                                        onClose={() => setShowOverview(false)}
-                                    />
-                                </div>
-                            </SmoothCollapse>
-                        )}
-
-                        <SmoothCollapse in={showStats && hasPayPeriod}>
+                    {company && (
+                        <SmoothCollapse in={showOverview}>
                             <div className="mb-3">
-                                <PayPeriodStatistics 
-                                    statistics={statistics?.pay_period} 
-                                    loading={statsLoading} 
-                                    onView={handleViewRepaymentLoan}
-                                    onClose={() => setShowStats(false)}
+                                <BorrowingDashboardSection
+                                    moduleConfig={BORROWING_MODULES.LOAN}
+                                    company={company}
+                                    isOpen={true}
+                                    onClose={() => setShowOverview(false)}
                                 />
                             </div>
                         </SmoothCollapse>
+                    )}
 
-                        <SmartTableSection
-                            data={loans}
-                            columns={selectionColumns}
-                            actions={actions}
-                            can={can}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            searchPlaceholder="Search by employee name, loan type name, loan type code, employee id"
-                            pageSize={pageSize}
-                            onPageSizeChange={handlePageSizeChange}
-                            onPageChange={handlePageChange}
-                            company={company}
-                            onRowClick={recordActions.handleView}
-                            title="Loan Requests"
-                            titleIcon="solar:hand-stars-broken"
-                            className="mt-3"
-                            searchActions={
-                                company && can.disburse ? (
+                    <SmoothCollapse in={showStats && hasPayPeriod}>
+                        <div className="mb-3">
+                            <PayPeriodStatistics 
+                                statistics={statistics?.pay_period} 
+                                loading={statsLoading} 
+                                onView={handleViewRepaymentLoan}
+                                onClose={() => setShowStats(false)}
+                            />
+                        </div>
+                    </SmoothCollapse>
+
+                    <SmartTableSection
+                        data={loans}
+                        columns={selectionColumns}
+                        actions={actions}
+                        can={can}
+                        pagination={pagination}
+                        tableLoading={tableLoading}
+                        searchText={searchText}
+                        onSearchChange={setSearchText}
+                        searchPlaceholder="Search by employee name, loan type name, loan type code, employee id"
+                        pageSize={pageSize}
+                        onPageSizeChange={handlePageSizeChange}
+                        onPageChange={handlePageChange}
+                        company={company}
+                        onRowClick={recordActions.handleView}
+                        title="Loan Requests"
+                        titleIcon="solar:hand-stars-broken"
+                        className="mt-3"
+                        searchActions={
+                            company && can.disburse ? (
+                                <AppButton
+                                    variant={selection.active ? 'danger' : 'outline-primary'}
+                                    icon={selection.active
+                                        ? 'solar:close-circle-broken'
+                                        : 'solar:checklist-minimalistic-broken'}
+                                    onClick={selection.toggle}>
+                                    {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+                                </AppButton>
+                            ) : null
+                        }
+                        bulkActionsSection={
+                            selection.active ? (
+                                <div className="d-flex align-items-center gap-2 flex-wrap">
+                                    <span className="fs-13 text-muted">
+                                        {selection.validIds.length} loan
+                                        {selection.validIds.length === 1 ? '' : 's'} selected
+                                    </span>
                                     <AppButton
-                                        variant={selection.active ? 'danger' : 'outline-primary'}
-                                        icon={selection.active
-                                            ? 'solar:close-circle-broken'
-                                            : 'solar:checklist-minimalistic-broken'}
-                                        onClick={selection.toggle}>
-                                        {selection.active ? 'Cancel Selection' : 'Select to Disburse'}
+                                        variant="success"
+                                        icon="solar:card-send-broken"
+                                        onClick={bulkDisburseModal.show}
+                                        disabled={!selection.validIds.length}>
+                                        Disburse Selected
                                     </AppButton>
-                                ) : null
-                            }
-                            bulkActionsSection={
-                                selection.active ? (
-                                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                                        <span className="fs-13 text-muted">
-                                            {selection.validIds.length} loan
-                                            {selection.validIds.length === 1 ? '' : 's'} selected
-                                        </span>
-                                        <AppButton
-                                            variant="success"
-                                            icon="solar:card-send-broken"
-                                            onClick={bulkDisburseModal.show}
-                                            disabled={!selection.validIds.length}>
-                                            Disburse Selected
-                                        </AppButton>
-                                    </div>
-                                ) : null
-                            }
-                        />
-                    </Col>
-                </Row>
+                                </div>
+                            ) : null
+                        }
+                    />
+                </Col>
+            </Row>
 
-                {/* Modals orchestration */}
-                <BulkDisburseModal
-                    show={bulkDisburseModal.open}
-                    onHide={bulkDisburseModal.hide}
-                    rows={bulkRows}
-                    onDisburseBatch={loanApi.disburseBatch}
-                    sources={loanPaymentSources}
-                    companyId={company}
-                    noun="loan"
-                    title="Disburse Selected Loans"
-                    onFinished={() => {
-                        selection.clear();
-                        fetchLoans();
-                    }}
-                />
+            {/* Modals orchestration */}
+            <BulkDisburseModal
+                show={bulkDisburseModal.open}
+                onHide={bulkDisburseModal.hide}
+                rows={bulkRows}
+                onDisburseBatch={loanApi.disburseBatch}
+                sources={loanPaymentSources}
+                companyId={company}
+                noun="loan"
+                title="Disburse Selected Loans"
+                onFinished={() => {
+                    selection.clear();
+                    fetchLoans();
+                }}
+            />
 
-                <CreateLoanModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                    formErrors={formErrors}
-                />
+            <CreateLoanModal
+                show={createModal.open}
+                onHide={createModal.hide}
+                onSubmit={handleCreate}
+                companies={companies}
+                preselectedCompany={company}
+                submitting={submitting}
+                formErrors={formErrors}
+            />
 
-
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            <ModuleActionModals recordActions={recordActions} />
+        </ModuleStateGuard>
     );
 };
 

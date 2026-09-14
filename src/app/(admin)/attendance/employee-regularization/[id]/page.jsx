@@ -3,13 +3,9 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Row, Col } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import { useModal } from '@/hooks/useModalView';
-import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import { employeeRegularizationApi } from '../utils/employeeRegularizationApi';
 import { showToast } from '@/utils/toast';
 import EditEmployeeRegularizationModal from '../modals/EditEmployeeRegularizationModal';
@@ -24,9 +20,7 @@ const EmployeeRegularizationDetailsPage = () => {
     const requestId = params?.id;
     const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
 
-    const FEATURE_NAME = 'attendance-regularization';
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'submit'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -71,17 +65,13 @@ const EmployeeRegularizationDetailsPage = () => {
 
     const fallbackUrl = `/attendance/employee-regularization?company_id=${companyId}`;
 
-    if (pageLoading || permissionsLoading) {
-        return <LoadingComponent />;
-    }
-
-    const reg = details?.regularization_details || {};
-    const att = details?.attendance_details || {};
-    const emp = details?.employee_details || {};
-    const apr = details?.approval_details || {};
-
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={pageLoading || permissionsLoading}
+            title="Employee Regularization Details"
+            subName="Attendance"
+        >
             <PageTitle title="Employee Regularization Details" />
 
             <DetailsPageHeader
@@ -272,7 +262,7 @@ const EmployeeRegularizationDetailsPage = () => {
                 record={details}
                 submitting={updating}
             />
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

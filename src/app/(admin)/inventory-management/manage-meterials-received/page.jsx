@@ -5,7 +5,6 @@ import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toPositiveInt } from '@/utils/query'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -35,10 +34,7 @@ const GrnPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'export',
-    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   // URL States
   const status = searchParams.get('status') || ''
@@ -380,16 +376,16 @@ const GrnPage = () => {
   }, [fetchGrnList, company, page, pageSize, activeFilters])
 
   return (
-    <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Inventory Management"
-        title="Materials Received"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title="Materials Received Management" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Inventory Management"
+      title="Materials Received"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
+      <PageTitle title="Materials Received Management" />
       <Row>
         <Col xl={12}>
           <GrnFilters
@@ -560,7 +556,6 @@ const GrnPage = () => {
         modelName={`Materials Received: ${selectedGrn?.grn_no}`}
       />
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

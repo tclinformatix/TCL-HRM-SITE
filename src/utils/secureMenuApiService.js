@@ -1,11 +1,6 @@
-// utils/secureMenuApiService.js
-import { MENU_ITEMS } from '@/assets/data/menu-items';
+import { MENU_ITEMS, PUBLIC_FEATURES, isPublicFeature } from '@/config/navigationRegistry';
 
-// Define public menu items that everyone can access (no permission check needed)
-const PUBLIC_MENU_ITEMS = [
-    'analytics', // Dashboard analytics is public
-    'settings'   // Settings page is also public
-];
+const PUBLIC_MENU_ITEMS = PUBLIC_FEATURES;
 
 // Client-side cache
 let clientCache = {
@@ -19,9 +14,7 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 /**
  * Check if a menu item is public (accessible to everyone)
  */
-export const isPublicMenuItem = (menuKey) => {
-    return PUBLIC_MENU_ITEMS.includes(menuKey);
-};
+export const isPublicMenuItem = isPublicFeature;
 
 /**
  * Initialize menu API through server-side endpoint (secure)

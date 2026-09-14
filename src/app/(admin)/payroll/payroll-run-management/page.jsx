@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
@@ -26,12 +25,10 @@ import { payrollCostCenterApi } from './utils/payrollCostCenterApi';
 import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
 
 const PayrollRunManagementPage = () => {
-    const FEATURE_NAME = 'payroll-run-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(() => ({
@@ -223,90 +220,89 @@ const PayrollRunManagementPage = () => {
     };
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Payroll"
-                title="Payroll Run Management"
-            >
-                <PageTitle title="Payroll Run Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Payroll"
+            title="Payroll Run Management"
+        >
+            <PageTitle title="Payroll Run Management" />
 
-                <Row>
-                    <Col xl={12}>
-                        <PayrollRunFilters
-                            companyOptions={companies}
-                            company={company}
-                            onCompanyChange={handleCompanyChange}
-                            fields={fields}
-                            onFilterChange={handleFilterChange}
-                            onResetFilters={handleClearFilters}
-                            activeFilterCount={activeFilterCount}
-                            appliedFilters={appliedFilters}
-                            canCreate={can.create}
-                            canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
-                            onOpenHistory={recordActions.modelHistoryModal.show}
-                            can={can}
-                            onExportPayPeriodClick={exportPayPeriodModal.show}
-                            onCostCentersClick={assignCostCentersModal.show}
-                            unassignedCostCentreCount={accountingStatus.unassignedCount}
-                        />
+            <Row>
+                <Col xl={12}>
+                    <PayrollRunFilters
+                        companyOptions={companies}
+                        company={company}
+                        onCompanyChange={handleCompanyChange}
+                        fields={fields}
+                        onFilterChange={handleFilterChange}
+                        onResetFilters={handleClearFilters}
+                        activeFilterCount={activeFilterCount}
+                        appliedFilters={appliedFilters}
+                        canCreate={can.create}
+                        canAuditViewModel={can.auditViewModel}
+                        onCreateClick={createModal.show}
+                        onOpenHistory={recordActions.modelHistoryModal.show}
+                        can={can}
+                        onExportPayPeriodClick={exportPayPeriodModal.show}
+                        onCostCentersClick={assignCostCentersModal.show}
+                        unassignedCostCentreCount={accountingStatus.unassignedCount}
+                    />
 
-                        <CostCenterAssignmentAlert
-                            loading={accountingStatus.loading}
-                            unassignedCount={accountingStatus.unassignedCount}
-                            missingAccounts={accountingStatus.missingAccounts}
-                            canAssign={can.create}
-                            onAssignClick={assignCostCentersModal.show}
-                        />
+                    <CostCenterAssignmentAlert
+                        loading={accountingStatus.loading}
+                        unassignedCount={accountingStatus.unassignedCount}
+                        missingAccounts={accountingStatus.missingAccounts}
+                        canAssign={can.create}
+                        onAssignClick={assignCostCentersModal.show}
+                    />
 
-                        <SmartTableSection
-                            data={payrollRuns}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={recordActions.handleView}
-                        />
-                    </Col>
-                </Row>
+                    <SmartTableSection
+                        data={payrollRuns}
+                        columns={columns}
+                        actions={actions}
+                        can={can}
+                        pagination={pagination}
+                        tableLoading={tableLoading}
+                        searchText={searchText}
+                        onSearchChange={setSearchText}
+                        pageSize={pageSize}
+                        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                        onPageChange={(p) => patchUrl({ page: String(p) })}
+                        company={company}
+                        onRowClick={recordActions.handleView}
+                    />
+                </Col>
+            </Row>
 
-                <CreatePayrollRunModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                />
+            <CreatePayrollRunModal
+                show={createModal.open}
+                onHide={createModal.hide}
+                onSubmit={handleCreate}
+                companies={companies}
+                preselectedCompany={company}
+                submitting={submitting}
+            />
 
-                <AssignCostCentersModal
-                    show={assignCostCentersModal.open}
-                    onHide={assignCostCentersModal.hide}
-                    companyReferenceId={company}
-                    onAssigned={refreshAccountingStatus}
-                />
+            <AssignCostCentersModal
+                show={assignCostCentersModal.open}
+                onHide={assignCostCentersModal.hide}
+                companyReferenceId={company}
+                onAssigned={refreshAccountingStatus}
+            />
 
-                <ExportPayPeriodSummaryModal
-                    show={exportPayPeriodModal.open}
-                    onHide={exportPayPeriodModal.hide}
-                    company={company}
-                    payPeriodField={fields.find((f) => f.queryParamKey === 'pay_period_id')}
-                    can={can}
-                />
+            <ExportPayPeriodSummaryModal
+                show={exportPayPeriodModal.open}
+                onHide={exportPayPeriodModal.hide}
+                company={company}
+                payPeriodField={fields.find((f) => f.queryParamKey === 'pay_period_id')}
+                can={can}
+            />
 
-                <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+            <ModuleActionModals recordActions={recordActions} />
+        </ModuleStateGuard>
     );
 };
 

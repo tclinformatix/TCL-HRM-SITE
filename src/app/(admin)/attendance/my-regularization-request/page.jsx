@@ -3,7 +3,6 @@
 import { useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import { useModal } from '@/hooks/useModalView';
@@ -23,9 +22,7 @@ import { useMyRegularizationRequestTableConfig } from './hooks/useMyRegularizati
 
 const MyRegularizationRequestPage = () => {
     const router = useRouter();
-    const FEATURE_NAME = 'attendance-regularization-request';
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 1. Dropdown Filters Schema
     const dropdownFields = useMemo(() => ({
@@ -165,15 +162,15 @@ const MyRegularizationRequestPage = () => {
     });
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <ModuleStateGuard
-                apiError={apiError}
-                setApiError={setApiError}
-                initLoading={permissionsLoading || initLoading}
-                subName="Regularization"
-                title="My Regularization Request"
-            >
-                <PageTitle title="My Regularization Request" />
+        <ModuleStateGuard
+            canView={can.view}
+            apiError={apiError}
+            setApiError={setApiError}
+            initLoading={permissionsLoading || initLoading}
+            subName="Regularization"
+            title="My Regularization Request"
+        >
+            <PageTitle title="My Regularization Request" />
 
                 <Row>
                     <Col xl={12}>
@@ -218,8 +215,7 @@ const MyRegularizationRequestPage = () => {
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
-            </ModuleStateGuard>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -25,9 +24,7 @@ const GrnDetailsPage = () => {
   const searchParams = useSearchParams()
   const grnId = params?.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'update', 'delete', 'audit-view', 'submit', 'reverse', 'export'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received')
 
   const [details, setDetails] = useState(null)
   const [pageLoading, setPageLoading] = useState(true)
@@ -192,16 +189,16 @@ const GrnDetailsPage = () => {
   const isDraft = details?.status === 'DRAFT'
 
   return (
-    <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Materials Received Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || pageLoading}
+      subName="Inventory Management"
+      title="Materials Received Details"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+    >
+      <PageTitle title={isEditing ? 'Edit Materials Received' : 'Materials Received Details'} />
 
       <DetailsPageHeader
         record={details}
@@ -481,7 +478,6 @@ const GrnDetailsPage = () => {
 
 
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

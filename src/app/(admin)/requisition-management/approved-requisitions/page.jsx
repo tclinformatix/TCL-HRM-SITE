@@ -4,10 +4,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
-import { useModulePermissions } from '@/hooks/useModulePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
@@ -24,31 +23,14 @@ import { useRequisitionTableConfig } from '../hooks/useRequisitionTableConfig'
 import RaiseForPoModal from './modals/RaiseForPoModal'
 import { raisedRequisitionApi } from '../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 
-const FEATURE_NAME = 'approved-requisitions'
-
-const getTodayDateString = () => {
-  const today = new Date()
-  const yyyy = today.getFullYear()
-  const mm = String(today.getMonth() + 1).padStart(2, '0')
-  const dd = String(today.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd} 23:59:59`
-}
-
 const ApprovedRequisitionsPage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
 
   // 1. Permissions
-  // `approved-requisitions` is a menu key with only a `view` decorator behind it, so it has
-  // only a View permission to grant. The audit history this page opens is served by the
-  // requisition endpoints (`get_requisition_history` / `get_requisition_model_history`),
-  // which are guarded by `requisition-list`, so the two audit actions have to be read from
-  // there — asked of `approved-requisitions` they were always false.
-  const { loading: permissionsLoading, can: approvedPermissions } = useModulePermissions(FEATURE_NAME, ['view'])
-  const { loading: auditPermissionsLoading, can: requisitionPermissions } = useModulePermissions('requisition-list', [
-    'audit-view', 'audit-view-model'
-  ])
-  const { loading: raisedPermissionsLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
+  const { loading: permissionsLoading, can: approvedPermissions } = useModulePermissions()
+  const { loading: auditPermissionsLoading, can: requisitionPermissions } = useModulePermissions('requisition-list')
+  const { loading: raisedPermissionsLoading, can: raisePermissions } = useModulePermissions('raised-requisitions-for-purchase')
 
   // 2. Utils Loader
   const [company, setCompany] = useState('')
@@ -260,14 +242,14 @@ const ApprovedRequisitionsPage = () => {
   }, [router])
 
   return (
-    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || auditPermissionsLoading || raisedPermissionsLoading || initLoading}
-        subName="Requisition Management"
-        title="Approved Requisitions"
-      >
+    <ModuleStateGuard
+      canView={approvedPermissions.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || auditPermissionsLoading || raisedPermissionsLoading || initLoading}
+      subName="Requisition Management"
+      title="Approved Requisitions"
+    >
         <PageTitle title="Approved Requisitions" />
 
         <Row>
@@ -339,9 +321,8 @@ const ApprovedRequisitionsPage = () => {
           error={raiseForPoError}
         />
 
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 

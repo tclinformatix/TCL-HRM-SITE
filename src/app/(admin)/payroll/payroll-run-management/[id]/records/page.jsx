@@ -3,9 +3,8 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { Card, CardBody, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
@@ -40,8 +39,7 @@ const PayrollRunRecordsPage = () => {
     const requestId = params?.id;
     const companyId = searchParams.get('company_id') || '';
 
-    const FEATURE_NAME = 'payroll-run-management';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    const { loading: permissionsLoading, can } = useModulePermissions(undefined, [
         'view',
         'update',
         'export',
@@ -1894,14 +1892,14 @@ const PayrollRunRecordsPage = () => {
 
     const fallbackUrl = `/payroll/payroll-run-management/${requestId}?company_id=${companyId}`;
 
-    if (permissionsLoading || pageLoading) {
-        return <LoadingComponent />;
-    }
-
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <>
-                <PageTitle title="Payroll Spreadsheet View" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Payroll Spreadsheet View"
+            subName="Payroll"
+        >
+            <PageTitle title="Payroll Spreadsheet View" />
 
                 {isCalculating && (
                     <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
@@ -3260,8 +3258,7 @@ const PayrollRunRecordsPage = () => {
                 error={modalError}
             />
 
-        </>
-        </PageAccessGuard >
+        </ModuleStateGuard>
     );
 };
 

@@ -4,9 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Row, Col, Badge, Modal, Card } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
 import StatusBadge from '@/components/ui/StatusBadge';
 import KpiTile from '@/components/ui/KpiTile';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
@@ -23,7 +22,6 @@ import EditLeaveModal from '../modals/EditLeaveModal';
 import LeaveSignatoryModal from '../modals/LeaveSignatoryModal';
 import AppButton from '@/components/ui/AppButton';
 
-const FEATURE_NAME = 'employee-leave-management';
 const LIST_URL = '/leave-management/employee-leave-management';
 
 const getDocInfo = (doc, idx) => {
@@ -86,14 +84,7 @@ const LeaveManagementDetailsPage = () => {
     const searchParams = useSearchParams();
     const leaveId = params?.id;
 
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view',
-        'update',
-        'delete',
-        'export',
-        'audit-view',
-        'audit-view-model',
-    ]);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
@@ -166,16 +157,6 @@ const LeaveManagementDetailsPage = () => {
         router.push(`${LIST_URL}${company ? `?company=${company}` : ''}`);
     };
 
-    if (permissionsLoading || pageLoading) {
-        return (
-            <LoadingComponent
-                subName="Leave Management"
-                title="Leave Request Details"
-                message={permissionsLoading ? 'Checking Permissions...' : 'Loading Details...'}
-            />
-        );
-    }
-
     const employee = details?.employee || {};
     const policy = details?.leave_policy || {};
     const createdBy = details?.created_by || {};
@@ -206,7 +187,12 @@ const LeaveManagementDetailsPage = () => {
     );
 
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || pageLoading}
+            title="Leave Management Details"
+            subName="Leave Management"
+        >
             <PageTitle title={`Leave Request #${leaveId}`} />
 
             <DetailsPageHeader
@@ -534,7 +520,7 @@ const LeaveManagementDetailsPage = () => {
             </Modal>
 
             <ModuleActionModals recordActions={recordActions} />
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

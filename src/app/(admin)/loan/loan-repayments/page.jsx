@@ -8,8 +8,8 @@ import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, Moda
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
 // Searchable Loan Dropdown Component
@@ -322,24 +322,20 @@ const LoanRepaymentPage = () => {
 
     // ✅ PERMISSIONS - Only need view and create since update/delete are not allowed
     const {
-        permissions,
+        can,
         loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('loan-repayments', [
-        'view', 'create'
-    ]);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
+        canView: can.view,
+        canCreate: can.create,
         canUpdate: false, // Explicitly disabled
         canDelete: false, // Explicitly disabled
-        canManage: hasPermission('create'),
-        isReadOnly: hasPermission('view') && !hasPermission('create'),
+        canManage: Boolean(can.create),
+        isReadOnly: can.view && !can.create,
         isSuperUser: isSuperUser
-    }), [hasPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
         setAlert({ show: true, message, type });
@@ -628,50 +624,13 @@ const LoanRepaymentPage = () => {
     const totalPrincipal = repayments.reduce((sum, r) => sum + parseFloat(r.principal_amount || 0), 0);
     const totalInterest = repayments.reduce((sum, r) => sum + parseFloat(r.interest_amount || 0), 0);
 
-    // Loading states
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Loan Repayment Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Loan Repayment Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Loading repayments...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="loan-repayments" requiredAction="view">
-            <>
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Loan Repayment Management"
+            subName="Payroll Services"
+        >
                 <PageTitle title="Loan Repayment Management" />
 
                 {/* Alert */}
@@ -1348,8 +1307,7 @@ const LoanRepaymentPage = () => {
                         background-color: #e9ecef;
                     }
                 `}</style>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

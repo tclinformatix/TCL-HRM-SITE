@@ -3,8 +3,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BaseURL from '@/components/utils/BaseURL';
@@ -16,21 +16,22 @@ const CompanySalaryAppraisalSettingsPage = () => {
 
     // Permissions
     const {
-        permissions,
+        can,
+        canView,
         loading: permissionsLoading,
         hasPermission,
         hasAnyPermission,
         isSuperUser
-    } = usePagePermissions('company-salary-appraisal-settings', ['view', 'create', 'update', 'delete']);
+    } = useModulePermissions();
 
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // State Management
     const [settings, setSettings] = useState([]);
@@ -370,56 +371,25 @@ const CompanySalaryAppraisalSettingsPage = () => {
     }, [searchTerm, selectedCompany]);
 
     useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
+        if (!permissionsLoading && can.view) {
             const loadData = async () => {
                 setLoading(true);
                 await Promise.all([fetchSettings(), fetchUtilsData()]);
                 setLoading(false);
             };
             loadData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
+        } else if (!permissionsLoading && !can.view) {
             setLoading(false);
         }
-    }, [permissionsLoading, uiPermissions.canView, fetchSettings, fetchUtilsData]);
-
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Company Settings" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Checking permissions...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Company Settings" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading settings...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
+    }, [permissionsLoading, can.view, fetchSettings, fetchUtilsData]);
 
     return (
-        <PageAccessGuard featureName="company-salary-appraisal-settings" requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Company Settings"
+            subName="Salary Appraisal"
+        >
             <>
                 <PageTitle title="Company Settings" />
 
@@ -1240,7 +1210,7 @@ const CompanySalaryAppraisalSettingsPage = () => {
                     </Modal.Footer>
                 </Modal>
             </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

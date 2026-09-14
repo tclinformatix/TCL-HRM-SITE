@@ -1,10 +1,8 @@
 import { useMemo } from 'react'
 import useModulePermissions from '@/hooks/useModulePermissions'
 
-const ACTIONS = ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']
-
 export const usePageSetup = (featureName = 'supplier') => {
-  const { loading: permissionsLoading, can } = useModulePermissions(featureName, ACTIONS)
+  const { loading: permissionsLoading, can, isSuperUser } = useModulePermissions(featureName)
 
   const uiPermissions = useMemo(
     () => ({
@@ -12,11 +10,13 @@ export const usePageSetup = (featureName = 'supplier') => {
       canCreate: can.create,
       canUpdate: can.update,
       canDelete: can.delete,
-      canAuditView: can.auditView,
-      canAuditViewModel: can.auditViewModel,
+      canAuditView: can.audit_view || can.auditView,
+      canAuditViewModel: can.audit_view_model || can.auditViewModel,
+      isSuperUser,
     }),
-    [can],
+    [can, isSuperUser],
   )
 
-  return { uiPermissions, permissionsLoading }
+  return { uiPermissions, permissionsLoading, can }
 }
+

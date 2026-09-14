@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -18,9 +17,7 @@ import { employeeRegularizationApi } from './utils/employeeRegularizationApi';
 import { useEmployeeRegularizationTableConfig } from './hooks/useEmployeeRegularizationTableConfig';
 
 const EmployeeRegularizationPage = () => {
-    const FEATURE_NAME = 'attendance-regularization';
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'], []);
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+    const { loading: permissionsLoading, can } = useModulePermissions();
 
     // 1. Dropdown Filters Schema
     const dropdownFields = useMemo(() => ({
@@ -122,12 +119,13 @@ const EmployeeRegularizationPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
     });
 
-    if (permissionsLoading) {
-        return null;
-    }
-
     return (
-        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || initLoading}
+            subName="Attendance"
+            title="Employee Regularization Requests"
+        >
             <PageTitle title="Employee Regularization Requests" />
 
             <Row className="g-3">
@@ -165,14 +163,8 @@ const EmployeeRegularizationPage = () => {
             </Row>
 
             <ModuleActionModals recordActions={recordActions} />
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 
-const ProtectedEmployeeRegularizationPage = () => (
-    <ModuleStateGuard>
-        <EmployeeRegularizationPage />
-    </ModuleStateGuard>
-);
-
-export default ProtectedEmployeeRegularizationPage;
+export default EmployeeRegularizationPage;

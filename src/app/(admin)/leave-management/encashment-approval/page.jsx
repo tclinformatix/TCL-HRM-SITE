@@ -5,8 +5,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -131,24 +131,23 @@ const EncashmentApprovalPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS: Hook for encashment-approval permissions
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('encashment-approval', ['view', 'approve', 'reject', 'override']);
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions(undefined, [
+        'view',
+        'approve',
+        'reject',
+        'override'
+    ]);
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canApprove: hasPermission('approve'),
-        canReject: hasPermission('reject'),
-        canOverride: hasPermission('override'),
-        canManage: hasAnyPermission(['approve', 'reject']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['approve', 'reject', 'override']),
+        canView: can.view,
+        canApprove: can.approve,
+        canReject: can.reject,
+        canOverride: can.override,
+        canManage: Boolean(can.approve || can.reject),
+        isReadOnly: can.view && !(can.approve || can.reject || can.override),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -518,22 +517,17 @@ const EncashmentApprovalPage = () => {
         };
     }, [signatoryRequests]);
 
-    // ✅ RENDER: Loading State
-    if (permissionsLoading) {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Spinner animation="border" variant="primary" />
-            </div>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="encashment-approval" requiredAction="view">
-            <>
-                <PageTitle
-                    title="Encashment Approvals"
-                    subName="Leave Management"
-                />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Encashment Approvals"
+            subName="Leave Management"
+        >
+            <PageTitle
+                title="Encashment Approvals"
+                subName="Leave Management"
+            />
 
                 {/* ✅ Alert */}
                 {alert.show && (
@@ -1323,8 +1317,7 @@ const EncashmentApprovalPage = () => {
                         </AppButton>
                     </Modal.Footer>
                 </Modal>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

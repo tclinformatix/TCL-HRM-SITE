@@ -5,8 +5,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Card, CardBody, CardFooter, CardHeader, CardTitle, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { usePagePermissions } from '@/hooks/usePermissions';
-import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 
@@ -139,26 +139,23 @@ const MultiSelectEmployeeDropdown = ({
                                 <button
                                     key={employee.employee_id}
                                     type="button"
-                                    className={`dropdown-item d-flex align-items-center ${isSelected ? 'active' : ''}`}
+                                    className={`dropdown-item d-flex align-items-center justify-content-between py-2 ${
+                                        isSelected ? 'bg-primary text-white' : ''
+                                    }`}
                                     onClick={(e) => {
-                                        e.stopPropagation();
+                                        e.preventDefault();
                                         handleToggleEmployee(employee.employee_id);
                                     }}
                                 >
-                                    <div className="me-2">
-                                        <div className={`avatar-xs ${isSelected ? 'bg-secondary bg-opacity-25' : 'bg-primary bg-opacity-10'} rounded-circle d-flex align-items-center justify-content-center`}>
-                                            <IconifyIcon
-                                                icon={isSelected ? "solar:check-circle-bold" : "solar:user-broken"}
-                                                className={isSelected ? "text-secondary fs-12" : "text-primary fs-12"}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="flex-grow-1">
+                                    <div>
                                         <div className="fw-medium">{employee.employee_full_name}</div>
-                                        <small className={isSelected ? "text-secondary-50" : "text-muted"}>
-                                            ID: {employee.employee_id}
+                                        <small className={isSelected ? 'text-white-50' : 'text-muted'}>
+                                            ID: {employee.employee_id} {employee.designation && `• ${employee.designation}`}
                                         </small>
                                     </div>
+                                    {isSelected && (
+                                        <IconifyIcon icon="solar:check-circle-bold" className="fs-18" />
+                                    )}
                                 </button>
                             );
                         })
@@ -174,24 +171,18 @@ const EncashmentSignatoryLayerPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
 
     // ✅ PERMISSIONS: Hook for encashment-signatory-layers permissions
-    const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('encashment-signatory-layers', ['view', 'create', 'update', 'delete']);
+    const { can, canView, loading: permissionsLoading, isSuperUser } = useModulePermissions();
 
     // ✅ PERMISSIONS: UI permissions object
     const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
+        canView: can.view,
+        canCreate: can.create,
+        canUpdate: can.update,
+        canDelete: can.delete,
+        canManage: Boolean(can.create || can.update || can.delete),
+        isReadOnly: can.view && !(can.create || can.update || can.delete),
         isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    }), [can, isSuperUser]);
 
     // State Management
     const [companies, setCompanies] = useState([]);
@@ -581,19 +572,14 @@ const EncashmentSignatoryLayerPage = () => {
         setCurrentPage(1);
     }, [selectedCompany, searchTerm]);
 
-    // ✅ RENDER: Loading State
-    if (permissionsLoading) {
-        return (
-            <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-                <Spinner animation="border" variant="primary" />
-            </div>
-        );
-    }
-
     return (
-        <PageAccessGuard featureName="encashment-signatory-layers" requiredAction="view">
-            <>
-                <PageTitle title="Encashment Signatory Layers" subName="Leave Management" />
+        <ModuleStateGuard
+            canView={can.view}
+            initLoading={permissionsLoading || loading}
+            title="Encashment Signatory Layers"
+            subName="Leave Management"
+        >
+            <PageTitle title="Encashment Signatory Layers" subName="Leave Management" />
 
                 {/* ✅ Alert */}
                 {alert.show && (
@@ -1119,8 +1105,7 @@ const EncashmentSignatoryLayerPage = () => {
                         </AppButton>
                     </Modal.Footer>
                 </Modal>
-            </>
-        </PageAccessGuard>
+        </ModuleStateGuard>
     );
 };
 

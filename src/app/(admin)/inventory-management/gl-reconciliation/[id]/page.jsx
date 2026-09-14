@@ -3,10 +3,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Row, Col, Badge, Button, Alert, Modal, Form } from 'react-bootstrap'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModalActions from '@/components/modals/ModalActions'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -16,7 +15,6 @@ import VarianceWaterfall from '../components/VarianceWaterfall'
 import RouteLineModal from '../components/RouteLineModal'
 import { bucketMeta, fmtMoney, isMaterial, STATUS_VARIANT } from '../components/reconHelpers'
 
-const FEATURE = 'inventory-gl-reconciliation'
 
 /**
  * Rebuild the flat line list the API returns into the bucket shape the waterfall
@@ -102,7 +100,7 @@ const ReconciliationDetail = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const company = searchParams.get('company') || ''
-  const { loading: permissionsLoading, can } = useModulePermissions(FEATURE, ['view', 'create', 'update', 'approve'])
+  const { loading: permissionsLoading, can } = useModulePermissions('inventory-gl-reconciliation')
 
   const [recon, setRecon] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -176,19 +174,19 @@ const ReconciliationDetail = () => {
     [routeBucket],
   )
 
-  if (permissionsLoading || loading) {
-    return <LoadingComponent subName="Inventory Management" title="Inventory GL Reconciliation" message="Loading…" />
-  }
-  if (!recon) {
-    return <div className="text-center py-5 text-muted">Reconciliation not found.</div>
-  }
-
-  const blockedFromSignoff = isMaterial(recon.residual_variance) || isMaterial(recon.subledger_drift)
-  const canSignOff = !blockedFromSignoff || !!recon.override_reason
+  const blockedFromSignoff = isMaterial(recon?.residual_variance) || isMaterial(recon?.subledger_drift)
+  const canSignOff = !blockedFromSignoff || !!recon?.override_reason
 
   return (
-    <PageAccessGuard featureName={FEATURE} requiredAction="view">
-      <PageTitle title={`Reconciliation ${recon.reconciliation_no}`} />
+    <ModuleStateGuard
+      canView={can.view}
+      initLoading={permissionsLoading || loading}
+      title={recon ? `Reconciliation ${recon.reconciliation_no}` : 'Reconciliation Details'}
+      subName="Inventory Management"
+    >
+      {recon && (
+        <>
+          <PageTitle title={`Reconciliation ${recon.reconciliation_no}`} />
 
       <div className="d-flex flex-column gap-3">
         {/* Header */}
@@ -387,7 +385,9 @@ const ReconciliationDetail = () => {
         variant="warning"
         onConfirm={(reason) => act(() => glReconciliationApi.setOverride(recon.id, reason), 'Override recorded.')}
       />
-    </PageAccessGuard>
+        </>
+      )}
+    </ModuleStateGuard>
   )
 }
 

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, Col, Row, Form, Badge, Tab } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -37,13 +36,11 @@ const ItemDetailsPage = () => {
   const supplierModal = useModal()
   const deleteSupplierConfirm = useModal()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('item', [
-    'view', 'create', 'update', 'delete', 'audit-view'
-  ])
-  const { loading: uomPermLoading, can: canUom } = useModulePermissions('unit-of-measurement', ['view'])
-  const { loading: uomConvPermLoading, can: canUomConv } = useModulePermissions('uom-conversion', ['view'])
-  const { loading: serialPermLoading, can: canSerial } = useModulePermissions('serial', ['view'])
-  const { loading: batchPermLoading, can: canBatch } = useModulePermissions('batch', ['view'])
+  const { loading: permissionsLoading, can } = useModulePermissions('item')
+  const { loading: uomPermLoading, can: canUom } = useModulePermissions('unit-of-measurement')
+  const { loading: uomConvPermLoading, can: canUomConv } = useModulePermissions('uom-conversion')
+  const { loading: serialPermLoading, can: canSerial } = useModulePermissions('serial')
+  const { loading: batchPermLoading, can: canBatch } = useModulePermissions('batch')
 
   const [details, setDetails] = useState(null)
   const [suppliers, setSuppliers] = useState([])
@@ -584,16 +581,15 @@ const ItemDetailsPage = () => {
   }
 
   return (
-    <PageAccessGuard featureName="item" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={allPermissionsLoading || pageLoading}
-        subName="Inventory Management"
-        title="Item Details"
-        message={allPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
-        <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={allPermissionsLoading || pageLoading}
+      subName="Inventory Management"
+      title="Item Details"
+      message={allPermissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title={isEditing ? 'Edit Item' : 'Item Details'} />
 
       {/* Header and main actions */}
       <DetailsPageHeader
@@ -1216,8 +1212,7 @@ const ItemDetailsPage = () => {
         itemName={selectedSupplierLink?.supplier_name}
         submitting={submitting}
       />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+    </ModuleStateGuard>
   )
 }
 

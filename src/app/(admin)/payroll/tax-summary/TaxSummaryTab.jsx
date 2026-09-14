@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row, Card, CardBody, CardHeader, CardTitle, Badge, Dropdown, Spinner } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -356,15 +355,14 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   })
 
   return (
-    <PageAccessGuard featureName="tax-summary" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Payroll Management"
-        title="Tax Summary"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Payroll Management"
+      title="Tax Summary"
+    >
         {!isTab && <PageTitle title="Tax Summary" />}
 
         <Row>
@@ -693,7 +691,6 @@ export const TaxSummaryTab = ({ isTab = false }) => {
         />
 
       </ModuleStateGuard>
-    </PageAccessGuard>
   )
 }
 

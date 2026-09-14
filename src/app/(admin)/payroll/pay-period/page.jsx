@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -30,9 +29,7 @@ const PayPeriodPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('pay-period', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions()
 
   // Company state & choices loading
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
@@ -275,106 +272,105 @@ const PayPeriodPage = () => {
   }, [choices.status])
 
   return (
-    <PageAccessGuard featureName="pay-period" requiredAction="view">
-      <ModuleStateGuard
-        apiError={apiError}
-        setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
-        subName="Payroll Management"
-        title="Pay Period"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
-        <PageTitle title="Pay Periods" />
+    <ModuleStateGuard
+      canView={can.view}
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading || initLoading}
+      subName="Payroll Management"
+      title="Pay Period"
+      message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+      <PageTitle title="Pay Periods" />
 
-        <Row>
-          <Col xl={12}>
-            <PayPeriodFilters
-              companies={companies}
-              company={company}
-              onCompanyChange={handleCompanyFilterChange}
-              statusOptions={statusOptions}
-              status={activeFilters.status || ''}
-              onStatusChange={(value) => handleFilterChange('status', value)}
-              onResetFilters={handleClearFilters}
-              isResetDisabled={!searchText && activeFilterCount === 0}
-              canCreate={can.create}
-              onCreateClick={createModal.show}
-              onGenerateClick={generateModal.show}
-              canAuditViewModel={can.auditViewModel}
-              onOpenHistory={recordActions.modelHistoryModal.show}
-              isSelectionMode={isSelectionMode}
-              onToggleSelectionMode={() => setIsSelectionMode((prev) => !prev)}
-              selectedCount={selectedIds.length}
-              onBulkStatusUpdateClick={bulkStatusModal.show}
-            />
+      <Row>
+        <Col xl={12}>
+          <PayPeriodFilters
+            companies={companies}
+            company={company}
+            onCompanyChange={handleCompanyFilterChange}
+            statusOptions={statusOptions}
+            status={activeFilters.status || ''}
+            onStatusChange={(value) => handleFilterChange('status', value)}
+            onResetFilters={handleClearFilters}
+            isResetDisabled={!searchText && activeFilterCount === 0}
+            canCreate={can.create}
+            onCreateClick={createModal.show}
+            onGenerateClick={generateModal.show}
+            canAuditViewModel={can.auditViewModel}
+            onOpenHistory={recordActions.modelHistoryModal.show}
+            isSelectionMode={isSelectionMode}
+            onToggleSelectionMode={() => setIsSelectionMode((prev) => !prev)}
+            selectedCount={selectedIds.length}
+            onBulkStatusUpdateClick={bulkStatusModal.show}
+          />
 
-            <SmartTableSection
-              data={payPeriods}
-              columns={columns}
-              actions={actions}
-              can={can}
-              searchPlaceholder={searchPlaceholder}
-              pagination={pagination}
-              tableLoading={tableLoading}
-              searchText={searchText}
-              onSearchChange={setSearchText}
-              pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={handlePageChange}
-              company={company}
-              onRowClick={handleOpenDetail}
-              emptyText="No Pay Period Records Found."
-              selectCompanyText="Select A Company To Load Pay Period Records."
-            />
-          </Col>
-        </Row>
+          <SmartTableSection
+            data={payPeriods}
+            columns={columns}
+            actions={actions}
+            can={can}
+            searchPlaceholder={searchPlaceholder}
+            pagination={pagination}
+            tableLoading={tableLoading}
+            searchText={searchText}
+            onSearchChange={setSearchText}
+            pageSize={pageSize}
+            onPageSizeChange={handlePageSizeChange}
+            onPageChange={handlePageChange}
+            company={company}
+            onRowClick={handleOpenDetail}
+            emptyText="No Pay Period Records Found."
+            selectCompanyText="Select A Company To Load Pay Period Records."
+          />
+        </Col>
+      </Row>
 
-        <CreatePayPeriodModal
-          show={createModal.open}
-          onHide={createModal.hide}
-          onSubmit={handleCreate}
-          companies={companies}
-          companyId={company}
-          statusOptions={statusOptions}
-          submitting={submitting}
-        />
+      <CreatePayPeriodModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        onSubmit={handleCreate}
+        companies={companies}
+        companyId={company}
+        statusOptions={statusOptions}
+        submitting={submitting}
+      />
 
-        <EditPayPeriodModal
-          show={editModal.open}
-          onHide={handleCloseEdit}
-          onSubmit={handleUpdate}
-          record={editingRecord}
-          companies={companies}
-          statusOptions={statusOptions}
-          submitting={submitting}
-        />
+      <EditPayPeriodModal
+        show={editModal.open}
+        onHide={handleCloseEdit}
+        onSubmit={handleUpdate}
+        record={editingRecord}
+        companies={companies}
+        statusOptions={statusOptions}
+        submitting={submitting}
+      />
 
-        <GeneratePeriodsModal
-          show={generateModal.open}
-          onHide={generateModal.hide}
-          onSubmit={handleGenerate}
-          companies={companies}
-          companyId={company}
-          submitting={submitting}
-        />
+      <GeneratePeriodsModal
+        show={generateModal.open}
+        onHide={generateModal.hide}
+        onSubmit={handleGenerate}
+        companies={companies}
+        companyId={company}
+        submitting={submitting}
+      />
 
-        <BulkStatusUpdateModal
-          show={bulkStatusModal.open}
-          onHide={bulkStatusModal.hide}
-          onSubmit={handleBulkStatusUpdate}
-          selectedCount={selectedIds.length}
-          statusOptions={statusOptions}
-          submitting={submitting}
-        />
+      <BulkStatusUpdateModal
+        show={bulkStatusModal.open}
+        onHide={bulkStatusModal.hide}
+        onSubmit={handleBulkStatusUpdate}
+        selectedCount={selectedIds.length}
+        statusOptions={statusOptions}
+        submitting={submitting}
+      />
 
-        <ViewPayPeriodModal
-          show={viewModal.open}
-          onHide={handleCloseView}
-          recordId={viewingRecordId}
-        />
+      <ViewPayPeriodModal
+        show={viewModal.open}
+        onHide={handleCloseView}
+        recordId={viewingRecordId}
+      />
 
-        <ModuleActionModals recordActions={recordActions} />
-      </ModuleStateGuard>
-    </PageAccessGuard>
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 
