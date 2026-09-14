@@ -36,7 +36,9 @@ const CustomRangeExportModal = ({
 
   const handleStartDateChange = (val) => {
     setStartDate(val)
-    if (val && endDate && val > endDate) {
+    if (!val) {
+      setEndDate('')
+    } else if (endDate && val > endDate) {
       setEndDate(val)
     }
   }
@@ -172,8 +174,9 @@ const CustomRangeExportModal = ({
               type="date"
               value={endDate}
               onChange={(e) => handleEndDateChange(e.target.value)}
-              min={startDate}
+              min={startDate || undefined}
               max={todayStr}
+              disabled={!startDate}
               required
             />
           </Form.Group>
