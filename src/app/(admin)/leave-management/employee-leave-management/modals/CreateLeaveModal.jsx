@@ -23,8 +23,6 @@ const CreateLeaveModal = ({
     submitting = false,
     formErrors = {},
 }) => {
-    const today = new Date().toISOString().split('T')[0];
-
     const [formData, setFormData] = useState({
         company: preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''),
         employee: '',
@@ -171,12 +169,6 @@ const CreateLeaveModal = ({
     // Server verdict, covering every year a cross-year request touches.
     const isExceedingUsable = !previewAllowsSubmit;
 
-    // Validate past dates constraint
-    const isPastDateInvalid =
-        !selectedPolicy?.allow_previous_date &&
-        formData.leave_start_date &&
-        formData.leave_start_date < today;
-
     // Handle file attachments
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files.length > 0) {
@@ -199,8 +191,7 @@ const CreateLeaveModal = ({
             !formData.leave_end_date ||
             !formData.leave_reason.trim() ||
             isExceedingUsable ||
-            hasZeroUsable ||
-            isPastDateInvalid
+            hasZeroUsable
         ) {
             return;
         }
@@ -238,7 +229,6 @@ const CreateLeaveModal = ({
         !formData.leave_reason.trim() ||
         isExceedingUsable ||
         hasZeroUsable ||
-        isPastDateInvalid ||
         (formData.leave_start_date &&
             formData.leave_end_date &&
             formData.leave_end_date < formData.leave_start_date);
@@ -429,7 +419,6 @@ const CreateLeaveModal = ({
                         label="Start Date"
                         required
                         value={formData.leave_start_date}
-                        min={selectedPolicy?.allow_previous_date ? undefined : today}
                         disabled={!formData.leave_policy || loadingBreakdown || hasZeroUsable}
                         onChange={(e) => {
                             const newStart = e.target.value;
@@ -459,7 +448,7 @@ const CreateLeaveModal = ({
                         label="End Date"
                         required
                         value={formData.leave_end_date}
-                        min={formData.leave_start_date || (selectedPolicy?.allow_previous_date ? undefined : today)}
+                        min={formData.leave_start_date || undefined}
                         disabled={!formData.leave_policy || !formData.leave_start_date || loadingBreakdown || hasZeroUsable}
                         onChange={(e) => setFormData((prev) => ({ ...prev, leave_end_date: e.target.value }))}
                         isInvalid={!!formErrors.leave_end_date}

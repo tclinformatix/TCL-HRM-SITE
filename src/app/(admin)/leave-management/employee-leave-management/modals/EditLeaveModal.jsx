@@ -19,8 +19,6 @@ const EditLeaveModal = ({
     submitting = false,
     formErrors = {},
 }) => {
-    const today = new Date().toISOString().split('T')[0];
-
     const [formData, setFormData] = useState({
         leave_start_date: '',
         leave_end_date: '',
@@ -247,7 +245,6 @@ const EditLeaveModal = ({
                         label="Start Date"
                         required
                         value={formData.leave_start_date}
-                        min={policy?.allow_previous_date ? undefined : today}
                         disabled={loadingBreakdown || hasZeroUsable}
                         onChange={(e) => {
                             const newStart = e.target.value;
@@ -277,7 +274,7 @@ const EditLeaveModal = ({
                         label="End Date"
                         required
                         value={formData.leave_end_date}
-                        min={formData.leave_start_date || (policy?.allow_previous_date ? undefined : today)}
+                        min={formData.leave_start_date || undefined}
                         disabled={!formData.leave_start_date || loadingBreakdown || hasZeroUsable}
                         onChange={(e) => setFormData((prev) => ({ ...prev, leave_end_date: e.target.value }))}
                         isInvalid={!!formErrors.leave_end_date}
