@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Modal } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const EmployeePhotoModal = ({
     show,
@@ -18,45 +18,44 @@ const EmployeePhotoModal = ({
     onChangePhoto,
     isDark = false,
 }) => {
-    const handleDownloadPhoto = async () => {
-        if (!photoSrc) return;
-        try {
-            const response = await fetch(photoSrc);
-            const blob = await response.blob();
-            const blobUrl = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            const ext = photoSrc.includes('.png') ? 'png' : 'jpg';
-            a.download = `${employeeId || 'employee'}_photo.${ext}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(blobUrl);
-        } catch (err) {
-            window.open(photoSrc, '_blank');
-        }
-    };
+    const modalTitle = (
+        <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
+            <span className="fs-15 fw-bold">{employeeName}</span>
+            {employeeId && (
+                <span className={`badge border font-monospace fs-11 px-2 py-0.5 ms-1 ${isDark ? 'bg-dark text-light border-secondary' : 'bg-light text-secondary'}`}>
+                    #{employeeId}
+                </span>
+            )}
+        </div>
+    );
 
     return (
-        <Modal
+        <AppModal
             show={show}
             onHide={onHide}
             centered
             size="md"
-            contentClassName={isDark ? 'bg-dark text-light border-secondary' : ''}
+            title={modalTitle}
+            showSubmit={false}
+            cancelLabel="Close"
+            cancelVariant="outline-secondary"
+            extraRight={
+                canUpdate && onChangePhoto ? (
+                    <AppButton
+                        variant="soft-primary"
+                        icon="solar:camera-bold"
+                        onClick={() => {
+                            onHide();
+                            onChangePhoto();
+                        }}
+                    >
+                        Change Photo
+                    </AppButton>
+                ) : null
+            }
         >
-            <Modal.Header closeButton closeVariant={isDark ? 'white' : undefined} className="border-0 pb-0">
-                <Modal.Title className="fs-15 fw-bold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
-                    <span>{employeeName}</span>
-                    {employeeId && (
-                        <span className="badge bg-light text-secondary border font-monospace fs-11 px-2 py-0.5 ms-1">
-                            #{employeeId}
-                        </span>
-                    )}
-                </Modal.Title>
-            </Modal.Header>
-            <Modal.Body className="pt-3 pb-3 text-center">
+            <div className="text-center">
                 {/* Photo Container */}
                 <div
                     className="position-relative mx-auto rounded-3 overflow-hidden d-flex align-items-center justify-content-center"
@@ -99,56 +98,8 @@ const EmployeePhotoModal = ({
                         </>
                     )}
                 </div>
-            </Modal.Body>
-            <Modal.Footer className="border-0 pt-0 d-flex justify-content-between">
-                <div className="d-flex gap-2">
-                    {photoSrc && (
-                        <>
-                            <AppButton
-                                variant="outline-secondary"
-                                size="sm"
-                                icon="solar:arrow-right-up-broken"
-                                onClick={() => window.open(photoSrc, '_blank')}
-                                title="Open photo in full tab"
-                            >
-                                Full Size
-                            </AppButton>
-                            <AppButton
-                                variant="outline-secondary"
-                                size="sm"
-                                icon="solar:download-minimalistic-broken"
-                                onClick={handleDownloadPhoto}
-                                title="Download photo"
-                            >
-                                Download
-                            </AppButton>
-                        </>
-                    )}
-                </div>
-                <div className="d-flex gap-2">
-                    {canUpdate && onChangePhoto && (
-                        <AppButton
-                            variant="soft-primary"
-                            size="sm"
-                            icon="solar:camera-bold"
-                            onClick={() => {
-                                onHide();
-                                onChangePhoto();
-                            }}
-                        >
-                            Change Photo
-                        </AppButton>
-                    )}
-                    <AppButton
-                        variant="light"
-                        size="sm"
-                        onClick={onHide}
-                    >
-                        Close
-                    </AppButton>
-                </div>
-            </Modal.Footer>
-        </Modal>
+            </div>
+        </AppModal>
     );
 };
 
