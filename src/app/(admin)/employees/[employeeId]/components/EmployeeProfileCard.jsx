@@ -5,7 +5,6 @@ import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import EditButton from '@/components/ui/EditButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { showToast } from '@/utils/toast';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -15,7 +14,6 @@ import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
-import EditEmployeeProfileModal from '../modals/EditEmployeeProfileModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -48,7 +46,6 @@ const EmployeeProfileCard = ({
     }, [employee?.employee_photo]);
 
     // Modal States
-    const [showEditModal, setShowEditModal] = useState(false);
     const [showViewImageModal, setShowViewImageModal] = useState(false);
 
     const companyId = employee?.employee_company?.id || employee?.employee_company || '';
@@ -352,18 +349,6 @@ const EmployeeProfileCard = ({
                         borderBottom: isDark ? '1px solid #334155' : '1px solid #eef2f7',
                     }}
                 >
-                    {/* Edit button in top-right */}
-                    {canUpdate && (
-                        <div style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 3 }}>
-                            <EditButton
-                                onClick={() => setShowEditModal(true)}
-                                label=""
-                                size="xs"
-                                title="Edit Profile"
-                            />
-                        </div>
-                    )}
-
                     {/* Main Identity Row */}
                     <div className="d-flex align-items-center gap-2">
                         {/* Avatar on the left */}
@@ -550,15 +535,6 @@ const EmployeeProfileCard = ({
                     </div>
                 </div>
             </div>
-
-            {/* Edit Profile Modal */}
-            <EditEmployeeProfileModal
-                show={showEditModal}
-                onHide={() => setShowEditModal(false)}
-                employee={employee}
-                employeeId={employeeId}
-                onRefresh={onRefresh}
-            />
 
             {/* View Employee Photo Modal */}
             <EmployeePhotoModal
