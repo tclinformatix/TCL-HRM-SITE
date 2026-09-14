@@ -71,67 +71,88 @@ const BankInfoTab = ({ employee, onRefresh }) => {
         account_number: '',
         account_type: ''
     });
+    const [formErrors, setFormErrors] = useState({});
 
     if (!employee) return null;
 
     const handleStartEditBank = () => {
         const info = employee.bank_information || {};
+        const employeeFullName = [employee.employee_first_name, employee.employee_last_name].filter(Boolean).join(' ');
         setBankForm({
             bank_name: info.bank_name || '',
             branch_name: info.branch_name || '',
             bank_address: info.bank_address || '',
-            account_holder_name: info.account_holder_name || '',
+            account_holder_name: info.account_holder_name || employeeFullName || '',
             account_number: info.account_number || '',
             account_type: info.account_type || accountTypeOptions[0]?.value || ''
         });
+        setFormErrors({});
         setIsEditingBank(true);
     };
 
     const handleCancelEditBank = () => {
+        setFormErrors({});
         setIsEditingBank(false);
+    };
+
+    const validateBankForm = () => {
+        const errors = {};
+        const hasAny = bankForm.bank_name?.trim() ||
+                        bankForm.branch_name?.trim() ||
+                        bankForm.account_holder_name?.trim() ||
+                        bankForm.account_number?.trim() ||
+                        bankForm.bank_address?.trim();
+
+        if (hasAny) {
+            if (!bankForm.bank_name?.trim()) {
+                errors.bank_name = 'Bank name is required.';
+            }
+            if (!bankForm.branch_name?.trim()) {
+                errors.branch_name = 'Branch name is required.';
+            }
+            if (!bankForm.account_holder_name?.trim()) {
+                errors.account_holder_name = 'Account holder name is required.';
+            }
+            if (!bankForm.account_number?.trim()) {
+                errors.account_number = 'Account number is required.';
+            } else {
+                const accNum = bankForm.account_number.trim();
+                if (accNum.length < 6 || accNum.length > 50) {
+                    errors.account_number = 'Account number must be between 6 and 50 characters long.';
+                } else if (!/^\d+(-\d+)?$/.test(accNum)) {
+                    errors.account_number = 'Account number must contain digits only, with at most one hyphen.';
+                }
+            }
+        }
+
+        setFormErrors(errors);
+        return Object.keys(errors).length === 0;
     };
 
     const handleSaveBank = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
+
+        if (!validateBankForm()) {
+            showToast('Please correct the errors in the form.', 'danger');
+            return;
+        }
+
         setSubmittingBank(true);
 
         try {
             const hasBankInfo = !!employee.bank_information;
 
-            const hasAny = bankForm.bank_name?.trim() ||
-                            bankForm.branch_name?.trim() ||
-                            bankForm.account_holder_name?.trim() ||
-                            bankForm.account_number?.trim();
-
-            if (hasAny) {
-                if (!bankForm.bank_name?.trim()) {
-                    throw new Error('Bank name is required.');
-                }
-                if (!bankForm.branch_name?.trim()) {
-                    throw new Error('Branch name is required.');
-                }
-                if (!bankForm.account_holder_name?.trim()) {
-                    throw new Error('Account holder name is required.');
-                }
-                if (!bankForm.account_number?.trim()) {
-                    throw new Error('Account number is required.');
-                }
-
-                // Account number validation: 6-50 characters, digits with at most 1 hyphen
-                const accNum = bankForm.account_number.trim();
-                if (accNum.length < 6 || accNum.length > 50) {
-                    throw new Error('Account number must be between 6 and 50 characters long.');
-                }
-                if (!/^\d+(-\d+)?$/.test(accNum)) {
-                    throw new Error('Account number must contain digits only, with at most one hyphen.');
-                }
+            let accHolder = bankForm.account_holder_name?.trim();
+            if (!accHolder) {
+                const employeeFullName = [employee.employee_first_name, employee.employee_last_name].filter(Boolean).join(' ');
+                if (employeeFullName) accHolder = employeeFullName;
             }
 
             const body = {
                 bank_name: bankForm.bank_name?.trim() || '',
                 branch_name: bankForm.branch_name?.trim() || '',
                 bank_address: bankForm.bank_address?.trim() || '',
-                account_holder_name: bankForm.account_holder_name?.trim() || '',
+                account_holder_name: accHolder || '',
                 account_number: bankForm.account_number?.trim() || '',
                 account_type: bankForm.account_type
             };
@@ -144,6 +165,7 @@ const BankInfoTab = ({ employee, onRefresh }) => {
             }
 
             showToast('Bank information updated successfully', 'success');
+            setFormErrors({});
             setIsEditingBank(false);
             if (onRefresh) {
                 await onRefresh();
@@ -179,40 +201,67 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                 <Row className="gy-3">
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Bank Name</Form.Label>
+                            <Form.Label className="fw-semibold text-dark fs-13">
+                                Bank Name <span className="text-danger">*</span>
+                            </Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Bank Name"
                                 value={bankForm.bank_name}
-                                onChange={(e) => setBankForm(prev => ({ ...prev, bank_name: e.target.value }))}
+                                onChange={(e) => {
+                                    setBankForm(prev => ({ ...prev, bank_name: e.target.value }));
+                                    if (formErrors.bank_name) setFormErrors(prev => ({ ...prev, bank_name: '' }));
+                                }}
+                                isInvalid={!!formErrors.bank_name}
                                 disabled={submittingBank}
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {formErrors.bank_name}
+                            </Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Branch Name</Form.Label>
+                            <Form.Label className="fw-semibold text-dark fs-13">
+                                Branch Name <span className="text-danger">*</span>
+                            </Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Branch Name"
                                 value={bankForm.branch_name}
-                                onChange={(e) => setBankForm(prev => ({ ...prev, branch_name: e.target.value }))}
+                                onChange={(e) => {
+                                    setBankForm(prev => ({ ...prev, branch_name: e.target.value }));
+                                    if (formErrors.branch_name) setFormErrors(prev => ({ ...prev, branch_name: '' }));
+                                }}
+                                isInvalid={!!formErrors.branch_name}
                                 disabled={submittingBank}
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {formErrors.branch_name}
+                            </Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Account Number</Form.Label>
+                            <Form.Label className="fw-semibold text-dark fs-13">
+                                Account Number <span className="text-danger">*</span>
+                            </Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Account Number"
                                 value={bankForm.account_number}
-                                onChange={(e) => setBankForm(prev => ({ ...prev, account_number: e.target.value }))}
+                                onChange={(e) => {
+                                    setBankForm(prev => ({ ...prev, account_number: e.target.value }));
+                                    if (formErrors.account_number) setFormErrors(prev => ({ ...prev, account_number: '' }));
+                                }}
+                                isInvalid={!!formErrors.account_number}
                                 disabled={submittingBank}
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {formErrors.account_number}
+                            </Form.Control.Feedback>
                         </Form.Group>
                     </Col>
 
@@ -222,7 +271,11 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                             <UniversalSearchableDropdown
                                 options={accountTypeOptions}
                                 value={bankForm.account_type}
-                                onChange={(e) => setBankForm(prev => ({ ...prev, account_type: e.target.value }))}
+                                onChange={(e) => {
+                                    const val = e?.target ? e.target.value : e;
+                                    setBankForm(prev => ({ ...prev, account_type: val }));
+                                    if (formErrors.account_type) setFormErrors(prev => ({ ...prev, account_type: '' }));
+                                }}
                                 valueKey="value"
                                 labelKey="label"
                                 placeholder="Select Account Type"
@@ -234,14 +287,26 @@ const BankInfoTab = ({ employee, onRefresh }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Account Holder Name</Form.Label>
+                            <Form.Label className="fw-semibold text-dark fs-13">
+                                Account Holder Name <span className="text-danger">*</span>
+                            </Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Account Holder Name"
                                 value={bankForm.account_holder_name}
-                                onChange={(e) => setBankForm(prev => ({ ...prev, account_holder_name: e.target.value }))}
+                                onChange={(e) => {
+                                    setBankForm(prev => ({ ...prev, account_holder_name: e.target.value }));
+                                    if (formErrors.account_holder_name) setFormErrors(prev => ({ ...prev, account_holder_name: '' }));
+                                }}
+                                isInvalid={!!formErrors.account_holder_name}
                                 disabled={submittingBank}
                             />
+                            <Form.Control.Feedback type="invalid">
+                                {formErrors.account_holder_name}
+                            </Form.Control.Feedback>
+                            <Form.Text className="text-muted fs-11 mt-1 d-block">
+                                Leave blank to auto-fill with employee name
+                            </Form.Text>
                         </Form.Group>
                     </Col>
 
