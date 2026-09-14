@@ -961,13 +961,13 @@ const AttendanceRecordPage = () => {
 
   // Handler to fetch selected report type
   const handleReportTypeSelection = useCallback(
-    (reportType) => {
-      // console.log('Selected report type:', reportType, 'for employee:', selectedEmployeeForReport);
-
+    (reportType, targetDate) => {
       if (!selectedEmployeeForReport) {
         showAlert('No employee selected', 'warning')
         return
       }
+
+      const activeDate = targetDate || selectedDate
 
       // Close selection modal
       setShowReportSelectionModal(false)
@@ -982,11 +982,11 @@ const AttendanceRecordPage = () => {
 
       // Fetch the appropriate report for other types
       if (reportType === 'daily') {
-        fetchEmployeeDailyReport(selectedEmployeeForReport, selectedDate)
+        fetchEmployeeDailyReport(selectedEmployeeForReport, activeDate)
       } else if (reportType === 'weekly') {
-        fetchEmployeeWeeklyReport(selectedEmployeeForReport, selectedDate)
+        fetchEmployeeWeeklyReport(selectedEmployeeForReport, activeDate)
       } else if (reportType === 'monthly') {
-        const month = selectedDate.slice(0, 7) // Extract YYYY-MM
+        const month = activeDate.slice(0, 7) // Extract YYYY-MM
         fetchEmployeeMonthlyReport(selectedEmployeeForReport, month)
       }
 

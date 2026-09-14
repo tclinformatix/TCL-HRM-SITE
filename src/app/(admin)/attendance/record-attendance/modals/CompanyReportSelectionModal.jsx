@@ -1,9 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 
 const CompanyReportSelectionModal = ({
   show,
@@ -13,19 +14,41 @@ const CompanyReportSelectionModal = ({
   selectedDate = '',
   onSelectReportType,
 }) => {
+  const [reportDate, setReportDate] = useState(selectedDate || new Date().toISOString().split('T')[0])
+  const prevCompanyRef = React.useRef(selectedCompany)
+  const prevSelectedDateRef = React.useRef(selectedDate)
+
+  useEffect(() => {
+    // If the modal was completely closed and reopened for a different company or base date, reset
+    if (prevCompanyRef.current !== selectedCompany || prevSelectedDateRef.current !== selectedDate) {
+      setReportDate(selectedDate || new Date().toISOString().split('T')[0])
+      prevCompanyRef.current = selectedCompany
+      prevSelectedDateRef.current = selectedDate
+    }
+  }, [selectedCompany, selectedDate])
+
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
 
-  const formattedDateLong = new Date(selectedDate).toLocaleDateString('en-US', {
+  const safeDateObj = reportDate ? new Date(reportDate) : new Date()
+  const isValidDate = !isNaN(safeDateObj.getTime())
+  const validDateObj = isValidDate ? safeDateObj : new Date()
+
+  const formattedDateLong = validDateObj.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   })
 
-  const formattedMonthYear = new Date(selectedDate).toLocaleDateString('en-US', {
+  const formattedMonthYear = validDateObj.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
   })
+
+  const handleCardClick = (type) => {
+    const activeDate = reportDate || selectedDate || new Date().toISOString().split('T')[0]
+    onSelectReportType?.(type, activeDate)
+  }
 
   return (
     <AppModal
@@ -36,20 +59,34 @@ const CompanyReportSelectionModal = ({
       showSubmit={false}
       cancelLabel="Close"
     >
-      <div className="d-flex align-items-center gap-3 p-3 bg-light rounded-3 mb-4 border border-opacity-10">
-        <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center p-2 flex-shrink-0" style={{ width: '56px', height: '56px' }}>
-          <IconifyIcon icon="solar:buildings-broken" className="fs-32" />
-        </div>
-        <div className="text-start">
-          <h5 className="fw-bold mb-1 text-dark">{companyName}</h5>
-          <div className="d-flex flex-wrap gap-2 align-items-center">
-            <span className="badge bg-soft-secondary text-secondary fw-semibold fs-11">Company ID: {selectedCompany}</span>
+      <div className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 mb-3 border border-opacity-10 flex-wrap gap-3">
+        <div className="d-flex align-items-center gap-3">
+          <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center p-2 flex-shrink-0" style={{ width: '56px', height: '56px' }}>
+            <IconifyIcon icon="solar:buildings-broken" className="fs-32" />
           </div>
+          <div className="text-start">
+            <h5 className="fw-bold mb-1 text-dark">{companyName}</h5>
+            <div className="d-flex flex-wrap gap-2 align-items-center">
+              <span className="badge bg-soft-secondary text-secondary fw-semibold fs-11">Company ID: {selectedCompany}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Universal Date Picker */}
+        <div style={{ minWidth: '180px', maxWidth: '220px' }}>
+          <UniversalDatePicker
+            name="company_report_target_date"
+            label="Target Date"
+            value={reportDate}
+            onChange={(e) => setReportDate(e.target.value)}
+            compact={true}
+            size="sm"
+          />
         </div>
       </div>
 
       <div className="text-center mb-3">
-        <p className="text-muted small">Choose the type of attendance report you want to export for this company</p>
+        <p className="text-muted small mb-0">Choose the type of attendance report you want to export for this company</p>
       </div>
 
       <div className="row g-3">
@@ -57,7 +94,7 @@ const CompanyReportSelectionModal = ({
         <div className="col-md-3">
           <Card
             className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => onSelectReportType('daily')}
+            onClick={() => handleCardClick('daily')}
             style={{ 
               cursor: 'pointer', 
               transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -91,7 +128,7 @@ const CompanyReportSelectionModal = ({
         <div className="col-md-3">
           <Card
             className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => onSelectReportType('summarized')}
+            onClick={() => handleCardClick('summarized')}
             style={{ 
               cursor: 'pointer', 
               transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -125,7 +162,7 @@ const CompanyReportSelectionModal = ({
         <div className="col-md-3">
           <Card
             className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => onSelectReportType('calendar')}
+            onClick={() => handleCardClick('calendar')}
             style={{ 
               cursor: 'pointer', 
               transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -159,7 +196,7 @@ const CompanyReportSelectionModal = ({
         <div className="col-md-3">
           <Card
             className="h-100 cursor-pointer border-2 hover-card border-light shadow-sm"
-            onClick={() => onSelectReportType('custom')}
+            onClick={() => handleCardClick('custom')}
             style={{ 
               cursor: 'pointer', 
               transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',

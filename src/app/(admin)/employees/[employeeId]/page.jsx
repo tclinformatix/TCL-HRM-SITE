@@ -662,7 +662,7 @@ const EmployeeDetailsPage = () => {
         setShowAttendanceReportSelectionModal(true);
     }, [uiPermissions.canView]);
 
-    const handleAttendanceReportTypeSelection = useCallback((reportType) => {
+    const handleAttendanceReportTypeSelection = useCallback((reportType, targetDate) => {
         setShowAttendanceReportSelectionModal(false);
 
         if (reportType === 'custom_range') {
@@ -670,15 +670,15 @@ const EmployeeDetailsPage = () => {
             return;
         }
 
-        const today = new Date().toISOString().split('T')[0];
+        const activeDate = targetDate || new Date().toISOString().split('T')[0];
 
         if (reportType === 'monthly') {
-            const month = today.slice(0, 7);
+            const month = activeDate.slice(0, 7);
             fetchEmployeeMonthlyReport(employeeData.employee_id, month);
         } else if (reportType === 'weekly') {
-            fetchEmployeeWeeklyReport(employeeData.employee_id, today);
+            fetchEmployeeWeeklyReport(employeeData.employee_id, activeDate);
         } else {
-            fetchEmployeeDailyReport(employeeData.employee_id, today);
+            fetchEmployeeDailyReport(employeeData.employee_id, activeDate);
         }
 
         setShowEmployeeAttendanceReportModal(true);
