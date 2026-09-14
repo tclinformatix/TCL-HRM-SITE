@@ -93,7 +93,7 @@ const EditEmployeeProfileModal = ({
     }, [show, employee]);
 
     // Company ID from employee details API (fallback to form when editing)
-    const activeCompanyId = form.employee_company || employee?.employee_company?.toString() || '';
+    const activeCompanyId = form.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
 
     const {
         options: dropdownOptions,

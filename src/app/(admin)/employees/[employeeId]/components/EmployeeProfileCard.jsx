@@ -47,8 +47,7 @@ const EmployeeProfileCard = ({
     }, [employee?.employee_photo]);
 
     // Modal States
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [showViewImageModal, setShowViewImageModal] = useState(false);
+    const companyId = employee?.employee_company?.id || employee?.employee_company || '';
 
     const {
         options: dropdownOptions,
@@ -56,7 +55,7 @@ const EmployeeProfileCard = ({
         employeeApi.getUtils,
         {
             company: {
-                value: employee?.employee_company ? 'true' : '',
+                value: companyId,
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -64,7 +63,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             location: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -72,7 +70,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'name',
             },
             designation: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -80,7 +77,6 @@ const EmployeeProfileCard = ({
                 labelKey: 'title',
             },
             department: {
-                value: employee?.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',

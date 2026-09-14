@@ -78,7 +78,7 @@ const BasicInfoTab = ({
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
     // Company ID from employee details API (fallback to basicForm when editing)
-    const activeCompanyId = basicForm.employee_company || employee?.employee_company?.toString() || '';
+    const activeCompanyId = basicForm.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
 
     const {
         options: dropdownOptions,
