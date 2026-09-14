@@ -23,6 +23,7 @@ const CustomRangeExportModal = ({
   selectedDepartment = '',
   departments = [],
 }) => {
+  const todayStr = new Date().toISOString().split('T')[0]
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
 
@@ -33,12 +34,27 @@ const CustomRangeExportModal = ({
     }
   }, [show])
 
+  const handleStartDateChange = (val) => {
+    setStartDate(val)
+    if (val && endDate && val > endDate) {
+      setEndDate(val)
+    }
+  }
+
+  const handleEndDateChange = (val) => {
+    if (val && startDate && val < startDate) {
+      setStartDate(val)
+    }
+    setEndDate(val)
+  }
+
+  const isInvalidRange = Boolean(startDate && endDate && startDate > endDate)
   const canExportPdf = uiPermissions?.canExport || false
   const canExportExcel = uiPermissions?.canExportExcel || false
   const showExport = canExportPdf || canExportExcel
 
   const handleExportClick = (formatType) => {
-    if (!startDate || !endDate) return
+    if (!startDate || !endDate || isInvalidRange) return
     onSubmit({
       startDate,
       endDate,
@@ -54,7 +70,7 @@ const CustomRangeExportModal = ({
         size="sm"
         className="arrow-none d-inline-flex align-items-center gap-1"
         style={{ height: '32px' }}
-        disabled={!startDate || !endDate || submitting}
+        disabled={!startDate || !endDate || isInvalidRange || submitting}
       >
         {submitting ? (
           <Spinner animation="border" size="sm" className="me-1" />
@@ -66,13 +82,13 @@ const CustomRangeExportModal = ({
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (
-          <Dropdown.Item onClick={() => handleExportClick('pdf')} disabled={submitting}>
+          <Dropdown.Item onClick={() => handleExportClick('pdf')} disabled={submitting || isInvalidRange}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
             Export PDF
           </Dropdown.Item>
         )}
         {canExportExcel && (
-          <Dropdown.Item onClick={() => handleExportClick('excel')} disabled={submitting}>
+          <Dropdown.Item onClick={() => handleExportClick('excel')} disabled={submitting || isInvalidRange}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
             Export Excel
           </Dropdown.Item>
@@ -143,8 +159,8 @@ const CustomRangeExportModal = ({
             <UniversalDatePicker
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]}
+              onChange={(e) => handleStartDateChange(e.target.value)}
+              max={endDate || todayStr}
               required
             />
           </Form.Group>
@@ -155,9 +171,9 @@ const CustomRangeExportModal = ({
             <UniversalDatePicker
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => handleEndDateChange(e.target.value)}
               min={startDate}
-              max={new Date().toISOString().split('T')[0]}
+              max={todayStr}
               required
             />
           </Form.Group>
