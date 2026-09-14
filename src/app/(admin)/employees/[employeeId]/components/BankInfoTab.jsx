@@ -117,13 +117,13 @@ const BankInfoTab = ({ employee, onRefresh }) => {
                     throw new Error('Account number is required.');
                 }
 
-                // Account number validation: 6-50 digits
+                // Account number validation: 6-50 characters, digits with at most 1 hyphen
                 const accNum = bankForm.account_number.trim();
                 if (accNum.length < 6 || accNum.length > 50) {
-                    throw new Error('Account number must be between 6 and 50 digits long.');
+                    throw new Error('Account number must be between 6 and 50 characters long.');
                 }
-                if (!/^\d+$/.test(accNum)) {
-                    throw new Error('Account number must contain digits only.');
+                if (!/^\d+(-\d+)?$/.test(accNum)) {
+                    throw new Error('Account number must contain digits only, with at most one hyphen.');
                 }
             }
 

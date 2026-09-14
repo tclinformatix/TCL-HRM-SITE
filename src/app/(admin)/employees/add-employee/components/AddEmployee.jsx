@@ -353,9 +353,10 @@ const AddEmployee = ({
         if (hasAny && !value) return false;
         return true;
       })
-      .test('account-num-digits', 'Account number must be between 6 and 50 digits', function(value) {
+      .test('account-num-digits', 'Account number must be between 6 and 50 characters and can only contain digits with at most one hyphen', function(value) {
         if (!value || String(value).trim() === '') return true;
-        return /^\d{6,50}$/.test(String(value).trim());
+        const v = String(value).trim();
+        return v.length >= 6 && v.length <= 50 && /^\d+(-\d+)?$/.test(v);
       }),
     account_type: yup.string().nullable().transform(v => (v === '' ? null : v)),
     account_holder_name: yup.string().nullable().transform(v => (v === '' ? null : v))
@@ -1031,9 +1032,14 @@ const AddEmployee = ({
       if (bankErrors.length > 0) {
         errors.bank = getMissingFieldsMessage(bankErrors);
         completed.bank = false;
-      } else if (formData.account_number && !/^\d{6,50}$/.test(String(formData.account_number).trim())) {
-        errors.bank = 'Account number must be between 6 and 50 digits';
-        completed.bank = false;
+      } else if (formData.account_number) {
+        const accNum = String(formData.account_number).trim();
+        if (accNum.length < 6 || accNum.length > 50 || !/^\d+(-\d+)?$/.test(accNum)) {
+          errors.bank = 'Account number must be between 6 and 50 characters and can only contain digits with at most one hyphen';
+          completed.bank = false;
+        } else {
+          completed.bank = true;
+        }
       } else {
         completed.bank = true;
       }
