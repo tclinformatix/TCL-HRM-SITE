@@ -47,6 +47,9 @@ const EmployeeProfileCard = ({
     }, [employee?.employee_photo]);
 
     // Modal States
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showViewImageModal, setShowViewImageModal] = useState(false);
+
     const companyId = employee?.employee_company?.id || employee?.employee_company || '';
 
     const {
