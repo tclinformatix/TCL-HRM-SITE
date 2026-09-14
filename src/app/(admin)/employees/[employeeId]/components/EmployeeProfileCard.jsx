@@ -8,6 +8,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EditButton from '@/components/ui/EditButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { showToast } from '@/utils/toast';
+import { formatCurrency } from '@/utils/numberFormatter';
 import { updateEmployee } from '@/helpers/employeeData';
 import { employeeApi } from '../../employee-list/utils/employeeApi';
 import useModulePermissions from '@/hooks/useModulePermissions';
@@ -521,6 +522,7 @@ const EmployeeProfileCard = ({
                             { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-broken' },
                             { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-broken' },
                             { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-broken' },
+                            { label: 'Salary', value: employee?.employee_salary_amount !== undefined && employee?.employee_salary_amount !== null ? formatCurrency(employee.employee_salary_amount) : '—', icon: 'solar:dollar-minimalistic-broken' },
                             { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-broken' },
                             { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-broken' },
                         ].map((item, index, arr) => (
