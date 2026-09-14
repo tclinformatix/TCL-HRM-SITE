@@ -958,6 +958,7 @@ const EmployeeDetailsPage = () => {
                             employee_company: employeeData?.employment_details?.company || 'Not Assigned'
                         }]}
                         selectedDate={new Date().toISOString().split('T')[0]}
+                        showDatePicker={true}
                         onSelectReportType={handleAttendanceReportTypeSelection}
                     />
 

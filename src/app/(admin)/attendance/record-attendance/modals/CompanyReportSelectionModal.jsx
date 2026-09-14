@@ -14,18 +14,27 @@ const CompanyReportSelectionModal = ({
   selectedDate = '',
   onSelectReportType,
 }) => {
-  const [reportDate, setReportDate] = useState(selectedDate || new Date().toISOString().split('T')[0])
+  const todayStr = new Date().toISOString().split('T')[0]
+  const [reportDate, setReportDate] = useState(selectedDate || todayStr)
   const prevCompanyRef = React.useRef(selectedCompany)
   const prevSelectedDateRef = React.useRef(selectedDate)
 
   useEffect(() => {
     // If the modal was completely closed and reopened for a different company or base date, reset
     if (prevCompanyRef.current !== selectedCompany || prevSelectedDateRef.current !== selectedDate) {
-      setReportDate(selectedDate || new Date().toISOString().split('T')[0])
+      setReportDate(selectedDate || todayStr)
       prevCompanyRef.current = selectedCompany
       prevSelectedDateRef.current = selectedDate
     }
-  }, [selectedCompany, selectedDate])
+  }, [selectedCompany, selectedDate, todayStr])
+
+  const handleDateChange = (newVal) => {
+    if (newVal && newVal > todayStr) {
+      setReportDate(todayStr)
+    } else {
+      setReportDate(newVal)
+    }
+  }
 
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
 
@@ -46,7 +55,7 @@ const CompanyReportSelectionModal = ({
   })
 
   const handleCardClick = (type) => {
-    const activeDate = reportDate || selectedDate || new Date().toISOString().split('T')[0]
+    const activeDate = reportDate || selectedDate || todayStr
     onSelectReportType?.(type, activeDate)
   }
 
@@ -78,7 +87,8 @@ const CompanyReportSelectionModal = ({
             name="company_report_target_date"
             label="Target Date"
             value={reportDate}
-            onChange={(e) => setReportDate(e.target.value)}
+            onChange={(e) => handleDateChange(e.target.value)}
+            max={todayStr}
             compact={true}
             size="sm"
           />

@@ -12,20 +12,30 @@ const ReportSelectionModal = ({
   selectedEmployeeForReport = '',
   employeeData = [],
   selectedDate = '',
+  showDatePicker = false,
   onSelectReportType,
 }) => {
-  const [reportDate, setReportDate] = useState(selectedDate || new Date().toISOString().split('T')[0])
+  const todayStr = new Date().toISOString().split('T')[0]
+  const [reportDate, setReportDate] = useState(selectedDate || todayStr)
   const prevEmployeeRef = React.useRef(selectedEmployeeForReport)
   const prevSelectedDateRef = React.useRef(selectedDate)
 
   useEffect(() => {
     // If the modal was completely closed and reopened for a different employee or base date, reset
     if (prevEmployeeRef.current !== selectedEmployeeForReport || prevSelectedDateRef.current !== selectedDate) {
-      setReportDate(selectedDate || new Date().toISOString().split('T')[0])
+      setReportDate(selectedDate || todayStr)
       prevEmployeeRef.current = selectedEmployeeForReport
       prevSelectedDateRef.current = selectedDate
     }
-  }, [selectedEmployeeForReport, selectedDate])
+  }, [selectedEmployeeForReport, selectedDate, todayStr])
+
+  const handleDateChange = (newVal) => {
+    if (newVal && newVal > todayStr) {
+      setReportDate(todayStr)
+    } else {
+      setReportDate(newVal)
+    }
+  }
 
   const getEmployeeDetails = () => {
     const employee = employeeData.find((emp) => emp.employee === selectedEmployeeForReport || emp.employee_id === selectedEmployeeForReport)
@@ -62,7 +72,7 @@ const ReportSelectionModal = ({
   })
 
   const handleCardClick = (type) => {
-    const activeDate = reportDate || selectedDate || new Date().toISOString().split('T')[0]
+    const activeDate = reportDate || selectedDate || todayStr
     onSelectReportType?.(type, activeDate)
   }
 
@@ -92,17 +102,20 @@ const ReportSelectionModal = ({
           </div>
         </div>
 
-        {/* Universal Date Picker */}
-        <div style={{ minWidth: '180px', maxWidth: '220px' }}>
-          <UniversalDatePicker
-            name="report_target_date"
-            label="Target Date"
-            value={reportDate}
-            onChange={(e) => setReportDate(e.target.value)}
-            compact={true}
-            size="sm"
-          />
-        </div>
+        {/* Universal Date Picker - Only shown in Employee details page */}
+        {showDatePicker && (
+          <div style={{ minWidth: '180px', maxWidth: '220px' }}>
+            <UniversalDatePicker
+              name="report_target_date"
+              label="Target Date"
+              value={reportDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+              max={todayStr}
+              compact={true}
+              size="sm"
+            />
+          </div>
+        )}
       </div>
 
       <div className="text-center mb-3">
