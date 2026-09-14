@@ -6,7 +6,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
 
 /**
- * Parses BioTime raw or display notes string into structured data
+ * Last-resort parser for the punch block when it only exists as prose.
+ *
+ * The detail endpoint now returns the punches as data, so this runs only when that
+ * call failed or the record predates it. It accepts BOTH note formats: the original
+ * `Total punches: 4 ... ALL punches: ['09:00:00 AM', ...]` and the current
+ * `4 punch(es) (3 in, 1 out) ... All punches: 09 Mar 09:00:00 AM, ...`. Matching only
+ * the first is what left this modal reporting "Total Punches: 0" with an empty log.
  */
 const parseBioTimeNotes = (rawNotes) => {
   if (!rawNotes || typeof rawNotes !== 'string') {
@@ -21,48 +27,65 @@ const parseBioTimeNotes = (rawNotes) => {
     }
   }
 
-  const isBioTime = /BioTime|Total punches:|Shift Starts|ALL punches:/i.test(rawNotes)
+  const isBioTime = /BioTime|Total punches:|Shift Starts|All punches:|punch\(es\)/i.test(rawNotes)
 
-  // 1. Total Punches
-  const totalMatch = rawNotes.match(/Total punches:\s*(\d+)/i)
+  // 1. Total punches — "Total punches: 4" (legacy) or "4 punch(es)" (current)
+  const totalMatch =
+    rawNotes.match(/Total punches:\s*(\d+)/i) || rawNotes.match(/(\d+)\s*punch\(es\)/i)
   const totalPunches = totalMatch ? parseInt(totalMatch[1], 10) : 0
 
   // 2. IN & OUT
-  const inMatch = rawNotes.match(/IN:\s*([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\s*(?:AM|PM|am|pm)?)/i)
-  const outMatch = rawNotes.match(/OUT:\s*([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\s*(?:AM|PM|am|pm)?)/i)
+  const inMatch = rawNotes.match(/\bIN:\s*([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\s*(?:AM|PM|am|pm)?)/)
+  const outMatch = rawNotes.match(/\bOUT:\s*([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?\s*(?:AM|PM|am|pm)?)/)
   let firstCheckIn = inMatch ? inMatch[1].trim() : null
   let lastCheckOut = outMatch ? outMatch[1].trim() : null
 
-  // 3. Shift Starts & Shift Ends
-  const shiftStartMatch = rawNotes.match(/Shift Starts\s*-\s*([^,\n]+)/i)
-  const shiftEndMatch = rawNotes.match(/Shift Ends\s*-\s*([^,\n\.]+)/i)
-
+  // 3. Shift window — "Shift Starts - X, Shift Ends - Y" (legacy) or
+  //    "Shift|Night shift|24-hour shift <start> to <end>" (current)
   const cleanShiftTime = (str) => {
     if (!str) return null
     return str.replace(/\s*\+\d{2}(?::\d{2})?/, '').trim()
   }
 
-  const shiftStart = shiftStartMatch ? cleanShiftTime(shiftStartMatch[1]) : null
-  const shiftEnd = shiftEndMatch ? cleanShiftTime(shiftEndMatch[1]) : null
+  let shiftStart = null
+  let shiftEnd = null
+  const legacyStart = rawNotes.match(/Shift Starts\s*-\s*([^,\n]+)/i)
+  const legacyEnd = rawNotes.match(/Shift Ends\s*-\s*([^,\n.]+)/i)
+  if (legacyStart || legacyEnd) {
+    shiftStart = legacyStart ? cleanShiftTime(legacyStart[1]) : null
+    shiftEnd = legacyEnd ? cleanShiftTime(legacyEnd[1]) : null
+  } else {
+    const spanMatch = rawNotes.match(
+      /(?:24-hour shift|Night shift|Shift)\s+(\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}\s*[AP]M)\s+to\s+(\d{4}-\d{2}-\d{2}\s+\d{1,2}:\d{2}\s*[AP]M)/i,
+    )
+    if (spanMatch) {
+      shiftStart = cleanShiftTime(spanMatch[1])
+      shiftEnd = cleanShiftTime(spanMatch[2])
+    }
+  }
 
-  // 4. All punches list
+  // 4. All punches — bracketed list (legacy) or a comma-separated line (current)
   let punches = []
-  const allPunchesMatch = rawNotes.match(/ALL punches:\s*(\[[^\]]*\])/i)
-  if (allPunchesMatch) {
+  const bracketMatch = rawNotes.match(/All punches:\s*(\[[^\]]*\])/i)
+  if (bracketMatch) {
     try {
-      // replace single quotes with double quotes for valid JSON
-      const jsonStr = allPunchesMatch[1].replace(/'/g, '"')
-      punches = JSON.parse(jsonStr)
+      punches = JSON.parse(bracketMatch[1].replace(/'/g, '"'))
     } catch {
-      // Regex extraction fallback
-      const extracted = allPunchesMatch[1].match(/['"]([^'"]+)['"]/g)
+      const extracted = bracketMatch[1].match(/['"]([^'"]+)['"]/g)
       if (extracted) {
         punches = extracted.map((p) => p.replace(/['"]/g, '').trim())
       }
     }
+  } else {
+    const lineMatch = rawNotes.match(/All punches:\s*([^\n]+)/i)
+    if (lineMatch) {
+      punches = lineMatch[1]
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+    }
   }
 
-  // Fallback for check in / out from punches array if not found
   if (!firstCheckIn && punches.length > 0) {
     firstCheckIn = punches[0]
   }
@@ -78,6 +101,67 @@ const parseBioTimeNotes = (rawNotes) => {
     shiftStart,
     shiftEnd,
     punches,
+  }
+}
+
+/**
+ * The punch view, preferring the structured payload over the note text.
+ *
+ * `detailData.punches` is the authoritative list — it is read from stored punches
+ * using the shift that owns them, so an overnight shift's early-morning exit belongs
+ * to the shift that started the previous evening rather than to the next day.
+ */
+const buildPunchView = (detailData, rawNotes) => {
+  if (detailData && Array.isArray(detailData.punches)) {
+    const punches = detailData.punches.map((punch, idx) => ({
+      key: punch.sequence ?? idx + 1,
+      time: punch.time,
+      detail: [punch.date_time, punch.punch_state, punch.location, punch.terminal]
+        .filter(Boolean)
+        .join(' • '),
+      location: punch.location,
+      terminal: punch.terminal,
+      state: punch.punch_state,
+    }))
+
+    return {
+      structured: true,
+      hasPunchData:
+        punches.length > 0 || !!detailData.check_in_time || !!detailData.check_out_time,
+      totalPunches: detailData.total_punches ?? punches.length,
+      firstCheckIn: detailData.first_check_in || detailData.check_in_time || null,
+      lastCheckOut: detailData.last_check_out || detailData.check_out_time || null,
+      shiftStart: detailData.shift?.start_time || null,
+      shiftEnd: detailData.shift?.end_time || null,
+      shiftAssumed: detailData.shift?.source === 'default',
+      shiftKind: detailData.shift?.is_24_hour_shift
+        ? '24-hour shift'
+        : detailData.shift?.is_night_shift
+          ? 'Night shift'
+          : null,
+      punches,
+    }
+  }
+
+  const parsed = parseBioTimeNotes(rawNotes)
+  return {
+    structured: false,
+    hasPunchData: parsed.isBioTime,
+    totalPunches: parsed.totalPunches,
+    firstCheckIn: parsed.firstCheckIn,
+    lastCheckOut: parsed.lastCheckOut,
+    shiftStart: parsed.shiftStart,
+    shiftEnd: parsed.shiftEnd,
+    shiftAssumed: false,
+    shiftKind: null,
+    punches: parsed.punches.map((time, idx) => ({
+      key: idx + 1,
+      time,
+      detail: '',
+      location: '',
+      terminal: '',
+      state: '',
+    })),
   }
 }
 
@@ -141,7 +225,7 @@ const NotesModal = ({
     )
   }, [detailData, selectedNotesObj])
 
-  const parsedData = useMemo(() => parseBioTimeNotes(rawNotes), [rawNotes])
+  const punchView = useMemo(() => buildPunchView(detailData, rawNotes), [detailData, rawNotes])
 
   return (
     <AppModal
@@ -170,8 +254,8 @@ const NotesModal = ({
           </div>
         ) : (
           <>
-            {/* BioTime Attendance Summary Card */}
-            {parsedData.isBioTime && (
+            {/* Attendance Summary Card */}
+            {punchView.hasPunchData && (
               <div
                 className="rounded-3 p-3 mb-3"
                 style={{
@@ -184,7 +268,7 @@ const NotesModal = ({
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:widget-2-bold" className="text-primary fs-18" />
                     <h6 className="mb-0 fw-semibold text-secondary-emphasis fs-13">
-                      BioTime Attendance Summary
+                      Attendance Summary
                     </h6>
                   </div>
                   <span
@@ -195,7 +279,7 @@ const NotesModal = ({
                       fontSize: '11px',
                     }}
                   >
-                    Total Punches: {parsedData.totalPunches}
+                    Total Punches: {punchView.totalPunches}
                   </span>
                 </div>
 
@@ -228,7 +312,7 @@ const NotesModal = ({
                           FIRST CHECK-IN (IN)
                         </div>
                         <div className="fw-bold text-success fs-14">
-                          {parsedData.firstCheckIn || '—'}
+                          {punchView.firstCheckIn || '—'}
                         </div>
                       </div>
                     </div>
@@ -261,7 +345,7 @@ const NotesModal = ({
                           LAST CHECK-OUT (OUT)
                         </div>
                         <div className="fw-bold text-danger fs-14">
-                          {parsedData.lastCheckOut || '—'}
+                          {punchView.lastCheckOut || '—'}
                         </div>
                       </div>
                     </div>
@@ -269,7 +353,7 @@ const NotesModal = ({
                 </div>
 
                 {/* Shift Schedule Bar */}
-                {(parsedData.shiftStart || parsedData.shiftEnd) && (
+                {(punchView.shiftStart || punchView.shiftEnd) && (
                   <div
                     className="rounded-3 p-2 px-3 d-flex align-items-center justify-content-between mt-2 flex-wrap gap-2"
                     style={{
@@ -280,21 +364,38 @@ const NotesModal = ({
                     <div className="d-flex align-items-center gap-2" style={{ color: '#0ea5e9' }}>
                       <IconifyIcon icon="solar:clock-circle-linear" className="fs-16" />
                       <span className="fw-semibold text-secondary fs-12">Shift Schedule</span>
+                      {punchView.shiftKind && (
+                        <span className="badge badge-soft-info fw-semibold" style={{ fontSize: '10px' }}>
+                          {punchView.shiftKind}
+                        </span>
+                      )}
+                      {/* No work schedule is assigned — the window below is a fallback,
+                          not this employee's roster. Saying so keeps a misconfigured
+                          schedule visible instead of plausible-looking. */}
+                      {punchView.shiftAssumed && (
+                        <span
+                          className="badge badge-soft-warning fw-semibold"
+                          style={{ fontSize: '10px' }}
+                          title="No work schedule found for this employee — a default shift was assumed"
+                        >
+                          Assumed
+                        </span>
+                      )}
                     </div>
                     <div className="text-muted fs-12">
-                      {parsedData.shiftStart && (
+                      {punchView.shiftStart && (
                         <>
                           <span className="fw-medium text-muted">Start: </span>
-                          <span className="text-dark fw-semibold">{parsedData.shiftStart}</span>
+                          <span className="text-dark fw-semibold">{punchView.shiftStart}</span>
                         </>
                       )}
-                      {parsedData.shiftStart && parsedData.shiftEnd && (
+                      {punchView.shiftStart && punchView.shiftEnd && (
                         <span className="mx-2 text-muted">•</span>
                       )}
-                      {parsedData.shiftEnd && (
+                      {punchView.shiftEnd && (
                         <>
                           <span className="fw-medium text-muted">End: </span>
-                          <span className="text-dark fw-semibold">{parsedData.shiftEnd}</span>
+                          <span className="text-dark fw-semibold">{punchView.shiftEnd}</span>
                         </>
                       )}
                     </div>
@@ -304,7 +405,7 @@ const NotesModal = ({
             )}
 
             {/* All Recorded Punch Logs Card */}
-            {parsedData.punches && parsedData.punches.length > 0 && (
+            {punchView.hasPunchData && (
               <div
                 className="rounded-3 p-3 mb-3"
                 style={{
@@ -320,65 +421,41 @@ const NotesModal = ({
                       All Recorded Punch Logs
                     </h6>
                   </div>
-                  <span className="text-muted fs-12">{parsedData.punches.length} punches</span>
+                  <span className="text-muted fs-12">{punchView.punches.length} punches</span>
                 </div>
 
-                {/* Punch Pills List */}
-                <div
-                  className="d-flex flex-wrap pt-1"
-                  style={{ gap: '8px 10px' }}
-                >
-                  {parsedData.punches.map((punch, idx) => {
-                    const isFirst = idx === 0
-                    const isLast = idx === parsedData.punches.length - 1 && parsedData.punches.length > 1
-
-                    if (isFirst) {
-                      return (
-                        <span
-                          key={idx}
-                          className="d-inline-flex align-items-center rounded-pill fs-12"
-                          style={{
-                            backgroundColor: '#eafaf1',
+                {punchView.punches.length > 0 ? (
+                  <div className="d-flex flex-wrap pt-1" style={{ gap: '8px 10px' }}>
+                    {punchView.punches.map((punch, idx) => {
+                      const isFirst = idx === 0
+                      const isLast = idx === punchView.punches.length - 1 && punchView.punches.length > 1
+                      const edge = isFirst
+                        ? {
+                            background: '#eafaf1',
                             border: '1.5px solid #a3e6cd',
-                            padding: '4px 10px 4px 12px',
-                          }}
-                        >
-                          <span
-                            className="text-muted fw-normal"
-                            style={{ fontSize: '11px', marginRight: '6px' }}
-                          >
-                            #{idx + 1}
-                          </span>
-                          <span
-                            className="fw-bold text-success"
-                            style={{ marginRight: '6px' }}
-                          >
-                            {punch}
-                          </span>
-                          <span
-                            className="badge rounded-pill fw-bold text-white"
-                            style={{
-                              backgroundColor: '#198754',
-                              fontSize: '9px',
-                              padding: '2px 6px',
-                              letterSpacing: '0.3px',
-                            }}
-                          >
-                            IN
-                          </span>
-                        </span>
-                      )
-                    }
+                            text: 'text-success',
+                            badge: '#198754',
+                            label: 'IN',
+                          }
+                        : isLast
+                          ? {
+                              background: '#fef2f2',
+                              border: '1.5px solid #fecaca',
+                              text: 'text-danger',
+                              badge: '#dc3545',
+                              label: 'OUT',
+                            }
+                          : null
 
-                    if (isLast) {
                       return (
                         <span
-                          key={idx}
+                          key={punch.key ?? idx}
                           className="d-inline-flex align-items-center rounded-pill fs-12"
+                          title={punch.detail || undefined}
                           style={{
-                            backgroundColor: '#fef2f2',
-                            border: '1.5px solid #fecaca',
-                            padding: '4px 10px 4px 12px',
+                            backgroundColor: edge ? edge.background : '#f8fafc',
+                            border: edge ? edge.border : '1px solid #e2e8f0',
+                            padding: edge ? '4px 10px 4px 12px' : '4px 12px',
                           }}
                         >
                           <span
@@ -388,54 +465,58 @@ const NotesModal = ({
                             #{idx + 1}
                           </span>
                           <span
-                            className="fw-bold text-danger"
-                            style={{ marginRight: '6px' }}
+                            className={edge ? `fw-bold ${edge.text}` : 'fw-semibold text-secondary-emphasis'}
+                            style={{ marginRight: edge ? '6px' : 0 }}
                           >
-                            {punch}
+                            {punch.time}
                           </span>
-                          <span
-                            className="badge rounded-pill fw-bold text-white"
-                            style={{
-                              backgroundColor: '#dc3545',
-                              fontSize: '9px',
-                              padding: '2px 6px',
-                              letterSpacing: '0.3px',
-                            }}
-                          >
-                            OUT
-                          </span>
+                          {edge && (
+                            <span
+                              className="badge rounded-pill fw-bold text-white"
+                              style={{
+                                backgroundColor: edge.badge,
+                                fontSize: '9px',
+                                padding: '2px 6px',
+                                letterSpacing: '0.3px',
+                              }}
+                            >
+                              {edge.label}
+                            </span>
+                          )}
                         </span>
                       )
-                    }
+                    })}
+                  </div>
+                ) : (
+                  /* A record with no stored punches is a real state — manual entry, or
+                     a day whose punches were never ingested. Say which, rather than
+                     rendering nothing and letting it read as a loading failure. */
+                  <div
+                    className="d-flex flex-column align-items-center justify-content-center py-4 px-3 rounded-3"
+                    style={{ border: '1px solid #edf2f7', backgroundColor: '#fafbfc' }}
+                  >
+                    <IconifyIcon
+                      icon="solar:clock-square-linear"
+                      className="fs-24 mb-2 text-muted opacity-50"
+                    />
+                    <span className="fs-12 text-muted text-center">
+                      No device punches are stored for this day. The times above come from
+                      the attendance record itself.
+                    </span>
+                  </div>
+                )}
 
-                    return (
-                      <span
-                        key={idx}
-                        className="d-inline-flex align-items-center rounded-pill fs-12"
-                        style={{
-                          backgroundColor: '#f8fafc',
-                          border: '1px solid #e2e8f0',
-                          padding: '4px 12px',
-                        }}
-                      >
-                        <span
-                          className="text-muted fw-normal"
-                          style={{ fontSize: '11px', marginRight: '6px' }}
-                        >
-                          #{idx + 1}
-                        </span>
-                        <span className="fw-semibold text-secondary-emphasis">
-                          {punch}
-                        </span>
-                      </span>
-                    )
-                  })}
-                </div>
+                {punchView.punches.length > 0 && punchView.structured && (
+                  <div className="text-muted fs-11 mt-2">
+                    Hover a punch to see its date, type, location and terminal.
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Fallback for unstructured / custom notes if not BioTime formatted */}
-            {!parsedData.isBioTime && rawNotes && (
+            {/* Full note text — kept alongside the structured view, since it carries the
+                manual-creation and regularization lines the punch list does not. */}
+            {rawNotes && (
               <div className="mb-3">
                 <div className="d-flex align-items-center gap-2 mb-2">
                   <IconifyIcon icon="solar:document-text-linear" className="text-primary fs-16" />

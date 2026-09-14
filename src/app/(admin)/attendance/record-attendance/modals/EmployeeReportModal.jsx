@@ -354,21 +354,33 @@ const EmployeeReportModal = ({
                     )}
 
                     {/* Punch Details for Daily Report */}
-                    {reportData.punch_details &&
-                      reportData.punch_details.all_punch_times &&
-                      reportData.punch_details.all_punch_times.length > 0 && (
-                        <div className="mt-4">
-                          <h6 className="fw-semibold mb-2">All Punch Times</h6>
-                          <TableView
-                            data={reportData.punch_details.all_punch_times}
-                            columns={punchTimesColumns}
-                            showSerial={true}
-                            striped={true}
-                            bordered={true}
-                            emptyText="No punch times recorded."
-                          />
+                    {reportData.punch_details && (
+                      <div className="mt-4">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <h6 className="fw-semibold mb-0">All Punch Times</h6>
+                          <span className="text-muted fs-12">
+                            {reportData.punch_details.total_punches ??
+                              (reportData.punch_details.all_punch_times || []).length}{' '}
+                            punches
+                          </span>
                         </div>
-                      )}
+                        {/* A read failure is not an empty day — saying so keeps a broken
+                            punch read from looking like an employee who never punched. */}
+                        {reportData.punch_details.punch_fetch_error && (
+                          <div className="alert alert-warning py-2 px-3 fs-12 mb-2" role="alert">
+                            {reportData.punch_details.punch_fetch_error}
+                          </div>
+                        )}
+                        <TableView
+                          data={reportData.punch_details.all_punch_times || []}
+                          columns={punchTimesColumns}
+                          showSerial={true}
+                          striped={true}
+                          bordered={true}
+                          emptyText="No punch times recorded."
+                        />
+                      </div>
+                    )}
                   </CardBody>
                 </Card>
               </div>
