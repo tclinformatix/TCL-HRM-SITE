@@ -157,7 +157,16 @@ export const CompanyHolidayTab = ({ isTab = true }) => {
     // Trigger location list load for target company
     const compId = record.company?.id || record.company || company
     if (compId) {
-      await fetchLocations(compId)
+      fetchLocations(compId)
+    }
+    // Fetch full details (so description and other detailed fields are autofilled)
+    try {
+      const details = await companyHolidayApi.details(record.id)
+      if (details) {
+        setSelectedHoliday(details)
+      }
+    } catch (error) {
+      console.error('Failed to fetch holiday details for edit:', error)
     }
   }
 
