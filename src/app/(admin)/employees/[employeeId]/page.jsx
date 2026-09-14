@@ -989,13 +989,14 @@ const EmployeeDetailsPage = () => {
                         selectedEmployeeForReport={employeeData?.employee_id}
                         employeeData={[{
                             employee_id: employeeData?.employee_id,
-                            employee_full_name: getEmployeeName()
+                            employee_full_name: getEmployeeName(),
+                            employee_company: employeeData?.employee_company_name || employeeData?.employee_company?.name || employeeData?.employment_details?.company || ''
                         }]}
                         companies={[{
-                            id: employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || '',
-                            name: employeeData?.employment_details?.company || 'Not Assigned'
+                            id: employeeData?.employee_company?.id || employeeData?.employee_company || employeeData?.employment_details?.company_id || '1',
+                            name: employeeData?.employee_company_name || employeeData?.employee_company?.name || employeeData?.employment_details?.company || 'Tanvir Constructions Limited'
                         }]}
-                        selectedCompany={employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || ''}
+                        selectedCompany={employeeData?.employee_company?.id || employeeData?.employee_company || employeeData?.employment_details?.company_id || '1'}
                         uiPermissions={uiPermissions}
                         onSubmit={({ startDate, endDate, format }) => {
                             exportCustomRangeAttendance(

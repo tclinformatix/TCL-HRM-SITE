@@ -81,13 +81,14 @@ const CustomRangeExportModal = ({
     </Dropdown>
   )
 
-  const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
+  const matchedCompany = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())
+  const employeeObj = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport || emp.employee === selectedEmployeeForReport)
+  const companyName = matchedCompany?.name || employeeObj?.employee_company || employeeObj?.employee_company_name || 'Tanvir Constructions Limited'
   const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || 'All Locations'
   const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || 'All Departments'
   
   const getEmployeeName = () => {
-    const employee = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport)
-    return employee?.employee_full_name || selectedEmployeeForReport || 'Unknown'
+    return employeeObj?.employee_full_name || employeeObj?.employee_name || selectedEmployeeForReport || 'Unknown'
   }
 
   const durationDays = startDate && endDate
