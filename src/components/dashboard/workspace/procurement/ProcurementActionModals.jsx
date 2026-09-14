@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import { showToast } from '@/utils/toast'
+import GoodsReceiptAction from '../actions/GoodsReceiptAction'
 
 /**
  * The procurement module's own create modals, opened from the dashboard.
@@ -29,9 +30,6 @@ const CreateRfqModal = dynamic(
 const CreateComparativeStatementModal = dynamic(
   () => import('@/app/(admin)/procurement-management/comparative-statement/components/CreateComparativeStatementModal'),
   { ssr: false })
-const CreateGrnModal = dynamic(
-  () => import('@/app/(admin)/inventory-management/manage-meterials-received/modals/CreateGrnModal'),
-  { ssr: false })
 const VendorBillModal = dynamic(
   () => import('@/app/(admin)/procurement-management/vendor-bill/modals/VendorBillModal'),
   { ssr: false })
@@ -42,58 +40,6 @@ const PaymentModal = dynamic(
 const refreshProcurement = () => revalidateDashboard('/api/analytics/procurement/')
 
 const asArray = (value) => (Array.isArray(value) ? value : [])
-
-/** The GRN list page loads warehouses and currencies and owns the create call; so does this. */
-const GoodsReceipt = ({ companyId, onClose }) => {
-  const [options, setOptions] = useState({ warehouses: [], currencies: [] })
-  const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    import('@/app/(admin)/inventory-management/manage-meterials-received/utils/grnApi')
-      .then(({ grnApi }) => grnApi.getUtils(companyId))
-      .then((utils) => {
-        if (!live) return
-        setOptions({ warehouses: asArray(utils?.warehouse), currencies: asArray(utils?.currency) })
-      })
-      .catch((err) => showToast(err.message || 'Failed to load receipt options.', 'danger'))
-    return () => { live = false }
-  }, [companyId])
-
-  const warehouseOptions = useMemo(
-    () => options.warehouses.map((w) => ({ value: w.id, label: `${w.code || ''} - ${w.name || ''}` })),
-    [options.warehouses])
-  const currencyOptions = useMemo(
-    () => options.currencies.map((c) => ({ value: c.id, label: `${c.code} - ${c.name}` })),
-    [options.currencies])
-
-  const onSubmit = async (data) => {
-    setSubmitting(true)
-    try {
-      const { grnApi } = await import('@/app/(admin)/inventory-management/manage-meterials-received/utils/grnApi')
-      await grnApi.create(data)
-      showToast('Materials Received record created successfully.', 'success')
-      refreshProcurement()
-      onClose()
-    } catch (err) {
-      showToast(err.message || 'Failed to create Materials Received record.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <CreateGrnModal
-      show
-      onHide={onClose}
-      onSubmit={onSubmit}
-      companyId={companyId}
-      warehouseOptions={warehouseOptions}
-      currencyOptions={currencyOptions}
-      submitting={submitting}
-    />
-  )
-}
 
 /** The vendor bill page hands its modal the company's suppliers; so does this. */
 const SupplierBill = ({ companyId, onClose }) => {
@@ -148,7 +94,7 @@ const ProcurementActionModals = ({ action, companyId, onClose }) => {
     case 'create_cs':
       return <CreateComparativeStatementModal show companyId={companyId} onHide={onClose} onSuccess={done} />
     case 'create_grn':
-      return <GoodsReceipt companyId={companyId} onClose={onClose} />
+      return <GoodsReceiptAction companyId={companyId} onClose={onClose} onDone={refreshProcurement} />
     case 'create_bill':
       return <SupplierBill companyId={companyId} onClose={onClose} />
     case 'create_payment':
