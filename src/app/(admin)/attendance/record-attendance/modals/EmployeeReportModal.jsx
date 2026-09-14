@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown, Collapse } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 import TableView from '@/components/table/TableView'
@@ -150,8 +151,20 @@ const EmployeeReportModal = ({
       showSubmit={false}
       cancelLabel="Close"
       extraRight={exportDropdown}
-      onRefresh={onRefresh}
-      refreshing={loading}
+      extraFooterContent={
+        onRefresh && (
+          <AppButton
+            variant="outline-secondary"
+            onClick={onRefresh}
+            disabled={loading || submitting}
+            loading={loading}
+            icon="solar:restart-linear"
+            type="button"
+          >
+            Refresh
+          </AppButton>
+        )
+      }
     >
       <style>{`
         .report-modal-body {
