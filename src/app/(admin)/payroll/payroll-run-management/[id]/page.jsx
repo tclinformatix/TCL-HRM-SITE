@@ -411,21 +411,21 @@ const PayrollRunDetailsPage = () => {
      */
     const handleGenerateAdvice = () => bankAdviceModal.show();
 
+    const standaloneActions = details?.can_view_payroll_records ? (
+        <AppButton
+            variant="soft-secondary"
+            size="sm"
+            onClick={() => router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`)}
+            icon="solar:database-broken"
+            disabled={isCalculating || actionLoading}
+            loadOnClick={true}
+        >
+            Payroll Record
+        </AppButton>
+    ) : null;
+
     const extraActions = (
         <>
-            {details?.can_view_payroll_records && (
-                <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    onClick={() => router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`)}
-                    icon="solar:database-broken"
-                    disabled={isCalculating || actionLoading}
-                    loadOnClick={true}
-                >
-                    Payroll Record
-                </AppButton>
-            )}
-
             {details?.can_calculate && (
                 <AppButton
                     variant="soft-primary"
@@ -681,6 +681,7 @@ const PayrollRunDetailsPage = () => {
                     onSignatorySuccess={handleWorkflowSuccess}
                     historyFetchData={() => payrollRunApi.getHistory(requestId)}
                     historyModelName={`Payroll Run #${details?.id}`}
+                    standaloneActions={standaloneActions}
                     extraActions={extraActions}
                     postActions={postActions}
                     subTitle={details ? `Company: ${details.company_name} | Pay Period: ${details.pay_period_name}` : ''}

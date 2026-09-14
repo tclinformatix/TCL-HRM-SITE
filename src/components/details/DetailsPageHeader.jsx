@@ -79,6 +79,12 @@ function extractItemsFromNode(node) {
         }
       }
 
+      // Explicit standalone flag bypasses dropdown extraction
+      if (props.standalone || props['data-standalone'] || props.ignoreDropdown || props.keepStandalone) {
+        rawNodes.push(element)
+        return
+      }
+
       // Check if element has onClick or identifiable label / icon
       const isCustomActionComponent = !!(props.basePath || props.recordId || props.label || props.title || hasOnClick)
 
@@ -150,6 +156,7 @@ const DetailsPageHeader = ({
   submitting = false,
   onSubmitEdit,
   onCancelEdit,
+  standaloneActions,
   extraActions,
   postActions,
   saveDisabled = false,
@@ -317,6 +324,9 @@ const DetailsPageHeader = ({
             <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 responsive-actions">
               {!isEditing ? (
                 <>
+                  {/* Standalone actions rendered directly outside dropdown */}
+                  {standaloneActions}
+
                   {/* If not in dropdown mode, render flat extraActions */}
                   {!asDropdown && extraActions}
                   {asDropdown && extraRawNodes}
