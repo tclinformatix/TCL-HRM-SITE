@@ -84,6 +84,7 @@ const BasicInfoTab = ({
         options: dropdownOptions,
         hasMoreMap,
         loadingMoreMap,
+        fetchers,
         handleLoadMore: loadMoreData,
     } = useDependencyDropdowns(
         employeeApi.getUtils,
@@ -567,6 +568,7 @@ const BasicInfoTab = ({
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.department}
                                             loadingMore={loadingMoreMap.department}
+                                            fetchOptions={fetchers?.department}
                                             onLoadMore={() => loadMoreData('department')}
                                         />
                                     </Form.Group>
@@ -586,6 +588,7 @@ const BasicInfoTab = ({
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.designation}
                                             loadingMore={loadingMoreMap.designation}
+                                            fetchOptions={fetchers?.designation}
                                             onLoadMore={() => loadMoreData('designation')}
                                         />
                                     </Form.Group>
@@ -607,6 +610,7 @@ const BasicInfoTab = ({
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
@@ -626,6 +630,7 @@ const BasicInfoTab = ({
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
@@ -645,6 +650,7 @@ const BasicInfoTab = ({
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>

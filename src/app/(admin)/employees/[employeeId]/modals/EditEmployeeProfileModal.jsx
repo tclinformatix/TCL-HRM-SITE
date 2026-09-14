@@ -99,6 +99,7 @@ const EditEmployeeProfileModal = ({
         options: dropdownOptions,
         hasMoreMap,
         loadingMoreMap,
+        fetchers,
         handleLoadMore: loadMoreData,
     } = useDependencyDropdowns(
         employeeApi.getUtils,
@@ -341,6 +342,7 @@ const EditEmployeeProfileModal = ({
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.department}
                                     loadingMore={loadingMoreMap.department}
+                                    fetchOptions={fetchers?.department}
                                     onLoadMore={() => loadMoreData('department')}
                                 />
                             </Form.Group>
@@ -361,6 +363,7 @@ const EditEmployeeProfileModal = ({
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.designation}
                                     loadingMore={loadingMoreMap.designation}
+                                    fetchOptions={fetchers?.designation}
                                     onLoadMore={() => loadMoreData('designation')}
                                 />
                             </Form.Group>
@@ -495,6 +498,7 @@ const EditEmployeeProfileModal = ({
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.location}
                                     loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
                                     onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
@@ -515,6 +519,7 @@ const EditEmployeeProfileModal = ({
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.location}
                                     loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
                                     onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
@@ -535,6 +540,7 @@ const EditEmployeeProfileModal = ({
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.location}
                                     loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
                                     onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
