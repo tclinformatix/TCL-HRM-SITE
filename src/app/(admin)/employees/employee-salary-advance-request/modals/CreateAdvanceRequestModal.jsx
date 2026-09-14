@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -92,6 +93,23 @@ const CreateAdvanceRequestModal = ({
 
     const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
 
+    // A period whose payroll is already approved comes back carrying that run's
+    // id. An advance cannot be raised against it — the form is locked and the
+    // employee is pointed to an early payout for the same run instead.
+    const selectedPeriod = (payPeriodField?.options || []).find(
+        (o) => String(o.value) === String(formData.recovery_start_period)
+    );
+    const approvedPayrollRunId = selectedPeriod?.approved_payroll_run_id;
+
+    const buildEarlyPayoutHref = () => {
+        const params = new URLSearchParams();
+        if (preselectedCompany) params.set('company', preselectedCompany);
+        params.set('early_payout_run', approvedPayrollRunId);
+        if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
+        if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
+        return `/salary/my-early-payouts?${params.toString()}`;
+    };
+
     useEffect(() => {
         if (show) {
             handleClearFilters();
@@ -148,6 +166,7 @@ const CreateAdvanceRequestModal = ({
     // Validation first, confirmation second — see CreateEmployeeLoanModal.
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (approvedPayrollRunId) return;
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
         setConfirming(true);
@@ -158,7 +177,7 @@ const CreateAdvanceRequestModal = ({
         onSubmit(buildPayload());
     };
 
-    const isSubmitDisabled = submitting;
+    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId);
 
     const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
     const installmentsError = constraintErrors.recovery_installments || (showValidationErrors ? requiredErrors.recovery_installments : null);
@@ -302,6 +321,15 @@ const CreateAdvanceRequestModal = ({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {approvedPayrollRunId && (
+                        <Col md={12}>
+                            <EarlyPayoutEligibleNotice
+                                periodName={selectedPeriod?.period_name}
+                                href={buildEarlyPayoutHref()}
+                            />
+                        </Col>
+                    )}
 
                     {formData.advance_amount && formData.recovery_installments && !validationErrors.advance_amount && !validationErrors.recovery_installments && (
                         <Col md={12}>

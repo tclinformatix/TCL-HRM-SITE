@@ -5,6 +5,7 @@ import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -78,6 +79,10 @@ const CreateSalaryAdvanceModal = ({
         {
             company: { value: preselectedCompany, queryParamKey: 'company_id' },
             employee: {
+                // With syncUrl off, handleFilterChange is a no-op — the hook only
+                // sees a selection through `value`. Without it the pay periods
+                // below never re-fetch for the chosen employee.
+                value: formData.employee,
                 dependsOn: 'company',
                 apiKey: 'employee',
                 queryParamKey: 'employee_id',
@@ -90,6 +95,9 @@ const CreateSalaryAdvanceModal = ({
             },
             pay_period: {
                 dependsOn: 'company',
+                // Re-fetched per employee so each period says whether that
+                // employee's payroll for it is already approved.
+                optionalDependsOn: 'employee',
                 apiKey: 'pay_period',
                 queryParamKey: 'pay_period_id',
                 responseKey: 'payperiods',
@@ -103,6 +111,24 @@ const CreateSalaryAdvanceModal = ({
 
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
     const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
+
+    // A period whose payroll is already approved for the selected employee comes
+    // back carrying that run's id. The advance form is locked and the only route
+    // left is an early payout for the same run.
+    const selectedPeriod = (payPeriodField?.options || []).find(
+        (o) => String(o.value) === String(formData.recovery_start_period)
+    );
+    const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
+
+    const buildEarlyPayoutHref = () => {
+        const params = new URLSearchParams();
+        if (preselectedCompany) params.set('company', preselectedCompany);
+        params.set('early_payout_run', approvedPayrollRunId);
+        params.set('early_payout_employee', formData.employee);
+        if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
+        if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
+        return `/salary/employee-early-payouts?${params.toString()}`;
+    };
 
     useEffect(() => {
         if (show) {
@@ -159,6 +185,7 @@ const CreateSalaryAdvanceModal = ({
 
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (approvedPayrollRunId) return;
         setShowValidationErrors(true);
         if (Object.keys(validationErrors).length > 0) return;
 
@@ -174,7 +201,7 @@ const CreateSalaryAdvanceModal = ({
         onSubmit(payload);
     };
 
-    const isSubmitDisabled = submitting;
+    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId);
 
     const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
     const installmentsError = constraintErrors.recovery_installments || (showValidationErrors ? requiredErrors.recovery_installments : null);
@@ -342,6 +369,16 @@ const CreateSalaryAdvanceModal = ({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {approvedPayrollRunId && (
+                        <Col md={12}>
+                            <EarlyPayoutEligibleNotice
+                                periodName={selectedPeriod?.period_name}
+                                href={buildEarlyPayoutHref()}
+                                subject="This employee is"
+                            />
+                        </Col>
+                    )}
 
                     {formData.advance_amount && formData.recovery_installments && !validationErrors.advance_amount && !validationErrors.recovery_installments && (
                         <Col md={12}>

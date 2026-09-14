@@ -14,6 +14,9 @@ const CreateEarlyPayoutModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    // { payrollRunId, employeeId, reason, remarks } — set when arriving from
+    // Salary Advance Management.
+    prefill = null,
 }) => {
     const [companyId, setCompanyId] = useState(preselectedCompany || '');
     const [payrollRuns, setPayrollRuns] = useState([]);
@@ -25,22 +28,23 @@ const CreateEarlyPayoutModal = ({
     const [loadingRuns, setLoadingRuns] = useState(false);
     const [loadingEmployees, setLoadingEmployees] = useState(false);
 
-    // Reset when modal opens
+    // Reset (or pre-fill) when modal opens
     useEffect(() => {
         if (show) {
             setCompanyId(preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
-            setPayrollRunId('');
-            setEmployeeId('');
-            setReason('');
-            setRemarks('');
+            setPayrollRunId(prefill?.payrollRunId ? String(prefill.payrollRunId) : '');
+            setEmployeeId(prefill?.employeeId ? String(prefill.employeeId) : '');
+            setReason(prefill?.reason || '');
+            setRemarks(prefill?.remarks || '');
         }
-    }, [show, preselectedCompany, companies]);
+    }, [show, preselectedCompany, companies, prefill]);
 
-    // Fetch payroll runs when company changes
+    // Fetch payroll runs when company changes. Selections are not cleared in
+    // these fetch effects — the pickers' own onChange already does that, and
+    // clearing here would wipe pre-filled values in the same commit they are set.
     useEffect(() => {
         if (!show || !companyId) {
             setPayrollRuns([]);
-            setPayrollRunId('');
             return;
         }
 
@@ -73,17 +77,32 @@ const CreateEarlyPayoutModal = ({
     useEffect(() => {
         if (!show || !companyId || !payrollRunId) {
             setEmployees([]);
-            setEmployeeId('');
             return;
         }
+
+        // The list is paged, so a pre-filled employee may not be on the first
+        // page — fetch them by id and put them on top so the picker can show them.
+        const wantedEmployeeId =
+            prefill?.employeeId && String(prefill.payrollRunId) === String(payrollRunId)
+                ? String(prefill.employeeId)
+                : null;
+        const baseParams = { company_id: companyId, payroll_run_id: payrollRunId, employee: 'true' };
 
         let isMounted = true;
         setLoadingEmployees(true);
         earlyPayoutApi
-            .getUtils({ company_id: companyId, payroll_run_id: payrollRunId, employee: 'true' })
-            .then((res) => {
+            .getUtils(baseParams)
+            .then(async (res) => {
+                let list = res?.employee?.results || [];
+                const isListed = (item) => String(item.employee__employee_id) === wantedEmployeeId;
+                if (wantedEmployeeId && !list.some(isListed)) {
+                    const match = await earlyPayoutApi.getUtils({ ...baseParams, employee_search: wantedEmployeeId });
+                    list = [...(match?.employee?.results || []).filter(isListed), ...list];
+                }
+                return list;
+            })
+            .then((list) => {
                 if (!isMounted) return;
-                const list = res?.employee?.results || [];
                 const options = list.map((item) => {
                     const parts = [
                         item.employee__employee_first_name,
@@ -110,7 +129,7 @@ const CreateEarlyPayoutModal = ({
         return () => {
             isMounted = false;
         };
-    }, [show, companyId, payrollRunId]);
+    }, [show, companyId, payrollRunId, prefill]);
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
