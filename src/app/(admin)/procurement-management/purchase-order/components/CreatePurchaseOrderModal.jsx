@@ -590,7 +590,7 @@ const CreatePurchaseOrderModal = ({
         exchange_rate: Number(exchangeRate).toFixed(3),
         value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
         advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
-        discount_amount: Number(discountAmount).toFixed(3),
+        additional_discount_amount: Number(discountAmount).toFixed(3),
         others_additional_particulars: Number(othersAmount) > 0 ? (othersParticulars || null) : null,
         others_additional_particulars_amount: Number(othersAmount).toFixed(3),
         expected_delivery_date: expectedDeliveryDate,
