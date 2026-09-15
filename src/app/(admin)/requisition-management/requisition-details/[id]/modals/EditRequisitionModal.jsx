@@ -1,7 +1,6 @@
 'use client'
+
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
-
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
@@ -21,6 +20,7 @@ const toCostCenterOpt = (c) => ({
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, error }) => {
+  const today = new Date().toISOString().split('T')[0]
   const [form, setForm] = useState({
     priority: '',
     cost_center: '',
@@ -247,7 +247,12 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
             <div className="col-md-6">
               <Form.Group>
                 <Form.Label className="fw-medium small">Required By</Form.Label>
-                <UniversalDatePicker type="date" value={form.required_by_date} onChange={(e) => set('required_by_date', e.target.value)} />
+                <UniversalDatePicker
+                  type="date"
+                  value={form.required_by_date}
+                  min={today}
+                  onChange={(e) => set('required_by_date', e.target.value)}
+                />
               </Form.Group>
             </div>
 
@@ -255,7 +260,12 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
             <div className="col-md-6">
               <Form.Group>
                 <Form.Label className="fw-medium small">Expected Delivery</Form.Label>
-                <UniversalDatePicker type="date" value={form.expected_delivery_date} onChange={(e) => set('expected_delivery_date', e.target.value)} />
+                <UniversalDatePicker
+                  type="date"
+                  value={form.expected_delivery_date}
+                  min={form.required_by_date || today}
+                  onChange={(e) => set('expected_delivery_date', e.target.value)}
+                />
               </Form.Group>
             </div>
 

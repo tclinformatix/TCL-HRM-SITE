@@ -60,6 +60,7 @@ const RequisitionDetailsPage = () => {
     'audit-view',
     'audit-view-model',
     'export',
+    'submit'
   ])
   const { loading: raisePermissionsLoading, can: canRaise } = useModulePermissions('raised-requisitions-for-purchase', ['create'])
 
@@ -73,7 +74,7 @@ const RequisitionDetailsPage = () => {
       canDelete: canRequisition?.delete,
       canAuditView: canRequisition?.auditView,
       canAuditViewModel: canRequisition?.auditViewModel,
-      canSubmit: canRequisition?.update,
+      canSubmit: canRequisition?.submit,
       canExport: canRequisition?.export,
       canViewRequisitionList: canRequisition?.view,
       canRaisePo: canRaise?.create,
@@ -518,7 +519,7 @@ const RequisitionDetailsPage = () => {
                           )}
                         </span>
                       )}
-                      
+
                       <span className="font-monospace text-primary">{requisition.project_code}</span>
                     </Link>
                   ) : (
