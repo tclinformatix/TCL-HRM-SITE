@@ -462,12 +462,27 @@ export const authManager = {
 
   getUserField: (field) => {
     if (!isBrowser) return null
-    return localStorage.getItem(field)
+    const stored = localStorage.getItem(field)
+    if (stored) return stored
+
+    // Fallback: extract from token payload
+    const payload = authManager.getTokenPayload()
+    if (payload && payload[field] !== undefined) {
+      return String(payload[field])
+    }
+    return null
   },
 
   isSuperUser: () => {
     if (!isBrowser) return false
-    return localStorage.getItem('super_user') === 'true'
+    if (localStorage.getItem('super_user') === 'true') return true
+
+    // Fallback: check JWT token payload if localStorage was cleared
+    const payload = authManager.getTokenPayload()
+    if (payload) {
+      return !!(payload.super_user || payload.is_superuser || payload.is_super_user || payload.is_staff || payload.role === 'admin' || payload.role === 'SUPERUSER')
+    }
+    return false
   },
 
   getTokenPayload: (token = null) => {
