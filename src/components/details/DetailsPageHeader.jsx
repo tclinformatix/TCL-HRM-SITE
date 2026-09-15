@@ -242,21 +242,16 @@ const DetailsPageHeader = ({
 
   const [showConfirmSave, setShowConfirmSave] = useState(false)
 
-  // Extract extraActions and postActions into dropdown items when asDropdown is true
+  // Extract extraActions into dropdown items when asDropdown is true
   const { dropdownItems: extractedExtraItems, rawNodes: extraRawNodes } = useMemo(
     () => (asDropdown ? extractItemsFromNode(extraActions) : { dropdownItems: [], rawNodes: [] }),
     [asDropdown, extraActions]
   )
 
-  const { dropdownItems: extractedPostItems, rawNodes: postRawNodes } = useMemo(
-    () => (asDropdown ? extractItemsFromNode(postActions) : { dropdownItems: [], rawNodes: [] }),
-    [asDropdown, postActions]
-  )
-
   const combinedExtraDropdownItems = useMemo(() => {
     const existing = Array.isArray(extraDropdownItems) ? extraDropdownItems : []
-    return [...extractedExtraItems, ...existing, ...extractedPostItems]
-  }, [extractedExtraItems, extraDropdownItems, extractedPostItems])
+    return [...extractedExtraItems, ...existing]
+  }, [extractedExtraItems, extraDropdownItems])
 
   // Determine dynamic title for edit mode
   let displayTitle = resolvedTitle
@@ -392,9 +387,8 @@ const DetailsPageHeader = ({
                     onSignatorySuccess={onSignatorySuccess}
                   />
 
-                  {/* If not in dropdown mode, render flat postActions */}
-                  {!asDropdown && postActions}
-                  {asDropdown && postRawNodes}
+                  {/* Render postActions as standalone action buttons */}
+                  {postActions}
                 </>
               ) : (
                 <>

@@ -474,20 +474,7 @@ export default function DetailsActionsRenderer({
   const exportItems = []
   const dangerItems = []
 
-  // 1. Workflow Actions
-  // Signatory Approvals
-  if (hasSignatories && !isEditing) {
-    workflowItems.push({
-      id: 'signatory',
-      label: 'Signatory Approvals',
-      icon: 'solar:users-group-two-rounded-broken',
-      iconColor: 'text-primary',
-      onClick: () => setShowSignatoryModal(true),
-      category: 'workflow',
-    })
-  }
-
-  // (Submit and Resubmit buttons are rendered separately outside the dropdown menu)
+  // (Signatory Approvals, Submit, Resubmit, Revise, Publish, Reverse, and Cancel buttons are rendered separately outside the dropdown menu)
 
   if (actionsList.includes('reopen') && resolvedCanReopen && resolvedCanReopenDetail && apiReopen && !isEditing) {
     workflowItems.push({
@@ -496,39 +483,6 @@ export default function DetailsActionsRenderer({
       icon: 'solar:restart-broken',
       iconColor: 'text-warning',
       onClick: () => setShowReopenModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if ((actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing) {
-    workflowItems.push({
-      id: 'reverse',
-      label: reverseLabel,
-      icon: reverseIcon,
-      iconColor: 'text-danger',
-      onClick: () => setShowReverseModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if (actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing) {
-    workflowItems.push({
-      id: 'publish',
-      label: 'Publish',
-      icon: 'solar:upload-track-2-broken',
-      iconColor: 'text-success',
-      onClick: () => setShowPublishModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if (actionsList.includes('revise') && resolvedCanRevise && apiRevise && !isEditing) {
-    workflowItems.push({
-      id: 'revise',
-      label: 'Revise',
-      icon: 'solar:pen-new-square-broken',
-      iconColor: 'text-warning',
-      onClick: () => setShowReviseModal(true),
       category: 'workflow',
     })
   }
@@ -586,17 +540,7 @@ export default function DetailsActionsRenderer({
     })
   }
 
-  // 4. Destructive Actions (Cancel, Delete)
-  if (actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing) {
-    dangerItems.push({
-      id: 'cancel',
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      iconColor: 'text-danger',
-      onClick: () => setShowCancelModal(true),
-      category: 'danger',
-    })
-  }
+  // 4. Destructive Actions (Delete)
 
   if (actionsList.includes('delete') && resolvedCanDelete && !isEditing) {
     dangerItems.push({
@@ -948,9 +892,59 @@ export default function DetailsActionsRenderer({
 
   const canShowStandaloneSubmit = (actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing
   const canShowStandaloneResubmit = (actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing
+  const canShowStandaloneSignatory = hasSignatories && !isEditing
+  const canShowStandaloneRevise = actionsList.includes('revise') && resolvedCanRevise && apiRevise && !isEditing
+  const canShowStandalonePublish = actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing
+  const canShowStandaloneReverse = (actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing
+  const canShowStandaloneCancel = actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing
 
   return (
     <>
+      {/* Standalone Signatory Approvals Button */}
+      {canShowStandaloneSignatory && (
+        <AppButton
+          key="action-signatory"
+          variant="soft-primary"
+          size={size}
+          onClick={() => setShowSignatoryModal(true)}
+          disabled={isAnyActionRunning}
+          icon="solar:users-group-two-rounded-broken"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        >
+          <span>Signatory Approvals</span>
+        </AppButton>
+      )}
+
+      {/* Standalone Revise Button */}
+      {canShowStandaloneRevise && (
+        <AppButton
+          key="action-revise"
+          variant="soft-warning"
+          size={size}
+          onClick={() => setShowReviseModal(true)}
+          loading={localSubmitting && activeAction === 'revise'}
+          disabled={isAnyActionRunning}
+          icon="solar:pen-new-square-broken"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        >
+          <span>{localSubmitting && activeAction === 'revise' ? 'Revising...' : 'Revise'}</span>
+        </AppButton>
+      )}
+
+      {/* Standalone Publish Button */}
+      {canShowStandalonePublish && (
+        <PublishButton
+          key="action-publish"
+          variant="soft-success"
+          size={size}
+          onClick={() => setShowPublishModal(true)}
+          loading={localSubmitting && activeAction === 'publish'}
+          disabled={isAnyActionRunning}
+          label="Publish"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
       {/* Standalone Submit Button */}
       {canShowStandaloneSubmit && (
         <SubmitButton
@@ -975,6 +969,35 @@ export default function DetailsActionsRenderer({
           disabled={isAnyActionRunning}
           icon={resubmitIcon}
           label="Resubmit"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Reverse Button */}
+      {canShowStandaloneReverse && (
+        <ReverseButton
+          key="action-reverse"
+          variant={reverseVariant}
+          size={size}
+          onClick={() => setShowReverseModal(true)}
+          loading={localSubmitting && activeAction === 'reverse'}
+          disabled={isAnyActionRunning}
+          icon={reverseIcon}
+          label={reverseLabel}
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Cancel Button */}
+      {canShowStandaloneCancel && (
+        <CancelButton
+          key="action-cancel"
+          variant="soft-danger"
+          size={size}
+          onClick={() => setShowCancelModal(true)}
+          loading={localSubmitting && activeAction === 'cancel'}
+          disabled={isAnyActionRunning}
+          label="Cancel"
           className="d-inline-flex align-items-center text-nowrap gap-1"
         />
       )}
