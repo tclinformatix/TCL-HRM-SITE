@@ -145,11 +145,11 @@ export const PayrollBreakdownView = ({
             {/* ========================================================================= */}
             <Card className="border shadow-sm rounded-3 overflow-hidden mb-0">
                 {/* Statement Header */}
-                <CardHeader className="bg-white border-bottom px-3 py-3">
+                <CardHeader className="border-bottom px-3 py-3">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div>
                             <div className="d-flex align-items-center gap-2 mb-1">
-                                <h6 className="mb-0 fw-bold text-dark fs-14">{title}</h6>
+                                <h6 className="mb-0 fw-bold text-body-emphasis fs-14">{title}</h6>
                             </div>
                             <div className="text-muted fs-12">
                                 {payPeriodName ? `${payPeriodName} Pay Period` : 'Payroll Period'}
@@ -168,7 +168,7 @@ export const PayrollBreakdownView = ({
                                 />
                             </div>
                             {paymentDate && (
-                                <span className="badge bg-light text-dark border fs-12 fw-normal px-2.5 py-1.5">
+                                <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-12 fw-normal px-2.5 py-1.5">
                                     Disbursed: {formatDate(paymentDate)}
                                 </span>
                             )}
@@ -187,7 +187,7 @@ export const PayrollBreakdownView = ({
                                         <span className="fs-12 fw-bold text-success text-uppercase tracking-wide">
                                             Earnings & Additions
                                         </span>
-                                        <span className="badge bg-success text-white fs-12 fw-semibold px-2.5 py-1 text-nowrap" style={numStyle}>
+                                        <span className="badge bg-success-subtle text-success border border-success-subtle fs-12 fw-bold px-2.5 py-1 text-nowrap" style={numStyle}>
                                             {formatCurrency(grossPay)}
                                         </span>
                                     </div>
@@ -197,13 +197,13 @@ export const PayrollBreakdownView = ({
                                         <span className="fs-12 fw-bold text-danger text-uppercase tracking-wide">
                                             Deductions & Recoveries
                                         </span>
-                                        <span className="badge bg-danger text-white fs-12 fw-semibold px-2.5 py-1 text-nowrap" style={numStyle}>
+                                        <span className="badge bg-danger-subtle text-danger border border-danger-subtle fs-12 fw-bold px-2.5 py-1 text-nowrap" style={numStyle}>
                                             {formatCurrency(totalDeductions)}
                                         </span>
                                     </div>
                                 </th>
                             </tr>
-                            <tr className="border-bottom bg-light">
+                            <tr className="border-bottom bg-body-tertiary">
                                 <th className="ps-3 pe-3 py-2 text-muted fw-semibold fs-12">Earning Head</th>
                                 <th className="text-end pe-3 py-2 text-muted fw-semibold fs-12 text-nowrap" style={{ width: '160px' }}>Amount</th>
                                 <th className="ps-3 pe-3 py-2 text-muted fw-semibold fs-12">Deduction Head</th>
@@ -223,12 +223,12 @@ export const PayrollBreakdownView = ({
                                         {earn ? (
                                             <>
                                                 <td className="ps-3 pe-3 py-2.5">
-                                                    <div className="fw-semibold text-dark">{earn.label}</div>
+                                                    <div className="fw-semibold text-body-emphasis">{earn.label}</div>
                                                     {earn.subtext && (
                                                         <div className="text-muted fs-11 mt-0.5">{earn.subtext}</div>
                                                     )}
                                                 </td>
-                                                <td className="text-end pe-3 py-2.5 fw-bold text-dark text-nowrap" style={numStyle}>
+                                                <td className="text-end pe-3 py-2.5 fw-bold text-body-emphasis text-nowrap" style={numStyle}>
                                                     {formatCurrency(earn.amount)}
                                                 </td>
                                             </>
@@ -244,9 +244,9 @@ export const PayrollBreakdownView = ({
                                             <>
                                                 <td className="ps-3 pe-3 py-2.5">
                                                     <div className="d-flex align-items-center gap-2">
-                                                        <span className="fw-semibold text-dark">{ded.label}</span>
+                                                        <span className="fw-semibold text-body-emphasis">{ded.label}</span>
                                                         {ded.tag && (
-                                                            <span className="badge bg-secondary-subtle text-secondary border fs-11 px-2 py-0.5">
+                                                            <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-11 px-2 py-0.5">
                                                                 {ded.tag}
                                                             </span>
                                                         )}
@@ -255,7 +255,7 @@ export const PayrollBreakdownView = ({
                                                         <div className="text-muted fs-11 mt-0.5">{ded.subtext}</div>
                                                     )}
                                                 </td>
-                                                <td className={`text-end pe-3 py-2.5 fw-bold text-nowrap ${ded.amount > 0 ? 'text-danger' : 'text-dark'}`} style={numStyle}>
+                                                <td className={`text-end pe-3 py-2.5 fw-bold text-nowrap ${ded.amount > 0 ? 'text-danger' : 'text-body-emphasis'}`} style={numStyle}>
                                                     {formatCurrency(ded.amount)}
                                                 </td>
                                             </>
@@ -272,14 +272,14 @@ export const PayrollBreakdownView = ({
 
                         {/* 3. Symmetrical Locked Baseline Footers */}
                         <tfoot>
-                            <tr className="bg-light bg-opacity-75">
-                                <td className="ps-3 pe-3 py-3 fw-bold text-dark text-uppercase fs-12">
+                            <tr className="bg-body-tertiary">
+                                <td className="ps-3 pe-3 py-3 fw-bold text-body-emphasis text-uppercase fs-12">
                                     Total Gross Pay
                                 </td>
                                 <td className="text-end pe-3 py-3 fw-bold text-success fs-14 text-nowrap" style={numStyle}>
                                     {formatCurrency(grossPay)}
                                 </td>
-                                <td className="ps-3 pe-3 py-3 fw-bold text-dark text-uppercase fs-12">
+                                <td className="ps-3 pe-3 py-3 fw-bold text-body-emphasis text-uppercase fs-12">
                                     Total Deductions
                                 </td>
                                 <td className="text-end pe-3 py-3 fw-bold text-danger fs-14 text-nowrap" style={numStyle}>
@@ -291,13 +291,13 @@ export const PayrollBreakdownView = ({
                 </div>
 
                 {/* ── Settlement & Financial Summary Footer ── */}
-                <div className="px-4 py-3 bg-light bg-opacity-40 border-top">
+                <div className="px-4 py-3 bg-body-tertiary border-top">
                     <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                         {/* Left Side: Financial Summary Metrics */}
                         <div className="d-flex align-items-center gap-4 flex-wrap">
                             <div>
                                 <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">Total Gross Pay</span>
-                                <span className="fs-15 fw-bold text-dark" style={numStyle}>{formatCurrency(grossPay)}</span>
+                                <span className="fs-15 fw-bold text-body-emphasis" style={numStyle}>{formatCurrency(grossPay)}</span>
                             </div>
                             <div className="vr d-none d-sm-block opacity-25" style={{ height: '30px' }}></div>
                             <div>
@@ -309,7 +309,7 @@ export const PayrollBreakdownView = ({
                                     <div className="vr d-none d-sm-block opacity-25" style={{ height: '30px' }}></div>
                                     <div>
                                         <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">Requested Early Payout</span>
-                                        <span className="fs-15 fw-bold text-dark" style={numStyle}>{formatCurrency(amount)}</span>
+                                        <span className="fs-15 fw-bold text-body-emphasis" style={numStyle}>{formatCurrency(amount)}</span>
                                     </div>
                                 </>
                             )}
@@ -327,14 +327,11 @@ export const PayrollBreakdownView = ({
             {/* ========================================================================= */}
             {/* CARD 2: ARREARS OWED COMING IN                                             */}
             {/* ========================================================================= */}
-            {/* Shown whenever anything is owed, including when none of it could be        */}
-            {/* collected - which is the case this exists for. Before it, a debt the       */}
-            {/* salary could not reach appeared on no payslip at all.                      */}
             {arrearsOwedItems.length > 0 && (
                 <Card className="border shadow-sm rounded-3 overflow-hidden mb-3">
-                    <CardHeader className="bg-white border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <CardHeader className="border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
-                            <h6 className="mb-0 fw-bold text-dark fs-13 text-uppercase">
+                            <h6 className="mb-0 fw-bold text-body-emphasis fs-13 text-uppercase">
                                 Outstanding Brought Forward
                             </h6>
                             <div className="text-muted fs-12 mt-0.5">
@@ -342,14 +339,14 @@ export const PayrollBreakdownView = ({
                             </div>
                         </div>
 
-                        <span className="badge fs-12 px-3 py-1.5 bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-bold" style={numStyle}>
+                        <span className="badge fs-12 px-3 py-1.5 bg-danger-subtle text-danger border border-danger-subtle fw-bold" style={numStyle}>
                             Total Owed: {formatCurrency(totalArrearsOwed)}
                         </span>
                     </CardHeader>
 
-                    <CardBody className="p-3 bg-white">
+                    <CardBody className="p-3">
                         <Table responsive hover size="sm" className="mb-0 align-middle fs-13 border rounded">
-                            <thead className="bg-light">
+                            <thead className="bg-body-tertiary">
                                 <tr>
                                     <th className="ps-3 pe-3 py-2.5 text-muted fw-semibold" style={{ width: '40px' }}>#</th>
                                     <th className="py-2.5 text-muted fw-semibold">Owed From Earlier Periods</th>
@@ -360,8 +357,8 @@ export const PayrollBreakdownView = ({
                                 {arrearsOwedItems.map((item, idx) => (
                                     <tr key={idx}>
                                         <td className="ps-3 text-muted">{idx + 1}</td>
-                                        <td className="fw-semibold text-dark">{item.label || item.key}</td>
-                                        <td className="text-end pe-3 text-danger-emphasis fw-bold" style={numStyle}>
+                                        <td className="fw-semibold text-body-emphasis">{item.label || item.key}</td>
+                                        <td className="text-end pe-3 text-danger fw-bold" style={numStyle}>
                                             {formatCurrency(item.amount)}
                                         </td>
                                     </tr>
@@ -376,9 +373,9 @@ export const PayrollBreakdownView = ({
             {/* CARD 3: OUTSTANDING SHORTFALLS (DEDICATED SECTION)                         */}
             {/* ========================================================================= */}
             <Card className="border shadow-sm rounded-3 overflow-hidden mb-0">
-                <CardHeader className="bg-white border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <CardHeader className="border-bottom px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div>
-                        <h6 className="mb-0 fw-bold text-dark fs-13 text-uppercase">
+                        <h6 className="mb-0 fw-bold text-body-emphasis fs-13 text-uppercase">
                             Outstanding Deductions (Carried Forward)
                         </h6>
                         <div className="text-muted fs-12 mt-0.5">
@@ -386,15 +383,15 @@ export const PayrollBreakdownView = ({
                         </div>
                     </div>
 
-                    <span className={`badge fs-12 px-3 py-1.5 ${totalOutstanding > 0 ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-bold' : 'bg-light text-muted border fw-normal'}`} style={numStyle}>
+                    <span className={`badge fs-12 px-3 py-1.5 ${totalOutstanding > 0 ? 'bg-warning-subtle text-warning border border-warning-subtle fw-bold' : 'bg-secondary-subtle text-secondary border border-secondary-subtle fw-normal'}`} style={numStyle}>
                         Total Shortfall: {formatCurrency(totalOutstanding)}
                     </span>
                 </CardHeader>
 
-                <CardBody className="p-3 bg-white">
+                <CardBody className="p-3">
                     {outstandingItems.length > 0 ? (
                         <Table responsive hover size="sm" className="mb-0 align-middle fs-13 border rounded">
-                            <thead className="bg-light">
+                            <thead className="bg-body-tertiary">
                                 <tr>
                                     <th className="ps-3 pe-3 py-2.5 text-muted fw-semibold" style={{ width: '40px' }}>#</th>
                                     <th className="py-2.5 text-muted fw-semibold">Uncollected Deduction</th>
@@ -406,13 +403,13 @@ export const PayrollBreakdownView = ({
                                 {outstandingItems.map((item, idx) => (
                                     <tr key={idx}>
                                         <td className="ps-3 text-muted">{idx + 1}</td>
-                                        <td className="fw-semibold text-dark">{item.label || item.key}</td>
+                                        <td className="fw-semibold text-body-emphasis">{item.label || item.key}</td>
                                         <td>
-                                            <span className="badge bg-light text-secondary border fs-11 px-2 py-0.5">
+                                            <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-11 px-2 py-0.5">
                                                 {item.group || 'Shortfall'}
                                             </span>
                                         </td>
-                                        <td className="text-end pe-3 text-warning-emphasis fw-bold" style={numStyle}>
+                                        <td className="text-end pe-3 text-warning fw-bold" style={numStyle}>
                                             {formatCurrency(item.amount || item.carried_forward)}
                                         </td>
                                     </tr>
@@ -420,7 +417,7 @@ export const PayrollBreakdownView = ({
                             </tbody>
                         </Table>
                     ) : (
-                        <div className="d-flex align-items-center justify-content-between p-3 rounded-2 bg-light border text-muted fs-12">
+                        <div className="d-flex align-items-center justify-content-between p-3 rounded-2 bg-body-tertiary border text-muted fs-12">
                             <span>All deductions were fully recovered from this period's earnings.</span>
                             <span className="badge bg-success-subtle text-success border border-success-subtle fs-11 fw-semibold px-2.5 py-1.5">
                                 ✓ No Balance Carried Forward
