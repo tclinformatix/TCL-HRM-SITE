@@ -39,7 +39,8 @@ export const usePurchaseOrderOverviewForm = () => {
     setEditOthersAmount(record.others_additional_particulars_amount || '0.000')
     setEditVatPercentage(record.value_added_tax_percentage || '0.000')
     setEditAitPercentage(record.advance_income_tax_percentage || '0.000')
-    setEditDiscountAmount(record.discount_amount || '0.000')
+    // Edit only the header-level discount; discount_amount also includes line discounts
+    setEditDiscountAmount(record.additional_discount_amount || '0.000')
   }, [])
 
   return {
