@@ -487,27 +487,7 @@ export default function DetailsActionsRenderer({
     })
   }
 
-  if ((actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing) {
-    workflowItems.push({
-      id: 'submit',
-      label: 'Submit',
-      icon: submitIcon,
-      iconColor: 'text-success',
-      onClick: () => setShowSubmitModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if ((actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing) {
-    workflowItems.push({
-      id: 'resubmit',
-      label: 'Resubmit',
-      icon: resubmitIcon,
-      iconColor: 'text-info',
-      onClick: () => setShowResubmitModal(true),
-      category: 'workflow',
-    })
-  }
+  // (Submit and Resubmit buttons are rendered separately outside the dropdown menu)
 
   if (actionsList.includes('reopen') && resolvedCanReopen && resolvedCanReopenDetail && apiReopen && !isEditing) {
     workflowItems.push({
@@ -966,8 +946,39 @@ export default function DetailsActionsRenderer({
     }
   }
 
+  const canShowStandaloneSubmit = (actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing
+  const canShowStandaloneResubmit = (actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing
+
   return (
     <>
+      {/* Standalone Submit Button */}
+      {canShowStandaloneSubmit && (
+        <SubmitButton
+          variant="success"
+          size={size}
+          onClick={() => setShowSubmitModal(true)}
+          loading={localSubmitting && activeAction === 'submit'}
+          disabled={isAnyActionRunning}
+          icon={submitIcon}
+          label="Submit"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Resubmit Button */}
+      {canShowStandaloneResubmit && (
+        <ResubmitButton
+          variant="info"
+          size={size}
+          onClick={() => setShowResubmitModal(true)}
+          loading={localSubmitting && activeAction === 'resubmit'}
+          disabled={isAnyActionRunning}
+          icon={resubmitIcon}
+          label="Resubmit"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
       {asDropdown ? (
         totalActionsCount > 0 ? (
           <Dropdown
