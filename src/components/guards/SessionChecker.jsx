@@ -68,8 +68,8 @@ const SessionChecker = () => {
 
             const sessionValid = await authManager.ensureValidSession();
             if (!sessionValid) {
-                console.error('❌ Session invalid - redirecting to login');
-                authManager.logout();
+                // If there are no tokens left, redirect to login preserving current path
+                authManager.handleSessionExpired(true);
                 return;
             }
 
@@ -79,7 +79,7 @@ const SessionChecker = () => {
         } catch (error) {
             console.error('❌ Token refresh error:', error);
             if (error?.response?.status === 401 || error?.response?.status === 403) {
-                authManager.logout();
+                authManager.handleSessionExpired(true);
             }
         } finally {
             isRefreshingRef.current = false;

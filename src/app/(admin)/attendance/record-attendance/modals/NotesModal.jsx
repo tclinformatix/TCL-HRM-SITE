@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useLayoutContext } from '@/context/useLayoutContext'
 import { attendanceRecordApi } from '../utils/attendanceRecordApi'
 
 /**
@@ -173,6 +174,9 @@ const NotesModal = ({
   const [detailData, setDetailData] = useState(null)
   const [loading, setLoading] = useState(false)
 
+  const { theme } = useLayoutContext()
+  const isDark = theme === 'dark'
+
   const recordId = selectedNotesObj?.recordId || selectedNotesObj?.id
 
   // Fetch record detail if recordId provided and modal is shown
@@ -227,6 +231,17 @@ const NotesModal = ({
 
   const punchView = useMemo(() => buildPunchView(detailData, rawNotes), [detailData, rawNotes])
 
+  // Dynamic colors for theme
+  const cardBg = isDark ? '#1e293b' : '#ffffff'
+  const cardBorder = isDark ? '#334155' : '#e5dbff'
+  const innerBg = isDark ? '#0f172a' : '#ffffff'
+  const innerBorder = isDark ? '#334155' : '#edf2f7'
+  const mutedBg = isDark ? '#0f172a' : '#fafbfc'
+  const mutedBorder = isDark ? '#334155' : '#edf2f7'
+  const titleColor = isDark ? '#f8fafc' : '#1e293b'
+  const bodyTextColor = isDark ? '#e2e8f0' : '#334155'
+  const subTextColor = isDark ? '#94a3b8' : '#64748b'
+
   return (
     <AppModal
       show={show}
@@ -236,7 +251,7 @@ const NotesModal = ({
         <div className="d-flex align-items-center gap-2">
           <div
             className="rounded-circle d-flex align-items-center justify-content-center"
-            style={{ width: '32px', height: '32px', backgroundColor: 'rgba(114, 9, 183, 0.12)' }}
+            style={{ width: '32px', height: '32px', backgroundColor: isDark ? 'rgba(168, 85, 247, 0.2)' : 'rgba(114, 9, 183, 0.12)' }}
           >
             <IconifyIcon icon="solar:clock-circle-bold" className="fs-18 text-primary" />
           </div>
@@ -259,23 +274,26 @@ const NotesModal = ({
               <div
                 className="rounded-3 p-3 mb-3"
                 style={{
-                  border: '1px solid #e5dbff',
-                  backgroundColor: '#ffffff',
+                  border: `1px solid ${cardBorder}`,
+                  backgroundColor: cardBg,
                 }}
               >
                 {/* Header */}
                 <div className="d-flex align-items-center justify-content-between mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:widget-2-bold" className="text-primary fs-18" />
-                    <h6 className="mb-0 fw-semibold text-secondary-emphasis fs-13">
+                    <h6
+                      className="mb-0 fw-semibold fs-13"
+                      style={{ color: titleColor }}
+                    >
                       Attendance Summary
                     </h6>
                   </div>
                   <span
                     className="badge rounded-pill fw-semibold px-2.5 py-1"
                     style={{
-                      backgroundColor: '#ebe7ff',
-                      color: '#6f42c1',
+                      backgroundColor: isDark ? 'rgba(168, 85, 247, 0.25)' : '#ebe7ff',
+                      color: isDark ? '#d8b4fe' : '#6f42c1',
                       fontSize: '11px',
                     }}
                   >
@@ -289,8 +307,8 @@ const NotesModal = ({
                     <div
                       className="rounded-3 p-2 px-3 d-flex align-items-center gap-3"
                       style={{
-                        border: '1px solid #edf2f7',
-                        backgroundColor: '#ffffff',
+                        border: `1px solid ${innerBorder}`,
+                        backgroundColor: innerBg,
                       }}
                     >
                       <div
@@ -298,16 +316,16 @@ const NotesModal = ({
                         style={{
                           width: '38px',
                           height: '38px',
-                          backgroundColor: '#e6f7ef',
-                          color: '#198754',
+                          backgroundColor: isDark ? 'rgba(34, 197, 94, 0.2)' : '#e6f7ef',
+                          color: '#22c55e',
                         }}
                       >
                         <IconifyIcon icon="solar:login-2-linear" className="fs-20" />
                       </div>
                       <div>
                         <div
-                          className="text-muted text-uppercase fw-semibold"
-                          style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+                          className="text-uppercase fw-semibold"
+                          style={{ fontSize: '10px', letterSpacing: '0.5px', color: subTextColor }}
                         >
                           FIRST CHECK-IN (IN)
                         </div>
@@ -322,8 +340,8 @@ const NotesModal = ({
                     <div
                       className="rounded-3 p-2 px-3 d-flex align-items-center gap-3"
                       style={{
-                        border: '1px solid #edf2f7',
-                        backgroundColor: '#ffffff',
+                        border: `1px solid ${innerBorder}`,
+                        backgroundColor: innerBg,
                       }}
                     >
                       <div
@@ -331,16 +349,16 @@ const NotesModal = ({
                         style={{
                           width: '38px',
                           height: '38px',
-                          backgroundColor: '#fdf2f2',
-                          color: '#dc3545',
+                          backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fdf2f2',
+                          color: '#ef4444',
                         }}
                       >
                         <IconifyIcon icon="solar:logout-2-linear" className="fs-20" />
                       </div>
                       <div>
                         <div
-                          className="text-muted text-uppercase fw-semibold"
-                          style={{ fontSize: '10px', letterSpacing: '0.5px' }}
+                          className="text-uppercase fw-semibold"
+                          style={{ fontSize: '10px', letterSpacing: '0.5px', color: subTextColor }}
                         >
                           LAST CHECK-OUT (OUT)
                         </div>
@@ -357,21 +375,18 @@ const NotesModal = ({
                   <div
                     className="rounded-3 p-2 px-3 d-flex align-items-center justify-content-between mt-2 flex-wrap gap-2"
                     style={{
-                      border: '1px solid #edf2f7',
-                      backgroundColor: '#fcfdfe',
+                      border: `1px solid ${innerBorder}`,
+                      backgroundColor: isDark ? '#0f172a' : '#fcfdfe',
                     }}
                   >
-                    <div className="d-flex align-items-center gap-2" style={{ color: '#0ea5e9' }}>
+                    <div className="d-flex align-items-center gap-2" style={{ color: '#38bdf8' }}>
                       <IconifyIcon icon="solar:clock-circle-linear" className="fs-16" />
-                      <span className="fw-semibold text-secondary fs-12">Shift Schedule</span>
+                      <span className="fw-semibold fs-12" style={{ color: bodyTextColor }}>Shift Schedule</span>
                       {punchView.shiftKind && (
                         <span className="badge badge-soft-info fw-semibold" style={{ fontSize: '10px' }}>
                           {punchView.shiftKind}
                         </span>
                       )}
-                      {/* No work schedule is assigned — the window below is a fallback,
-                          not this employee's roster. Saying so keeps a misconfigured
-                          schedule visible instead of plausible-looking. */}
                       {punchView.shiftAssumed && (
                         <span
                           className="badge badge-soft-warning fw-semibold"
@@ -382,20 +397,20 @@ const NotesModal = ({
                         </span>
                       )}
                     </div>
-                    <div className="text-muted fs-12">
+                    <div className="fs-12" style={{ color: subTextColor }}>
                       {punchView.shiftStart && (
                         <>
-                          <span className="fw-medium text-muted">Start: </span>
-                          <span className="text-dark fw-semibold">{punchView.shiftStart}</span>
+                          <span className="fw-medium" style={{ color: subTextColor }}>Start: </span>
+                          <span className="fw-semibold" style={{ color: bodyTextColor }}>{punchView.shiftStart}</span>
                         </>
                       )}
                       {punchView.shiftStart && punchView.shiftEnd && (
-                        <span className="mx-2 text-muted">•</span>
+                        <span className="mx-2" style={{ color: subTextColor }}>•</span>
                       )}
                       {punchView.shiftEnd && (
                         <>
-                          <span className="fw-medium text-muted">End: </span>
-                          <span className="text-dark fw-semibold">{punchView.shiftEnd}</span>
+                          <span className="fw-medium" style={{ color: subTextColor }}>End: </span>
+                          <span className="fw-semibold" style={{ color: bodyTextColor }}>{punchView.shiftEnd}</span>
                         </>
                       )}
                     </div>
@@ -409,19 +424,22 @@ const NotesModal = ({
               <div
                 className="rounded-3 p-3 mb-3"
                 style={{
-                  border: '1px solid #e5dbff',
-                  backgroundColor: '#ffffff',
+                  border: `1px solid ${cardBorder}`,
+                  backgroundColor: cardBg,
                 }}
               >
                 {/* Header */}
                 <div className="d-flex align-items-center justify-content-between mb-3">
                   <div className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:history-linear" className="text-primary fs-18" />
-                    <h6 className="mb-0 fw-semibold text-secondary-emphasis fs-13">
+                    <h6
+                      className="mb-0 fw-semibold fs-13"
+                      style={{ color: titleColor }}
+                    >
                       All Recorded Punch Logs
                     </h6>
                   </div>
-                  <span className="text-muted fs-12">{punchView.punches.length} punches</span>
+                  <span className="fs-12" style={{ color: subTextColor }}>{punchView.punches.length} punches</span>
                 </div>
 
                 {punchView.punches.length > 0 ? (
@@ -431,16 +449,16 @@ const NotesModal = ({
                       const isLast = idx === punchView.punches.length - 1 && punchView.punches.length > 1
                       const edge = isFirst
                         ? {
-                            background: '#eafaf1',
-                            border: '1.5px solid #a3e6cd',
+                            background: isDark ? 'rgba(34, 197, 94, 0.2)' : '#eafaf1',
+                            border: isDark ? '1.5px solid rgba(34, 197, 94, 0.5)' : '1.5px solid #a3e6cd',
                             text: 'text-success',
                             badge: '#198754',
                             label: 'IN',
                           }
                         : isLast
                           ? {
-                              background: '#fef2f2',
-                              border: '1.5px solid #fecaca',
+                              background: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fef2f2',
+                              border: isDark ? '1.5px solid rgba(239, 68, 68, 0.5)' : '1.5px solid #fecaca',
                               text: 'text-danger',
                               badge: '#dc3545',
                               label: 'OUT',
@@ -453,20 +471,20 @@ const NotesModal = ({
                           className="d-inline-flex align-items-center rounded-pill fs-12"
                           title={punch.detail || undefined}
                           style={{
-                            backgroundColor: edge ? edge.background : '#f8fafc',
-                            border: edge ? edge.border : '1px solid #e2e8f0',
+                            backgroundColor: edge ? edge.background : (isDark ? '#0f172a' : '#f8fafc'),
+                            border: edge ? edge.border : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
                             padding: edge ? '4px 10px 4px 12px' : '4px 12px',
                           }}
                         >
                           <span
-                            className="text-muted fw-normal"
-                            style={{ fontSize: '11px', marginRight: '6px' }}
+                            className="fw-normal"
+                            style={{ fontSize: '11px', marginRight: '6px', color: subTextColor }}
                           >
                             #{idx + 1}
                           </span>
                           <span
-                            className={edge ? `fw-bold ${edge.text}` : 'fw-semibold text-secondary-emphasis'}
-                            style={{ marginRight: edge ? '6px' : 0 }}
+                            className={edge ? `fw-bold ${edge.text}` : 'fw-semibold'}
+                            style={{ marginRight: edge ? '6px' : 0, color: edge ? undefined : bodyTextColor }}
                           >
                             {punch.time}
                           </span>
@@ -488,18 +506,16 @@ const NotesModal = ({
                     })}
                   </div>
                 ) : (
-                  /* A record with no stored punches is a real state — manual entry, or
-                     a day whose punches were never ingested. Say which, rather than
-                     rendering nothing and letting it read as a loading failure. */
                   <div
                     className="d-flex flex-column align-items-center justify-content-center py-4 px-3 rounded-3"
-                    style={{ border: '1px solid #edf2f7', backgroundColor: '#fafbfc' }}
+                    style={{ border: `1px solid ${mutedBorder}`, backgroundColor: mutedBg }}
                   >
                     <IconifyIcon
                       icon="solar:clock-square-linear"
-                      className="fs-24 mb-2 text-muted opacity-50"
+                      className="fs-24 mb-2 opacity-60"
+                      style={{ color: subTextColor }}
                     />
-                    <span className="fs-12 text-muted text-center">
+                    <span className="fs-12 text-center" style={{ color: subTextColor }}>
                       No device punches are stored for this day. The times above come from
                       the attendance record itself.
                     </span>
@@ -507,28 +523,39 @@ const NotesModal = ({
                 )}
 
                 {punchView.punches.length > 0 && punchView.structured && (
-                  <div className="text-muted fs-11 mt-2">
+                  <div className="fs-11 mt-2" style={{ color: subTextColor }}>
                     Hover a punch to see its date, type, location and terminal.
                   </div>
                 )}
               </div>
             )}
 
-            {/* Full note text — kept alongside the structured view, since it carries the
-                manual-creation and regularization lines the punch list does not. */}
+            {/* Full note text */}
             {rawNotes && (
               <div className="mb-3">
                 <div className="d-flex align-items-center gap-2 mb-2">
                   <IconifyIcon icon="solar:document-text-linear" className="text-primary fs-16" />
-                  <h6 className="mb-0 fw-semibold text-primary fs-13">Notes & Details</h6>
+                  <h6
+                    className="mb-0 fw-semibold fs-13"
+                    style={{ color: titleColor }}
+                  >
+                    Notes & Details
+                  </h6>
                 </div>
-                <div className="border border-light-subtle rounded-3 p-3 bg-light bg-opacity-25 shadow-xs">
+                <div
+                  className="rounded-3 p-3 shadow-xs"
+                  style={{
+                    border: `1px solid ${innerBorder}`,
+                    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                  }}
+                >
                   <pre
-                    className="mb-0 fs-13 text-secondary-emphasis"
+                    className="mb-0 fs-13"
                     style={{
                       whiteSpace: 'pre-wrap',
                       fontFamily: 'inherit',
                       lineHeight: '1.6',
+                      color: bodyTextColor,
                     }}
                   >
                     {rawNotes}
@@ -540,20 +567,25 @@ const NotesModal = ({
             {/* Manual Remarks Section */}
             <div>
               <div className="d-flex align-items-center gap-2 mb-2">
-                <IconifyIcon icon="solar:chat-line-linear" style={{ color: '#0ea5e9' }} className="fs-16" />
-                <h6 className="mb-0 fw-semibold fs-13" style={{ color: '#0ea5e9' }}>Manual Remarks</h6>
+                <IconifyIcon icon="solar:chat-line-linear" style={{ color: '#38bdf8' }} className="fs-16" />
+                <h6
+                  className="mb-0 fw-semibold fs-13"
+                  style={{ color: '#38bdf8' }}
+                >
+                  Manual Remarks
+                </h6>
               </div>
               {manualRemarks ? (
                 <div
                   className="rounded-3 p-3"
                   style={{
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#f8fafc',
+                    border: `1px solid ${innerBorder}`,
+                    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
                   }}
                 >
                   <div
-                    className="fs-13 text-secondary-emphasis"
-                    style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}
+                    className="fs-13"
+                    style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6', color: bodyTextColor }}
                   >
                     {manualRemarks}
                   </div>
@@ -562,15 +594,16 @@ const NotesModal = ({
                 <div
                   className="d-flex flex-column align-items-center justify-content-center py-4 px-3 rounded-3"
                   style={{
-                    border: '1px solid #edf2f7',
-                    backgroundColor: '#fafbfc',
+                    border: `1px solid ${mutedBorder}`,
+                    backgroundColor: mutedBg,
                   }}
                 >
                   <IconifyIcon
                     icon="solar:chat-round-dots-linear"
-                    className="fs-24 mb-2 text-muted opacity-50"
+                    className="fs-24 mb-2 opacity-60"
+                    style={{ color: subTextColor }}
                   />
-                  <span className="fs-12 text-muted">No manual remarks available</span>
+                  <span className="fs-12" style={{ color: subTextColor }}>No manual remarks available</span>
                 </div>
               )}
             </div>

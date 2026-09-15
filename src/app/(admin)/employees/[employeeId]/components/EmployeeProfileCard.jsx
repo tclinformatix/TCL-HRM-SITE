@@ -5,16 +5,13 @@ import { Spinner } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams } from 'next/navigation';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import EditButton from '@/components/ui/EditButton';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { showToast } from '@/utils/toast';
+import { formatCurrency } from '@/utils/numberFormatter';
 import { updateEmployee } from '@/helpers/employeeData';
-import { employeeApi } from '../../employee-list/utils/employeeApi';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import { useLayoutContext } from '@/context/useLayoutContext';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import EmployeePhotoModal from '../modals/EmployeePhotoModal';
-import EditEmployeeProfileModal from '../modals/EditEmployeeProfileModal';
 
 const EmployeeProfileCard = ({
     employee,
@@ -47,55 +44,7 @@ const EmployeeProfileCard = ({
     }, [employee?.employee_photo]);
 
     // Modal States
-    const [showEditModal, setShowEditModal] = useState(false);
     const [showViewImageModal, setShowViewImageModal] = useState(false);
-
-    const {
-        options: dropdownOptions,
-    } = useDependencyDropdowns(
-        employeeApi.getUtils,
-        {
-            company: {
-                value: employee?.employee_company ? 'true' : '',
-                queryParamKey: 'company_id',
-                apiKey: 'static',
-                responseKey: 'companies',
-                valueKey: 'id',
-                labelKey: 'name',
-            },
-            location: {
-                value: employee?.employee_company ? 'true' : '',
-                dependsOn: 'company',
-                apiKey: 'location',
-                responseKey: 'locations',
-                valueKey: 'id',
-                labelKey: 'name',
-            },
-            designation: {
-                value: employee?.employee_company ? 'true' : '',
-                dependsOn: 'company',
-                apiKey: 'designation',
-                responseKey: 'designations',
-                valueKey: 'id',
-                labelKey: 'title',
-            },
-            department: {
-                value: employee?.employee_company ? 'true' : '',
-                dependsOn: 'company',
-                optionalDependsOn: 'location',
-                apiKey: 'department',
-                responseKey: 'departments',
-                valueKey: 'id',
-                labelKey: 'name',
-            }
-        },
-        { syncUrl: false }
-    );
-
-    const companiesList = dropdownOptions.company || [];
-    const locationsList = dropdownOptions.location || [];
-    const designationsList = dropdownOptions.designation || [];
-    const departmentsList = dropdownOptions.department || [];
 
     if (!employee) return null;
 
@@ -183,57 +132,27 @@ const EmployeeProfileCard = ({
     };
 
     const getCompanyName = () => {
-        if (employee.employee_company_name) return employee.employee_company_name;
-        if (employee.employee_company && Array.isArray(companiesList)) {
-            const company = companiesList.find(c => c.id && c.id.toString() === employee.employee_company.toString());
-            return company?.name || 'Company Not Found';
-        }
-        return 'Not Assigned';
+        return employee.employee_company_name || (typeof employee.employee_company === 'object' ? employee.employee_company?.name : null) || 'Not Assigned';
     };
 
     const getDepartmentName = () => {
-        if (employee.employee_department_name) return employee.employee_department_name;
-        if (employee.employee_department && Array.isArray(departmentsList)) {
-            const department = departmentsList.find(d => d.id && d.id.toString() === employee.employee_department.toString());
-            return department?.name || 'Department Not Found';
-        }
-        return 'Not Assigned';
+        return employee.employee_department_name || (typeof employee.employee_department === 'object' ? employee.employee_department?.name : null) || 'Not Assigned';
     };
 
     const getDesignationName = () => {
-        if (employee.employee_designation_name) return employee.employee_designation_name;
-        if (employee.employee_designation && Array.isArray(designationsList)) {
-            const designation = designationsList.find(d => d.id && d.id.toString() === employee.employee_designation.toString());
-            return designation?.title || 'Designation Not Found';
-        }
-        return 'Not Assigned';
+        return employee.employee_designation_name || (typeof employee.employee_designation === 'object' ? employee.employee_designation?.title : null) || 'Not Assigned';
     };
 
     const getWorkingLocation = () => {
-        if (employee.employee_working_location_name) return employee.employee_working_location_name;
-        if (employee.employee_working_location && Array.isArray(locationsList)) {
-            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_working_location.toString());
-            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
-        }
-        return 'Not Set';
+        return employee.employee_working_location_name || (typeof employee.employee_working_location === 'object' ? employee.employee_working_location?.name : null) || 'Not Set';
     };
 
     const getSalaryLocation = () => {
-        if (employee.employee_salary_location_name) return employee.employee_salary_location_name;
-        if (employee.employee_salary_location && Array.isArray(locationsList)) {
-            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_salary_location.toString());
-            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
-        }
-        return 'Not Set';
+        return employee.employee_salary_location_name || (typeof employee.employee_salary_location === 'object' ? employee.employee_salary_location?.name : null) || 'Not Set';
     };
 
     const getAppointmentLocation = () => {
-        if (employee.employee_appointment_location_name) return employee.employee_appointment_location_name;
-        if (employee.employee_appointment_location && Array.isArray(locationsList)) {
-            const location = locationsList.find(l => l.id && l.id.toString() === employee.employee_appointment_location.toString());
-            return location ? (location.location_type ? `${location.name} - ${location.location_type}` : location.name) : 'Location Not Found';
-        }
-        return 'Not Set';
+        return employee.employee_appointment_location_name || (typeof employee.employee_appointment_location === 'object' ? employee.employee_appointment_location?.name : null) || 'Not Set';
     };
 
     // Construct Basic Data helper for API updates
@@ -352,18 +271,6 @@ const EmployeeProfileCard = ({
                         borderBottom: isDark ? '1px solid #334155' : '1px solid #eef2f7',
                     }}
                 >
-                    {/* Edit button in top-right */}
-                    {canUpdate && (
-                        <div style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 3 }}>
-                            <EditButton
-                                onClick={() => setShowEditModal(true)}
-                                label=""
-                                size="xs"
-                                title="Edit Profile"
-                            />
-                        </div>
-                    )}
-
                     {/* Main Identity Row */}
                     <div className="d-flex align-items-center gap-2">
                         {/* Avatar on the left */}
@@ -522,6 +429,7 @@ const EmployeeProfileCard = ({
                             { label: 'Work Location', value: getWorkingLocation(), icon: 'solar:map-point-broken' },
                             { label: 'Appt. Location', value: getAppointmentLocation(), icon: 'solar:routing-broken' },
                             { label: 'Salary Location', value: getSalaryLocation(), icon: 'solar:wallet-money-broken' },
+                            { label: 'Salary', value: employee?.employee_salary_amount !== undefined && employee?.employee_salary_amount !== null ? formatCurrency(employee.employee_salary_amount) : '—', icon: 'solar:dollar-minimalistic-broken' },
                             { label: 'Hiring Date', value: formatDate(employee.employee_hiring_date), icon: 'solar:calendar-date-broken' },
                             { label: 'Joining Date', value: formatDate(employee.employee_joining_date), icon: 'solar:calendar-add-broken' },
                         ].map((item, index, arr) => (
@@ -549,15 +457,6 @@ const EmployeeProfileCard = ({
                     </div>
                 </div>
             </div>
-
-            {/* Edit Profile Modal */}
-            <EditEmployeeProfileModal
-                show={showEditModal}
-                onHide={() => setShowEditModal(false)}
-                employee={employee}
-                employeeId={employeeId}
-                onRefresh={onRefresh}
-            />
 
             {/* View Employee Photo Modal */}
             <EmployeePhotoModal

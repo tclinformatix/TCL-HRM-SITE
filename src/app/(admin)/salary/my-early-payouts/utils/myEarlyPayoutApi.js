@@ -113,7 +113,7 @@ export const myEarlyPayoutApi = {
      */
     delete: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/my-payroll-payment-collection/${id}/update/`,
+            `${API_BASE_URL}/api/service_payroll/my-payroll-payment-collection/${id}/delete/`,
             {
                 method: 'DELETE',
                 headers: getHeaders(),

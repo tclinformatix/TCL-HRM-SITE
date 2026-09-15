@@ -92,6 +92,7 @@ export const usePermissions = () => {
         let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
+            authManager.handleSessionExpired(true);
             return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
         }
 
@@ -173,7 +174,7 @@ export const usePermissions = () => {
                 if (response.status === 401) {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
-                        accessToken = authManager.getAccessToken();
+                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
                         response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {
@@ -254,6 +255,7 @@ export const usePermissions = () => {
         let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
+            authManager.handleSessionExpired(true);
             const results = {};
             Object.entries(featuresConfig).forEach(([feature, actions]) => {
                 results[feature] = actions.reduce((acc, act) => ({ ...acc, [act]: false }), {});
@@ -348,7 +350,7 @@ export const usePermissions = () => {
                 if (response.status === 401) {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
-                        accessToken = authManager.getAccessToken();
+                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
                         response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {

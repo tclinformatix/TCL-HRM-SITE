@@ -662,7 +662,7 @@ const EmployeeDetailsPage = () => {
         setShowAttendanceReportSelectionModal(true);
     }, [uiPermissions.canView]);
 
-    const handleAttendanceReportTypeSelection = useCallback((reportType) => {
+    const handleAttendanceReportTypeSelection = useCallback((reportType, targetDate) => {
         setShowAttendanceReportSelectionModal(false);
 
         if (reportType === 'custom_range') {
@@ -670,15 +670,15 @@ const EmployeeDetailsPage = () => {
             return;
         }
 
-        const today = new Date().toISOString().split('T')[0];
+        const activeDate = targetDate || new Date().toISOString().split('T')[0];
 
         if (reportType === 'monthly') {
-            const month = today.slice(0, 7);
+            const month = activeDate.slice(0, 7);
             fetchEmployeeMonthlyReport(employeeData.employee_id, month);
         } else if (reportType === 'weekly') {
-            fetchEmployeeWeeklyReport(employeeData.employee_id, today);
+            fetchEmployeeWeeklyReport(employeeData.employee_id, activeDate);
         } else {
-            fetchEmployeeDailyReport(employeeData.employee_id, today);
+            fetchEmployeeDailyReport(employeeData.employee_id, activeDate);
         }
 
         setShowEmployeeAttendanceReportModal(true);
@@ -691,6 +691,30 @@ const EmployeeDetailsPage = () => {
             exportEmployeeExcel(reportType, employeeId, date);
         }
     }, [exportEmployeePDF, exportEmployeeExcel]);
+
+    const handleRefreshAttendanceReport = useCallback(() => {
+        if (!employeeData?.employee_id || !attendanceReportData) return;
+        const employeeId = employeeData.employee_id;
+        const reportType = attendanceReportData.report_type;
+
+        let activeDate = new Date().toISOString().split('T')[0];
+        if (reportType === 'daily') {
+            activeDate = attendanceReportData.report_date?.date || activeDate;
+        } else if (reportType === 'weekly') {
+            activeDate = attendanceReportData.report_period?.week_start || activeDate;
+        } else if (reportType === 'monthly') {
+            activeDate = attendanceReportData.report_period?.start_date || activeDate;
+        }
+
+        if (reportType === 'monthly') {
+            const month = activeDate.slice(0, 7);
+            fetchEmployeeMonthlyReport(employeeId, month);
+        } else if (reportType === 'weekly') {
+            fetchEmployeeWeeklyReport(employeeId, activeDate);
+        } else {
+            fetchEmployeeDailyReport(employeeId, activeDate);
+        }
+    }, [employeeData, attendanceReportData, fetchEmployeeMonthlyReport, fetchEmployeeWeeklyReport, fetchEmployeeDailyReport]);
 
     const getStatusColor = useCallback((status) => {
         if (!status) return 'light';
@@ -934,6 +958,7 @@ const EmployeeDetailsPage = () => {
                             employee_company: employeeData?.employment_details?.company || 'Not Assigned'
                         }]}
                         selectedDate={new Date().toISOString().split('T')[0]}
+                        showDatePicker={true}
                         onSelectReportType={handleAttendanceReportTypeSelection}
                     />
 
@@ -950,6 +975,7 @@ const EmployeeDetailsPage = () => {
                         onExportReport={handleExportReport}
                         uiPermissions={uiPermissions}
                         submitting={attendanceExportLoading}
+                        onRefresh={handleRefreshAttendanceReport}
                     />
 
                     {/* Custom Range Export Modal */}
@@ -963,13 +989,14 @@ const EmployeeDetailsPage = () => {
                         selectedEmployeeForReport={employeeData?.employee_id}
                         employeeData={[{
                             employee_id: employeeData?.employee_id,
-                            employee_full_name: getEmployeeName()
+                            employee_full_name: getEmployeeName(),
+                            employee_company: employeeData?.employee_company_name || employeeData?.employee_company?.name || employeeData?.employment_details?.company || ''
                         }]}
                         companies={[{
-                            id: employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || '',
-                            name: employeeData?.employment_details?.company || 'Not Assigned'
+                            id: employeeData?.employee_company?.id || employeeData?.employee_company || employeeData?.employment_details?.company_id || '1',
+                            name: employeeData?.employee_company_name || employeeData?.employee_company?.name || employeeData?.employment_details?.company || 'Tanvir Constructions Limited'
                         }]}
-                        selectedCompany={employeeData?.employment_details?.company_id || employeeData?.employment_details?.company || ''}
+                        selectedCompany={employeeData?.employee_company?.id || employeeData?.employee_company || employeeData?.employment_details?.company_id || '1'}
                         uiPermissions={uiPermissions}
                         onSubmit={({ startDate, endDate, format }) => {
                             exportCustomRangeAttendance(

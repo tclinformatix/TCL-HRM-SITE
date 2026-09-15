@@ -246,7 +246,7 @@ const PurchaseOrderDetailsPage = () => {
         others_additional_particulars_amount: Number(editOthersAmount).toFixed(3),
         value_added_tax_percentage: Number(editVatPercentage).toFixed(3),
         advance_income_tax_percentage: Number(editAitPercentage).toFixed(3),
-        discount_amount: Number(editDiscountAmount).toFixed(3),
+        additional_discount_amount: Number(editDiscountAmount).toFixed(3),
       }
       await purchaseOrderApi.update(id, payload)
       setEditMode(false)
@@ -634,8 +634,8 @@ const PurchaseOrderDetailsPage = () => {
                   fontMonospace
                 />
                 <DetailsField
-                  label="Discount Amount"
-                  value={record.discount_amount ? formatCurrency(record.discount_amount) : '0.000'}
+                  label="Additional Discount"
+                  value={record.additional_discount_amount ? formatCurrency(record.additional_discount_amount) : '0.000'}
                   fontMonospace
                 />
                 <DetailsField

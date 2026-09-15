@@ -14,6 +14,8 @@ const CreateMyEarlyPayoutModal = ({
     companies = [],
     preselectedCompany = '',
     submitting = false,
+    // { payrollRunId, reason, remarks } — set when arriving from My Advances.
+    prefill = null,
 }) => {
     const [companyId, setCompanyId] = useState(preselectedCompany || '');
     const [payrollRuns, setPayrollRuns] = useState([]);
@@ -22,21 +24,22 @@ const CreateMyEarlyPayoutModal = ({
     const [remarks, setRemarks] = useState('');
     const [loadingRuns, setLoadingRuns] = useState(false);
 
-    // Reset when modal opens
+    // Reset (or pre-fill) when modal opens
     useEffect(() => {
         if (show) {
             setCompanyId(preselectedCompany || (companies[0]?.id ? String(companies[0].id) : ''));
-            setPayrollRunId('');
-            setReason('');
-            setRemarks('');
+            setPayrollRunId(prefill?.payrollRunId ? String(prefill.payrollRunId) : '');
+            setReason(prefill?.reason || '');
+            setRemarks(prefill?.remarks || '');
         }
-    }, [show, preselectedCompany, companies]);
+    }, [show, preselectedCompany, companies, prefill]);
 
-    // Fetch employee's approved payroll runs when company changes
+    // Fetch employee's approved payroll runs when company changes. The selected
+    // run is not cleared here — the company picker already does that, and doing
+    // it here would wipe a pre-filled run in the same commit it is set.
     useEffect(() => {
         if (!show || !companyId) {
             setPayrollRuns([]);
-            setPayrollRunId('');
             return;
         }
 

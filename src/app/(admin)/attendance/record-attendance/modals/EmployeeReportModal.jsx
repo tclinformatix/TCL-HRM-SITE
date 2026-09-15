@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Spinner, Card, CardHeader, CardBody, Badge, Button, Dropdown, Collapse } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/ui/StatusBadge'
 import TableView from '@/components/table/TableView'
@@ -109,6 +110,32 @@ const EmployeeReportModal = ({
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
   }
 
+  const formatDateDMY = (dateStr) => {
+    if (!dateStr) return ''
+    const parts = dateStr.split('T')[0].split('-')
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`
+    }
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return dateStr
+    const day = String(d.getDate()).padStart(2, '0')
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const year = d.getFullYear()
+    return `${day}/${month}/${year}`
+  }
+
+  const getPeriodDisplay = () => {
+    if (!reportData?.report_period) return ''
+    if (reportData.report_type === 'weekly') {
+      const start = formatDateDMY(reportData.report_period.week_start)
+      const end = formatDateDMY(reportData.report_period.week_end)
+      return `${start} to ${end}`
+    }
+    const start = formatDateDMY(reportData.report_period.start_date)
+    const end = formatDateDMY(reportData.report_period.end_date)
+    return `${start} to ${end}`
+  }
+
   return (
     <AppModal
       show={show}
@@ -124,8 +151,20 @@ const EmployeeReportModal = ({
       showSubmit={false}
       cancelLabel="Close"
       extraRight={exportDropdown}
-      onRefresh={onRefresh}
-      refreshing={loading}
+      extraFooterContent={
+        onRefresh && (
+          <AppButton
+            variant="outline-secondary"
+            onClick={onRefresh}
+            disabled={loading || submitting}
+            loading={loading}
+            icon="solar:restart-linear"
+            type="button"
+          >
+            Refresh
+          </AppButton>
+        )
+      }
     >
       <style>{`
         .report-modal-body {
@@ -269,8 +308,8 @@ const EmployeeReportModal = ({
                       <div className="row g-2 fs-13">
                         <div className="col-6">
                           <span className="text-muted d-block small">Period</span>
-                          <span className="text-dark fw-medium text-truncate d-block" title={reportData.report_type === 'weekly' ? `${reportData.report_period.week_start} to ${reportData.report_period.week_end}` : `${reportData.report_period.start_date} to ${reportData.report_period.end_date}`}>
-                            {reportData.report_type === 'weekly' ? `${reportData.report_period.week_start} - ${reportData.report_period.week_end}` : `${reportData.report_period.start_date} - ${reportData.report_period.end_date}`}
+                          <span className="text-dark fw-medium text-truncate d-block" title={getPeriodDisplay()}>
+                            {getPeriodDisplay()}
                           </span>
                         </div>
                         <div className="col-3">

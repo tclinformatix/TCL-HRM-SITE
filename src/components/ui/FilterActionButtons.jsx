@@ -21,6 +21,10 @@ const FilterActionButtons = React.forwardRef(({
   children,
   prefixActions = null,
   preActions = null,
+  suffixActions = null,
+  postActions = null,
+  createAction = null,
+  customCreate = null,
 
   // Create Button Config
   showCreate = false,
@@ -58,6 +62,8 @@ const FilterActionButtons = React.forwardRef(({
   ...props
 }, ref) => {
   const effectivePreActions = preActions || prefixActions
+  const effectiveCreateAction = createAction || customCreate
+  const effectivePostActions = postActions || suffixActions
 
   // Check for secondary actions to place inside More Actions drawer
   const hasSecondaryActions = Boolean(showHistory || children)
@@ -115,7 +121,7 @@ const FilterActionButtons = React.forwardRef(({
         />
       )}
 
-      {/* 3. Essential Primary Action: Create Button */}
+      {/* 3. Essential Primary Action: Create Button or Custom Create Action */}
       {showCreate && (
         <AppButton
           pill
@@ -131,6 +137,11 @@ const FilterActionButtons = React.forwardRef(({
           {createLabel}
         </AppButton>
       )}
+
+      {effectiveCreateAction}
+
+      {/* 4. Post / Suffix Actions */}
+      {effectivePostActions}
     </div>
   )
 })

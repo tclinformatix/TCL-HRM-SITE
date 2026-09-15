@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -110,6 +111,36 @@ const MyEarlyPayoutsPage = () => {
     // 6. Record Actions Orchestration
     const createModal = useModal();
     const [submittingCreate, setSubmittingCreate] = useState(false);
+    const [prefill, setPrefill] = useState(null);
+
+    // Arriving from My Advances with an approved payroll run: open the request
+    // form pre-filled (not submitted), then drop the params so a refresh does
+    // not reopen it.
+    const searchParams = useSearchParams();
+    const prefillHandledRef = useRef(false);
+    useEffect(() => {
+        if (prefillHandledRef.current || permissionsLoading || initLoading) return;
+        const payrollRunId = searchParams.get('early_payout_run');
+        if (!payrollRunId) return;
+        prefillHandledRef.current = true;
+
+        if (can.create) {
+            setPrefill({
+                payrollRunId,
+                reason: searchParams.get('early_payout_reason') || '',
+                remarks: searchParams.get('early_payout_remarks') || '',
+            });
+            createModal.show();
+        } else if (can.view) {
+            showToast('You do not have permission to request an early payout.', 'danger');
+        }
+        patchUrl({}, ['early_payout_run', 'early_payout_reason', 'early_payout_remarks']);
+    }, [permissionsLoading, initLoading, searchParams, can.create, can.view, createModal, patchUrl]);
+
+    const hideCreateModal = () => {
+        createModal.hide();
+        setPrefill(null);
+    };
 
     const recordActions = useRecordActions({
         modelName: 'Early Payout Request',
@@ -126,7 +157,7 @@ const MyEarlyPayoutsPage = () => {
         try {
             await myEarlyPayoutApi.create(formData);
             showToast('Early payout request submitted successfully.', 'success');
-            createModal.hide();
+            hideCreateModal();
             fetchList(company, pageNo, pageSize, activeFilters);
         } catch (err) {
             showToast(err.message || 'Failed to create early payout request.', 'danger');
@@ -193,11 +224,12 @@ const MyEarlyPayoutsPage = () => {
                 {/* Create Request Modal */}
                 <CreateMyEarlyPayoutModal
                     show={createModal.open}
-                    onHide={createModal.hide}
+                    onHide={hideCreateModal}
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submittingCreate}
+                    prefill={prefill}
                 />
 
                 {/* Standard Record Actions Modals */}

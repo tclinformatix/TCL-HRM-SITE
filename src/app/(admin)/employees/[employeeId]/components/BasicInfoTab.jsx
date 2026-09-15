@@ -77,16 +77,20 @@ const BasicInfoTab = ({
     const [personalUtils, setPersonalUtils] = useState(null);
     const [loadingPersonalUtils, setLoadingPersonalUtils] = useState(false);
 
+    // Company ID from employee details API (fallback to basicForm when editing)
+    const activeCompanyId = basicForm.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
+
     const {
         options: dropdownOptions,
         hasMoreMap,
         loadingMoreMap,
+        fetchers,
         handleLoadMore: loadMoreData,
     } = useDependencyDropdowns(
         employeeApi.getUtils,
         {
             company: {
-                value: basicForm.employee_company,
+                value: activeCompanyId,
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -94,7 +98,6 @@ const BasicInfoTab = ({
                 labelKey: 'name',
             },
             location: {
-                value: basicForm.employee_company ? 'true' : '', // To trigger fetch when company exists
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -102,7 +105,6 @@ const BasicInfoTab = ({
                 labelKey: 'name',
             },
             designation: {
-                value: basicForm.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -110,7 +112,6 @@ const BasicInfoTab = ({
                 labelKey: 'title',
             },
             department: {
-                value: basicForm.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',
@@ -127,11 +128,11 @@ const BasicInfoTab = ({
     const designationsList = dropdownOptions.designation || [];
     const departmentsList = dropdownOptions.department || [];
 
-    // Track previous company to detect changes and reset dependent fields
+    // Track previous company to reset dependent fields ONLY when company changes while actively editing
     const prevCompanyRef = useRef(null);
     useEffect(() => {
-        if (isEditingBasic) {
-            if (prevCompanyRef.current !== null && prevCompanyRef.current !== basicForm.employee_company) {
+        if (isEditingBasic && basicForm.employee_company) {
+            if (prevCompanyRef.current && prevCompanyRef.current !== basicForm.employee_company) {
                 setBasicForm(p => ({
                     ...p,
                     employee_department: '',
@@ -142,7 +143,7 @@ const BasicInfoTab = ({
                 }));
             }
             prevCompanyRef.current = basicForm.employee_company;
-        } else {
+        } else if (!isEditingBasic) {
             prevCompanyRef.current = null;
         }
     }, [isEditingBasic, basicForm.employee_company]);
@@ -537,11 +538,11 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={companiesList.map(c => ({ value: c.id?.toString(), label: c.name }))}
+                                            options={companiesList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_company}
-                                            initialLabel={employee.employee_company_name || getCompanyName()}
+                                            initialOption={employee.employee_company ? { value: String(employee.employee_company), label: employee.employee_company_name || getCompanyName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_company: e.target.value }))}
                                             placeholder="Select Company"
                                             name="employee_company"
@@ -556,17 +557,18 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Department</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={departmentsList.map(d => ({ value: d.id?.toString(), label: d.name }))}
+                                            options={departmentsList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_department}
-                                            initialLabel={employee.employee_department_name || getDepartmentName()}
+                                            initialOption={employee.employee_department ? { value: String(employee.employee_department), label: employee.employee_department_name || getDepartmentName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_department: e.target.value }))}
                                             placeholder="Select Department"
                                             name="employee_department"
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.department}
                                             loadingMore={loadingMoreMap.department}
+                                            fetchOptions={fetchers?.department}
                                             onLoadMore={() => loadMoreData('department')}
                                         />
                                     </Form.Group>
@@ -575,17 +577,18 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Designation</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={designationsList.map(d => ({ value: d.id?.toString(), label: d.title }))}
+                                            options={designationsList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_designation}
-                                            initialLabel={employee.employee_designation_name || getDesignationName()}
+                                            initialOption={employee.employee_designation ? { value: String(employee.employee_designation), label: employee.employee_designation_name || getDesignationName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_designation: e.target.value }))}
                                             placeholder="Select Designation"
                                             name="employee_designation"
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.designation}
                                             loadingMore={loadingMoreMap.designation}
+                                            fetchOptions={fetchers?.designation}
                                             onLoadMore={() => loadMoreData('designation')}
                                         />
                                     </Form.Group>
@@ -596,17 +599,18 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
+                                            options={locationsList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_appointment_location}
-                                            initialLabel={employee.employee_appointment_location_name || getAppointmentLocationName()}
+                                            initialOption={employee.employee_appointment_location ? { value: String(employee.employee_appointment_location), label: employee.employee_appointment_location_name || getAppointmentLocationName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_appointment_location"
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
@@ -615,17 +619,18 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
+                                            options={locationsList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_working_location}
-                                            initialLabel={employee.employee_working_location_name || getWorkingLocationName()}
+                                            initialOption={employee.employee_working_location ? { value: String(employee.employee_working_location), label: employee.employee_working_location_name || getWorkingLocationName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_working_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_working_location"
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>
@@ -634,17 +639,18 @@ const BasicInfoTab = ({
                                     <Form.Group>
                                         <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                                         <UniversalSearchableDropdown
-                                            options={locationsList.map(l => ({ value: l.id?.toString(), label: l.location_type ? `${l.name} - ${l.location_type}` : l.name }))}
+                                            options={locationsList}
                                             valueKey="value"
                                             labelKey="label"
                                             value={basicForm.employee_salary_location}
-                                            initialLabel={employee.employee_salary_location_name || getSalaryLocationName()}
+                                            initialOption={employee.employee_salary_location ? { value: String(employee.employee_salary_location), label: employee.employee_salary_location_name || getSalaryLocationName() } : null}
                                             onChange={(e) => setBasicForm(p => ({ ...p, employee_salary_location: e.target.value }))}
                                             placeholder="Select Location"
                                             name="employee_salary_location"
                                             disabled={submittingBasic}
                                             hasMore={hasMoreMap.location}
                                             loadingMore={loadingMoreMap.location}
+                                            fetchOptions={fetchers?.location}
                                             onLoadMore={() => loadMoreData('location')}
                                         />
                                     </Form.Group>

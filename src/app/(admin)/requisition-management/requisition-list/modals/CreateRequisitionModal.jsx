@@ -36,6 +36,7 @@ const toEmployeeOpt = (e) => ({
 
 // ── Component ───────────────────────────────────────────────────────────────
 const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
+  const today = new Date().toISOString().split('T')[0]
   const [form, setForm] = useState(EMPTY_FORM)
   const [projects, setProjects] = useState([])
   const [projectIdMap, setProjectIdMap] = useState({})
@@ -329,6 +330,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 <UniversalDatePicker
                   type="date"
                   value={form.required_by_date}
+                  min={today}
                   onChange={(e) => set('required_by_date', e.target.value)}
                   disabled={disabled}
                 />
@@ -342,6 +344,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 <UniversalDatePicker
                   type="date"
                   value={form.expected_delivery_date}
+                  min={form.required_by_date || today}
                   onChange={(e) => set('expected_delivery_date', e.target.value)}
                   disabled={disabled}
                 />

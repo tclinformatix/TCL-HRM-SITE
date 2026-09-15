@@ -231,6 +231,21 @@ const AppProvidersWrapper = ({ children }) => {
     };
   }, []);
 
+  // Prevent mouse wheel from incrementing/decrementing values on focused number inputs
+  useEffect(() => {
+    const handleWheelOnNumberInput = () => {
+      const active = document.activeElement;
+      if (active && active.tagName === 'INPUT' && active.type === 'number') {
+        active.blur();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheelOnNumberInput, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', handleWheelOnNumberInput);
+    };
+  }, []);
+
   return (
     <SessionProvider>
       <BrandingProvider>

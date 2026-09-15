@@ -5,6 +5,7 @@ import { Modal, Form, Alert, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import { showToast } from '@/utils/toast';
 import { updateEmployee } from '@/helpers/employeeData';
@@ -91,16 +92,20 @@ const EditEmployeeProfileModal = ({
         }
     }, [show, employee]);
 
+    // Company ID from employee details API (fallback to form when editing)
+    const activeCompanyId = form.employee_company || employee?.employee_company?.id?.toString() || employee?.employee_company?.toString() || '';
+
     const {
         options: dropdownOptions,
         hasMoreMap,
         loadingMoreMap,
+        fetchers,
         handleLoadMore: loadMoreData,
     } = useDependencyDropdowns(
         employeeApi.getUtils,
         {
             company: {
-                value: form.employee_company,
+                value: activeCompanyId,
                 queryParamKey: 'company_id',
                 apiKey: 'static',
                 responseKey: 'companies',
@@ -108,7 +113,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'name',
             },
             location: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'location',
                 responseKey: 'locations',
@@ -116,7 +120,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'name',
             },
             designation: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 apiKey: 'designation',
                 responseKey: 'designations',
@@ -124,7 +127,6 @@ const EditEmployeeProfileModal = ({
                 labelKey: 'title',
             },
             department: {
-                value: form.employee_company ? 'true' : '',
                 dependsOn: 'company',
                 optionalDependsOn: 'location',
                 apiKey: 'department',
@@ -141,11 +143,11 @@ const EditEmployeeProfileModal = ({
     const designationsList = dropdownOptions.designation || [];
     const departmentsList = dropdownOptions.department || [];
 
-    // Track previous company to detect changes and reset dependent fields
+    // Track previous company to detect changes and reset dependent fields ONLY when changed by user
     const prevCompanyRef = useRef(null);
     useEffect(() => {
-        if (show) {
-            if (prevCompanyRef.current !== null && prevCompanyRef.current !== form.employee_company) {
+        if (show && form.employee_company) {
+            if (prevCompanyRef.current && prevCompanyRef.current !== form.employee_company) {
                 setForm(p => ({
                     ...p,
                     employee_department: '',
@@ -156,7 +158,7 @@ const EditEmployeeProfileModal = ({
                 }));
             }
             prevCompanyRef.current = form.employee_company;
-        } else {
+        } else if (!show) {
             prevCompanyRef.current = null;
         }
     }, [show, form.employee_company]);
@@ -311,11 +313,8 @@ const EditEmployeeProfileModal = ({
 
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label className="fw-semibold text-dark fs-13">Company</Form.Label>
-                                <UniversalSearchableDropdown
+                                <CompanyFilter
                                     options={companiesList}
-                                    valueKey="value"
-                                    labelKey="label"
                                     value={form.employee_company}
                                     onChange={(e) => setForm(p => ({ ...p, employee_company: e.target.value }))}
                                     placeholder="Select Company"
@@ -336,12 +335,14 @@ const EditEmployeeProfileModal = ({
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_department}
+                                    initialOption={employee?.employee_department ? { value: String(employee.employee_department), label: employee.employee_department_name || 'Department' } : null}
                                     onChange={(e) => setForm(p => ({ ...p, employee_department: e.target.value }))}
                                     placeholder="Select Department"
                                     name="employee_department"
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.department}
                                     loadingMore={loadingMoreMap.department}
+                                    fetchOptions={fetchers?.department}
                                     onLoadMore={() => loadMoreData('department')}
                                 />
                             </Form.Group>
@@ -355,12 +356,14 @@ const EditEmployeeProfileModal = ({
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_designation}
+                                    initialOption={employee?.employee_designation ? { value: String(employee.employee_designation), label: employee.employee_designation_name || 'Designation' } : null}
                                     onChange={(e) => setForm(p => ({ ...p, employee_designation: e.target.value }))}
                                     placeholder="Select Designation"
                                     name="employee_designation"
                                     disabled={isSubmitting}
                                     hasMore={hasMoreMap.designation}
                                     loadingMore={loadingMoreMap.designation}
+                                    fetchOptions={fetchers?.designation}
                                     onLoadMore={() => loadMoreData('designation')}
                                 />
                             </Form.Group>
@@ -484,14 +487,19 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Appointment Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={getLocationOptions()}
+                                    options={locationsList}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_appointment_location}
+                                    initialOption={employee?.employee_appointment_location ? { value: String(employee.employee_appointment_location), label: employee.employee_appointment_location_name || 'Location' } : null}
                                     onChange={(e) => setForm(p => ({ ...p, employee_appointment_location: e.target.value }))}
                                     placeholder="Select Location"
                                     name="employee_appointment_location"
                                     disabled={isSubmitting}
+                                    hasMore={hasMoreMap.location}
+                                    loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
+                                    onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
                         </Col>
@@ -500,14 +508,19 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Working Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={getLocationOptions()}
+                                    options={locationsList}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_working_location}
+                                    initialOption={employee?.employee_working_location ? { value: String(employee.employee_working_location), label: employee.employee_working_location_name || 'Location' } : null}
                                     onChange={(e) => setForm(p => ({ ...p, employee_working_location: e.target.value }))}
                                     placeholder="Select Location"
                                     name="employee_working_location"
                                     disabled={isSubmitting}
+                                    hasMore={hasMoreMap.location}
+                                    loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
+                                    onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
                         </Col>
@@ -516,14 +529,19 @@ const EditEmployeeProfileModal = ({
                             <Form.Group>
                                 <Form.Label className="fw-semibold text-dark fs-13">Salary Location</Form.Label>
                                 <UniversalSearchableDropdown
-                                    options={getLocationOptions()}
+                                    options={locationsList}
                                     valueKey="value"
                                     labelKey="label"
                                     value={form.employee_salary_location}
+                                    initialOption={employee?.employee_salary_location ? { value: String(employee.employee_salary_location), label: employee.employee_salary_location_name || 'Location' } : null}
                                     onChange={(e) => setForm(p => ({ ...p, employee_salary_location: e.target.value }))}
                                     placeholder="Select Location"
                                     name="employee_salary_location"
                                     disabled={isSubmitting}
+                                    hasMore={hasMoreMap.location}
+                                    loadingMore={loadingMoreMap.location}
+                                    fetchOptions={fetchers?.location}
+                                    onLoadMore={() => loadMoreData('location')}
                                 />
                             </Form.Group>
                         </Col>

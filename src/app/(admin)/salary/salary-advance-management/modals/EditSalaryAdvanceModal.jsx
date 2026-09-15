@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import EarlyPayoutEligibleNotice from '@/components/payroll/EarlyPayoutEligibleNotice';
 
 const EditSalaryAdvanceModal = ({
     show,
@@ -37,8 +38,12 @@ const EditSalaryAdvanceModal = ({
         salaryAdvanceApi.getUtils,
         {
             company: { value: preselectedCompany, queryParamKey: 'company_id' },
+            employee: { value: formData.employee, queryParamKey: 'employee_id' },
             pay_period: {
                 dependsOn: 'company',
+                // Sent so each period says whether this employee's payroll for
+                // it is already approved.
+                optionalDependsOn: 'employee',
                 value: formData.recovery_start_period,
                 apiKey: 'pay_period',
                 queryParamKey: 'pay_period_id',
@@ -52,6 +57,23 @@ const EditSalaryAdvanceModal = ({
     );
 
     const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
+
+    // Same rule as the create form: a period whose payroll is already approved
+    // for this employee locks the form and points to an early payout instead.
+    const selectedPeriod = (payPeriodField?.options || []).find(
+        (o) => String(o.value) === String(formData.recovery_start_period)
+    );
+    const approvedPayrollRunId = formData.employee ? selectedPeriod?.approved_payroll_run_id : null;
+
+    const buildEarlyPayoutHref = () => {
+        const params = new URLSearchParams();
+        if (preselectedCompany) params.set('company', preselectedCompany);
+        params.set('early_payout_run', approvedPayrollRunId);
+        params.set('early_payout_employee', formData.employee);
+        if (formData.reason?.trim()) params.set('early_payout_reason', formData.reason.trim());
+        if (formData.remarks?.trim()) params.set('early_payout_remarks', formData.remarks.trim());
+        return `/salary/employee-early-payouts?${params.toString()}`;
+    };
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -97,10 +119,11 @@ const EditSalaryAdvanceModal = ({
 
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (approvedPayrollRunId) return;
         onSubmit(formData);
     };
 
-    const isSubmitDisabled = submitting || !formData.advance_amount || !formData.recovery_start_period;
+    const isSubmitDisabled = submitting || Boolean(approvedPayrollRunId) || !formData.advance_amount || !formData.recovery_start_period;
 
     return (
         <AppModal
@@ -233,6 +256,16 @@ const EditSalaryAdvanceModal = ({
                             )}
                         </Form.Group>
                     </Col>
+
+                    {approvedPayrollRunId && (
+                        <Col md={12}>
+                            <EarlyPayoutEligibleNotice
+                                periodName={selectedPeriod?.period_name}
+                                href={buildEarlyPayoutHref()}
+                                subject="This employee is"
+                            />
+                        </Col>
+                    )}
 
                     <Col md={12}>
                         <Form.Group>

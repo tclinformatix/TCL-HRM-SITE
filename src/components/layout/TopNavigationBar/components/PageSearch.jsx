@@ -2102,6 +2102,79 @@ const PageSearch = () => {
       .slice(0, 6);
   }, [searchablePages]);
 
+  // Helper to match any URL or pathname to an indexed page definition
+  const resolvePageFromUrl = useCallback((rawUrl) => {
+    if (!rawUrl || !searchablePages.length) return null;
+    const pathOnly = rawUrl.split('?')[0].replace(/\/$/, '') || '/';
+    
+    // 1. Exact URL or pathname match
+    const exact = searchablePages.find((p) => p.url === rawUrl || p.url === pathOnly || p.url.replace(/\/$/, '') === pathOnly);
+    if (exact) return exact;
+
+    // 2. Prefix match (longest matching URL first)
+    const prefixMatches = searchablePages
+      .filter((p) => p.url && p.url !== '/' && pathOnly.startsWith(p.url.replace(/\/$/, '')))
+      .sort((a, b) => b.url.length - a.url.length);
+
+    return prefixMatches[0] || null;
+  }, [searchablePages]);
+
+  // Sync recent pages automatically whenever pathname changes (tracks actual navigation history)
+  useEffect(() => {
+    if (!pathname || typeof window === 'undefined' || !searchablePages.length) return;
+    const isIgnored = ['/login', '/logout', '/unauthorized', '/not-found', '/error'].some((p) => pathname.includes(p));
+    if (isIgnored) return;
+
+    const matchedPage = resolvePageFromUrl(pathname);
+    if (!matchedPage) return;
+
+    setRecentSearches((prev) => {
+      // Avoid duplicate state update if top item is already this page
+      if (prev.length > 0 && (prev[0].url === matchedPage.url || prev[0].key === matchedPage.key)) {
+        return prev;
+      }
+      const updated = [
+        matchedPage,
+        ...prev.filter((item) => item.url !== matchedPage.url && item.key !== matchedPage.key)
+      ].slice(0, 8);
+
+      try {
+        localStorage.setItem('tcl_recent_page_searches', JSON.stringify(updated));
+      } catch (err) {}
+      return updated;
+    });
+  }, [pathname, searchablePages, resolvePageFromUrl]);
+
+  // Backfill from navigation history stack (sessionStorage) on load
+  useEffect(() => {
+    if (typeof window === 'undefined' || !searchablePages.length) return;
+    try {
+      const navStack = JSON.parse(sessionStorage.getItem('nav_history_stack') || '[]');
+      if (Array.isArray(navStack) && navStack.length > 0) {
+        const resolvedFromStack = [...navStack]
+          .reverse()
+          .map((url) => resolvePageFromUrl(url))
+          .filter(Boolean);
+
+        if (resolvedFromStack.length > 0) {
+          setRecentSearches((prev) => {
+            const combined = [...prev];
+            for (const item of resolvedFromStack) {
+              if (!combined.some((c) => c.url === item.url || c.key === item.key)) {
+                combined.push(item);
+              }
+            }
+            const trimmed = combined.slice(0, 8);
+            try {
+              localStorage.setItem('tcl_recent_page_searches', JSON.stringify(trimmed));
+            } catch (err) {}
+            return trimmed;
+          });
+        }
+      }
+    } catch (e) {}
+  }, [searchablePages, resolvePageFromUrl]);
+
   // Reset selected index when query or results change
   useEffect(() => {
     setSelectedIndex(0);
@@ -2120,12 +2193,12 @@ const PageSearch = () => {
       startTransition(page.label);
     }
 
-    // Save to recent searches (keep max 6)
+    // Save to recent searches (keep max 8)
     try {
       const updatedRecent = [
         page,
-        ...recentSearches.filter((item) => item.url !== page.url)
-      ].slice(0, 6);
+        ...recentSearches.filter((item) => item.url !== page.url && item.key !== page.key)
+      ].slice(0, 8);
       setRecentSearches(updatedRecent);
       localStorage.setItem('tcl_recent_page_searches', JSON.stringify(updatedRecent));
     } catch (err) {}
