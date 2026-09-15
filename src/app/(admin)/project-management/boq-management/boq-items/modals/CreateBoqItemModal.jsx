@@ -251,6 +251,9 @@ const CreateBoqItemModal = ({
     const handleWorkTypeChange = (val) => {
         setFormData(f => ({ ...f, work_type: val, work_breakdown: '' }));
         setSelectedWb(null);
+        if (validationErrors.work_type) {
+            setValidationErrors(prev => ({ ...prev, work_type: null }));
+        }
     };
 
     const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0));
@@ -299,6 +302,9 @@ const CreateBoqItemModal = ({
         }
         if (!formData.item_name?.trim()) {
             errors.item_name = 'Item Name is required';
+        }
+        if (!formData.work_type) {
+            errors.work_type = 'Work Type is required';
         }
         if (!formData.work_breakdown) {
             errors.work_breakdown = 'Work Breakdown is required';
@@ -465,7 +471,7 @@ const CreateBoqItemModal = ({
                     <Col lg={6} md={12}>
                         <Form.Group>
                             <Form.Label>
-                                Work Type
+                                Work Type <span className="text-danger">*</span>
                             </Form.Label>
                             <div className="d-flex gap-2 align-items-start">
                                 <div className="flex-grow-1">
@@ -475,13 +481,20 @@ const CreateBoqItemModal = ({
                                         value={formData.work_type}
                                         onChange={e => handleWorkTypeChange(e.target.value)}
                                         placeholder={workTypeField?.placeholder || 'Select Work Type'}
+                                        required
                                         showIcon={false}
                                         disabled={!formData.project_code || !!selectedWorkBreakdown || mainFormDisabled || workTypeField?.disabled}
+                                        isInvalid={!!validationErrors.work_type}
                                         valueKey="value"
                                         labelKey="label"
                                         hasMore={workTypeField?.hasMore}
                                         nextUrl={workTypeField?.nextUrl}
                                     />
+                                    {validationErrors.work_type && (
+                                        <div className="text-danger small mt-1">
+                                            {validationErrors.work_type}
+                                        </div>
+                                    )}
                                 </div>
                                 {canCreateWorkType && !showWtCreate && !selectedWorkBreakdown && (
                                     <AppButton
