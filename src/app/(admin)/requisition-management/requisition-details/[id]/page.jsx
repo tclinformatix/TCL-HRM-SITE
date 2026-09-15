@@ -119,11 +119,9 @@ const RequisitionDetailsPage = () => {
   }, [selectionMode])
 
   // ── Derived permissions ────────────────────────────────────────────────
-  const isDraft = requisition?.requisition_status === 'DRAFT'
-
-  const canEdit = uiPermissions.canUpdate && isDraft
-  const canSubmit = uiPermissions.canSubmit && isDraft
-  const canDelete = uiPermissions.canDelete && isDraft
+  const canEdit = Boolean(uiPermissions.canUpdate && requisition?.can_edit)
+  const canSubmit = Boolean(uiPermissions.canSubmit && requisition?.can_submit)
+  const canDelete = Boolean(uiPermissions.canDelete && requisition?.can_delete)
   const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
   const canShowRaiseForPo = uiPermissions.canRaisePo
 
