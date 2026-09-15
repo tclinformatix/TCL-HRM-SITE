@@ -175,10 +175,15 @@ const EmployeeEarlyPayoutsPage = () => {
     const handleCreate = async (formData) => {
         setSubmittingCreate(true);
         try {
-            await earlyPayoutApi.create(formData);
+            const res = await earlyPayoutApi.create(formData);
             showToast('Early payout request created successfully.', 'success');
             hideCreateModal();
-            fetchList(company, pageNo, pageSize, activeFilters);
+            const createdId = res?.id || res?.data?.id || res?.result?.id || res?.pk;
+            if (createdId) {
+                recordActions.handleView({ id: createdId });
+            } else {
+                fetchList(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create early payout request.', 'danger');
         } finally {
