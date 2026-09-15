@@ -236,7 +236,7 @@ const EditLayerModal = ({
           selectedIds={employee_ids.map(String)}
           onToggle={toggleEmployee}
           onSelectAll={handleSelectAll}
-          onSearchChange={fetchers.employee}
+          onSearchChange={(val) => handleSearch('employee', val)}
           placeholder="Search by name or ID…"
           disabled={submitting}
           maxHeight="240px"
