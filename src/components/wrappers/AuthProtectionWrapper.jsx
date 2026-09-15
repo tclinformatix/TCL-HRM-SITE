@@ -22,9 +22,9 @@ const AuthProtectionWrapper = ({ children }) => {
         if (!mounted) return;
 
         if (!sessionValid) {
-          // Not authenticated - redirect to sign-in
-          // console.log('🔒 Not authenticated - redirecting to login');
-          push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+          // Not authenticated - redirect to sign-in with full path and query params
+          const fullPath = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : pathname;
+          push(`/auth/sign-in?redirectTo=${encodeURIComponent(fullPath)}`);
           setIsAuthenticated(false);
         } else {
           setIsAuthenticated(true);
@@ -34,7 +34,8 @@ const AuthProtectionWrapper = ({ children }) => {
       } catch (error) {
         console.error('❌ Authentication check error:', error);
         if (mounted) {
-          push(`/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`);
+          const fullPath = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : pathname;
+          push(`/auth/sign-in?redirectTo=${encodeURIComponent(fullPath)}`);
           setIsLoading(false);
         }
       }

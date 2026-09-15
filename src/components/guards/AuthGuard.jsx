@@ -28,7 +28,8 @@ const AuthGuard = ({
                 setIsAuthenticated(sessionValid);
 
                 if (!sessionValid) {
-                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
+                    const fullPath = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : pathname;
+                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(fullPath)}`;
                     router.push(redirectUrl);
                 }
 
@@ -37,7 +38,8 @@ const AuthGuard = ({
                 console.error('Auth check error:', error);
                 if (mounted) {
                     authUtils.clearAuthData();
-                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`;
+                    const fullPath = typeof window !== 'undefined' ? (window.location.pathname + window.location.search) : pathname;
+                    const redirectUrl = redirectTo || `/auth/sign-in?redirectTo=${encodeURIComponent(fullPath)}`;
                     router.push(redirectUrl);
                     setIsLoading(false);
                 }

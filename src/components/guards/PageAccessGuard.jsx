@@ -49,7 +49,11 @@ const PageAccessGuard = ({
             setAccessState('checking');
 
             // Verify session validity before checking permissions
-            await authManager.ensureValidSession();
+            const validSession = await authManager.ensureValidSession();
+            if (!validSession) {
+                authManager.handleSessionExpired(true);
+                return;
+            }
 
             // ✅ REGULAR USER - Check permission via API
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
