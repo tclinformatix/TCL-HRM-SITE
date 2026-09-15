@@ -269,9 +269,9 @@ export const secureTokenManager = {
   },
 
   /**
-   * Get token securely (AUTOMATICALLY DECRYPTED with custom method)
+   * Get raw token decrypted without expiry checking or deletion
    */
-  getToken: (key) => {
+  getRawToken: (key) => {
     if (!isBrowser) return null
 
     try {
@@ -281,7 +281,6 @@ export const secureTokenManager = {
       if (!encrypted) {
         encrypted = localStorage.getItem(`_backup_sec_${key}`)
         if (encrypted) {
-          // Restore to sessionStorage for future use
           const timestamp = localStorage.getItem(`_backup_sec_${key}_time`)
           sessionStorage.setItem(`sec_${key}`, encrypted)
           if (timestamp) {
@@ -292,10 +291,25 @@ export const secureTokenManager = {
 
       if (!encrypted) return null
 
-      const decrypted = decryptData(encrypted)
+      return decryptData(encrypted)
+    } catch (e) {
+      console.error('Raw token retrieval error:', e)
+      return null
+    }
+  },
 
-      if (decrypted && isTokenExpired(decrypted)) {
-        secureTokenManager.removeToken(key)
+  /**
+   * Get token securely (AUTOMATICALLY DECRYPTED with custom method)
+   */
+  getToken: (key) => {
+    if (!isBrowser) return null
+
+    try {
+      const decrypted = secureTokenManager.getRawToken(key)
+      if (!decrypted) return null
+
+      if (isTokenExpired(decrypted)) {
+        // Return null so callers know the token is expired without deleting it prematurely
         return null
       }
 
@@ -362,25 +376,17 @@ export const secureTokenManager = {
       localStorage.removeItem('reset_user_id')
       localStorage.removeItem('access_token')
       localStorage.removeItem('refresh_token')
-
-      // ✅ Optional: Broadcast logout to other tabs (Disabled as per user request)
-      // localStorage.setItem('auth_logout_signal', Date.now().toString())
-      // setTimeout(() => localStorage.removeItem('auth_logout_signal'), 1000)
-
-      // console.log('✅ All auth data cleared successfully');
     } catch (e) {
       console.error('❌ Clear all error:', e)
 
       // ✅ FALLBACK: Nuclear option - clear everything
       try {
         sessionStorage.clear()
-        // Selectively clear localStorage (keep non-auth data if needed)
         const keysToRemove = Object.keys(localStorage).filter(
           (key) =>
             key.includes('token') || key.includes('user') || key.includes('employee') || key.includes('company') || key.includes('_backup_sec_'),
         )
         keysToRemove.forEach((key) => localStorage.removeItem(key))
-        // console.log('✅ Fallback clear completed');
       } catch (fallbackError) {
         console.error('❌ Fallback clear also failed:', fallbackError)
       }
@@ -401,6 +407,22 @@ export const secureTokenManager = {
 }
 
 /**
+ * Handle session expiration with clean redirection preserving current path
+ */
+export const handleSessionExpired = (redirect = true) => {
+  if (!isBrowser) return
+
+  secureTokenManager.clearAll()
+
+  if (redirect) {
+    const currentPath = window.location.pathname + window.location.search
+    if (!currentPath.startsWith('/auth/')) {
+      window.location.href = `/auth/sign-in?redirectTo=${encodeURIComponent(currentPath)}`
+    }
+  }
+}
+
+/**
  * Authentication Manager
  */
 export const authManager = {
@@ -412,8 +434,12 @@ export const authManager = {
     return secureTokenManager.getToken('access_token')
   },
 
+  getRawAccessToken: () => {
+    return secureTokenManager.getRawToken('access_token')
+  },
+
   getRefreshToken: () => {
-    return secureTokenManager.getToken('refresh_token')
+    return secureTokenManager.getRawToken('refresh_token')
   },
 
   setAuthTokens: (accessToken, refreshToken) => {
@@ -445,14 +471,17 @@ export const authManager = {
   },
 
   getTokenPayload: (token = null) => {
-    const tokenToUse = token || authManager.getAccessToken()
+    const tokenToUse = token || authManager.getAccessToken() || authManager.getRawAccessToken()
     return parseJWT(tokenToUse)
   },
 
-  logout: () => {
+  logout: (redirectTo = null) => {
     secureTokenManager.clearAll()
     if (isBrowser) {
-      window.location.href = '/auth/sign-in'
+      const target = redirectTo
+        ? `/auth/sign-in?redirectTo=${encodeURIComponent(redirectTo)}`
+        : '/auth/sign-in'
+      window.location.href = target
     }
   },
 
@@ -461,14 +490,15 @@ export const authManager = {
    */
   checkSessionStatus: () => {
     const accessToken = authManager.getAccessToken()
+    const rawAccessToken = authManager.getRawAccessToken()
     const refreshToken = authManager.getRefreshToken()
     const userData = authManager.getUserData()
 
     return {
       isAuthenticated: !!accessToken && !isTokenExpired(accessToken),
-      hasAccessToken: !!accessToken,
+      hasAccessToken: !!rawAccessToken,
       hasRefreshToken: !!refreshToken,
-      accessTokenExpired: accessToken ? isTokenExpired(accessToken) : true,
+      accessTokenExpired: rawAccessToken ? isTokenExpired(rawAccessToken) : true,
       refreshTokenExpired: refreshToken ? isTokenExpired(refreshToken) : true,
       hasUserData: !!userData,
     }
@@ -479,33 +509,28 @@ export const authManager = {
    * Returns true if session is valid, false otherwise
    */
   ensureValidSession: async () => {
-    const accessToken = authManager.getAccessToken()
+    const rawAccessToken = authManager.getRawAccessToken()
     const refreshToken = authManager.getRefreshToken()
 
     // No tokens at all - not authenticated
-    if (!accessToken && !refreshToken) {
+    if (!rawAccessToken && !refreshToken) {
       return false
     }
 
-    // ✅ UPDATED: Check if access token is expired or will expire soon (5 min buffer)
-    const payload = parseJWT(accessToken)
+    // Check if access token is valid and not expiring soon (60-second safety buffer)
+    const payload = parseJWT(rawAccessToken)
+    const isExpiringSoon = payload && payload.exp ? (payload.exp * 1000 - Date.now() < 60 * 1000) : true
 
-    const isExpiringSoon = payload && payload.exp ? payload.exp * 1000 - Date.now() < 5 * 60 * 1000 : true
-
-    // Access token is valid and not expiring soon - all good
-    if (accessToken && !isExpiringSoon && !isTokenExpired(accessToken)) {
+    if (rawAccessToken && !isExpiringSoon && !isTokenExpired(rawAccessToken)) {
       return true
     }
 
-    // Access token expired/expiring or we have refresh token - try to refresh
-    if (refreshToken && !isTokenExpired(refreshToken)) {
-      //console.log('🔄 Auto-refreshing token...', refreshToken);
+    // Access token expired/expiring - try to refresh using refresh token
+    if (refreshToken) {
       const refreshed = await refreshAccessToken()
       return refreshed
     }
 
-    // Both tokens expired or refresh failed
-    console.error('❌ Session expired - both tokens invalid')
     return false
   },
 
@@ -513,17 +538,26 @@ export const authManager = {
    * Get valid access token, auto-refreshing via refresh token if expired
    */
   getValidAccessToken: async () => {
-    let token = authManager.getAccessToken()
-    if (!token) {
-      const refreshed = await refreshAccessToken()
-      if (refreshed) {
-        token = authManager.getAccessToken()
-      }
+    const rawAccessToken = authManager.getRawAccessToken()
+    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
+      return rawAccessToken
     }
-    return token
+
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      return authManager.getAccessToken() || authManager.getRawAccessToken()
+    }
+    return null
   },
 
   refreshAccessToken: () => refreshAccessToken(),
+  handleSessionExpired: (redirect = true) => handleSessionExpired(redirect),
+}
+
+// Expose to window for debugging/testing in browser console
+if (isBrowser) {
+  window.authManager = authManager
+  window.secureTokenManager = secureTokenManager
 }
 
 /**
@@ -557,7 +591,9 @@ export const refreshAccessToken = async () => {
       if (response.ok) {
         const data = await response.json()
 
-        secureTokenManager.setToken('access_token', data.access)
+        if (data.access) {
+          secureTokenManager.setToken('access_token', data.access)
+        }
 
         if (data.refresh) {
           secureTokenManager.setToken('refresh_token', data.refresh)
@@ -566,9 +602,15 @@ export const refreshAccessToken = async () => {
         return true
       }
 
+      // If backend explicitly rejected the refresh token (401 or 400 with invalid token)
+      if (response.status === 401 || response.status === 400) {
+        console.warn('⚠️ Refresh token rejected by server, session expired.')
+        handleSessionExpired(true)
+      }
+
       return false
     } catch (error) {
-      console.error('Token refresh failed:', error)
+      console.error('Token refresh request error:', error)
       return false
     } finally {
       refreshPromise = null

@@ -227,7 +227,7 @@ export const useMenuPermissions = () => {
             if (response.status === 401) {
                 const refreshed = await refreshAccessToken();
                 if (refreshed) {
-                    accessToken = authManager.getAccessToken();
+                    accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
                     response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/feature-permissions/?user_id=${userId}`, {
                         method: 'GET',
                         headers: {

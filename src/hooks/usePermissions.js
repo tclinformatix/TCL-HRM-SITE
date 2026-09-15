@@ -173,7 +173,7 @@ export const usePermissions = () => {
                 if (response.status === 401) {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
-                        accessToken = authManager.getAccessToken();
+                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
                         response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {
@@ -348,7 +348,7 @@ export const usePermissions = () => {
                 if (response.status === 401) {
                     const refreshed = await refreshAccessToken();
                     if (refreshed) {
-                        accessToken = authManager.getAccessToken();
+                        accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
                         response = await fetchWithTimeout(`${API_BASE_URL}/api/service_permission/permission-check/bulk-check/`, {
                             method: 'POST',
                             headers: {
