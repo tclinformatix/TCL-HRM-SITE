@@ -12,6 +12,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import { materialIssueApi } from '../utils/materialIssueApi'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
 
 const MaterialIssueFilters = ({
   filters = {},
