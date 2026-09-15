@@ -82,7 +82,7 @@ export default function EditEngineModal({
                 dependsOn: "company",
                 apiKey: "content_type",
                 responseKey: "content_type",
-                valueKey: "id",
+                valueKey: (item) => item?.task_type_id ?? item?.id,
                 labelKey: "label",
                 pageParam: "content_type_page",
             },
