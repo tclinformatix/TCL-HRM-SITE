@@ -898,6 +898,9 @@ export default function DetailsActionsRenderer({
   const canShowStandaloneReverse = (actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing
   const canShowStandaloneCancel = actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing
 
+  // Dropdown should only show spinning / loading if an action inside the dropdown is running (e.g. export, delete, reopen)
+  const isAnyDropdownActionRunning = deleting || exportingPdf || exportingExcel || (localSubmitting && activeAction === 'reopen')
+
   return (
     <>
       {/* Standalone Signatory Approvals Button */}
@@ -1018,7 +1021,7 @@ export default function DetailsActionsRenderer({
               size={size}
               className="arrow-none d-inline-flex align-items-center text-nowrap gap-1 shadow-none"
               disabled={isAnyActionRunning}
-              loading={isAnyActionRunning}
+              loading={isAnyDropdownActionRunning}
               icon={actionsDropdownIcon}
             >
               <span>{actionsDropdownLabel}</span>
