@@ -58,6 +58,15 @@ const PageAccessGuard = ({
             // ✅ REGULAR USER - Check permission via API
             const hasAccess = await checkPermission(featureName, requiredAction, companyId);
 
+            if (!hasAccess) {
+                // Double-check if the denial was due to an invalid/expired session
+                const validSession = await authManager.ensureValidSession();
+                if (!validSession) {
+                    authManager.handleSessionExpired(true);
+                    return;
+                }
+            }
+
             setAccessState(hasAccess ? 'granted' : 'denied');
             setInitialized(true);
         } catch (error) {

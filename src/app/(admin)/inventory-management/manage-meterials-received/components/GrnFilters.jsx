@@ -212,9 +212,6 @@ const GrnFilters = ({
       {/* Action Buttons Row */}
       <Row className="mt-2">
         <Col xs={12}>
-          {/* Create is a dropdown with multiple entry points (PO / Requisition), so it
-              can't be expressed via FilterActionButtons' single showCreate/onCreate prop.
-              It's rendered as the last child instead, keeping it rightmost. */}
           <FilterActionButtons
             showReset
             onReset={onClearFilters}
@@ -222,6 +219,34 @@ const GrnFilters = ({
             showHistory={canAuditViewModel}
             onHistory={onOpenHistory}
             showCreate={false}
+            createAction={
+              <RichActionDropdown
+                id="grn-create-dropdown"
+                label="Create Materials Received"
+                icon="solar:add-circle-broken"
+                variant="primary"
+                disabled={!company}
+                title={!company ? 'Select a company first' : undefined}
+                items={[
+                  {
+                    label: 'From Purchase Order',
+                    subtitle: 'Receive against an approved purchase order',
+                    icon: 'solar:document-text-broken',
+                    iconVariant: 'primary',
+                    onClick: onCreateClick,
+                    visible: canCreate,
+                  },
+                  {
+                    label: 'General Items from Requisition',
+                    subtitle: 'Receive non-budget requisition items into stock',
+                    icon: 'solar:box-broken',
+                    iconVariant: 'info',
+                    onClick: onCreateGeneralClick,
+                    visible: canCreate,
+                  },
+                ]}
+              />
+            }
           >
             <BulkActionsDropdown
               can={can}
@@ -230,35 +255,6 @@ const GrnFilters = ({
               onSubmit={onBulkSubmit}
               selectedCount={selectedCount}
               disabled={!company}
-            />
-            {/* Both receipt sources behind one primary button. They were two buttons
-                side by side, which read as two unrelated features and pushed the row
-                off narrow screens. */}
-            <RichActionDropdown
-              id="grn-create-dropdown"
-              label="Create Materials Received"
-              icon="solar:add-circle-broken"
-              variant="primary"
-              disabled={!company}
-              title={!company ? 'Select a company first' : undefined}
-              items={[
-                {
-                  label: 'From Purchase Order',
-                  subtitle: 'Receive against an approved purchase order',
-                  icon: 'solar:document-text-broken',
-                  iconVariant: 'primary',
-                  onClick: onCreateClick,
-                  visible: canCreate,
-                },
-                {
-                  label: 'General Items from Requisition',
-                  subtitle: 'Receive non-budget requisition items into stock',
-                  icon: 'solar:box-broken',
-                  iconVariant: 'info',
-                  onClick: onCreateGeneralClick,
-                  visible: canCreate,
-                },
-              ]}
             />
           </FilterActionButtons>
         </Col>

@@ -92,6 +92,7 @@ export const usePermissions = () => {
         let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
+            authManager.handleSessionExpired(true);
             return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
         }
 
@@ -254,6 +255,7 @@ export const usePermissions = () => {
         let accessToken = await authManager.getValidAccessToken();
 
         if (!userId || !accessToken) {
+            authManager.handleSessionExpired(true);
             const results = {};
             Object.entries(featuresConfig).forEach(([feature, actions]) => {
                 results[feature] = actions.reduce((acc, act) => ({ ...acc, [act]: false }), {});
