@@ -209,6 +209,7 @@ const GrnDetailsPage = () => {
         can={can}
         api={grnApi}
         modelName="Received Material"
+        signatoryModelName="goodsreceiptnote"
         subTitle={details?.challan_no ? `Challan: ${details.challan_no}` : ''}
         onBack={handleBack}
         isEditing={isEditing}

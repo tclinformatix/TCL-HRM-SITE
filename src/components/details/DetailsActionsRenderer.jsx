@@ -194,7 +194,7 @@ export default function DetailsActionsRenderer({
   const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
   const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
   const resolvedSignatoryObjectId = signatoryObjectId || (resolvedIsHrm ? resolvedSignatoryDetails?.task_object_id : null) || record?.boq_budget_latest_version_pk || targetId
-  const resolvedSignatoryTaskId = signatoryTaskId || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id) : null) || null
+  const resolvedSignatoryTaskId = signatoryTaskId || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id) : (record?.signatory_task_id || record?.task_content_type_id || resolvedSignatoryDetails?.task_content_type_id || resolvedSignatoryDetails?.task_type_id)) || null
   const resolvedSignatoryModelName = signatoryModelName || modelName || ''
   const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
   const resolvedTaskType = taskType || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_type || record?.task_type) : undefined)
