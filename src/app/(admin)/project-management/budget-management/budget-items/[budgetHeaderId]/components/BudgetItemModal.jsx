@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -49,6 +49,9 @@ const BudgetItemModal = ({
     refreshCategories,  // reloads section-level itemCategories after a category create
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
+    // Selecting an item auto-fills Unit with that item's base UOM, but only until the
+    // user picks a Unit themselves — after that their choice wins and is what gets saved.
+    const unitTouchedRef = useRef(false);
     const [showExceedConfirm, setShowExceedConfirm] = useState(false);
     const [pendingAddNew, setPendingAddNew] = useState(false);
 
@@ -149,6 +152,7 @@ const BudgetItemModal = ({
     useEffect(() => {
         if (!show) return;
         setShowExceedConfirm(false);
+        unitTouchedRef.current = false;
 
         if (mode === 'create') {
             setFormData(EMPTY_FORM);
@@ -211,6 +215,7 @@ const BudgetItemModal = ({
     useEffect(() => {
         if (!show || mode !== 'create' || !resetToken) return;
         setFormData(EMPTY_FORM);
+        unitTouchedRef.current = false;
         setSelectedCategory('');
         setSelectedSubCategory('');
         setSubCategories([]);
@@ -222,7 +227,14 @@ const BudgetItemModal = ({
         if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [error]);
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => {
+        if (key === 'unit') unitTouchedRef.current = true;
+        setFormData(f => ({ ...f, [key]: val }));
+    };
+
+    // Item's base UOM, unless the user already chose a Unit for this form.
+    const autoUnit = (selectedItem, currentUnit) =>
+        unitTouchedRef.current ? currentUnit : (selectedItem?.base_uom ?? currentUnit);
 
     const handleCategoryChange = (categoryId) => {
         setSelectedCategory(categoryId);
@@ -273,7 +285,7 @@ const BudgetItemModal = ({
             setModalItems(data.items || []);
             const createdId = String(created.id ?? created.pk);
             const createdItem = (data.items || []).find(i => String(i.id) === createdId) ?? created;
-            setFormData(f => ({ ...f, boq_item: createdId, unit: createdItem?.base_uom ?? f.unit }));
+            setFormData(f => ({ ...f, boq_item: createdId, unit: autoUnit(createdItem, f.unit) }));
             onCreated(createdId);        // component selects → set('boq_item')
         } catch (err) {
             showToast(err.message || 'Failed to create item.', 'danger');
@@ -284,7 +296,7 @@ const BudgetItemModal = ({
 
     const handleItemChange = (itemId) => {
         const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+        setFormData(f => ({ ...f, boq_item: itemId, unit: autoUnit(selectedItem, f.unit) }));
     };
 
     const handleConfirmSave = () => {
