@@ -277,7 +277,16 @@ const CreatePayrollRunModal = ({
         const defaultIncluded = verificationResult?.included_employees || [];
         const excludedIdsSet = new Set(manuallyExcludedEmployeeIds.map(String));
         const filteredDefault = defaultIncluded.filter(emp => !excludedIdsSet.has(String(emp.employee_id)));
-        const defaultMapped = filteredDefault.map(emp => ({ ...emp, isManuallyIncluded: false }));
+        // Normalised the same way the excluded table maps its rows: the run selected these
+        // people by their payroll location (salary, else working), so that is what the
+        // Location column has to show. Spreading the row raw left this table reading
+        // `working_location` while the excluded table beside it read the payroll location,
+        // so the two disagreed for exactly the transferred employees the rule exists for.
+        const defaultMapped = filteredDefault.map(emp => ({
+            ...emp,
+            working_location: emp.payroll_location || emp.working_location || '',
+            isManuallyIncluded: false,
+        }));
 
         const defaultIds = new Set(defaultMapped.map(emp => String(emp.employee_id)));
         const filteredManual = manuallyIncludedEmployees.filter(emp => !defaultIds.has(String(emp.employee_id)));
@@ -409,7 +418,7 @@ const CreatePayrollRunModal = ({
                 employee_full_name: emp.employee_full_name,
                 designation: emp.designation,
                 department: emp.department,
-                working_location: emp.working_location
+                working_location: emp.payroll_location || emp.working_location || '',
             }];
         });
     };
@@ -801,7 +810,7 @@ const CreatePayrollRunModal = ({
                                                 <tr>
                                                     <th style={tableHeaderStyle}>Employee</th>
                                                     <th style={tableHeaderStyle}>Role & Department</th>
-                                                    <th style={tableHeaderStyle}>Location</th>
+                                                    <th style={tableHeaderStyle}>Payroll Location</th>
                                                     <th className="sticky-action-header" style={{ ...tableHeaderStyle, width: '100px', textAlign: 'center' }}>Actions</th>
                                                 </tr>
                                             </thead>
@@ -919,7 +928,7 @@ const CreatePayrollRunModal = ({
                                                 <tr>
                                                     <th style={tableHeaderStyle}>Employee</th>
                                                     <th style={tableHeaderStyle}>Role & Department</th>
-                                                    <th style={tableHeaderStyle}>Location</th>
+                                                    <th style={tableHeaderStyle}>Payroll Location</th>
                                                     <th style={tableHeaderStyle}>Why Excluded</th>
                                                     <th className="sticky-action-header" style={{ ...tableHeaderStyle, width: '100px', textAlign: 'center' }}>Actions</th>
                                                 </tr>

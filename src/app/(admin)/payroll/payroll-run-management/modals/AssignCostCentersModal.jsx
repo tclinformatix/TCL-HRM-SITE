@@ -251,9 +251,12 @@ const AssignCostCentersModal = ({
                 ) : (
                     <>
                         <p className="text-muted fs-13 mb-3">
-                            These employees have no cost centre, so their payroll cannot be posted
-                            to the ledger. Pick one for each — you will not be asked about the same
-                            employee again, and you can change it on the Assigned tab later.
+                            Payroll is charged to the cost centre of each employee&apos;s payroll
+                            location (salary location, else working location). These employees have
+                            no cost centre there, so their payroll cannot be posted to the ledger.
+                            Pick one for each — it is used only while that location has none, you
+                            will not be asked about the same employee again, and you can change it
+                            on the Assigned tab later.
                         </p>
 
                         <div className="d-flex gap-2 mb-3 flex-wrap">
@@ -309,8 +312,13 @@ const AssignCostCentersModal = ({
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <span className="badge bg-warning-subtle text-warning px-2 py-1 fs-11">
-                                                        {ASSIGNMENT_REASON_LABELS[emp.reason] || emp.reason}
+                                                    <span
+                                                        className="badge bg-warning-subtle text-warning px-2 py-1 fs-11"
+                                                        title={emp.reason_display || undefined}
+                                                    >
+                                                        {emp.reason_label
+                                                            || ASSIGNMENT_REASON_LABELS[emp.reason]
+                                                            || emp.reason}
                                                     </span>
                                                     {emp.working_location_name && (
                                                         <div className="text-muted fs-11 mt-1">
