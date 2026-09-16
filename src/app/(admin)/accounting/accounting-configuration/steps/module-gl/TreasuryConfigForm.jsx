@@ -3,6 +3,7 @@ import { Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AccountPicker from '@/components/form/AccountPicker';
+import CostCenterPicker from '@/components/form/CostCenterPicker';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { treasuryConfigApi, TREASURY_FIELD_GROUPS } from '../../utils/moduleGLApi';
 
@@ -97,6 +98,15 @@ const TreasuryConfigForm = ({ uiPermissions, showAlert, companyId, journals = []
                                             onChange={(e) => change(key, e.target.value)}
                                             placeholder="— none —"
                                             showIcon={false}
+                                            disabled={readOnly}
+                                        />
+                                    ) : group.type === 'cost_center' ? (
+                                        <CostCenterPicker
+                                            companyId={companyId}
+                                            value={form[key]}
+                                            onChange={(id) => change(key, id)}
+                                            initialName={labelFor(key)?.name}
+                                            placeholder="— none —"
                                             disabled={readOnly}
                                         />
                                     ) : (
