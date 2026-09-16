@@ -32,8 +32,8 @@ import { bankAdvicePaymentSources } from '@/utils/paymentSourceApi'
  * the shape of reference numbers the bank has been filing for years.
  */
 
-/** Flags that describe somebody the generator would drop anyway. */
-const HARD_FLAGS = ['ALREADY_PAID', 'ZERO_NET']
+/** Flags that describe somebody the generator refuses — mirrors the server's list. */
+const HARD_FLAGS = ['ALREADY_PAID', 'ZERO_NET', 'NO_ACCOUNT']
 
 const GenerateBankAdviceModal = ({
   show,
