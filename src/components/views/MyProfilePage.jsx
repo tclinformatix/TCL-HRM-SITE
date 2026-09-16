@@ -10,7 +10,7 @@ import { showToast } from '@/utils/toast';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
 
-// Interactive Profile Avatar Component
+// Profile Avatar Component: Click photo to view, Click camera to change
 const ProfileAvatar = ({
   src,
   name,
@@ -42,7 +42,7 @@ const ProfileAvatar = ({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* Circle Container */}
+      {/* Circle Photo Container */}
       <div
         className="position-relative rounded-circle overflow-hidden d-flex align-items-center justify-content-center border shadow-sm"
         style={{
@@ -51,11 +51,11 @@ const ProfileAvatar = ({
           backgroundColor: '#f1f5f9',
           borderColor: '#e2e8f0',
           color: '#475569',
-          cursor: isUploading ? 'wait' : 'pointer',
+          cursor: isUploading ? 'wait' : hasValidPhoto ? 'pointer' : 'default',
           transition: 'all 0.2s ease',
         }}
         onClick={onAvatarClick}
-        title={isUploading ? 'Uploading photo...' : 'Click to change photo'}
+        title={isUploading ? 'Uploading photo...' : hasValidPhoto ? 'Click to view photo' : ''}
       >
         {hasValidPhoto ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -71,20 +71,20 @@ const ProfileAvatar = ({
           </span>
         )}
 
-        {/* Hover Overlay */}
-        {isHovered && !isUploading && (
+        {/* Hover Overlay on photo: View Photo */}
+        {isHovered && !isUploading && hasValidPhoto && (
           <div
             className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
             style={{
-              backgroundColor: 'rgba(15, 23, 42, 0.55)',
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
               backdropFilter: 'blur(1px)',
               color: '#ffffff',
               zIndex: 3,
             }}
           >
-            <IconifyIcon icon="solar:camera-bold" className="fs-22 text-white" />
+            <IconifyIcon icon="solar:eye-bold" className="fs-22 text-white" />
             <span style={{ fontSize: '10px', fontWeight: 700, marginTop: '2px', letterSpacing: '0.5px' }}>
-              CHANGE
+              VIEW
             </span>
           </div>
         )}
@@ -107,7 +107,7 @@ const ProfileAvatar = ({
         )}
       </div>
 
-      {/* Floating Camera Button Badge */}
+      {/* Floating Camera Button Badge (Clicking camera triggers Change Photo) */}
       <button
         type="button"
         className="position-absolute bottom-0 end-0 rounded-circle shadow-sm border d-flex align-items-center justify-content-center p-0"
@@ -135,8 +135,8 @@ const ProfileAvatar = ({
           e.stopPropagation();
           onCameraClick();
         }}
-        title="Upload new profile picture"
-        aria-label="Upload new profile picture"
+        title="Change photo"
+        aria-label="Change photo"
         disabled={isUploading}
       >
         {isUploading ? (
@@ -381,14 +381,16 @@ const MyProfilePage = () => {
       <Card className="border shadow-none rounded-3 mb-4 bg-white">
         <CardBody className="p-4">
           <div className="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
-            {/* Interactive Avatar */}
+            {/* Avatar: Click photo to view, Click camera button to change */}
             <ProfileAvatar
               src={photoSrc}
               name={profile?.full_name}
               size={92}
               isUploading={isUploading}
               onAvatarClick={() => {
-                if (!isUploading) fileInputRef.current?.click();
+                if (hasPhoto) {
+                  setShowPhotoModal(true);
+                }
               }}
               onCameraClick={() => {
                 if (!isUploading) fileInputRef.current?.click();
@@ -406,40 +408,6 @@ const MyProfilePage = () => {
                     {designation?.title ? designation.title : 'No Designation'}
                     {department?.name && <span> • {department.name}</span>}
                   </div>
-                </div>
-
-                {/* Quick Profile Actions */}
-                <div className="d-flex align-items-center gap-2">
-                  {hasPhoto && (
-                    <Button
-                      variant="light"
-                      size="sm"
-                      className="border text-dark-emphasis fw-medium fs-13 d-inline-flex align-items-center gap-1.5"
-                      onClick={() => setShowPhotoModal(true)}
-                    >
-                      <IconifyIcon icon="solar:eye-bold" className="fs-15 text-muted" />
-                      View Photo
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline-primary"
-                    size="sm"
-                    className="fw-medium fs-13 d-inline-flex align-items-center gap-1.5"
-                    disabled={isUploading}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Spinner animation="border" size="sm" style={{ width: '13px', height: '13px' }} />
-                        <span>Updating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <IconifyIcon icon="solar:camera-bold" className="fs-15" />
-                        <span>Change Photo</span>
-                      </>
-                    )}
-                  </Button>
                 </div>
               </div>
 
@@ -663,19 +631,6 @@ const MyProfilePage = () => {
         showSubmit={false}
         cancelLabel="Close"
         cancelVariant="outline-secondary"
-        extraRight={
-          <AppButton
-            variant="soft-primary"
-            icon="solar:camera-bold"
-            disabled={isUploading}
-            onClick={() => {
-              setShowPhotoModal(false);
-              fileInputRef.current?.click();
-            }}
-          >
-            Change Photo
-          </AppButton>
-        }
       >
         <div className="text-center">
           <div
