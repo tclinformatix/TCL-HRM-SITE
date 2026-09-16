@@ -32,6 +32,44 @@ export const profileAPI = {
         return this.getMyProfile();
     },
 
+    // Update profile picture
+    async updateProfilePicture(file) {
+        try {
+            const formData = new FormData();
+            formData.append('picture', file);
+
+            const token = secureTokenManager.getToken('access_token');
+            const headers = {};
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            const response = await fetch(
+                `${BaseURL}/api/system_manager/common-properties/my-profile/picture/`,
+                {
+                    method: 'PATCH',
+                    headers,
+                    body: formData,
+                }
+            );
+
+            if (response.ok) {
+                return await response.json();
+            }
+
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage =
+                (Array.isArray(errorData.picture) ? errorData.picture[0] : errorData.picture) ||
+                errorData.error ||
+                errorData.detail ||
+                errorData.message ||
+                'Failed to update profile picture';
+            throw new Error(errorMessage);
+        } catch (error) {
+            throw error;
+        }
+    },
+
     // Get department details
     async getDepartmentDetails(departmentId) {
         try {
