@@ -38,7 +38,7 @@ const PayrollRunRecordsPage = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const requestId = params?.id;
-    const companyId = searchParams.get('company_id') || '';
+    const companyIdParam = searchParams.get('company_id') || '';
 
     const FEATURE_NAME = 'payroll-run-management';
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
@@ -89,6 +89,10 @@ const PayrollRunRecordsPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [editedRecords, setEditedRecords] = useState(new Set());
     const [runDetails, setRunDetails] = useState(null);
+    // The URL is the fast path; the run itself knows its company. A link without
+    // `?company_id=` used to leave every ERP picker in the disbursement modal disabled and
+    // empty — no bank account, no cheque book — so a cheque batch could not be paid.
+    const companyId = companyIdParam || (runDetails?.company ? String(runDetails.company) : '');
     const [showBulkModal, setShowBulkModal] = useState(false);
     const [submittingBulk, setSubmittingBulk] = useState(false);
     const [downloadingTemplate, setDownloadingTemplate] = useState(false);
@@ -310,7 +314,7 @@ const PayrollRunRecordsPage = () => {
         employee_full_name: record.employee_name || employeeId,
         is_paid: !isUnpaid(employeeId),
         net_salary: record.net_salary || 0,
-        location_name: record.employee_working_location || 'Unassigned',
+        location_name: record.employee_payroll_location || record.employee_working_location || 'Unassigned',
         payment_method: record.payment_method || '',
     }), [isUnpaid]);
 
@@ -920,9 +924,12 @@ const PayrollRunRecordsPage = () => {
     const uniqueLocations = useMemo(() => {
         if (!excelData) return [];
         const locationsSet = new Set();
+        // The payroll location (salary, else working) — the same one bank advice and the
+        // reports group by, so a location's head count here matches theirs.
         excelData.forEach(r => {
-            if (r.employee_working_location) {
-                locationsSet.add(r.employee_working_location);
+            const location = r.employee_payroll_location || r.employee_working_location;
+            if (location) {
+                locationsSet.add(location);
             }
         });
         return Array.from(locationsSet)
@@ -938,7 +945,7 @@ const PayrollRunRecordsPage = () => {
     const filteredRecords = useMemo(() => {
         let rows = excelData;
         if (selectedLocation) {
-            rows = rows.filter(r => r.employee_working_location === selectedLocation);
+            rows = rows.filter(r => (r.employee_payroll_location || r.employee_working_location) === selectedLocation);
         }
         const query = searchQuery.trim().toLowerCase();
         if (!query) return rows;
@@ -1811,7 +1818,7 @@ const PayrollRunRecordsPage = () => {
             'Employee Name',
             'Department',
             'Designation',
-            'Location',
+            'Payroll Location',
             'Joining Date',
             'Base Salary',
             'Total Days',
@@ -1849,7 +1856,7 @@ const PayrollRunRecordsPage = () => {
             r.employee_name || '—',
             r.employee_department || '—',
             r.employee_designation || '—',
-            r.employee_working_location || '—',
+            r.employee_payroll_location || r.employee_working_location || '—',
             r.employee_joining_date || '—',
             parseFloat(r.base_salary) || 0,
             r.total_days_in_the_month ?? 0,

@@ -24,9 +24,13 @@ export const useVerificationTableConfig = ({ onExclude } = {}) => {
                 ),
             },
             {
-                key: 'working_location',
-                label: 'Location',
-                render: (val) => <span className="fs-13">{val || '—'}</span>,
+                // The payroll location (salary, else working) — what the run selected them
+                // by. Falls back for a server that predates the field.
+                key: 'payroll_location',
+                label: 'Payroll Location',
+                render: (val, record) => (
+                    <span className="fs-13">{val || record.working_location || '—'}</span>
+                ),
             },
         ],
         []

@@ -207,7 +207,8 @@ const CreatePayrollRunModal = ({
                 employee_full_name: emp.employee_full_name,
                 designation: emp.designation || '',
                 department: emp.department || '',
-                working_location: emp.working_location || '',
+                // Shown under "Location": the payroll location the run selected by.
+                working_location: emp.payroll_location || emp.working_location || '',
                 excluded_reason: emp.excluded_reason || '',
             }));
 

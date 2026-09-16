@@ -207,6 +207,20 @@ const GenerateBankAdviceModal = ({
     return next
   })
 
+  // Both act on what is on screen — the search and the flagged toggle narrow them — and
+  // never tick a row the generator would drop anyway.
+  const selectAllVisible = () => setSelectedCodes((current) => {
+    const next = new Set(current)
+    visible.filter((row) => !isHard(row)).forEach((row) => next.add(row.employee_id))
+    return next
+  })
+
+  const deselectAllVisible = () => setSelectedCodes((current) => {
+    const next = new Set(current)
+    visible.forEach((row) => next.delete(row.employee_id))
+    return next
+  })
+
   const toggleExpanded = (key) => setExpanded((current) => {
     const next = new Set(current)
     if (next.has(key)) next.delete(key)
@@ -340,6 +354,25 @@ const GenerateBankAdviceModal = ({
               placeholder="Search by name or employee code"
               onChange={(event) => setSearch(event.target.value)}
             />
+
+            <div className="d-flex align-items-center gap-3 mb-1 fs-12">
+              <button
+                type="button"
+                className="btn btn-link btn-sm p-0 text-decoration-none fs-12"
+                disabled={loading || visible.length === 0}
+                onClick={deselectAllVisible}>
+                <IconifyIcon icon="solar:close-square-broken" className="me-1" />
+                Deselect all
+              </button>
+              <button
+                type="button"
+                className="btn btn-link btn-sm p-0 text-decoration-none fs-12"
+                disabled={loading || visible.length === 0}
+                onClick={selectAllVisible}>
+                <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                {search.trim() ? 'Select all matching' : 'Select all'}
+              </button>
+            </div>
 
             {loading && (
               <div className="text-muted fs-12 py-2">
