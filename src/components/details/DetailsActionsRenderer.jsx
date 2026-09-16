@@ -901,6 +901,47 @@ export default function DetailsActionsRenderer({
   // Dropdown should only show spinning / loading if an action inside the dropdown is running (e.g. export, delete, reopen)
   const isAnyDropdownActionRunning = deleting || exportingPdf || exportingExcel || (localSubmitting && activeAction === 'reopen')
 
+  const renderSingleActionItem = (item) => {
+    if (!item) return null
+    if (item.customRender) {
+      return <React.Fragment key={item.id || 'single-action'}>{item.customRender()}</React.Fragment>
+    }
+
+    let variant = item.variant
+    if (!variant) {
+      if (item.id === 'delete' || item.category === 'danger') {
+        variant = deleteVariant || 'soft-danger'
+      } else if (item.id === 'history') {
+        variant = historyVariant || 'soft-secondary'
+      } else if (item.id === 'reopen') {
+        variant = 'soft-warning'
+      } else if (item.id === 'exportPdf') {
+        variant = 'soft-danger'
+      } else if (item.id === 'exportExcel') {
+        variant = 'soft-success'
+      } else if (item.id === 'edit') {
+        variant = 'soft-primary'
+      } else {
+        variant = actionsDropdownVariant || 'soft-primary'
+      }
+    }
+
+    return (
+      <AppButton
+        key={item.id || 'single-action'}
+        variant={variant}
+        size={size}
+        onClick={item.onClick}
+        disabled={item.disabled || isAnyActionRunning}
+        loading={item.loading}
+        icon={item.icon}
+        className={`d-inline-flex align-items-center text-nowrap gap-1 ${className}`}
+      >
+        <span>{item.label}</span>
+      </AppButton>
+    )
+  }
+
   return (
     <>
       {/* Standalone Signatory Approvals Button */}
@@ -1006,7 +1047,9 @@ export default function DetailsActionsRenderer({
       )}
 
       {asDropdown ? (
-        totalActionsCount > 0 ? (
+        totalActionsCount === 1 ? (
+          renderSingleActionItem(dropdownSections[0][0])
+        ) : totalActionsCount > 1 ? (
           <Dropdown
             align="end"
             className={`d-inline-block ${className}`}
