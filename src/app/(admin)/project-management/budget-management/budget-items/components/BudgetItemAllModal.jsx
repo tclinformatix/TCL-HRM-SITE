@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -40,6 +40,9 @@ const BudgetItemAllModal = ({
 }) => {
     // ── Item form fields ─────────────────────────────────────────────────────
     const [formData, setFormData] = useState(EMPTY_FORM);
+    // Selecting an item auto-fills Unit with that item's base UOM, but only until the
+    // user picks a Unit themselves — after that their choice wins and is what gets saved.
+    const unitTouchedRef = useRef(false);
 
     // ── Cascading item selectors ─────────────────────────────────────────────
     const [selectedCategory, setSelectedCategory] = useState('');
@@ -180,6 +183,7 @@ const BudgetItemAllModal = ({
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
+        unitTouchedRef.current = false;
 
         if (mode === 'create') {
             setFormData(EMPTY_FORM);
@@ -234,7 +238,10 @@ const BudgetItemAllModal = ({
         if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [error]);
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => {
+        if (key === 'unit') unitTouchedRef.current = true;
+        setFormData(f => ({ ...f, [key]: val }));
+    };
 
     // ── Context change handlers ───────────────────────────────────────────────
     const handleProjectChange = (code) => {
@@ -277,7 +284,11 @@ const BudgetItemAllModal = ({
 
     const handleItemChange = (itemId) => {
         const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+        setFormData(f => ({
+            ...f,
+            boq_item: itemId,
+            unit: unitTouchedRef.current ? f.unit : (selectedItem?.base_uom ?? f.unit),
+        }));
     };
 
     const handleSubmit = (e) => {
