@@ -3,6 +3,8 @@
  * Provides encrypted token storage with browser fingerprinting
  * Uses custom encryption/decryption methods
  */
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
 
 // Check if we're in browser environment
 const isBrowser = typeof window !== 'undefined'
@@ -578,8 +580,6 @@ if (isBrowser) {
 /**
  * Refresh access token using refresh token (deduplicated singleton promise)
  */
-import { apiEndpoints } from '@/utils/api'
-import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
 let refreshPromise = null
 
 export const refreshAccessToken = async () => {
@@ -595,7 +595,8 @@ export const refreshAccessToken = async () => {
     }
 
     try {
-      const response = await fetchWithTimeout(apiEndpoints.auth.tokenRefresh, {
+      const refreshUrl = `${BaseURL}/api/auth/token/refresh/`
+      const response = await fetchWithTimeout(refreshUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -671,21 +672,9 @@ if (isBrowser) {
       const sessionKey = event.key.replace('_backup_', '')
 
       if (event.newValue) {
-        // Token updated in another tab - sync to this tab
         sessionStorage.setItem(sessionKey, event.newValue)
-        // console.log('🔄 Synced token from another tab:', sessionKey);
       }
-      // Note: Token removal (logout) is NOT synced to keep logout tab-specific
     }
-
-    // Handle logout in other tabs (Disabled as per user request)
-    /*
-    if (event.key === 'auth_logout_signal' && event.newValue) {
-      // console.log('🚪 Logout detected in another tab');
-      secureTokenManager.clearAll()
-      window.location.href = '/auth/sign-in'
-    }
-    */
   })
 }
 
@@ -695,19 +684,16 @@ if (isBrowser) {
 export const authenticatedFetch = async (url, options = {}) => {
   if (!isBrowser) throw new Error('authenticatedFetch can only be used in browser')
 
-  let token = authManager.getAccessToken()
+  let token = await authManager.getValidAccessToken()
 
   if (!token) {
-    const refreshed = await refreshAccessToken()
-    if (!refreshed) {
-      authManager.logout()
-      throw new Error('No valid authentication token')
-    }
-    token = authManager.getAccessToken()
+    authManager.logout()
+    throw new Error('No valid authentication token')
   }
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...options.headers,
     Authorization: `Bearer ${token}`,
   }
@@ -719,7 +705,7 @@ export const authenticatedFetch = async (url, options = {}) => {
       const refreshed = await refreshAccessToken()
 
       if (refreshed) {
-        const newToken = authManager.getAccessToken()
+        const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
         headers['Authorization'] = `Bearer ${newToken}`
         return fetch(url, { ...options, headers })
       } else {
@@ -731,6 +717,114 @@ export const authenticatedFetch = async (url, options = {}) => {
     return response
   } catch (error) {
     throw error
+  }
+}
+
+/**
+ * Global fetch interceptor for browser environment
+ * Automatically attaches valid JWT Bearer token and retries on 401
+ */
+if (isBrowser && typeof window.fetch === 'function') {
+  const originalFetch = window.fetch.bind(window)
+
+  const isAuthBypassUrl = (urlStr) => {
+    if (!urlStr) return true
+    const str = String(urlStr)
+    // Ignore Next.js static bundles, images, maps, third-party CDNs
+    if (
+      str.includes('/_next/') ||
+      str.includes('/favicon.ico') ||
+      str.includes('maps.googleapis.com') ||
+      str.includes('cdn.jsdelivr.net') ||
+      str.includes('@emoji-mart')
+    ) {
+      return true
+    }
+    // Ignore auth bypass endpoints
+    if (
+      str.includes('/api/auth/login') ||
+      str.includes('/api/auth/signup') ||
+      str.includes('/api/auth/verify-email') ||
+      str.includes('/api/auth/resend-verification') ||
+      str.includes('/api/auth/password-reset') ||
+      str.includes('/api/auth/token/refresh')
+    ) {
+      return true
+    }
+    return false
+  }
+
+  const isApiTargetUrl = (urlStr) => {
+    if (!urlStr) return false
+    const str = String(urlStr)
+    if (isAuthBypassUrl(str)) return false
+    return (
+      str.startsWith('/api/') ||
+      str.includes('/api/') ||
+      (BaseURL && str.startsWith(BaseURL)) ||
+      (ERP_BASE_URL && str.startsWith(ERP_BASE_URL))
+    )
+  }
+
+  window.fetch = async function (input, init = {}) {
+    const url = typeof input === 'string' ? input : input?.url || ''
+
+    // If not a target API or is an auth bypass endpoint, proceed with original fetch
+    if (!isApiTargetUrl(url)) {
+      return originalFetch(input, init)
+    }
+
+    const options = { ...init }
+    let headers
+
+    if (options.headers instanceof Headers) {
+      headers = new Headers(options.headers)
+    } else if (Array.isArray(options.headers)) {
+      headers = new Headers(options.headers)
+    } else if (options.headers && typeof options.headers === 'object') {
+      headers = new Headers(options.headers)
+    } else {
+      headers = new Headers()
+    }
+
+    const currentAuth = headers.get('Authorization') || headers.get('authorization')
+    const isAuthInvalidOrMissing =
+      !currentAuth ||
+      currentAuth === 'Bearer null' ||
+      currentAuth === 'Bearer undefined' ||
+      currentAuth.trim() === 'Bearer'
+
+    // If Authorization is invalid/null/missing OR currently expired in storage, obtain a fresh token
+    if (isAuthInvalidOrMissing || !authManager.isAuthenticated()) {
+      const validToken = await authManager.getValidAccessToken()
+      if (validToken) {
+        headers.set('Authorization', `Bearer ${validToken}`)
+      }
+    }
+
+    options.headers = headers
+
+    try {
+      const response = await originalFetch(input, options)
+
+      // Automatically retry once on 401 Unauthorized using a refreshed token
+      if (response.status === 401 && !options._isRetry) {
+        const refreshed = await refreshAccessToken()
+        if (refreshed) {
+          const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
+          if (newToken) {
+            headers.set('Authorization', `Bearer ${newToken}`)
+            options.headers = headers
+            options._isRetry = true
+            return originalFetch(input, options)
+          }
+        }
+      }
+
+      return response
+    } catch (error) {
+      throw error
+    }
   }
 }
 

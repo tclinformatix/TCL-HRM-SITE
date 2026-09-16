@@ -68,8 +68,11 @@ const SessionChecker = () => {
 
             const sessionValid = await authManager.ensureValidSession();
             if (!sessionValid) {
-                // If there are no tokens left, redirect to login preserving current path
-                authManager.handleSessionExpired(true);
+                const refreshToken = authManager.getRefreshToken();
+                if (!refreshToken) {
+                    // No refresh token available, session is truly expired
+                    authManager.handleSessionExpired(true);
+                }
                 return;
             }
 
