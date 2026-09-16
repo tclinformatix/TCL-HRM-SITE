@@ -665,7 +665,7 @@ const AddEditLineItemModal = ({
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBase ? 'Loading…' : 'Select unit…'}
-                  disabled={loadingBase || submitting}
+                  disabled={!isGeneral || loadingBase || submitting}
                   showIcon={false}
                 />
               </Form.Group>
