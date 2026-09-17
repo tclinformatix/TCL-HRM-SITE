@@ -120,7 +120,7 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
     const handleSubmit = async (e) => {
         e.preventDefault();
         const requiredFields = [
-            'default_ap_account', 'purchase_returns_account', 'rejected_goods_loss_account',
+            'default_ap_account', 'rejected_goods_loss_account',
             'grni_ap_account', 'input_vat_account', 'ait_payable_account',
             'purchase_price_variance_account', 'landed_cost_clearing_account',
             'default_grn_journal', 'debit_note_journal', 'vendor_bill_journal',
@@ -143,7 +143,7 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
             const payload = {
                 company: companyId,
                 default_ap_account: formData.default_ap_account,
-                purchase_returns_account: formData.purchase_returns_account,
+                purchase_returns_account: formData.purchase_returns_account || null,
                 rejected_goods_loss_account: formData.rejected_goods_loss_account,
                 grni_ap_account: formData.grni_ap_account,
                 input_vat_account: formData.input_vat_account,

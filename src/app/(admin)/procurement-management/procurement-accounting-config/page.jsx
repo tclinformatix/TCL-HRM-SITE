@@ -240,7 +240,6 @@ const ProcurementAccountingConfigPage = () => {
     // Field validations
     const requiredFields = [
       'default_ap_account',
-      'purchase_returns_account',
       'rejected_goods_loss_account',
       'grni_ap_account',
       'input_vat_account',
@@ -280,7 +279,7 @@ const ProcurementAccountingConfigPage = () => {
       const payload = {
         company: company,
         default_ap_account: formData.default_ap_account,
-        purchase_returns_account: formData.purchase_returns_account,
+        purchase_returns_account: formData.purchase_returns_account || null,
         rejected_goods_loss_account: formData.rejected_goods_loss_account,
         grni_ap_account: formData.grni_ap_account,
         input_vat_account: formData.input_vat_account,
