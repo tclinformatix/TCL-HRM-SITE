@@ -326,6 +326,9 @@ const DetailsPageHeader = ({
                   {!asDropdown && extraActions}
                   {asDropdown && extraRawNodes}
 
+                  {/* Render postActions before Actions dropdown so Actions dropdown is always the most right-aligned button */}
+                  {postActions}
+
                   <DetailsActionsRenderer
                     record={record}
                     can={can}
@@ -386,9 +389,6 @@ const DetailsPageHeader = ({
                     showSignatory={showSignatory}
                     onSignatorySuccess={onSignatorySuccess}
                   />
-
-                  {/* Render postActions as standalone action buttons */}
-                  {postActions}
                 </>
               ) : (
                 <>
