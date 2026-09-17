@@ -329,7 +329,8 @@ const CreatePurchaseOrderModal = ({
           order_unit_id: line.unit?.id || line.unit || line.order_unit_id || line.order_unit?.id || line.order_unit || '',
           unit_name: line.unit_name || line.unit?.name || line.order_unit_name || line.order_unit?.name || '',
           unit_symbol: line.unit_symbol || line.unit?.symbol || line.order_unit_symbol || line.order_unit?.symbol || '',
-          ordered_quantity: line.requisition_quantity || line.quantity || line.ordered_quantity || '1',
+          // From a raise, only what is not already on another PO is left to order.
+          ordered_quantity: line.remaining_po_quantity || line.requisition_quantity || line.quantity || line.ordered_quantity || '1',
           unit_price: line.unit_price || line.price || '0.00',
           description: line.specification || line.description || '',
           value_added_tax_percentage: line.value_added_tax_percentage || defaultVatPercent,

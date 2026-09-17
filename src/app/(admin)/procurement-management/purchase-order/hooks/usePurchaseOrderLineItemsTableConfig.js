@@ -57,6 +57,18 @@ const PctInput = ({ value, onChange, disabled, lockedBy, placeholder }) => (
   </div>
 )
 
+// Item and unit are fixed on lines that come from a requisition / raised requisition / CS;
+// only a Direct Purchase line (or a new row) can change them. Mirrors the API rule.
+const canChangeItem = (row, creationMode) =>
+  row.id === 'new' || (creationMode === 'direct' && !row.tagged_requisition_line && !row.source_comparison_award)
+
+const LockedHint = () => (
+  <span className="text-muted d-inline-flex align-items-center gap-1" style={{ fontSize: '0.65rem' }}>
+    <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" />
+    from requisition
+  </span>
+)
+
 const LiveAmount = ({ sign, value }) => (
   <span className={`font-monospace fs-12 ${value ? (sign === '+' ? 'text-success' : 'text-danger') : 'text-muted'}`}>
     {value ? `${sign} ` : ''}{formatAmount(value)}
@@ -121,6 +133,14 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       key: 'item_name',
       label: 'Item',
       render: (val, row) => {
+        if (editingLineItemId === row.id && !canChangeItem(row, creationMode)) {
+          return (
+            <div className="d-flex flex-column" style={{ minWidth: '170px' }}>
+              <ItemCell name={row.item_name} sku={row.item_sku} />
+              <LockedHint />
+            </div>
+          )
+        }
         if (editingLineItemId === row.id) {
           return (
             <div style={{ minWidth: '170px' }}>
@@ -162,16 +182,20 @@ export const usePurchaseOrderLineItemsTableConfig = ({
                 className="text-end"
               />
               <div className="mt-1">
-                <UniversalSearchableDropdown
-                  options={uomOptions}
-                  value={lineUnitIdVal}
-                  onChange={(e) => setLineUnitIdVal(e.target.value)}
-                  placeholder="Unit"
-                  showIcon={false}
-                  required
-                  compact
-                  disabled={submitting}
-                />
+                {canChangeItem(row, creationMode) ? (
+                  <UniversalSearchableDropdown
+                    options={uomOptions}
+                    value={lineUnitIdVal}
+                    onChange={(e) => setLineUnitIdVal(e.target.value)}
+                    placeholder="Unit"
+                    showIcon={false}
+                    required
+                    compact
+                    disabled={submitting}
+                  />
+                ) : (
+                  <span className="text-muted small">{row.unit_symbol || row.unit_name || '—'}</span>
+                )}
               </div>
             </div>
           )
@@ -406,6 +430,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     currency,
     defaultVat,
     defaultAit,
+    creationMode,
   ])
 
   const actions = useMemo(() => [

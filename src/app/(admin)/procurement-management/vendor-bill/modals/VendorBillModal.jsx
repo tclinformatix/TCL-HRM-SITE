@@ -87,22 +87,35 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
     [rows, poId],
   )
 
+  // A freshly selected row bills everything still available at the PO price.
+  const newLine = (r) => ({
+    include: true,
+    billed_quantity: r.available_to_bill ?? r.received_quantity ?? '',
+    invoice_unit_price: r.po_unit_price ?? '',
+    vat_percentage: '',
+    ait_percentage: '',
+    discount_amount: '',
+  })
+
   const toggle = (r) => setSelected((prev) => {
     const id = r.grn_line
     if (prev[id]?.include) {
       const next = { ...prev }; delete next[id]; return next
     }
-    return {
-      ...prev,
-      [id]: {
-        include: true,
-        billed_quantity: r.available_to_bill ?? r.received_quantity ?? '',
-        invoice_unit_price: r.po_unit_price ?? '',
-        vat_percentage: '',
-        ait_percentage: '',
-        discount_amount: '',
-      },
-    }
+    return { ...prev, [id]: newLine(r) }
+  })
+
+  // Rows already selected keep whatever the user typed into them.
+  const selectAll = () => setSelected((prev) => {
+    const next = { ...prev }
+    poRows.forEach((r) => { if (!next[r.grn_line]?.include) next[r.grn_line] = newLine(r) })
+    return next
+  })
+
+  const unselectAll = () => setSelected((prev) => {
+    const next = { ...prev }
+    poRows.forEach((r) => { delete next[r.grn_line] })
+    return next
   })
 
   const setLine = (id, field, value) =>
@@ -282,8 +295,22 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
 
             <Col xs={12}>
               <div className="border rounded p-2 bg-light-subtle">
-                <div className="small text-muted mb-2">
-                  Billable GRN lines {poId ? '' : '— select a PO to list its received goods'}
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+                  <div className="small text-muted">
+                    Billable GRN lines {poId ? '' : '— select a PO to list its received goods'}
+                  </div>
+                  {poId && poRows.length > 0 && (
+                    <div className="d-flex gap-2">
+                      <Button variant="soft-secondary" size="sm" type="button" icon="solar:close-square-broken"
+                        onClick={unselectAll} disabled={busy || chosen.length === 0}>
+                        Unselect All
+                      </Button>
+                      <Button variant="soft-primary" size="sm" type="button" icon="solar:check-square-broken"
+                        onClick={selectAll} disabled={busy || chosen.length === poRows.length}>
+                        Select All
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 {poId && poRows.length === 0 ? (
                   <div className="text-muted p-2">No billable GRN lines for this PO.</div>

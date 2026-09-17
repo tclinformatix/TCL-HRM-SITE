@@ -265,7 +265,10 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
     status: bill.status,
     status_display: bill.status_display,
   }
+  // The signatory modal reads its permissions from `can`; approve / reject rights per layer
+  // come from the server's signatory details.
   const headerCan = {
+    ...uiPermissions,
     auditView: uiPermissions.canAuditView,
   }
 
@@ -291,6 +294,12 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
         showDelete={false}
         historyFetchData={() => vendorBillApi.bills.getHistory(bill.id)}
         historyModelName={`Vendor Bill: ${bill.bill_no}`}
+        signatory_details={bill.signatory_details ?? {}}
+        signatory_history={bill.signatory_history ?? {}}
+        signatoryModelName="vendorbill"
+        signatoryObjectId={bill.id}
+        signatoryStatus={bill.status}
+        onSignatorySuccess={fetchBill}
         extraActions={
           <>
             <AppButton

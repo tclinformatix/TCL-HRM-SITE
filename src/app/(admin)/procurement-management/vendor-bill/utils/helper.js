@@ -52,7 +52,7 @@ export const MATCH_COLORS = {
 
 /**
  * Valid lifecycle actions for a vendor bill, mirroring VendorBillService guards.
- * The PENDING_APPROVAL → POSTED step runs through the backend posting cascade.
+ * Approve / reject run through the signatory workflow (Signatory Approvals), not here.
  * Returns { key, label, variant, icon, needs } where `needs` flags an input modal.
  */
 export const allowedActions = (bill) => {
@@ -61,10 +61,6 @@ export const allowedActions = (bill) => {
     const out = [];
     if (s === 'DRAFT') {
         out.push({ key: 'submitApproval', label: 'Submit for Approval', variant: 'primary', icon: 'solar:arrow-right-up-broken' });
-        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
-    }
-    if (s === 'PENDING_APPROVAL') {
-        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
     }
     if (s === 'POSTED') {
         out.push({ key: 'reverse', label: 'Reverse', variant: 'soft-danger', icon: 'solar:undo-left-round-broken', needs: 'reverse' });

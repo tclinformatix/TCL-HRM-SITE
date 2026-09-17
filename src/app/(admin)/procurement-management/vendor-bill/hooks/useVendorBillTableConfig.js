@@ -98,15 +98,6 @@ export const useVendorBillTableConfig = ({
         onClick: (bill) => onLifecycleAction(bill, 'submitApproval'),
       },
       {
-        key: 'reject',
-        label: 'Reject',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-danger',
-        visible: canUpdate,
-        visibleWhen: (bill) => ['DRAFT', 'PENDING_APPROVAL'].includes(bill.status),
-        onClick: (bill) => onLifecycleAction(bill, 'reject'),
-      },
-      {
         key: 'reverse',
         label: 'Reverse',
         icon: 'solar:undo-left-round-broken',

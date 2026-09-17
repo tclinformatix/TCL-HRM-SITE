@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ModalActions from '@/components/modals/ModalActions'
@@ -38,7 +38,6 @@ const LineEditorModal = ({
     ;(async () => {
       try {
         const utils = await stockAdjustmentApi.getUtils(companyId)
-        setItems(utils?.items || [])
         setUoms(utils?.uom || utils?.uoms || [])
         setDirections(utils?.adjustment_direction || { IN: 'Write-on', OUT: 'Write-off' })
       } catch (err) {
@@ -47,21 +46,28 @@ const LineEditorModal = ({
     })()
   }, [show, companyId])
 
-  // Fetch bins based on warehouse + company
+  // Fetch bins and in-stock items based on warehouse + company
   useEffect(() => {
     if (!show || !companyId || !warehouseId) {
       setBins([])
+      setItems([])
       return
     }
     ;(async () => {
       try {
         const utils = await stockAdjustmentApi.getUtils(companyId, warehouseId)
         setBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
+        // Only items with available stock in this warehouse can be adjusted.
+        const available = utils?.available_items || []
+        setItems(available)
+        if (!lineItem && available.length === 0) {
+          showToast('This warehouse has no items in stock to adjust.', 'warning')
+        }
       } catch (err) {
         showToast(err.message || 'Failed to load bin locations for selected warehouse.', 'danger')
       }
     })()
-  }, [show, companyId, warehouseId])
+  }, [show, companyId, warehouseId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch batches based on item + company
   useEffect(() => {
@@ -105,7 +111,13 @@ const LineEditorModal = ({
   }, [show, lineItem])
 
   // Map options
-  const itemOptions = useOpt(items, 'id', (item) => `${item.name} (${item.sku})`)
+  // A line being edited keeps its own item in the list even if its stock has since run out.
+  const itemsWithCurrent = useMemo(() => {
+    const currentId = lineItem ? (lineItem.item_id || lineItem.item) : null
+    if (!currentId || items.some((i) => String(i.id) === String(currentId))) return items
+    return [...items, { id: currentId, name: lineItem.item_name || 'Selected item', sku: lineItem.item_sku || '' }]
+  }, [items, lineItem])
+  const itemOptions = useOpt(itemsWithCurrent, 'id', (item) => `${item.name} (${item.sku})`)
   const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
   const batchOptions = useOpt(batches, 'id', 'batch_number')
   const uomOptions = useOpt(uoms, 'id', 'symbol')
