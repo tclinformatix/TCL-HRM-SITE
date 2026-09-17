@@ -84,6 +84,6 @@ purchase_order: purchaseOrder
     // on another feature's list endpoint).
     lookups: {
         companies: () => get(`${VB}/vendor-bill/lookups/companies/`),
-        suppliers: (company) => get(`${VB}/vendor-bill/lookups/suppliers/?${buildQuery({ company_id: company })}`),
+        suppliers: (company, search) => get(`${VB}/vendor-bill/lookups/suppliers/?${buildQuery({ company_id: company, search })}`),
     },
 };
