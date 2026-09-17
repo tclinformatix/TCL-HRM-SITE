@@ -762,6 +762,7 @@
 
     &--done { color: var(--rs-success); background: var(--rs-success-subtle); border-color: var(--rs-success-border); animation: rsPop 0.4s ease both; }
     &--reused { color: #0891b2; background: rgba(8, 145, 178, 0.1); border-color: rgba(8, 145, 178, 0.28); }
+    &--kept { color: var(--bs-secondary-color); background: var(--bs-secondary-bg-subtle); border-color: var(--bs-border-color); }
     &--fallback { color: var(--rs-warning); background: var(--rs-warning-subtle); border-color: rgba(217, 119, 6, 0.28); }
     &--failed { color: var(--rs-danger); background: var(--rs-danger-subtle); border-color: var(--rs-danger-border); }
   }

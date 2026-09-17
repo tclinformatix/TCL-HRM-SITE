@@ -21,6 +21,7 @@ const LANE_STATES = {
   thinking: { icon: 'solar:pen-new-round-bold-duotone', label: 'Writing' },
   done: { icon: 'solar:check-circle-bold', label: 'Ready' },
   reused: { icon: 'solar:bolt-circle-bold', label: 'Unchanged, reused' },
+  kept: { icon: 'solar:pen-2-bold', label: 'Manual edit kept' },
   fallback: { icon: 'solar:shield-check-bold', label: 'Exact figures kept' },
   failed: { icon: 'solar:danger-circle-bold', label: 'Kept previous' },
 }
@@ -142,7 +143,7 @@ const SummaryForge = ({ job, dateLabel }) => {
           <div className="rs-forge__lane-head">
             <span>Projects</span>
             <span className="text-muted">
-              {['done', 'reused', 'fallback', 'failed']
+              {['done', 'reused', 'kept', 'fallback', 'failed']
                 .filter((s) => counts[s])
                 .map((s) => `${counts[s]} ${LANE_STATES[s].label.toLowerCase()}`)
                 .join(' · ') || 'Starting…'}

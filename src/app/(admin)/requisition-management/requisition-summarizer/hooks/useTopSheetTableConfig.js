@@ -11,6 +11,12 @@ const STATUS_BADGES = {
     label: 'Exact figures',
     title: 'Some wording came from the exact-figure template because the AI phrase did not carry every number.',
   },
+  MANUAL: {
+    className: 'bg-secondary-subtle text-secondary border-secondary-subtle',
+    icon: 'solar:pen-2-linear',
+    label: 'Edited manually',
+    title: 'Written by hand. Generate leaves it as it is; use Regenerate summary on this row to replace it.',
+  },
   FAILED: {
     className: 'bg-danger-subtle text-danger border-danger-subtle',
     icon: 'solar:danger-circle-linear',
@@ -63,7 +69,7 @@ export const useTopSheetTableConfig = ({
   setShowHistoryModal,
   freshIds,
   isRunning,
-  onRetry,
+  onRegenerate,
 }) => {
 
   const columns = useMemo(
@@ -177,48 +183,9 @@ export const useTopSheetTableConfig = ({
     [editingRowId, editParticulars, editRemarks, rowUpdating, setEditParticulars, setEditRemarks, freshIds],
   )
 
+  // Neutral actions first, the forward one last: History, Edit, Regenerate / Cancel, Save.
   const actions = useMemo(
     () => [
-      {
-        key: 'save',
-        label: 'Save Changes',
-        icon: 'solar:diskette-broken',
-        variant: 'soft-success',
-        visible: permissions.canUpdate,
-        visibleWhen: (row) => editingRowId === row.id,
-        disabled: rowUpdating,
-        onClick: (row) => handleSaveRow(row.id),
-      },
-      {
-        key: 'cancel',
-        label: 'Cancel Edit',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-secondary',
-        visible: permissions.canUpdate,
-        visibleWhen: (row) => editingRowId === row.id,
-        disabled: rowUpdating,
-        onClick: () => handleCancelEdit(),
-      },
-      {
-        key: 'edit',
-        label: 'Edit Inline',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        visible: permissions.canUpdate,
-        visibleWhen: (row) => editingRowId !== row.id,
-        disabled: rowUpdating,
-        onClick: (row) => handleStartEdit(row),
-      },
-      {
-        key: 'retry',
-        label: 'Rewrite this summary',
-        icon: 'solar:magic-stick-3-broken',
-        variant: 'soft-warning',
-        visible: permissions.canCreate,
-        visibleWhen: (row) => editingRowId !== row.id && (row.summary_status === 'FAILED' || row.is_stale),
-        disabled: isRunning,
-        onClick: (row) => onRetry?.(row),
-      },
       {
         key: 'history',
         label: 'View History',
@@ -231,8 +198,50 @@ export const useTopSheetTableConfig = ({
           setShowHistoryModal(true)
         },
       },
+      {
+        key: 'edit',
+        label: 'Edit Inline',
+        icon: 'solar:pen-2-broken',
+        variant: 'soft-primary',
+        visible: permissions.canUpdate,
+        visibleWhen: (row) => editingRowId !== row.id,
+        disabled: rowUpdating,
+        onClick: (row) => handleStartEdit(row),
+      },
+      {
+        // Any row, not only failed or stale ones: a hand-edited summary is skipped by
+        // Generate, so this is the way to get an AI summary back for it.
+        key: 'regenerate',
+        label: 'Regenerate summary',
+        icon: 'solar:magic-stick-3-broken',
+        variant: 'soft-warning',
+        visible: permissions.canCreate,
+        visibleWhen: (row) => editingRowId !== row.id,
+        disabled: isRunning,
+        onClick: (row) => onRegenerate?.(row),
+      },
+      {
+        key: 'cancel',
+        label: 'Cancel Edit',
+        icon: 'solar:close-circle-broken',
+        variant: 'soft-secondary',
+        visible: permissions.canUpdate,
+        visibleWhen: (row) => editingRowId === row.id,
+        disabled: rowUpdating,
+        onClick: () => handleCancelEdit(),
+      },
+      {
+        key: 'save',
+        label: 'Save Changes',
+        icon: 'solar:diskette-broken',
+        variant: 'soft-success',
+        visible: permissions.canUpdate,
+        visibleWhen: (row) => editingRowId === row.id,
+        disabled: rowUpdating,
+        onClick: (row) => handleSaveRow(row.id),
+      },
     ],
-    [permissions, editingRowId, rowUpdating, handleSaveRow, handleCancelEdit, handleStartEdit, setSelectedHeaderId, setShowHistoryModal, isRunning, onRetry],
+    [permissions, editingRowId, rowUpdating, handleSaveRow, handleCancelEdit, handleStartEdit, setSelectedHeaderId, setShowHistoryModal, isRunning, onRegenerate],
   )
 
   return { columns, actions }

@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { Card, InputGroup, Form, Dropdown, ButtonGroup } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import BorderedTable from './BorderedTable'
 import SummaryForge from './generation/SummaryForge'
@@ -18,7 +20,7 @@ import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
 const LIST_REFRESH_DEBOUNCE_MS = 700
 
-const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true }) => {
+const TopSheetTab = ({ companyId, date, permissions, showAlert, dailySiteHref = null }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const urlSearch = searchParams.get('ts_search') || ''
@@ -38,6 +40,8 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
   const [selectedHeaderId, setSelectedHeaderId] = useState(null)
   const [showModelHistoryModal, setShowModelHistoryModal] = useState(false)
   const [showExport, setShowExport] = useState(false)
+  // A hand-edited row asks before its text is replaced.
+  const [confirmRegenerate, setConfirmRegenerate] = useState(null)
 
   const refreshTimer = useRef(null)
   const requestSeq = useRef(0)
@@ -89,14 +93,6 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
 
   useEffect(() => () => clearTimeout(refreshTimer.current), [])
 
-  // The tab stays mounted while hidden, and lines deleted on the Daily Site tab can
-  // change totals or remove a project from the sheet. Refresh quietly on the way back.
-  const wasActive = useRef(active)
-  useEffect(() => {
-    if (active && !wasActive.current) fetchHeaderList({ quiet: true })
-    wasActive.current = active
-  }, [active, fetchHeaderList])
-
   const { job, isRunning, starting, start } = useSummarizeJob({
     date,
     enabled: Boolean(companyId),
@@ -110,6 +106,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
       const parts = [
         finished.done ? `${finished.done} written` : null,
         finished.skipped ? `${finished.skipped} unchanged` : null,
+        finished.kept ? `${finished.kept} manual edit${finished.kept === 1 ? '' : 's'} kept` : null,
         finished.fallback ? `${finished.fallback} kept exact figures` : null,
         finished.failed ? `${finished.failed} failed` : null,
       ].filter(Boolean)
@@ -124,6 +121,14 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
     } catch (err) {
       showAlert(err.message || 'Failed to start summarization', 'danger')
     }
+  }
+
+  const handleRegenerate = (row) => {
+    if (row.summary_status === 'MANUAL') {
+      setConfirmRegenerate(row)
+      return
+    }
+    handleGenerate({ force: true, headerIds: [row.id] })
   }
 
   const handleStartEdit = async (row) => {
@@ -147,9 +152,18 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
     try {
       const updated = await summarizerApi.updateHeader(id, { particulars: editParticulars, remarks: editRemarks })
       setList((prev) =>
-        prev ? { ...prev, results: prev.results.map((row) => (row.id === id ? { ...row, particulars: updated.particulars, remarks: updated.remarks } : row)) } : prev,
+        prev
+          ? {
+              ...prev,
+              results: prev.results.map((row) =>
+                row.id === id ? { ...row, particulars: updated.particulars, remarks: updated.remarks, summary_status: updated.summary_status } : row,
+              ),
+            }
+          : prev,
       )
       setEditingRowId(null)
+      // Editing the text clears the row's stale flag and the count on the Generate button.
+      fetchHeaderList({ quiet: true })
       return true
     } catch (err) {
       showAlert(err.message || 'Failed to update row details', 'danger')
@@ -179,7 +193,7 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
     setShowHistoryModal,
     freshIds,
     isRunning,
-    onRetry: (row) => handleGenerate({ force: true, headerIds: [row.id] }),
+    onRegenerate: handleRegenerate,
   })
 
   const tableData = useMemo(() => headers.map((header, index) => ({ ...header, sl: index + 1 })), [headers])
@@ -326,8 +340,13 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
               <p className="rs-state-desc">
                 {unsummarizedCount
                   ? `${unsummarizedCount} project${unsummarizedCount === 1 ? ' has' : 's have'} site requisitions staged for ${formatDate(date)}. Generate a one-line summary for each, with every quantity, rate and amount kept exact.`
-                  : `There are no daily site requisitions staged for ${formatDate(date)} yet. Stage lines from the Daily Site Requisitions tab first.`}
+                  : `There are no daily site requisitions staged for ${formatDate(date)} yet. Stage lines on the Daily Site Requisitions page first.`}
               </p>
+              {!unsummarizedCount && dailySiteHref && (
+                <AppButton as={Link} href={dailySiteHref} variant="soft-primary" icon="solar:buildings-bold-duotone">
+                  Open Daily Site Requisitions
+                </AppButton>
+              )}
               {permissions.canCreate && unsummarizedCount > 0 && (
                 <AppButton variant="primary" icon="solar:magic-stick-3-bold-duotone" loading={starting} onClick={() => handleGenerate()}>
                   Generate summaries
@@ -358,6 +377,23 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert, active = true })
         date={date}
         title="Top Sheet · Daily Site Requisition Summary"
         permissions={permissions}
+      />
+
+      <ActionConfirmModal
+        show={Boolean(confirmRegenerate)}
+        onHide={() => setConfirmRegenerate(null)}
+        onConfirm={() => {
+          const row = confirmRegenerate
+          setConfirmRegenerate(null)
+          handleGenerate({ force: true, headerIds: [row.id] })
+        }}
+        icon="solar:magic-stick-3-broken"
+        actionName="Regenerate"
+        actionTimeName="Regenerating"
+        variant="warning"
+        message="This summary was edited by hand. Regenerating replaces the edited text with a new AI summary. The edited text stays in the row's history."
+        itemName={confirmRegenerate?.project_name}
+        irreversible={false}
       />
 
       <RecordHistoryModal
