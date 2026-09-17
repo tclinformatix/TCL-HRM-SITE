@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Button from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -20,7 +21,10 @@ const PageAccessGuard = ({
     showRetry = true
 }) => {
     const isSuper = typeof window !== 'undefined' && authManager.isSuperUser();
-    const { checkPermission, loading, isSuperUser } = usePermissions();
+    const searchParams = useSearchParams();
+    const effectiveCompanyId = companyId || searchParams?.get('company_id') || searchParams?.get('company') || null;
+
+    const { checkPermission, loading, isSuperUser, clearCache } = usePermissions();
     const [accessState, setAccessState] = useState(() => (isSuper ? 'granted' : 'checking'));
     const [retryCount, setRetryCount] = useState(0);
     const [initialized, setInitialized] = useState(isSuper);
@@ -56,7 +60,7 @@ const PageAccessGuard = ({
             }
 
             // ✅ REGULAR USER - Check permission via API
-            const hasAccess = await checkPermission(featureName, requiredAction, companyId);
+            const hasAccess = await checkPermission(featureName, requiredAction, effectiveCompanyId);
 
             if (!hasAccess) {
                 // Double-check if the denial was due to an invalid/expired session
@@ -75,9 +79,12 @@ const PageAccessGuard = ({
         } finally {
             checkingRef.current = false;
         }
-    }, [featureName, requiredAction, companyId, checkPermission, isSuperUser]);
+    }, [featureName, requiredAction, effectiveCompanyId, checkPermission, isSuperUser, isSuper]);
 
     const handleRetry = useCallback(async () => {
+        if (clearCache) {
+            clearCache();
+        }
         setRetryCount(prev => prev + 1);
         setAccessState('checking');
         setInitialized(false);
@@ -87,7 +94,7 @@ const PageAccessGuard = ({
             // continue to checkAccess to update state
         }
         checkAccess();
-    }, [checkAccess]);
+    }, [clearCache, checkAccess]);
 
     // ✅ OPTIMIZED: Only run access check when feature actually changes
     useEffect(() => {

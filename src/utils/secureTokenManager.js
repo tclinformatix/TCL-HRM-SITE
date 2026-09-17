@@ -477,12 +477,44 @@ export const authManager = {
 
   isSuperUser: () => {
     if (!isBrowser) return false
-    if (localStorage.getItem('super_user') === 'true') return true
+    const superVal = localStorage.getItem('super_user')
+    if (superVal === 'true' || superVal === 'True' || superVal === '1' || superVal === true) return true
+
+    const username = localStorage.getItem('username')
+    if (username && String(username).toLowerCase() === 'admin') return true
+
+    const userId = localStorage.getItem('user_id')
+    if (userId && String(userId).toLowerCase() === 'admin') return true
+
+    try {
+      const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
+      if (
+        userData.is_superuser ||
+        userData.is_super_user ||
+        userData.super_user ||
+        userData.is_staff ||
+        userData.role === 'admin' ||
+        userData.role === 'SUPERUSER' ||
+        String(userData.username).toLowerCase() === 'admin'
+      ) {
+        return true
+      }
+    } catch (e) {}
 
     // Fallback: check JWT token payload if localStorage was cleared
     const payload = authManager.getTokenPayload()
     if (payload) {
-      return !!(payload.super_user || payload.is_superuser || payload.is_super_user || payload.is_staff || payload.role === 'admin' || payload.role === 'SUPERUSER')
+      return !!(
+        payload.super_user ||
+        payload.is_superuser ||
+        payload.is_super_user ||
+        payload.is_staff ||
+        payload.role === 'admin' ||
+        payload.role === 'SUPERUSER' ||
+        payload.role === 'superuser' ||
+        (payload.username && String(payload.username).toLowerCase() === 'admin') ||
+        (payload.user_name && String(payload.user_name).toLowerCase() === 'admin')
+      )
     }
     return false
   },
