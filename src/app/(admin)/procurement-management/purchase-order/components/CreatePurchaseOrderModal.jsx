@@ -75,12 +75,17 @@ const CreatePurchaseOrderModal = ({
   const [lineItems, setLineItems] = useState([])
 
   const searchTimeoutRef = useRef(null)
+  const initialRaisedForPoOptionsRef = useRef([])
 
   // Fetch requisition list on search change
   const handleRequisitionSearch = useCallback(async (searchKeyword) => {
     if (!companyId) return
     if (!searchKeyword || !searchKeyword.trim()) {
-      setRaisedForPoOptions([])
+      if (creationType === 'from_raised_po') {
+        setRaisedForPoOptions(initialRaisedForPoOptionsRef.current || [])
+      } else {
+        setRaisedForPoOptions([])
+      }
       return
     }
 
@@ -98,7 +103,7 @@ const CreatePurchaseOrderModal = ({
       setRaisedForPoOptions(
         list.map((item) => ({
           value: String(item.id),
-          label: item.po_no || item.purchase_order_no || item.requisition_no || item.requisition_number || '—',
+          label: item.raised_no || item.raised_for_po_no || item.po_no || item.purchase_order_no || item.requisition_no || item.requisition_number || String(item.id),
         }))
       )
     } catch (err) {
@@ -210,16 +215,17 @@ const CreatePurchaseOrderModal = ({
         }))
       )
 
-      // Clear raised_for_po options initially, to be searched dynamically unless from_raised_po
+      // Populate raised_for_po options from utils if from_raised_po
       if (mode === 'from_raised_po') {
         const rawRaisedForPos = data?.raised_for_po || []
-        setRaisedForPoOptions(
-          rawRaisedForPos.map((r) => ({
-            value: String(r.id),
-            label: r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || '—',
-          }))
-        )
+        const mapped = rawRaisedForPos.map((r) => ({
+          value: String(r.id),
+          label: r.raised_no || r.raised_for_po_no || r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || String(r.id),
+        }))
+        initialRaisedForPoOptionsRef.current = mapped
+        setRaisedForPoOptions(mapped)
       } else {
+        initialRaisedForPoOptionsRef.current = []
         setRaisedForPoOptions([])
       }
 
