@@ -172,7 +172,7 @@ const MyLeaveRequestDetailsPage = () => {
         return 'secondary';
     };
 
-    const extraActions = (
+    const signatoryButton = (
         <>
             {approvals.length > 0 && (
                 <AppButton
@@ -243,7 +243,7 @@ const MyLeaveRequestDetailsPage = () => {
                         can_edit: details?.can_update,
                     }}
                     showSignatory={false}
-                    extraActions={extraActions}
+                    standaloneActions={signatoryButton}
                     title={policy.leave_type || 'Leave Request'}
                     can={can}
                     api={myLeaveRequestApi}
