@@ -31,7 +31,7 @@ import { moneyTone } from './financeVisuals'
  * with polling widgets is a re-render nobody asked for.
  */
 const FinanceHeaderBar = ({
-  tab, filters, user, summary, period, refreshing, onRefresh,
+  tab, exportFilters, user, summary, period, refreshing, onRefresh,
 }) => {
   const { cardBg, borderColor } = useChartTheme()
 
@@ -157,7 +157,7 @@ const FinanceHeaderBar = ({
                   unrelated control rather than as the other half of a pair. */}
               <div className="d-flex align-items-center gap-2 flex-shrink-0">
                 {refreshing && <Spinner animation="border" size="sm" className="text-muted" />}
-                <FinanceReportsMenu tab={tab} filters={filters} />
+                <FinanceReportsMenu tab={tab} filters={exportFilters} />
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary d-flex align-items-center"

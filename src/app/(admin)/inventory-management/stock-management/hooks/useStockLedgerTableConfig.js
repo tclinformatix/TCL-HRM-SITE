@@ -3,6 +3,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useStockLedgerTableConfig = () => {
   const formatAmount = useCallback((value) => {
@@ -14,7 +15,7 @@ export const useStockLedgerTableConfig = () => {
       key: 'date',
       label: 'Date & Movement',
       render: (value, record) => {
-        let bgVariant = 'light text-dark border'
+        let bgVariant = 'secondary'
         const displayLabel = record.movement_type_display || record.movement_type || '—'
 
         if (
@@ -40,18 +41,21 @@ export const useStockLedgerTableConfig = () => {
         ) {
           bgVariant = 'danger'
         } else if (record.movement_type === 'QC_RECEIPT_QUARANTINE' || record.movement_type === 'QC_RELEASE_OUT') {
-          bgVariant = 'info text-white'
+          bgVariant = 'info'
         }
 
         return (
           <div style={{ minWidth: '150px' }}>
-            <div className="font-monospace text-dark fw-semibold fs-12">
+            <div className="font-monospace fw-semibold fs-12">
               {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
             </div>
             <div className="mt-1">
-              <Badge bg={bgVariant} className="fw-semibold text-wrap fs-10" style={{ maxWidth: '140px' }}>
-                {displayLabel}
-              </Badge>
+              <StatusBadge
+                value={record.movement_type}
+                status_display={displayLabel}
+                variant={bgVariant}
+                style={{ maxWidth: '160px', whiteSpace: 'normal' }}
+              />
             </div>
           </div>
         )
@@ -61,7 +65,7 @@ export const useStockLedgerTableConfig = () => {
       key: 'item_name',
       label: 'Item & Location',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+        <div className="text-wrap" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
           <div className="fw-semibold lh-sm">{value || '—'}</div>
           <div className="text-muted font-monospace fs-11 mt-0.5">
             SKU: {record.item_sku || '—'}
@@ -110,7 +114,7 @@ export const useStockLedgerTableConfig = () => {
       align: 'end',
       render: (value, record) => (
         <div className="text-end" style={{ minWidth: '120px' }}>
-          <div className="font-monospace text-dark fw-bold fs-13">
+          <div className="font-monospace fw-bold fs-13">
             Qty: {formatAmount(value)}
           </div>
           <div className="text-muted font-monospace fs-11 mt-0.5">
@@ -130,14 +134,14 @@ export const useStockLedgerTableConfig = () => {
           <div className="text-wrap font-monospace" style={{ minWidth: '140px', whiteSpace: 'normal' }}>
             {hasGrn && (
               <div className="d-flex align-items-center gap-1 mb-1">
-                <Badge bg="soft-primary" className="text-primary fs-11 border-0">
+                <Badge bg={false} className="badge-soft-primary border border-primary border-opacity-25 text-primary fs-11">
                   GRN: {record.grn_no}
                 </Badge>
               </div>
             )}
             {hasJournal && (
               <div className="d-flex align-items-center gap-1">
-                <Badge bg="soft-info" className="text-info fs-11 border-0">
+                <Badge bg={false} className="badge-soft-info border border-info border-opacity-25 text-info fs-11">
                   JV: {record.journal_doc_no}
                 </Badge>
               </div>

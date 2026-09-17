@@ -5,6 +5,7 @@
  */
 import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
+import { toast } from 'react-hot-toast'
 
 // Check if we're in browser environment
 const isBrowser = typeof window !== 'undefined'
@@ -413,6 +414,11 @@ export const secureTokenManager = {
  */
 export const handleSessionExpired = (redirect = true) => {
   if (!isBrowser) return
+
+  // Dismiss any existing toasts so user is redirected cleanly without error popups
+  try {
+    toast.dismiss()
+  } catch (e) {}
 
   secureTokenManager.clearAll()
 

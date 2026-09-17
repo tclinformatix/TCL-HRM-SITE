@@ -134,6 +134,17 @@ export const TREASURY_FIELD_GROUPS = [
             ['cheque_bounce_fee_expense', 'Cheque Bounce Fee Expense'],
         ],
     },
+    {
+        title: 'Default Analysis Dimension',
+        type: 'cost_center',
+        // Every JournalLine requires a cost center. Postings that have none of their own to
+        // tag — a consolidated payroll disbursement credit, a bank charge, a round-off — fall
+        // back to this one. Without it those postings fail outright with "No cost center
+        // available" rather than silently miscoding to whichever center happens to load first.
+        fields: [
+            ['default_cost_center', 'Default Cost Center'],
+        ],
+    },
 ];
 
 // Asset GL config account fields (model field name → [label, required])

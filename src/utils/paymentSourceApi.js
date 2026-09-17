@@ -115,16 +115,16 @@ export const createPaymentSourceApi = (basePath, { statusEndpoint = 'erp-config-
       'erp-cash-accounts', 'cash_accounts', cashLabel, { company_id: companyId }, search),
 
     /**
-     * Narrowed to one bank account on purpose: a cheque is drawn on the account its book
-     * belongs to, so offering books from other accounts invites a cheque that cannot be
-     * written. With no account chosen there is nothing sensible to offer, and an empty list
-     * is a truer answer than every book the company owns.
+     * Narrowed to one bank account when one is chosen, and every company book otherwise.
+     *
+     * A cheque is drawn on the account its book belongs to, so the book decides the bank —
+     * each row carries `bank_account_id`, and picking a book fills the account in. Requiring
+     * the account first made the default-account case (nothing picked) impossible to pay
+     * by cheque at all.
      */
-    chequeBooks: (companyId, bankAccountId, search) => {
-      if (!bankAccountId) return Promise.resolve({ results: [], next: null })
-      return fetchList('erp-cheque-books', 'cheque_books', chequeBookLabel,
-        { company_id: companyId, bank_account_id: bankAccountId }, search)
-    },
+    chequeBooks: (companyId, bankAccountId, search) => fetchList(
+      'erp-cheque-books', 'cheque_books', chequeBookLabel,
+      { company_id: companyId, bank_account_id: bankAccountId }, search),
 
     costCenters: (companyId, locationReferenceId, search) => fetchList(
       'erp-cost-centers', 'cost_centers', costCentreLabel,

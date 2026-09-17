@@ -1,170 +1,136 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { Card, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import { Card, InputGroup, Form, Dropdown, ButtonGroup } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import { revalidateDashboard } from '@/hooks/useDashboardQuery'
 import BorderedTable from './BorderedTable'
+import SummaryForge from './generation/SummaryForge'
+import ExportStudioModal from '../modals/ExportStudioModal'
 import formatDate from '@/utils/formatDate'
-import { summarizerApi } from '../utils/summarizerApi'
+import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'
+import { formatAmount } from '../utils/formatters'
+import useSummarizeJob from '../hooks/useSummarizeJob'
 import { useTopSheetTableConfig } from '../hooks/useTopSheetTableConfig'
 
-const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
+const LIST_REFRESH_DEBOUNCE_MS = 700
+
+const TopSheetTab = ({ companyId, date, permissions, showAlert, dailySiteHref = null }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const urlSearch = searchParams.get('ts_search') || ''
 
-  const [headers, setHeaders] = useState([])
-  const [totals, setTotals] = useState({
-    grand_total: 0,
-    grand_paid: 0,
-    grand_due: 0,
-  })
-
-  // Local Search states
-  const [searchText, setSearchText] = useState(urlSearch)
-
-  // Sync state if URL changes externally
-  useEffect(() => {
-    setSearchText(urlSearch)
-  }, [urlSearch])
-
-  // Debouncing search locally to URL search parameter
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchText !== urlSearch) {
-        patchUrl({ ts_search: searchText })
-      }
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [searchText, urlSearch, patchUrl])
-
-  // Status check states
-  const [summarizeStatus, setSummarizeStatus] = useState('IDLE') // IDLE, PENDING, SUCCESS, ERROR
+  const [list, setList] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [exportLoading, setExportLoading] = useState(false)
+  const [searchText, setSearchText] = useState(urlSearch)
+  // Rows whose particulars arrived during this visit type themselves in once.
+  const [freshIds, setFreshIds] = useState(() => new Set())
 
-  // Inline editing row states
   const [editingRowId, setEditingRowId] = useState(null)
   const [editParticulars, setEditParticulars] = useState('')
   const [editRemarks, setEditRemarks] = useState('')
   const [rowUpdating, setRowUpdating] = useState(false)
 
-  // Audit history modal states
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [selectedHeaderId, setSelectedHeaderId] = useState(null)
-
-  // Model-level history modal states
   const [showModelHistoryModal, setShowModelHistoryModal] = useState(false)
+  const [showExport, setShowExport] = useState(false)
+  // A hand-edited row asks before its text is replaced.
+  const [confirmRegenerate, setConfirmRegenerate] = useState(null)
 
-  const pollingTimer = useRef(null)
-
-  // Format currency helper
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
-      minimumFractionDigits: 2,
-    }).format(amount || 0)
-  }
-
-  const formatAmount = (amount) => {
-    return new Intl.NumberFormat('en-BD', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount || 0)
-  }
-
-  // Check status & load data
-  const checkStatusAndLoad = useCallback(async () => {
-    if (!companyId || !date) return
-    setLoading(true)
-    try {
-      const statusData = await summarizerApi.getSummarizeStatus(date)
-      setSummarizeStatus(statusData.status)
-
-      if (statusData.status === 'PENDING') {
-        startPolling()
-      } else {
-        await fetchHeaderList()
-      }
-    } catch (err) {
-      setSummarizeStatus('ERROR')
-      showAlert(err.message || 'Failed to fetch status', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, date, urlSearch])
+  const refreshTimer = useRef(null)
+  const requestSeq = useRef(0)
 
   useEffect(() => {
-    checkStatusAndLoad()
-    return () => stopPolling()
-  }, [companyId, date, urlSearch])
+    setSearchText(urlSearch)
+  }, [urlSearch])
 
-  const startPolling = () => {
-    stopPolling()
-    pollingTimer.current = setInterval(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchText !== urlSearch) patchUrl({ ts_search: searchText })
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [searchText, urlSearch, patchUrl])
+
+  const fetchHeaderList = useCallback(
+    async ({ quiet = false } = {}) => {
+      if (!companyId || !date) return
+      const seq = ++requestSeq.current
+      if (!quiet) setLoading(true)
       try {
-        const statusData = await summarizerApi.getSummarizeStatus(date)
-        if (statusData.status === 'SUCCESS') {
-          stopPolling()
-          setSummarizeStatus('SUCCESS')
-          await fetchHeaderList()
-        }
+        const response = await summarizerApi.getSummaryHeaders({
+          company_id: companyId,
+          date,
+          search: urlSearch || undefined,
+          page_size: 1000,
+        })
+        // A slower, older response must not overwrite a newer one.
+        if (seq === requestSeq.current) setList(response)
       } catch (err) {
-        stopPolling()
-        setSummarizeStatus('ERROR')
+        showAlert(err.message || 'Failed to load summaries list', 'danger')
+      } finally {
+        if (seq === requestSeq.current) setLoading(false)
       }
-    }, 5000)
-  }
+    },
+    [companyId, date, urlSearch, showAlert],
+  )
 
-  const stopPolling = () => {
-    if (pollingTimer.current) {
-      clearInterval(pollingTimer.current)
-      pollingTimer.current = null
-    }
-  }
+  useEffect(() => {
+    setFreshIds(new Set())
+    fetchHeaderList()
+  }, [fetchHeaderList])
 
-  const fetchHeaderList = async () => {
+  // Coalesce bursts of completed projects into one list request.
+  const scheduleRefresh = useCallback(() => {
+    clearTimeout(refreshTimer.current)
+    refreshTimer.current = setTimeout(() => fetchHeaderList({ quiet: true }), LIST_REFRESH_DEBOUNCE_MS)
+  }, [fetchHeaderList])
+
+  useEffect(() => () => clearTimeout(refreshTimer.current), [])
+
+  const { job, isRunning, starting, start } = useSummarizeJob({
+    date,
+    enabled: Boolean(companyId),
+    onProgress: (ids) => {
+      setFreshIds((prev) => new Set([...prev, ...ids]))
+      scheduleRefresh()
+    },
+    onFinished: (finished) => {
+      scheduleRefresh()
+      revalidateDashboard(SUMMARIZER_ANALYTICS_ENDPOINT)
+      const parts = [
+        finished.done ? `${finished.done} written` : null,
+        finished.skipped ? `${finished.skipped} unchanged` : null,
+        finished.kept ? `${finished.kept} manual edit${finished.kept === 1 ? '' : 's'} kept` : null,
+        finished.fallback ? `${finished.fallback} kept exact figures` : null,
+        finished.failed ? `${finished.failed} failed` : null,
+      ].filter(Boolean)
+      const tone = finished.state === 'FAILED' ? 'danger' : finished.state === 'PARTIAL' ? 'warning' : 'success'
+      showAlert(`Top sheet ready: ${parts.join(', ') || 'nothing to do'}`, tone)
+    },
+  })
+
+  const handleGenerate = async ({ force = false, headerIds = null } = {}) => {
     try {
-      const response = await summarizerApi.getSummaryHeaders({
-        company_id: companyId,
-        date: date,
-        search: urlSearch || undefined,
-        page_size: 1000,
-      })
-
-      const listData = Array.isArray(response) ? response : response?.results || []
-      setHeaders(listData)
-      setTotals({
-        grand_total: response?.grand_total_requisition_amount || 0,
-        grand_paid: response?.grand_already_paid_amount || 0,
-        grand_due: response?.grand_total_requisition_due_amount || 0,
-      })
+      await start({ force, headerIds })
     } catch (err) {
-      showAlert(err.message || 'Failed to load summaries list', 'danger')
+      showAlert(err.message || 'Failed to start summarization', 'danger')
     }
   }
 
-  // Trigger manual summary
-  const handleSummarize = async () => {
-    setSubmitting(true)
-    try {
-      const response = await summarizerApi.summarize(date)
-      setSummarizeStatus('PENDING')
-      showAlert(response.message || 'Summarization started', 'success')
-      startPolling()
-    } catch (err) {
-      showAlert(err.message || 'Failed to trigger summarization', 'danger')
-    } finally {
-      setSubmitting(false)
+  const handleRegenerate = (row) => {
+    if (row.summary_status === 'MANUAL') {
+      setConfirmRegenerate(row)
+      return
     }
+    handleGenerate({ force: true, headerIds: [row.id] })
   }
 
-  // Inline editing events
   const handleStartEdit = async (row) => {
     if (editingRowId && editingRowId !== row.id) {
       const success = await handleSaveRow(editingRowId)
@@ -184,13 +150,20 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
   const handleSaveRow = async (id) => {
     setRowUpdating(true)
     try {
-      await summarizerApi.updateHeader(id, {
-        particulars: editParticulars,
-        remarks: editRemarks,
-      })
-      showAlert('Header summary updated successfully', 'success')
+      const updated = await summarizerApi.updateHeader(id, { particulars: editParticulars, remarks: editRemarks })
+      setList((prev) =>
+        prev
+          ? {
+              ...prev,
+              results: prev.results.map((row) =>
+                row.id === id ? { ...row, particulars: updated.particulars, remarks: updated.remarks, summary_status: updated.summary_status } : row,
+              ),
+            }
+          : prev,
+      )
       setEditingRowId(null)
-      fetchHeaderList()
+      // Editing the text clears the row's stale flag and the count on the Generate button.
+      fetchHeaderList({ quiet: true })
       return true
     } catch (err) {
       showAlert(err.message || 'Failed to update row details', 'danger')
@@ -200,31 +173,11 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     }
   }
 
-  // Exports
-  const handleExport = async (format) => {
-    if (!companyId) return
-    setExportLoading(true)
-    try {
-      const response = format === 'pdf' ? await summarizerApi.exportHeaderPdf(date) : await summarizerApi.exportHeaderExcel(date)
+  const headers = list?.results || []
+  const staleCount = list?.stale_count || 0
+  const unsummarizedCount = list?.unsummarized_count || 0
+  const needsWork = staleCount + unsummarizedCount
 
-      const blob = await response.blob()
-      const downloadUrl = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = downloadUrl
-      link.download = `Top_Sheet_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(downloadUrl)
-      showAlert(`${format.toUpperCase()} report downloaded successfully`, 'success')
-    } catch (err) {
-      showAlert(err.message || 'Export failed', 'danger')
-    } finally {
-      setExportLoading(false)
-    }
-  }
-
-  // Obtain top sheet table configuration
   const { columns, actions } = useTopSheetTableConfig({
     editingRowId,
     editParticulars,
@@ -238,123 +191,59 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     permissions,
     setSelectedHeaderId,
     setShowHistoryModal,
+    freshIds,
+    isRunning,
+    onRegenerate: handleRegenerate,
   })
 
   const tableData = useMemo(() => headers.map((header, index) => ({ ...header, sl: index + 1 })), [headers])
 
   const footerCells = useMemo(() => {
     if (!tableData.length) return null
-
     return [
       { content: 'Total Amount', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-      { content: formatAmount(totals.grand_total), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
-      { content: formatAmount(totals.grand_paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
-      { content: formatAmount(totals.grand_due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
+      { content: formatAmount(list?.grand_total_requisition_amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
+      { content: formatAmount(list?.grand_already_paid_amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
+      { content: formatAmount(list?.grand_total_requisition_due_amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
       { content: '—', className: 'text-muted' },
       ...(actions.length ? [{ content: null }] : []),
     ]
-  }, [actions.length, formatAmount, tableData.length, totals.grand_due, totals.grand_paid, totals.grand_total])
+  }, [actions.length, list, tableData.length])
+
+  const generateLabel = headers.length ? (needsWork ? `Update ${needsWork} summar${needsWork === 1 ? 'y' : 'ies'}` : 'Re-generate') : 'Generate summaries'
+  const firstLoad = loading && !list
 
   return (
     <div>
-      {/* --- Executive KPI Stat Cards --- */}
-      <Row className="mb-3 g-3">
-        {/* Total Requisition Card */}
-        <Col xs={12} md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--primary h-100">
-            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
-              <div>
-                <div className="rs-stat-label mb-1">Total Requisition</div>
-                <div className="rs-stat-amount">{formatCurrency(totals.grand_total)}</div>
-                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
-                  <span className="fw-semibold text-body">{headers.length}</span>
-                  <span>project item{headers.length !== 1 ? 's' : ''} summarized</span>
-                </div>
-              </div>
-              <div className="rs-stat-icon-wrap">
-                <IconifyIcon icon="solar:wallet-money-bold-duotone" className="fs-24" />
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        {/* Already Paid Card */}
-        <Col xs={12} md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--success h-100">
-            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
-              <div>
-                <div className="rs-stat-label mb-1">Already Paid</div>
-                <div className="rs-stat-amount">{formatCurrency(totals.grand_paid)}</div>
-                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
-                  {totals.grand_total > 0 ? (
-                    <span className="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5">
-                      {((totals.grand_paid / totals.grand_total) * 100).toFixed(1)}% settled
-                    </span>
-                  ) : (
-                    <span>0.0% settled</span>
-                  )}
-                </div>
-              </div>
-              <div className="rs-stat-icon-wrap">
-                <IconifyIcon icon="solar:check-circle-bold-duotone" className="fs-24" />
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        {/* Total Due Card */}
-        <Col xs={12} md={4}>
-          <Card className="rs-card rs-stat-card rs-stat-card--danger h-100">
-            <Card.Body className="p-3 d-flex align-items-center justify-content-between">
-              <div>
-                <div className="rs-stat-label mb-1">Total Due Amount</div>
-                <div className="rs-stat-amount">{formatCurrency(totals.grand_due)}</div>
-                <div className="mt-1 d-flex align-items-center gap-1 small text-muted">
-                  {totals.grand_total > 0 ? (
-                    <span className="badge bg-danger-subtle text-danger border border-danger-subtle px-1.5 py-0.5">
-                      {((totals.grand_due / totals.grand_total) * 100).toFixed(1)}% remaining
-                    </span>
-                  ) : (
-                    <span>0.0% remaining</span>
-                  )}
-                </div>
-              </div>
-              <div className="rs-stat-icon-wrap">
-                <IconifyIcon icon="solar:danger-triangle-bold-duotone" className="fs-24" />
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* --- Main Table Dashboard Card --- */}
       <Card className="rs-card overflow-hidden">
-        {/* Unified Card Header & Toolbar */}
         <div className="rs-top-sheet-header">
           <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-            {/* Title & Metadata */}
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <span className="rs-kicker-badge">
                 <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-14" />
                 Top Sheet
               </span>
               <h5 className="mb-0 fw-bold fs-16 text-body">Daily Requisition Summary</h5>
-              <div className="d-inline-flex align-items-center gap-2 ms-md-2">
+              <div className="d-inline-flex align-items-center gap-2 ms-md-2 flex-wrap">
                 <span className="rs-meta-pill">
                   <IconifyIcon icon="solar:calendar-bold-duotone" className="text-primary fs-14" />
                   {formatDate(date)}
                 </span>
-                {summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
-                    {headers.length} Records
+                {headers.length > 0 && (
+                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">{headers.length} Projects</span>
+                )}
+                {!isRunning && needsWork > 0 && (
+                  <span className="badge bg-warning-subtle text-warning border border-warning-subtle fw-semibold d-inline-flex align-items-center gap-1">
+                    <IconifyIcon icon="solar:refresh-circle-linear" className="fs-14" />
+                    {unsummarizedCount ? `${unsummarizedCount} new` : ''}
+                    {unsummarizedCount && staleCount ? ' · ' : ''}
+                    {staleCount ? `${staleCount} changed` : ''}
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Actions & Tools */}
             <div className="d-flex align-items-center gap-2 flex-wrap ms-auto">
-              {/* Search Box */}
               <div className="rs-search-input">
                 <InputGroup size="sm">
                   <InputGroup.Text>
@@ -366,140 +255,112 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
                     onChange={(e) => setSearchText(e.target.value)}
                   />
                   {searchText && (
-                    <AppButton
-                      variant="outline-secondary"
-                      size="sm"
-                      onClick={() => setSearchText('')}
-                      className="px-2"
-                    >
+                    <AppButton variant="outline-secondary" size="sm" onClick={() => setSearchText('')} className="px-2">
                       <IconifyIcon icon="solar:close-circle-broken" />
                     </AppButton>
                   )}
                 </InputGroup>
               </div>
 
-              {/* Regenerate Action */}
-              {summarizeStatus === 'SUCCESS' && headers.length > 0 && permissions.canCreate && (
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  onClick={handleSummarize}
-                  disabled={submitting}
-                  className="d-flex align-items-center gap-1"
-                >
-                  {submitting ? (
-                    <Spinner animation="border" size="sm" />
-                  ) : (
-                    <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-16" />
-                  )}
-                  {submitting ? 'Regenerating...' : 'Re-generate'}
-                </AppButton>
-              )}
-
-              {/* Exports */}
-              {permissions.canExport && (
-                <>
-                  <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    onClick={() => handleExport('pdf')}
-                    disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:file-text-bold-duotone" className="fs-16" />
-                    PDF
-                  </AppButton>
-                  <AppButton
-                    variant="soft-success"
-                    size="sm"
-                    onClick={() => handleExport('excel')}
-                    disabled={exportLoading || headers.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
-                    Excel
-                  </AppButton>
-                </>
-              )}
-
-              {/* Audit Model History */}
               {permissions.canAuditViewModel && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistoryModal(true)}
-                  className="d-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:history-bold-duotone" className="fs-16" />
+                <AppButton variant="soft-secondary" size="sm" icon="solar:history-bold-duotone" onClick={() => setShowModelHistoryModal(true)}>
                   History
                 </AppButton>
+              )}
+
+              {permissions.canExport && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:printer-2-bold-duotone"
+                  onClick={() => setShowExport(true)}
+                  disabled={headers.length === 0 || isRunning}
+                >
+                  Export
+                </AppButton>
+              )}
+
+              {permissions.canCreate && (
+                <Dropdown as={ButtonGroup} align="end">
+                  <AppButton
+                    variant="primary"
+                    size="sm"
+                    icon="solar:magic-stick-3-bold-duotone"
+                    loading={starting}
+                    disabled={isRunning || starting}
+                    onClick={() => handleGenerate()}
+                    title="Writes only projects whose lines changed; unchanged summaries are reused"
+                  >
+                    {isRunning ? 'Generating…' : generateLabel}
+                  </AppButton>
+                  {headers.length > 0 && (
+                    <>
+                      <Dropdown.Toggle split variant="primary" size="sm" disabled={isRunning || starting} className="rs-split-toggle" />
+                      <Dropdown.Menu>
+                        <Dropdown.Item onClick={() => handleGenerate()}>
+                          <IconifyIcon icon="solar:bolt-circle-broken" className="me-2" />
+                          Update changed projects only
+                        </Dropdown.Item>
+                        <Dropdown.Item onClick={() => handleGenerate({ force: true })}>
+                          <IconifyIcon icon="solar:restart-broken" className="me-2" />
+                          Rewrite every project
+                        </Dropdown.Item>
+                      </Dropdown.Menu>
+                    </>
+                  )}
+                </Dropdown>
               )}
             </div>
           </div>
         </div>
 
         <Card.Body className="p-3">
-          {/* Loading state */}
-          {loading && (
-            <div className="rs-state-box">
-              <Spinner animation="border" variant="primary" className="mb-2" />
-              <div className="rs-state-desc mb-0">Loading daily top sheet summary records...</div>
+          {isRunning && <SummaryForge job={job} dateLabel={formatDate(date)} />}
+
+          {firstLoad && !isRunning && (
+            <div className="rs-forge__skeleton rs-forge__skeleton--standalone" aria-label="Loading top sheet">
+              {[0, 1, 2, 3].map((row) => (
+                <div key={row} className="rs-forge__skeleton-row">
+                  <span style={{ width: '4%' }} />
+                  <span style={{ width: '16%' }} />
+                  <span style={{ width: `${48 - row * 6}%` }} />
+                  <span style={{ width: '10%' }} />
+                  <span style={{ width: '10%' }} />
+                </div>
+              ))}
             </div>
           )}
 
-          {/* AI Summarization in progress */}
-          {!loading && summarizeStatus === 'PENDING' && (
-            <div className="rs-state-box">
-              <div className="rs-state-icon-container rs-pulse-glow">
-                <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-36" />
-              </div>
-              <h5 className="rs-state-title">AI Summarization In Progress</h5>
-              <p className="rs-state-desc">
-                Generating top-sheet summary headers and aggregating financial metrics for {formatDate(date)}. This view will refresh automatically.
-              </p>
-              <div className="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-primary-subtle text-primary small">
-                <Spinner animation="grow" size="sm" />
-                <span>Processing requisitions...</span>
-              </div>
-            </div>
-          )}
-
-          {/* Empty state */}
-          {!loading && summarizeStatus === 'SUCCESS' && headers.length === 0 && (
+          {!firstLoad && !isRunning && headers.length === 0 && (
             <div className="rs-state-box">
               <div className="rs-state-icon-container">
-                <IconifyIcon icon="solar:document-text-bold-duotone" className="fs-36" />
+                <IconifyIcon icon="solar:magic-stick-3-bold-duotone" className="fs-36" />
               </div>
-              <h5 className="rs-state-title">No Summary Generated Yet</h5>
+              <h5 className="rs-state-title">{unsummarizedCount ? 'Ready to write the top sheet' : 'No Summary Generated Yet'}</h5>
               <p className="rs-state-desc">
-                There is no top-sheet daily requisition summary available for {formatDate(date)}. Click below to generate one now.
+                {unsummarizedCount
+                  ? `${unsummarizedCount} project${unsummarizedCount === 1 ? ' has' : 's have'} site requisitions staged for ${formatDate(date)}. Generate a one-line summary for each, with every quantity, rate and amount kept exact.`
+                  : `There are no daily site requisitions staged for ${formatDate(date)} yet. Stage lines on the Daily Site Requisitions page first.`}
               </p>
-              {permissions.canCreate && (
-                <AppButton
-                  variant="primary"
-                  onClick={handleSummarize}
-                  disabled={submitting}
-                  className="d-inline-flex align-items-center gap-2"
-                >
-                  {submitting ? (
-                    <Spinner animation="border" size="sm" />
-                  ) : (
-                    <IconifyIcon icon="solar:refresh-circle-bold-duotone" className="fs-18" />
-                  )}
-                  {submitting ? 'Generating...' : 'Summarize Requisition'}
+              {!unsummarizedCount && dailySiteHref && (
+                <AppButton as={Link} href={dailySiteHref} variant="soft-primary" icon="solar:buildings-bold-duotone">
+                  Open Daily Site Requisitions
+                </AppButton>
+              )}
+              {permissions.canCreate && unsummarizedCount > 0 && (
+                <AppButton variant="primary" icon="solar:magic-stick-3-bold-duotone" loading={starting} onClick={() => handleGenerate()}>
+                  Generate summaries
                 </AppButton>
               )}
             </div>
           )}
 
-          {/* Records Table */}
-          {!loading && summarizeStatus === 'SUCCESS' && headers.length > 0 && (
-            <div className="rs-table-wrapper">
+          {headers.length > 0 && (
+            <div className={['rs-table-wrapper', isRunning ? 'mt-3' : '', loading ? 'rs-refreshing' : ''].filter(Boolean).join(' ')}>
               <BorderedTable
                 data={tableData}
                 columns={columns}
                 actions={actions}
-                loading={loading}
                 emptyText="No daily summary records found."
                 footerCells={footerCells}
                 className="rs-table rs-grand-total"
@@ -509,7 +370,32 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
         </Card.Body>
       </Card>
 
-      {/* Record Audit History Modal */}
+      <ExportStudioModal
+        show={showExport}
+        onHide={() => setShowExport(false)}
+        kind="top-sheet"
+        date={date}
+        title="Top Sheet · Daily Site Requisition Summary"
+        permissions={permissions}
+      />
+
+      <ActionConfirmModal
+        show={Boolean(confirmRegenerate)}
+        onHide={() => setConfirmRegenerate(null)}
+        onConfirm={() => {
+          const row = confirmRegenerate
+          setConfirmRegenerate(null)
+          handleGenerate({ force: true, headerIds: [row.id] })
+        }}
+        icon="solar:magic-stick-3-broken"
+        actionName="Regenerate"
+        actionTimeName="Regenerating"
+        variant="warning"
+        message="This summary was edited by hand. Regenerating replaces the edited text with a new AI summary. The edited text stays in the row's history."
+        itemName={confirmRegenerate?.project_name}
+        irreversible={false}
+      />
+
       <RecordHistoryModal
         show={showHistoryModal}
         onHide={() => {
@@ -520,7 +406,6 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
         modelName="Top Sheet Header"
       />
 
-      {/* Model Audit History Modal */}
       <HistoryViewModal
         show={showModelHistoryModal}
         onHide={() => setShowModelHistoryModal(false)}

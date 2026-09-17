@@ -176,11 +176,14 @@ const PaymentMethodFields = ({
                   value={value.cheque_book_id || ''}
                   valueKey="id" labelKey="label"
                   fetchOptions={fetchChequeBooks}
-                  onChange={(e) => set({ cheque_book_id: e.target.value })}
-                  disabled={disabled || !value.erp_bank_account_id}
-                  placeholder={value.erp_bank_account_id
-                    ? 'Select a cheque book'
-                    : 'Select a bank account first'}
+                  // The book belongs to one account, so choosing it settles "Drawn On"
+                  // too — no need to pick the bank first.
+                  onChange={(e, row) => set({
+                    cheque_book_id: e.target.value,
+                    ...(row?.bank_account_id ? { erp_bank_account_id: String(row.bank_account_id) } : {}),
+                  })}
+                  disabled={disabled || !companyId}
+                  placeholder="Select a cheque book"
                   emptyPlaceholder="No active cheque book with free leaves"
                   showIcon={false}
                 />

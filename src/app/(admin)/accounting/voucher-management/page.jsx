@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -139,40 +139,6 @@ const JournalManagementPage = () => {
   } = useFetchList(fetchVouchersList, {
     errorMessage: 'Failed to fetch voucher entries.',
   })
-
-  // 4a. What this user may do here, and what the list should therefore open on.
-  //
-  // A submitter wants the drafts they still have to send; someone who posts wants what is
-  // waiting on them plus what has come back off the ledger. Opening both on the same
-  // unfiltered list makes each of them scroll past the other's work. There is no "post"
-  // permission to read — posting power is being a signatory on the company's voucher chain,
-  // which only the backend can answer.
-  const [workflowRole, setWorkflowRole] = useState(null)
-  // Seeded once per company. Without this, clearing the status filter would immediately
-  // re-apply the default and the filter could never be emptied.
-  const seededFor = useRef(null)
-
-  useEffect(() => {
-    if (!company) return
-    let cancelled = false
-    voucherApi
-      .getWorkflowRole(company)
-      .then((role) => { if (!cancelled) setWorkflowRole(role) })
-      // A failure here costs a default, not the page.
-      .catch(() => { if (!cancelled) setWorkflowRole(null) })
-    return () => { cancelled = true }
-  }, [company])
-
-  useEffect(() => {
-    if (!company || initLoading || !workflowRole) return
-    if (seededFor.current === company) return
-    seededFor.current = company
-    // Only when the URL is not already saying something. A link someone shared, or a filter
-    // they set, always wins over the default.
-    if (activeFilters.status) return
-    const defaults = workflowRole.default_statuses || []
-    if (defaults.length) handleFilterChange('status', defaults.join(','))
-  }, [company, initLoading, workflowRole, activeFilters.status, handleFilterChange])
 
   useEffect(() => {
     if (company && !initLoading) {

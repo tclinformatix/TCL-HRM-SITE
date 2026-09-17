@@ -10,7 +10,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
-import { methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
+import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
 
 /**
  * Disburse a payroll run, or part of one.
@@ -27,10 +27,12 @@ import { methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
  *      is usually decided ("pay Head Office today, the sites on Thursday").
  *   2. **Payment** — the method and the account behind it, via the same
  *      `PaymentMethodFields` the loan and advance modals use.
- *   3. **Exceptions** — the few people paid differently from the rest. Optional, and skipped
- *      entirely unless asked for: most batches have none, and a step that is usually empty
- *      trains people to click past it.
- *   4. **Review** — totals by method and by location, then confirm.
+ *   3. **Exceptions** — the few people paid differently from the rest. Starts empty: each
+ *      exception is added by name and given its own method and account, and cheque
+ *      exceptions get a cheque book of their own (one cheque each). A step that listed the
+ *      whole batch with a dropdown per row offered no way to say *where* the money came
+ *      from, and a cheque exception on a bank batch could never be paid at all.
+ *   4. **Review** — totals by method and by location, the exceptions, then confirm.
  *
  * **Why a review step at all.** This posts a voucher and moves real money, and once the
  * records are marked paid the only way back is a full reversal. The totals shown here are
@@ -43,6 +45,13 @@ const STEPS = [
   { key: 'exceptions', label: 'Exceptions', icon: 'solar:user-hand-up-broken' },
   { key: 'review', label: 'Review', icon: 'solar:clipboard-check-broken' },
 ]
+
+const EMPTY_EXCEPTION_CHEQUE = {
+  cheque_book_id: '',
+  erp_bank_account_id: '',
+  cheque_date: '',
+  is_post_dated: false,
+}
 
 const sum = (rows) => rows.reduce((total, row) => total + (parseFloat(row.net_salary) || 0), 0)
 
@@ -73,7 +82,11 @@ const PayrollDisbursementModal = ({
   const [locationFilter, setLocationFilter] = useState('')
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0])
   const [payment, setPayment] = useState({ method: 'BANK', cheque_mode: 'CONSOLIDATED' })
+  // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
+  // Keyed by the stringified id so a numeric id from one caller and a string from another
+  // name the same person.
   const [overrides, setOverrides] = useState({})
+  const [exceptionCheque, setExceptionCheque] = useState(EMPTY_EXCEPTION_CHEQUE)
   const [adviceRef, setAdviceRef] = useState('')
   const [adviceId, setAdviceId] = useState('')
   // 'SELECT' — pick people freely, the batch is whatever was ticked.
@@ -150,6 +163,7 @@ const PayrollDisbursementModal = ({
     setSearch('')
     setLocationFilter('')
     setOverrides({})
+    setExceptionCheque(EMPTY_EXCEPTION_CHEQUE)
     setAdviceRef('')
     setAdviceId('')
     setSourceMode('SELECT')
@@ -200,6 +214,8 @@ const PayrollDisbursementModal = ({
     })
   }, [rows, search, locationFilter])
 
+  const visibleUnpaid = useMemo(() => visible.filter((e) => !e.is_paid), [visible])
+
   const selected = useMemo(
     () => unpaid.filter((e) => selectedIds.has(e.id)), [unpaid, selectedIds])
   const selectedTotal = useMemo(() => sum(selected), [selected])
@@ -216,35 +232,76 @@ const PayrollDisbursementModal = ({
   const toggleVisible = useCallback((checked) => {
     setSelectedIds((prev) => {
       const next = new Set(prev)
-      visible.filter((e) => !e.is_paid).forEach((e) => {
+      visibleUnpaid.forEach((e) => {
         if (checked) next.add(e.id)
         else next.delete(e.id)
       })
       return next
     })
-  }, [visible])
+  }, [visibleUnpaid])
+
+  // ── exceptions ────────────────────────────────────────────────────────────
 
   const setOverride = useCallback((employeeId, patch) => {
     setOverrides((prev) => {
+      const key = String(employeeId)
+      return { ...prev, [key]: { ...(prev[key] || {}), ...patch } }
+    })
+  }, [])
+
+  const removeOverride = useCallback((employeeId) => {
+    setOverrides((prev) => {
       const next = { ...prev }
-      const merged = { ...(next[employeeId] || {}), ...patch }
-      // An override that says nothing is not an override. Dropping it keeps the payload
-      // honest and keeps the backend from refusing a batch for a row nobody meant to add.
-      if (!merged.method && !merged.erp_bank_account_id && !merged.erp_cash_account_id) {
-        delete next[employeeId]
-      } else {
-        next[employeeId] = merged
-      }
+      delete next[String(employeeId)]
       return next
     })
   }, [])
 
+  const addException = useCallback((employeeId) => {
+    if (!employeeId) return
+    // Opens on a method other than the batch's — an exception paid the same way as
+    // everyone else is not an exception.
+    const method = (PAYMENT_METHODS.find((m) => m.value !== payment.method)
+      || PAYMENT_METHODS[0]).value
+    setOverride(employeeId, {
+      method, erp_bank_account_id: '', erp_cash_account_id: '', account_label: '',
+    })
+  }, [payment.method, setOverride])
+
+  const overrideOf = useCallback((employee) => overrides[String(employee.id)], [overrides])
+  const isException = useCallback((employee) => Boolean(overrideOf(employee)?.method), [overrideOf])
+
+  // Only the exceptions still in the batch. Unticking somebody keeps their exception in
+  // state — ticking them again brings it back — but it is never submitted for a person
+  // who is not being paid, which the server would refuse.
+  const exceptionRows = useMemo(
+    () => selected
+      .filter((employee) => isException(employee))
+      .map((employee) => ({ employee, override: overrideOf(employee) })),
+    [selected, isException, overrideOf])
+
+  const exceptionCandidates = useMemo(
+    () => selected
+      .filter((employee) => !isException(employee))
+      .map((employee) => ({
+        value: String(employee.id),
+        label: `${employee.id} — ${employee.employee_full_name}`,
+      })),
+    [selected, isException])
+
+  const fetchBankAccounts = useCallback(
+    (searchText) => payrollPaymentSources.bankAccounts(companyId, searchText), [companyId])
+  const fetchCashAccounts = useCallback(
+    (searchText) => payrollPaymentSources.cashAccounts(companyId, searchText), [companyId])
+  const fetchChequeBooks = useCallback(
+    (searchText) => payrollPaymentSources.chequeBooks(companyId, null, searchText), [companyId])
+
   const methodOf = useCallback(
-    (employee) => overrides[employee.id]?.method
+    (employee) => overrideOf(employee)?.method
       || payment.method
       || employee.payment_method
       || 'BANK',
-    [overrides, payment.method],
+    [overrideOf, payment.method],
   )
 
   const byMethod = useMemo(() => {
@@ -271,7 +328,17 @@ const PayrollDisbursementModal = ({
     return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]))
   }, [selected])
 
-  const needsChequeBook = byMethod.some(([m]) => m === 'CHEQUE') && !payment.cheque_book_id
+  // Batch cheques and exception cheques are written from different books, so each has its
+  // own requirement — a bank batch with one cheque exception needs the exception book only.
+  const batchChequeCount = useMemo(
+    () => selected.filter((e) => !isException(e) && methodOf(e) === 'CHEQUE').length,
+    [selected, isException, methodOf])
+  const exceptionChequeCount = useMemo(
+    () => selected.filter((e) => isException(e) && methodOf(e) === 'CHEQUE').length,
+    [selected, isException, methodOf])
+
+  const needsChequeBook = batchChequeCount > 0 && !payment.cheque_book_id
+  const needsExceptionChequeBook = exceptionChequeCount > 0 && !exceptionCheque.cheque_book_id
 
   // Lines whose pay has moved since the letter was written. Shown on Review, never
   // blocked — see the note there.
@@ -286,11 +353,16 @@ const PayrollDisbursementModal = ({
     if (selected.length === 0) return 'Select at least one employee to disburse.'
     if (!paymentDate) return 'Choose the payment date.'
     if (needsChequeBook) {
-      return 'This batch pays someone by cheque, so a cheque book is needed — the cheque '
-        + 'number comes off its next free leaf.'
+      return 'This batch pays someone by cheque, so a cheque book is needed on the Payment '
+        + 'step — the cheque number comes off its next free leaf.'
+    }
+    if (needsExceptionChequeBook) {
+      return `${exceptionChequeCount} exception(s) are paid by cheque, so pick the cheque `
+        + 'book they are written from on the Exceptions step.'
     }
     return null
-  }, [sourceMode, adviceId, adviceLoading, selected.length, paymentDate, needsChequeBook])
+  }, [sourceMode, adviceId, adviceLoading, selected.length, paymentDate, needsChequeBook,
+    needsExceptionChequeBook, exceptionChequeCount])
 
   const isLastStep = stepIndex === steps.length - 1
 
@@ -302,9 +374,8 @@ const PayrollDisbursementModal = ({
     }
     if (blockingReason) return
 
-    const isCheque = byMethod.some(([m]) => m === 'CHEQUE')
     onSubmit({
-      employee_ids: selected.map((e) => e.id),
+      employee_ids: selected.map((employee) => employee.id),
       payment_date: paymentDate,
       disbursement: {
         method: payment.method,
@@ -316,7 +387,7 @@ const PayrollDisbursementModal = ({
         // available when the letter was written outside the system.
         bank_advice_id: sourceMode === 'ADVICE' ? (adviceId || null) : null,
         bank_advice_ref: adviceRef || '',
-        ...(isCheque ? {
+        ...(batchChequeCount > 0 ? {
           cheque: {
             mode: payment.cheque_mode || 'CONSOLIDATED',
             cheque_book_id: payment.cheque_book_id || null,
@@ -326,8 +397,24 @@ const PayrollDisbursementModal = ({
             erp_cost_center_id: payment.erp_cost_center_id || null,
           },
         } : {}),
-        overrides: Object.entries(overrides).map(([employee_id, o]) => ({
-          employee_id, ...o,
+        ...(exceptionChequeCount > 0 ? {
+          exception_cheque: {
+            cheque_book_id: exceptionCheque.cheque_book_id || null,
+            erp_bank_account_id: exceptionCheque.erp_bank_account_id || null,
+            cheque_date: exceptionCheque.cheque_date || paymentDate,
+            is_post_dated: Boolean(exceptionCheque.is_post_dated),
+          },
+        } : {}),
+        // Only the account that belongs to the method is sent: a cash exception naming a
+        // bank account left over from before its method changed would be refused, or worse,
+        // quietly carried onto the payslip.
+        overrides: exceptionRows.map(({ employee, override }) => ({
+          employee_id: employee.id,
+          method: override.method,
+          erp_bank_account_id: override.method === 'BANK'
+            ? (override.erp_bank_account_id || null) : null,
+          erp_cash_account_id: override.method === 'CASH'
+            ? (override.erp_cash_account_id || null) : null,
         })),
       },
     })
@@ -456,15 +543,25 @@ const PayrollDisbursementModal = ({
             </Col>
           </Row>
 
-          <div className="d-flex align-items-center justify-content-between mb-2 px-2 py-2 bg-light rounded fs-12">
-            <Form.Check
-              type="checkbox"
-              id="select-all-disburse"
-              label={locationFilter ? `Select all unpaid in ${locationFilter}` : 'Select all unpaid'}
-              checked={visible.filter((e) => !e.is_paid).length > 0
-                && visible.filter((e) => !e.is_paid).every((e) => selectedIds.has(e.id))}
-              onChange={(e) => toggleVisible(e.target.checked)}
-            />
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-2 py-2 bg-light rounded fs-12">
+            <div className="d-flex align-items-center gap-3">
+              <button
+                type="button"
+                className="btn btn-link btn-sm p-0 text-decoration-none fs-12"
+                disabled={visibleUnpaid.length === 0}
+                onClick={() => toggleVisible(false)}>
+                <IconifyIcon icon="solar:close-square-broken" className="me-1" />
+                {locationFilter ? `Deselect all in ${locationFilter}` : 'Deselect all'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-link btn-sm p-0 text-decoration-none fs-12"
+                disabled={visibleUnpaid.length === 0}
+                onClick={() => toggleVisible(true)}>
+                <IconifyIcon icon="solar:check-square-broken" className="me-1" />
+                {locationFilter ? `Select all unpaid in ${locationFilter}` : 'Select all unpaid'}
+              </button>
+            </div>
             <span className="text-muted">
               {visible.length} shown · {unpaid.length} unpaid of {rows.length}
             </span>
@@ -561,7 +658,7 @@ const PayrollDisbursementModal = ({
             defaultDate={paymentDate}
             disabled={submitting || !allowOverride}
             methodHint={allowOverride
-              ? 'Applies to everyone in this batch unless overridden on the next step.'
+              ? 'Applies to everyone in this batch except the exceptions added on the next step.'
               : 'This company requires payroll to be disbursed by the configured method.'}
           />
 
@@ -577,48 +674,167 @@ const PayrollDisbursementModal = ({
       {/* ── 3. Exceptions ─────────────────────────────────────────────────── */}
       {step.key === 'exceptions' && (
         <>
-          <p className="text-muted fs-13">
-            Anyone paid differently from the rest of the batch. Leave blank for everybody
-            paid the normal way — which is most batches, so this step is usually a pass.
+          <p className="text-muted fs-13 mb-2">
+            Everyone in this batch is paid by{' '}
+            <strong className="text-body">{methodLabel(payment.method)}</strong>. Add only
+            the people paid differently — most batches have none, so this step is usually
+            a pass.
           </p>
-          <div className="border rounded overflow-auto" style={{ maxHeight: 340 }}>
-            <Table size="sm" className="mb-0 fs-13 align-middle">
-              <thead className="table-light">
-                <tr>
-                  <th>Employee</th>
-                  <th style={{ width: 160 }}>Method</th>
-                  <th className="text-end" style={{ width: 120 }}>Net</th>
-                </tr>
-              </thead>
-              <tbody>
-                {selected.map((employee) => (
-                  <tr key={employee.id}>
-                    <td>
-                      <span className="font-monospace fw-semibold">{employee.id}</span>
-                      <span className="text-muted ms-2">{employee.employee_full_name}</span>
-                      <div className="text-muted fs-11">{employee.location_name}</div>
-                    </td>
-                    <td>
-                      <Form.Select
-                        size="sm"
-                        value={overrides[employee.id]?.method || ''}
-                        onChange={(e) => setOverride(employee.id, { method: e.target.value })}>
-                        <option value="">
-                          Same as batch ({methodLabel(payment.method)})
-                        </option>
-                        <option value="BANK">Bank Transfer</option>
-                        <option value="CASH">Cash</option>
-                        <option value="CHEQUE">Cheque</option>
-                      </Form.Select>
-                    </td>
-                    <td className="text-end font-monospace">
-                      {formatCurrency(employee.net_salary)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+
+          <UniversalSearchableDropdown
+            label="Add Exception"
+            name="add_exception"
+            value=""
+            options={exceptionCandidates}
+            onChange={(e) => addException(e.target.value)}
+            disabled={submitting || exceptionCandidates.length === 0}
+            placeholder={exceptionCandidates.length === 0
+              ? 'Everyone selected is already an exception'
+              : 'Search a selected employee to pay differently'}
+            showIcon={false}
+          />
+
+          <div className="mt-3">
+            {exceptionRows.length === 0 ? (
+              <div className="border rounded text-center text-muted fs-13 py-4">
+                No exceptions.
+              </div>
+            ) : (
+              <div className="border rounded overflow-auto" style={{ maxHeight: 300 }}>
+                <Table size="sm" className="mb-0 fs-13 align-middle">
+                  <thead className="table-light">
+                    <tr>
+                      <th>Employee</th>
+                      <th style={{ width: 150 }}>Method</th>
+                      <th style={{ minWidth: 220 }}>Paid From</th>
+                      <th className="text-end" style={{ width: 110 }}>Net</th>
+                      <th style={{ width: 70 }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {exceptionRows.map(({ employee, override }) => (
+                      <tr key={employee.id}>
+                        <td>
+                          <span className="font-monospace fw-semibold">{employee.id}</span>
+                          <span className="text-muted ms-2">{employee.employee_full_name}</span>
+                          <div className="text-muted fs-11">{employee.location_name}</div>
+                        </td>
+                        <td>
+                          <Form.Select
+                            size="sm"
+                            value={override.method}
+                            disabled={submitting}
+                            onChange={(e) => setOverride(employee.id, {
+                              method: e.target.value,
+                              erp_bank_account_id: '',
+                              erp_cash_account_id: '',
+                              account_label: '',
+                            })}>
+                            {PAYMENT_METHODS.map((m) => (
+                              <option key={m.value} value={m.value}>{m.label}</option>
+                            ))}
+                          </Form.Select>
+                        </td>
+                        <td>
+                          {override.method === 'CHEQUE' ? (
+                            <span className="text-muted fs-12">Exception cheque book, below</span>
+                          ) : (
+                            <UniversalSearchableDropdown
+                              // Remounted per method: a bank list and a cash list are
+                              // different option sets, and a stale label would lie.
+                              key={`${employee.id}-${override.method}`}
+                              name={`exception_account_${employee.id}`}
+                              value={override.method === 'CASH'
+                                ? (override.erp_cash_account_id || '')
+                                : (override.erp_bank_account_id || '')}
+                              valueKey="id" labelKey="label"
+                              fetchOptions={override.method === 'CASH'
+                                ? fetchCashAccounts : fetchBankAccounts}
+                              onChange={(e, row) => setOverride(employee.id, {
+                                [override.method === 'CASH'
+                                  ? 'erp_cash_account_id' : 'erp_bank_account_id']: e.target.value,
+                                account_label: row?.label || '',
+                              })}
+                              disabled={submitting || !companyId}
+                              placeholder={override.method === 'CASH'
+                                ? 'Company default cash account'
+                                : 'Company default bank account'}
+                              showIcon={false}
+                            />
+                          )}
+                        </td>
+                        <td className="text-end font-monospace">
+                          {formatCurrency(employee.net_salary)}
+                        </td>
+                        <td className="text-end">
+                          <button
+                            type="button"
+                            className="btn btn-link btn-sm p-0 text-danger text-decoration-none fs-12"
+                            disabled={submitting}
+                            onClick={() => removeOverride(employee.id)}>
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            )}
           </div>
+
+          {exceptionChequeCount > 0 && (
+            <div className="border rounded p-3 mt-3 bg-light-subtle">
+              <div className="small text-muted mb-3">
+                <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
+                {exceptionChequeCount} exception(s) are paid by cheque — one cheque each, made
+                out to the employee, on the next free leaves of this book.
+              </div>
+              <Row className="g-3">
+                <Col md={6}>
+                  <UniversalSearchableDropdown
+                    label="Cheque Book" required name="exception_cheque_book_id"
+                    value={exceptionCheque.cheque_book_id}
+                    valueKey="id" labelKey="label"
+                    fetchOptions={fetchChequeBooks}
+                    // The book decides the account the cheques are drawn on.
+                    onChange={(e, row) => setExceptionCheque((current) => ({
+                      ...current,
+                      cheque_book_id: e.target.value,
+                      erp_bank_account_id: row?.bank_account_id ? String(row.bank_account_id) : '',
+                    }))}
+                    disabled={submitting || !companyId}
+                    placeholder="Select a cheque book"
+                    emptyPlaceholder="No active cheque book with free leaves"
+                    showIcon={false}
+                  />
+                </Col>
+                <Col md={6}>
+                  <Form.Label>Cheque Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    style={{ height: 42 }}
+                    value={exceptionCheque.cheque_date || paymentDate}
+                    onChange={(e) => setExceptionCheque((current) => ({
+                      ...current, cheque_date: e.target.value,
+                    }))}
+                    disabled={submitting}
+                  />
+                </Col>
+                <Col xs={12}>
+                  <Form.Check
+                    type="switch" id="exception-cheque-post-dated"
+                    label="Post-dated cheques"
+                    checked={Boolean(exceptionCheque.is_post_dated)}
+                    onChange={(e) => setExceptionCheque((current) => ({
+                      ...current, is_post_dated: e.target.checked,
+                    }))}
+                    disabled={submitting}
+                  />
+                </Col>
+              </Row>
+            </div>
+          )}
         </>
       )}
 
@@ -670,13 +886,43 @@ const PayrollDisbursementModal = ({
             </Col>
           </Row>
 
+          {exceptionRows.length > 0 && (
+            <div className="border rounded p-3 mt-3">
+              <div className="fs-11 text-uppercase text-muted fw-semibold mb-2">
+                Exceptions
+              </div>
+              <div className="overflow-auto" style={{ maxHeight: 200 }}>
+                <Table size="sm" className="mb-0 fs-13">
+                  <tbody>
+                    {exceptionRows.map(({ employee, override }) => (
+                      <tr key={employee.id}>
+                        <td>
+                          <span className="font-monospace fw-semibold">{employee.id}</span>
+                          <span className="text-muted ms-2">{employee.employee_full_name}</span>
+                        </td>
+                        <td>{methodLabel(override.method)}</td>
+                        <td className="text-muted">
+                          {override.method === 'CHEQUE'
+                            ? 'Exception cheque book'
+                            : (override.account_label || 'Company default')}
+                        </td>
+                        <td className="text-end font-monospace">
+                          {formatCurrency(employee.net_salary)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          )}
+
           <div className="d-flex justify-content-between align-items-center border rounded p-3 mt-3 bg-light">
             <div>
               <div className="fs-11 text-uppercase text-muted fw-semibold">Total</div>
               <div className="text-muted fs-12">
                 {selected.length} employee(s) · {paymentDate}
-                {Object.keys(overrides).length > 0
-                  && ` · ${Object.keys(overrides).length} exception(s)`}
+                {exceptionRows.length > 0 && ` · ${exceptionRows.length} exception(s)`}
               </div>
             </div>
             <h4 className="mb-0 font-monospace fw-bold text-success">

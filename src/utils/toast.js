@@ -116,6 +116,27 @@ const formatToastMessage = (rawMessage) => {
 }
 
 /**
+ * Checks whether a message is related to token/session expiration or authentication failure
+ */
+const isAuthExpirationMessage = (msg) => {
+  if (!msg) return false
+  const str = String(msg).toLowerCase()
+  return (
+    str.includes('token expired') ||
+    str.includes('token is expired') ||
+    str.includes('token is invalid or expired') ||
+    str.includes('token_not_valid') ||
+    str.includes('given token not valid') ||
+    str.includes('session expired') ||
+    str.includes('no valid authentication token') ||
+    str.includes('authentication credentials were not provided') ||
+    str.includes('user inactive for 24 hours') ||
+    str.includes('unauthorized') ||
+    str.includes('not authenticated')
+  )
+}
+
+/**
  * showToast
  * Global helper for showing toast notifications using react-hot-toast.
  * @param {string|React.ReactNode} message - The message to display.
@@ -123,6 +144,14 @@ const formatToastMessage = (rawMessage) => {
  */
 export const showToast = (message, type = 'info', options = {}) => {
   if (!message) return
+
+  // Do not show toasts for token/session expiration - directly redirect without distracting toasts
+  if (isAuthExpirationMessage(message)) {
+    try {
+      toast.dismiss()
+    } catch (e) {}
+    return
+  }
 
   const { content, hasLink } = formatToastMessage(message)
   const toastOptions = {

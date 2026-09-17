@@ -17,10 +17,12 @@ const TAB_ASSIGNED = 'assigned';
  * Two tabs, because there are two jobs:
  *   - "Needs assignment" is the blocking one. Every payroll journal line carries a cost
  *     centre, so an employee without one stops the run reaching the ledger. ERP derives a
- *     centre from the working location where it can, and flags the rest rather than
- *     sweeping them into a company-wide default that nobody would notice.
- *   - "Assigned" is for afterwards. Assignments persist, so an employee is asked about once
- *     — but people transfer, so it stays editable.
+ *     centre from the payroll location (salary location, else working location) where it
+ *     can, and flags the rest rather than sweeping them into a company-wide default that
+ *     nobody would notice.
+ *   - "Assigned" is for afterwards. An assignment is a fallback: it applies only while the
+ *     employee's payroll location has no active cost centre, so a stale one can never
+ *     charge a transferred employee to their old site.
  */
 const AssignCostCentersModal = ({
     show,
@@ -249,9 +251,12 @@ const AssignCostCentersModal = ({
                 ) : (
                     <>
                         <p className="text-muted fs-13 mb-3">
-                            These employees have no cost centre, so their payroll cannot be posted
-                            to the ledger. Pick one for each — you will not be asked about the same
-                            employee again, and you can change it on the Assigned tab later.
+                            Payroll is charged to the cost centre of each employee&apos;s payroll
+                            location (salary location, else working location). These employees have
+                            no cost centre there, so their payroll cannot be posted to the ledger.
+                            Pick one for each — it is used only while that location has none, you
+                            will not be asked about the same employee again, and you can change it
+                            on the Assigned tab later.
                         </p>
 
                         <div className="d-flex gap-2 mb-3 flex-wrap">
@@ -307,8 +312,13 @@ const AssignCostCentersModal = ({
                                                     )}
                                                 </td>
                                                 <td>
-                                                    <span className="badge bg-warning-subtle text-warning px-2 py-1 fs-11">
-                                                        {ASSIGNMENT_REASON_LABELS[emp.reason] || emp.reason}
+                                                    <span
+                                                        className="badge bg-warning-subtle text-warning px-2 py-1 fs-11"
+                                                        title={emp.reason_display || undefined}
+                                                    >
+                                                        {emp.reason_label
+                                                            || ASSIGNMENT_REASON_LABELS[emp.reason]
+                                                            || emp.reason}
                                                     </span>
                                                     {emp.working_location_name && (
                                                         <div className="text-muted fs-11 mt-1">
@@ -345,10 +355,10 @@ const AssignCostCentersModal = ({
             ) : (
                 <>
                     <p className="text-muted fs-13 mb-3">
-                        Employees with a cost centre assigned directly. This overrides whatever
-                        their working location would otherwise resolve to — useful after a
-                        transfer. Removing one sends the employee back to location-based
-                        resolution.
+                        Employees with a cost centre assigned directly. Payroll is always charged
+                        to the cost centre of the employee&apos;s payroll location (salary
+                        location, else working location); an assignment here is used only when
+                        that location has no active cost centre.
                     </p>
 
                     <Form.Control
@@ -368,7 +378,7 @@ const AssignCostCentersModal = ({
                         </div>
                     ) : filtered.length === 0 ? (
                         <div className="text-center text-muted fs-13 py-4">
-                            No assignments yet. Employees resolve from their working location.
+                            No assignments yet. Employees resolve from their payroll location.
                         </div>
                     ) : (
                         <div className="border rounded overflow-auto bg-white" style={{ maxHeight: 340 }}>

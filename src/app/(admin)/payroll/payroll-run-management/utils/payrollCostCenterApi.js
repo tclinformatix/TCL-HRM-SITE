@@ -27,10 +27,12 @@ const BASE = `${API_BASE_URL}/api/accounting`;
  * Employee cost centre assignment (ERP `payroll_accounting`).
  *
  * Every payroll journal line needs a cost centre, and ERP derives one from the employee's
- * working location. Where that yields nothing — no cost centre at the location, the location
- * not synced, or no location at all — the employee is flagged here instead of being swept
- * into a company-wide default, so somebody actually decides where their salary is charged.
- * Assignments persist, so each employee is asked about once and stays editable afterwards.
+ * payroll location — salary location, falling back to working location, the same rule HRM
+ * uses to decide which run an employee belongs to. Where that yields nothing — no cost
+ * centre at the location, the location not synced, or no location at all — the employee is
+ * flagged here instead of being swept into a company-wide default, so somebody actually
+ * decides where their salary is charged. An assignment made here is a fallback, used only
+ * while that location has no active cost centre, and it stays editable afterwards.
  *
  * NOTE these endpoints take `company_reference_id` (the HRM company id this screen already
  * holds), not the ERP company uuid. The backend resolves and access-checks either spelling.
@@ -111,10 +113,17 @@ export const payrollCostCenterApi = {
     },
 };
 
-/** Reason codes the backend returns, mapped to what the user should see. */
+/**
+ * Fallback wording only.
+ *
+ * Each unassigned row carries its own `reason_label` (short) and `reason_display` (the full
+ * sentence) from ERP, which owns these strings — render those. This map is a second copy and
+ * it drifted once already, still reading "No working location set" long after the rule became
+ * salary-then-working; it is kept only to cover a payload from an older backend.
+ */
 export const ASSIGNMENT_REASON_LABELS = {
     NO_COST_CENTER: 'Location has no cost centre',
     LOCATION_NOT_SYNCED: 'Location not synced to ERP',
-    NO_LOCATION: 'No working location set',
+    NO_LOCATION: 'No payroll location set',
     MANUAL_OVERRIDE: 'Manually overridden',
 };

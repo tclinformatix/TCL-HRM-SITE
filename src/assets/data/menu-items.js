@@ -1433,6 +1433,12 @@ export const MENU_ITEMS = [
         parentKey: 'requisition-management',
       },
       {
+        key: 'daily-site-requisitions',
+        label: 'Daily Site Requisitions',
+        url: '/requisition-management/daily-site-requisitions',
+        parentKey: 'requisition-management',
+      },
+      {
         key: 'requisition-summarizer',
         label: 'Requisition Summarizer',
         url: '/requisition-management/requisition-summarizer',
@@ -1448,13 +1454,6 @@ export const MENU_ITEMS = [
         key: 'top-sheet',
         label: 'Top Sheet',
         url: '/requisition-management/top-sheet',
-        parentKey: 'requisition-management',
-        hideInMenu: true,
-      },
-      {
-        key: 'daily-site-requisitions',
-        label: 'Daily Site Requisitions',
-        url: '/requisition-management/daily-site-requisitions',
         parentKey: 'requisition-management',
         hideInMenu: true,
       },

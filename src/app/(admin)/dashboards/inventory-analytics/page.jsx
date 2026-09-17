@@ -24,7 +24,10 @@ const InventoryAnalyticsPage = () => (
   <PageAccessGuard featureName="inventory-analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
     <Suspense fallback={<LoadingComponent message="Loading stock analytics…" />}>
-      <DashboardShell renderTab={renderTab} lockedTab="inventory" title="Inventory Analytics" />
+      {/* Approvals render inside the tab's action band, beside the reader's own
+          stock work, as on Procurement -- not as chrome above the page. */}
+      <DashboardShell renderTab={renderTab} lockedTab="inventory" title="Inventory Analytics"
+                      approvalsPlacement="tab" />
     </Suspense>
   </PageAccessGuard>
 )
