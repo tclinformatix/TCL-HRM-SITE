@@ -103,7 +103,7 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
         company={companyId}
         onRowClick={(row) => {
           if (onItemSelect) {
-            onItemSelect(row.item)
+            onItemSelect(row)
           }
         }}
         emptyText="No stock balances found."
