@@ -20,6 +20,7 @@ import SubmitReverseButtons from '@/components/legacy/SubmitReverseButtons'
 
 import { stockTransferApi } from '../utils/stockTransferApi'
 import LineItemsTable from '../components/LineItemsTable'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const StockTransferDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -328,21 +329,12 @@ const StockTransferDetailsPage = () => {
               <DetailsField label="Transfer Value (Base)" value={details?.transfer_value_base} fontMonospace />
               {details?.journal_entry && (
                 <DetailsField label="Accounting Voucher" fontMonospace>
-                  <span className="d-inline-flex align-items-center gap-2">
-                    <Link
-                      href={`/accounting/voucher-details/${details.journal_entry}?company=${details.company || searchParams.get('company') || ''}`}
-                      className="text-primary fw-semibold font-monospace fs-13"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {details.journal_doc_no || 'View voucher'}
-                    </Link>
-                    {details?.journal_entry_status && (
-                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
-                        {details.journal_entry_status}
-                      </Badge>
-                    )}
-                  </span>
+                  <VoucherLink
+                    entryId={details.journal_entry}
+                    docNo={details.journal_doc_no}
+                    status={details.journal_entry_status}
+                    href={`/accounting/voucher-details/${details.journal_entry}?company=${details.company || searchParams.get('company') || ''}`}
+                  />
                 </DetailsField>
               )}
               {details?.approved_by && <DetailsField label="Approved By" value={details.approved_by} />}

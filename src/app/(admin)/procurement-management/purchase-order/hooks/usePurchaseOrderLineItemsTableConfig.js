@@ -1,6 +1,67 @@
 import React, { useMemo } from 'react'
 import { Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { formatAmount } from '@/utils/numberFormatter'
+import { computeApiLine, computeLine, round3 } from '../utils/poCalculations'
+import {
+  LineTotalWithReceipt,
+  SignedHeader,
+  StockUnitCost,
+  TaxCell,
+} from '../components/PoCalculationParts'
+
+const GROSS_HINT = 'Quantity × unit price — the amount before VAT, AIT and discount.'
+const VAT_HINT = "VAT at this line's own rate, charged on the gross amount less the line discount."
+const AIT_HINT = "Advance income tax withheld from the supplier at this line's own rate, on the gross amount less the line discount."
+const DISCOUNT_HINT = 'Flat discount on this line, taken off before VAT and AIT. PO-level deductions are adjustments, in the Financial Summary.'
+const STOCK_COST_HINT = 'Per unit, as it will be valued in stock: discounted price plus this line\'s share of PO adjustments that are part of item cost.'
+
+// Stored amounts are the source of truth for saved lines; only the gross is derived.
+const storedCalc = (row) => ({
+  ...computeApiLine(row),
+  vat: round3(row.value_added_tax_amount),
+  ait: round3(row.advance_income_tax_amount),
+  total: round3(row.line_total),
+})
+
+const ItemCell = ({ name, sku }) => (
+  <div className="d-flex flex-column">
+    <span className="fw-medium text-dark">{name || '—'}</span>
+    {sku && <span className="font-monospace text-muted" style={{ fontSize: '0.7rem' }}>{sku}</span>}
+  </div>
+)
+
+const PctInput = ({ value, onChange, disabled, lockedBy, placeholder }) => (
+  <div className="d-flex flex-column align-items-end gap-1">
+    <div className="input-group input-group-sm" style={{ width: 96 }}>
+      <Form.Control
+        type="number"
+        step="0.001"
+        min="0.000"
+        size="sm"
+        value={value}
+        onChange={onChange}
+        disabled={disabled || !!lockedBy}
+        placeholder={placeholder}
+        className="text-end"
+      />
+      <span className="input-group-text px-1">%</span>
+    </div>
+    {lockedBy && (
+      <span className="text-muted d-inline-flex align-items-center gap-1" style={{ fontSize: '0.65rem' }}>
+        <IconifyIcon icon="solar:lock-keyhole-minimalistic-broken" />
+        via {lockedBy}
+      </span>
+    )}
+  </div>
+)
+
+const LiveAmount = ({ sign, value }) => (
+  <span className={`font-monospace fs-12 ${value ? (sign === '+' ? 'text-success' : 'text-danger') : 'text-muted'}`}>
+    {value ? `${sign} ` : ''}{formatAmount(value)}
+  </span>
+)
 
 export const usePurchaseOrderLineItemsTableConfig = ({
   editingLineItemId,
@@ -22,9 +83,8 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   setLineDiscount,
   lineDesc,
   setLineDesc,
-  formatCurrency,
   submitting,
-  isEditable,
+  linesEditable,
   creationMode,
   lineItemCan,
   record,
@@ -40,15 +100,30 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   excludedRowEdits,
   handleExcludedRowEdit,
 }) => {
+  const currency = record?.purchase_currency_code || ''
+  const defaultVat = record?.default_value_added_tax_percentage
+  const defaultAit = record?.default_advance_income_tax_percentage
+
+  // Live figures for the row being edited — same formula the backend applies on save.
+  const liveCalc = useMemo(
+    () => computeLine({
+      qty: lineQty,
+      unitPrice: lineUnitPrice,
+      vatPct: lineVatPercent,
+      aitPct: lineAitPercent,
+      discount: lineDiscount,
+    }),
+    [lineQty, lineUnitPrice, lineVatPercent, lineAitPercent, lineDiscount]
+  )
+
   const columns = useMemo(() => [
     {
       key: 'item_name',
-      label: 'Item Name',
+      label: 'Item',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
-            <div style={{ minWidth: '150px' }}>
+            <div style={{ minWidth: '170px' }}>
               <UniversalSearchableDropdown
                 options={itemOptions}
                 value={lineItemIdVal}
@@ -58,21 +133,11 @@ export const usePurchaseOrderLineItemsTableConfig = ({
                 required
                 disabled={submitting}
               />
+              {row.item_sku && <span className="font-monospace text-muted" style={{ fontSize: '0.7rem' }}>{row.item_sku}</span>}
             </div>
           )
         }
-        return <span className="fw-medium text-dark">{row.item_name || '—'}</span>
-      }
-    },
-    {
-      key: 'item_sku',
-      label: 'SKU / Code',
-      render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
-          return <span className="font-monospace text-muted">{row.item_sku || '—'}</span>
-        }
-        return <span className="font-monospace text-muted">{row.item_sku || '—'}</span>
+        return <ItemCell name={row.item_name} sku={row.item_sku} />
       }
     },
     {
@@ -81,8 +146,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       align: 'end',
       width: '120px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
             <div style={{ minWidth: '100px' }}>
               <Form.Control
@@ -95,6 +159,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
                 disabled={submitting}
                 placeholder="Qty"
                 required
+                className="text-end"
               />
               <div className="mt-1">
                 <UniversalSearchableDropdown
@@ -111,23 +176,21 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             </div>
           )
         }
-        const qty = row.ordered_quantity ?? 0
         const unitSymbol = row.unit_symbol || ''
         return (
-          <span className="fw-semibold text-dark">
-            {Number(qty).toFixed(3)} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
+          <span className="fw-semibold text-dark text-nowrap">
+            {Number(row.ordered_quantity ?? 0).toFixed(3)} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
           </span>
         )
       }
     },
     {
       key: 'unit_price',
-      label: 'Unit Price',
+      label: <SignedHeader sign="×">Unit Price</SignedHeader>,
       align: 'end',
       width: '110px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
             <Form.Control
               type="number"
@@ -139,146 +202,166 @@ export const usePurchaseOrderLineItemsTableConfig = ({
               disabled={submitting}
               placeholder="Price"
               required
-              style={{ width: '90px' }}
+              className="text-end"
+              style={{ width: '100px' }}
             />
           )
         }
-        return <span className="text-muted">{formatCurrency(row.unit_price ?? 0)}</span>
+        return <span className="text-muted font-monospace">{formatAmount(row.unit_price ?? 0)}</span>
       }
     },
     {
-      key: 'value_added_tax_percentage',
-      label: 'VAT %',
+      key: 'gross_amount',
+      label: <SignedHeader sign="=" hint={GROSS_HINT}>Gross Amount</SignedHeader>,
       align: 'end',
-      width: '90px',
+      width: '120px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
-          return (
-            <Form.Control
-              type="number"
-              step="0.001"
-              min="0.000"
-              size="sm"
-              value={lineVatPercent}
-              onChange={(e) => setLineVatPercent(e.target.value)}
-              disabled={submitting}
-              placeholder="VAT%"
-              style={{ width: '70px' }}
-            />
-          )
-        }
-        return <span className="text-muted">{Number(row.value_added_tax_percentage ?? 0).toFixed(3)}%</span>
+        const gross = editingLineItemId === row.id ? liveCalc.gross : computeApiLine(row).gross
+        return <span className="fw-semibold text-dark font-monospace">{formatAmount(gross)}</span>
       }
     },
     {
       key: 'value_added_tax_amount',
-      label: 'VAT Amount',
+      label: <SignedHeader sign="+" hint={VAT_HINT}>VAT</SignedHeader>,
       align: 'end',
       width: '110px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
-            <span className="text-muted">
-              {formatCurrency((Number(lineQty || 0) * Number(lineUnitPrice || 0) * Number(lineVatPercent || 0)) / 100)}
-            </span>
+            <div className="d-flex flex-column align-items-end gap-1">
+              <PctInput
+                value={lineVatPercent}
+                onChange={(e) => setLineVatPercent(e.target.value)}
+                disabled={submitting}
+                lockedBy={row.vat_code}
+                placeholder="VAT"
+              />
+              <LiveAmount sign="+" value={liveCalc.vat} />
+            </div>
           )
         }
-        return <span className="text-muted">{formatCurrency(row.value_added_tax_amount ?? 0)}</span>
-      }
-    },
-    {
-      key: 'advance_income_tax_percentage',
-      label: 'AIT %',
-      align: 'end',
-      width: '90px',
-      render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
-          return (
-            <Form.Control
-              type="number"
-              step="0.001"
-              min="0.000"
-              size="sm"
-              value={lineAitPercent}
-              onChange={(e) => setLineAitPercent(e.target.value)}
-              disabled={submitting}
-              placeholder="AIT%"
-              style={{ width: '70px' }}
-            />
-          )
-        }
-        return <span className="text-muted">{Number(row.advance_income_tax_percentage ?? 0).toFixed(3)}%</span>
+        return (
+          <TaxCell
+            kind="VAT"
+            sign="+"
+            rate={row.value_added_tax_percentage}
+            amount={round3(row.value_added_tax_amount)}
+            defaultRate={defaultVat}
+            taxCode={row.vat_code}
+          />
+        )
       }
     },
     {
       key: 'advance_income_tax_amount',
-      label: 'AIT Amount',
+      label: <SignedHeader sign="−" hint={AIT_HINT}>AIT (withheld)</SignedHeader>,
       align: 'end',
       width: '110px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
-            <span className="text-muted">
-              {formatCurrency((Number(lineQty || 0) * Number(lineUnitPrice || 0) * Number(lineAitPercent || 0)) / 100)}
-            </span>
+            <div className="d-flex flex-column align-items-end gap-1">
+              <PctInput
+                value={lineAitPercent}
+                onChange={(e) => setLineAitPercent(e.target.value)}
+                disabled={submitting}
+                lockedBy={row.ait_code}
+                placeholder="AIT"
+              />
+              <LiveAmount sign="−" value={liveCalc.ait} />
+            </div>
           )
         }
-        return <span className="text-muted">{formatCurrency(row.advance_income_tax_amount ?? 0)}</span>
+        return (
+          <TaxCell
+            kind="AIT"
+            sign="−"
+            rate={row.advance_income_tax_percentage}
+            amount={round3(row.advance_income_tax_amount)}
+            defaultRate={defaultAit}
+            taxCode={row.ait_code}
+          />
+        )
       }
     },
     {
       key: 'discount_amount',
-      label: 'Discount',
+      label: <SignedHeader sign="−" hint={DISCOUNT_HINT}>Discount</SignedHeader>,
       align: 'end',
       width: '100px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
+          const tooBig = liveCalc.discount > liveCalc.gross
           return (
-            <Form.Control
-              type="number"
-              step="0.001"
-              min="0.000"
-              size="sm"
-              value={lineDiscount}
-              onChange={(e) => setLineDiscount(e.target.value)}
-              disabled={submitting}
-              placeholder="Discount"
-              style={{ width: '80px' }}
-            />
+            <div className="d-flex flex-column align-items-end gap-1">
+              <Form.Control
+                type="number"
+                step="0.001"
+                min="0.000"
+                size="sm"
+                value={lineDiscount}
+                onChange={(e) => setLineDiscount(e.target.value)}
+                disabled={submitting}
+                placeholder="Discount"
+                isInvalid={tooBig}
+                className="text-end"
+                style={{ width: '96px' }}
+              />
+              {tooBig && <span className="text-danger" style={{ fontSize: '0.65rem' }}>Exceeds gross</span>}
+            </div>
           )
         }
-        return <span className="text-muted">{formatCurrency(row.discount_amount ?? 0)}</span>
+        const disc = round3(row.discount_amount)
+        return (
+          <span className={`font-monospace ${disc ? 'text-danger' : 'text-muted'}`}>
+            {disc ? '− ' : ''}{formatAmount(disc)}
+          </span>
+        )
       }
     },
     {
       key: 'line_total',
-      label: 'Line Total',
+      label: <SignedHeader sign="=">Line Total</SignedHeader>,
       align: 'end',
-      width: '120px',
+      width: '130px',
       render: (val, row) => {
         const isEditing = editingLineItemId === row.id
-        if (isEditing) {
-          const base = Number(lineQty || 0) * Number(lineUnitPrice || 0)
-          const vat = (base * Number(lineVatPercent || 0)) / 100
-          const ait = (base * Number(lineAitPercent || 0)) / 100
-          const disc = Number(lineDiscount || 0)
-          return <span className="fw-semibold text-dark">{formatCurrency(base + vat + ait - disc)}</span>
-        }
-        return <span className="fw-semibold text-dark">{formatCurrency(row.line_total ?? 0)}</span>
+        return (
+          <LineTotalWithReceipt
+            calc={isEditing ? liveCalc : storedCalc(row)}
+            qty={isEditing ? lineQty : row.ordered_quantity}
+            unitPrice={isEditing ? lineUnitPrice : row.unit_price}
+            unitSymbol={row.unit_symbol}
+            currency={currency}
+            preview={isEditing}
+          />
+        )
+      }
+    },
+    {
+      key: 'stock_unit_cost',
+      label: <SignedHeader hint={STOCK_COST_HINT}>Stock Unit Cost</SignedHeader>,
+      align: 'end',
+      width: '130px',
+      render: (val, row) => {
+        // Saved figures only: a line being edited is re-allocated by the server on save.
+        if (editingLineItemId === row.id) return <span className="text-muted fs-12">after save</span>
+        return (
+          <StockUnitCost
+            allocation={record?.cost_allocation?.[String(row.id)]}
+            qty={row.ordered_quantity}
+            unitSymbol={row.unit_symbol}
+            currency={currency}
+          />
+        )
       }
     },
     {
       key: 'description',
       label: 'Remarks',
-      width: '300px',
+      width: '260px',
       render: (val, row) => {
-        const isEditing = editingLineItemId === row.id
-        if (isEditing) {
+        if (editingLineItemId === row.id) {
           return (
             <Form.Control
               as="textarea"
@@ -292,7 +375,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           )
         }
         return (
-          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }}>
+          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '180px' }}>
             {row.description || '—'}
           </div>
         )
@@ -311,7 +394,6 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     setLineUnitIdVal,
     lineUnitPrice,
     setLineUnitPrice,
-    formatCurrency,
     lineVatPercent,
     setLineVatPercent,
     lineAitPercent,
@@ -320,6 +402,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     setLineDiscount,
     lineDesc,
     setLineDesc,
+    liveCalc,
+    currency,
+    defaultVat,
+    defaultAit,
   ])
 
   const actions = useMemo(() => [
@@ -351,7 +437,9 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       label: 'Edit Line Item',
       icon: 'solar:pen-2-broken',
       variant: 'soft-warning',
-      visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.update && isEditable && row.id !== 'new',
+      // The backend only accepts line edits on DRAFT POs; offering the button elsewhere
+      // just leads to an error toast.
+      visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.update && linesEditable && row.id !== 'new',
       onClick: (row) => handleStartEditRow(row),
     },
     {
@@ -359,7 +447,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
       label: creationMode === 'direct' ? 'Delete Line Item' : 'Deselect Line Item',
       icon: creationMode === 'direct' ? 'solar:trash-bin-minimalistic-broken' : 'solar:close-circle-broken',
       variant: 'soft-danger',
-      visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.delete && record?.status === 'DRAFT' && row.id !== 'new',
+      visibleWhen: (row) => editingLineItemId !== row.id && lineItemCan.delete && linesEditable && row.id !== 'new',
       onClick: (row) => handleStartDeleteLineItem(row),
     },
     {
@@ -376,9 +464,9 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     lineItemCan.update,
     lineItemCan.delete,
     lineItemCan.auditView,
-    isEditable,
+    linesEditable,
     creationMode,
-    record?.status,
+    setLineItemIdVal,
     handleStartEditRow,
     handleStartDeleteLineItem,
     handleViewLineItemHistory,
@@ -387,8 +475,45 @@ export const usePurchaseOrderLineItemsTableConfig = ({
   // Excluded lines columns definition
   const excludedColumns = useMemo(() => {
     const list = []
+    const canSelect = linesEditable && lineItemCan.create
 
-    if (record?.status === 'DRAFT' && lineItemCan.create) {
+    // Effective values for a row: the in-progress edit if selected, else what the requisition line holds.
+    const effective = (row) => {
+      const edit = excludedRowEdits[row.id]
+      const pick = (field) => (edit?.[field] !== undefined && edit[field] !== '' ? edit[field] : row[field])
+      return {
+        ordered_quantity: pick('ordered_quantity'),
+        unit_price: pick('unit_price'),
+        value_added_tax_percentage: pick('value_added_tax_percentage'),
+        advance_income_tax_percentage: pick('advance_income_tax_percentage'),
+        discount_amount: pick('discount_amount'),
+      }
+    }
+
+    const editInput = (row, field, { min = '0.000', width = 90, required = false, suffix } = {}) => {
+      const input = (
+        <Form.Control
+          type="number"
+          step="0.001"
+          min={min}
+          size="sm"
+          value={excludedRowEdits[row.id]?.[field] ?? ''}
+          onChange={(e) => handleExcludedRowEdit(row.id, field, e.target.value)}
+          disabled={actionLoading}
+          required={required}
+          className="text-end"
+        />
+      )
+      if (!suffix) return <div style={{ width }}>{input}</div>
+      return (
+        <div className="input-group input-group-sm ms-auto" style={{ width }}>
+          {input}
+          <span className="input-group-text px-1">{suffix}</span>
+        </div>
+      )
+    }
+
+    if (canSelect) {
       list.push({
         key: 'checkbox',
         label: (
@@ -403,193 +528,136 @@ export const usePurchaseOrderLineItemsTableConfig = ({
         ),
         width: '40px',
         align: 'center',
-        render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          return (
-            <div className="d-flex justify-content-center align-items-center">
-              <Form.Check
-                type="checkbox"
-                checked={isSelected}
-                onChange={() => handleRowSelectToggle(row)}
-                disabled={actionLoading}
-              />
-            </div>
-          )
-        }
+        render: (val, row) => (
+          <div className="d-flex justify-content-center align-items-center">
+            <Form.Check
+              type="checkbox"
+              checked={selectedExcludedIds.includes(row.id)}
+              onChange={() => handleRowSelectToggle(row)}
+              disabled={actionLoading}
+            />
+          </div>
+        )
       })
     }
 
     list.push(
       {
         key: 'item_name',
-        label: 'Item Name',
-        render: (val, row) => <span className="fw-medium">{row.item_name || '—'}</span>
-      },
-      {
-        key: 'item_sku',
-        label: 'SKU / Code',
-        render: (val, row) => <span className="font-monospace text-muted">{row.item_sku || '—'}</span>
+        label: 'Item',
+        render: (val, row) => <ItemCell name={row.item_name} sku={row.item_sku} />
       },
       {
         key: 'ordered_quantity',
         label: 'Ordered Qty',
         align: 'end',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
-            return (
-              <Form.Control
-                type="number"
-                step="0.001"
-                min="0.001"
-                size="sm"
-                value={edit?.ordered_quantity ?? ''}
-                onChange={(e) => handleExcludedRowEdit(row.id, 'ordered_quantity', e.target.value)}
-                disabled={actionLoading}
-                required
-                style={{ width: '90px' }}
-              />
-            )
+          if (selectedExcludedIds.includes(row.id)) {
+            return <div className="d-flex justify-content-end">{editInput(row, 'ordered_quantity', { min: '0.001', required: true })}</div>
           }
           const unitSymbol = row.unit_symbol || ''
           return (
-            <span>
-              {Number(row.ordered_quantity ?? 0).toFixed(3)} {unitSymbol && <span>({unitSymbol})</span>}
+            <span className="text-nowrap">
+              {Number(row.ordered_quantity ?? 0).toFixed(3)} {unitSymbol && <span className="text-muted small">({unitSymbol})</span>}
             </span>
           )
         }
       },
       {
         key: 'unit_price',
-        label: 'Unit Price',
+        label: <SignedHeader sign="×">Unit Price</SignedHeader>,
         align: 'end',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
-            return (
-              <Form.Control
-                type="number"
-                step="0.001"
-                min="0.000"
-                size="sm"
-                value={edit?.unit_price ?? ''}
-                onChange={(e) => handleExcludedRowEdit(row.id, 'unit_price', e.target.value)}
-                disabled={actionLoading}
-                required
-                style={{ width: '90px' }}
-              />
-            )
+          if (selectedExcludedIds.includes(row.id)) {
+            return <div className="d-flex justify-content-end">{editInput(row, 'unit_price', { required: true })}</div>
           }
-          return <span>{formatCurrency(row.unit_price)}</span>
+          return <span className="font-monospace">{formatAmount(row.unit_price)}</span>
         }
       },
       {
+        key: 'gross_amount',
+        label: <SignedHeader sign="=" hint={GROSS_HINT}>Gross Amount</SignedHeader>,
+        align: 'end',
+        render: (val, row) => (
+          <span className="fw-semibold font-monospace">{formatAmount(computeApiLine(effective(row)).gross)}</span>
+        )
+      },
+      {
         key: 'value_added_tax_percentage',
-        label: 'VAT %',
+        label: <SignedHeader sign="+" hint={VAT_HINT}>VAT</SignedHeader>,
         align: 'end',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
+          const calc = computeApiLine(effective(row))
+          if (selectedExcludedIds.includes(row.id)) {
             return (
-              <Form.Control
-                type="number"
-                step="0.001"
-                min="0.000"
-                size="sm"
-                value={edit?.value_added_tax_percentage ?? ''}
-                onChange={(e) => handleExcludedRowEdit(row.id, 'value_added_tax_percentage', e.target.value)}
-                disabled={actionLoading}
-                style={{ width: '80px' }}
-              />
+              <div className="d-flex flex-column align-items-end gap-1">
+                {editInput(row, 'value_added_tax_percentage', { width: 96, suffix: '%' })}
+                <LiveAmount sign="+" value={calc.vat} />
+              </div>
             )
           }
-          return <span>{Number(row.value_added_tax_percentage ?? 0).toFixed(3)}%</span>
+          return <TaxCell kind="VAT" sign="+" rate={calc.vatPct} amount={calc.vat} defaultRate={defaultVat} />
         }
       },
       {
         key: 'advance_income_tax_percentage',
-        label: 'AIT %',
+        label: <SignedHeader sign="−" hint={AIT_HINT}>AIT (withheld)</SignedHeader>,
         align: 'end',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
+          const calc = computeApiLine(effective(row))
+          if (selectedExcludedIds.includes(row.id)) {
             return (
-              <Form.Control
-                type="number"
-                step="0.001"
-                min="0.000"
-                size="sm"
-                value={edit?.advance_income_tax_percentage ?? ''}
-                onChange={(e) => handleExcludedRowEdit(row.id, 'advance_income_tax_percentage', e.target.value)}
-                disabled={actionLoading}
-                style={{ width: '80px' }}
-              />
+              <div className="d-flex flex-column align-items-end gap-1">
+                {editInput(row, 'advance_income_tax_percentage', { width: 96, suffix: '%' })}
+                <LiveAmount sign="−" value={calc.ait} />
+              </div>
             )
           }
-          return <span>{Number(row.advance_income_tax_percentage ?? 0).toFixed(3)}%</span>
+          return <TaxCell kind="AIT" sign="−" rate={calc.aitPct} amount={calc.ait} defaultRate={defaultAit} />
         }
       },
       {
         key: 'discount_amount',
-        label: 'Discount',
+        label: <SignedHeader sign="−" hint={DISCOUNT_HINT}>Discount</SignedHeader>,
         align: 'end',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
-            return (
-              <Form.Control
-                type="number"
-                step="0.001"
-                min="0.000"
-                size="sm"
-                value={edit?.discount_amount ?? ''}
-                onChange={(e) => handleExcludedRowEdit(row.id, 'discount_amount', e.target.value)}
-                disabled={actionLoading}
-                style={{ width: '90px' }}
-              />
-            )
+          if (selectedExcludedIds.includes(row.id)) {
+            return <div className="d-flex justify-content-end">{editInput(row, 'discount_amount')}</div>
           }
-          return <span>{formatCurrency(row.discount_amount)}</span>
+          const disc = round3(row.discount_amount)
+          return <span className={`font-monospace ${disc ? 'text-danger' : 'text-muted'}`}>{disc ? '− ' : ''}{formatAmount(disc)}</span>
         }
       },
       {
         key: 'line_total',
-        label: 'Line Total',
+        label: <SignedHeader sign="=">Line Total</SignedHeader>,
         align: 'end',
         render: (val, row) => {
-          const edit = excludedRowEdits[row.id]
-          const liveQty = Number(edit?.ordered_quantity !== undefined && edit.ordered_quantity !== '' ? edit.ordered_quantity : (row.ordered_quantity ?? 0))
-          const liveRate = Number(edit?.unit_price !== undefined && edit.unit_price !== '' ? edit.unit_price : (row.unit_price ?? 0))
-          const liveVatPercent = Number(edit?.value_added_tax_percentage !== undefined && edit.value_added_tax_percentage !== '' ? edit.value_added_tax_percentage : (row.value_added_tax_percentage ?? 0))
-          const liveAitPercent = Number(edit?.advance_income_tax_percentage !== undefined && edit.advance_income_tax_percentage !== '' ? edit.advance_income_tax_percentage : (row.advance_income_tax_percentage ?? 0))
-          const liveDiscount = Number(edit?.discount_amount !== undefined && edit.discount_amount !== '' ? edit.discount_amount : (row.discount_amount ?? 0))
-
-          const baseAmount = liveQty * liveRate
-          const calculatedVat = (baseAmount * liveVatPercent) / 100
-          const calculatedAit = (baseAmount * liveAitPercent) / 100
-          const calculatedLineTotal = baseAmount + calculatedVat + calculatedAit - liveDiscount
-          return <span className="fw-semibold">{formatCurrency(calculatedLineTotal)}</span>
+          const eff = effective(row)
+          return (
+            <LineTotalWithReceipt
+              calc={computeApiLine(eff)}
+              qty={eff.ordered_quantity}
+              unitPrice={eff.unit_price}
+              unitSymbol={row.unit_symbol}
+              currency={currency}
+              preview={selectedExcludedIds.includes(row.id)}
+            />
+          )
         }
       },
       {
         key: 'description',
         label: 'Remarks',
-        width: '300px',
+        width: '260px',
         render: (val, row) => {
-          const isSelected = selectedExcludedIds.includes(row.id)
-          const edit = excludedRowEdits[row.id]
-          if (isSelected) {
+          if (selectedExcludedIds.includes(row.id)) {
             return (
               <Form.Control
                 as="textarea"
                 rows={2}
                 style={{ resize: 'vertical', minWidth: '200px' }}
-                value={edit?.description ?? ''}
+                value={excludedRowEdits[row.id]?.description ?? ''}
                 onChange={(e) => handleExcludedRowEdit(row.id, 'description', e.target.value)}
                 disabled={actionLoading}
                 placeholder="Remarks..."
@@ -597,7 +665,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             )
           }
           return (
-            <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }}>
+            <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '180px' }}>
               {row.description || '—'}
             </div>
           )
@@ -607,7 +675,7 @@ export const usePurchaseOrderLineItemsTableConfig = ({
 
     return list
   }, [
-    record?.status,
+    linesEditable,
     lineItemCan.create,
     isAllSelected,
     handleSelectAllToggle,
@@ -616,8 +684,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     handleRowSelectToggle,
     excludedRowEdits,
     handleExcludedRowEdit,
-    formatCurrency,
+    currency,
+    defaultVat,
+    defaultAit,
   ])
 
-  return { columns, actions, excludedColumns }
+  return { columns, actions, excludedColumns, liveCalc }
 }

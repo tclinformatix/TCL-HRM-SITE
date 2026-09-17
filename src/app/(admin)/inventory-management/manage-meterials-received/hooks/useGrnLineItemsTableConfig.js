@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
 import { Form } from 'react-bootstrap'
+import GrnLineCostBreakdown from '../components/GrnLineCostBreakdown'
+
+const THIRD_PARTY_HINT = 'Third-party only (a transporter or labour not on the supplier\'s invoice). Freight the supplier charges belongs on the PO as an adjustment.'
 
 export const useGrnLineItemsTableConfig = ({
   isDraft,
@@ -139,7 +142,7 @@ export const useGrnLineItemsTableConfig = ({
       },
       {
         key: 'transport_cost',
-        label: 'Transport',
+        label: <span title={THIRD_PARTY_HINT}>Transport</span>,
         align: 'right',
         width: 90,
         render: (value, record) => {
@@ -170,7 +173,7 @@ export const useGrnLineItemsTableConfig = ({
       },
       {
         key: 'load_unload_cost',
-        label: 'Load/Unload',
+        label: <span title={THIRD_PARTY_HINT}>Load/Unload</span>,
         align: 'right',
         width: 90,
         render: (value, record) => {
@@ -198,6 +201,17 @@ export const useGrnLineItemsTableConfig = ({
             </span>
           )
         },
+      },
+      {
+        key: 'stock_unit_cost',
+        label: <span title="Per unit, as valued in stock: PO price less discount, ± PO adjustments in item cost, + third-party costs">Stock Unit Cost</span>,
+        align: 'right',
+        width: 95,
+        render: (_, record) => (
+          editingLineItemId === record.id
+            ? <span className="text-muted fs-12">after save</span>
+            : <GrnLineCostBreakdown breakdown={record.cost_breakdown} quantity={record.received_quantity} />
+        ),
       },
       {
         key: 'remarks',

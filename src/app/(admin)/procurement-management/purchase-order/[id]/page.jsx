@@ -26,6 +26,90 @@ import { formatNumber } from '@/utils/numberFormatter'
 import Link from 'next/link'
 import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
 import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
+import { formatPct, sameRate } from '../utils/poCalculations'
+import PoAdjustmentsEditor, { adjustmentsPayload, validateAdjustments } from '../components/PoAdjustmentsEditor'
+import { formatAmount } from '@/utils/numberFormatter'
+
+/**
+ * How the PO's default rate relates to the rates actually on its lines. The header rate
+ * only pre-fills new lines, so a mismatch is legitimate — but it must be visible, or the
+ * header reads as if it were the rate being charged.
+ */
+const DefaultRateField = ({ label, rate, items, field }) => {
+  const differing = items.filter((i) => !sameRate(i[field], rate)).length
+  return (
+    <DetailsField label={label}>
+      <div className="d-flex flex-column">
+        <span className="text-body-emphasis fs-13 fw-semibold font-monospace">{Number(rate || 0).toFixed(3)}%</span>
+        {items.length > 0 && (
+          differing === 0 ? (
+            <small className="text-success">{items.length === 1 ? 'Used by the line' : `Used by all ${items.length} lines`}</small>
+          ) : (
+            <small className="text-warning-emphasis">
+              {differing} of {items.length} line{items.length === 1 ? ' uses' : 's use'} a different rate
+            </small>
+          )
+        )}
+      </div>
+    </DetailsField>
+  )
+}
+
+/** Read-only chips for the PO's charges and deductions. */
+const AdjustmentChips = ({ adjustments = [] }) => {
+  if (!adjustments.length) {
+    return <span className="text-muted fs-13">None — grand total equals the lines total.</span>
+  }
+  return (
+    <div className="d-flex flex-wrap gap-1">
+      {adjustments.map((adj) => {
+        const deduct = adj.direction === 'DEDUCT'
+        return (
+          <span
+            key={adj.id}
+            className={`badge fw-medium border ${deduct ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-success-subtle text-success border-success-subtle'}`}
+            style={{ fontSize: '0.75rem' }}
+          >
+            {deduct ? '−' : '+'} {adj.name}
+            <span className="font-monospace ms-1">{formatAmount(adj.amount)}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Edit-mode input for a default rate, with an opt-in to push it onto existing lines. */
+const DefaultRateInput = ({ label, value, onChange, applyToLines, setApplyToLines, items, field, codeField, linesEditable }) => {
+  const affected = items.filter((i) => !i[codeField] && !sameRate(i[field], value))
+  const locked = items.filter((i) => i[codeField] && !sameRate(i[field], value)).length
+  return (
+    <DetailsFormField label={label}>
+      <div className="input-group">
+        <Form.Control type="number" step="0.001" min="0" value={value} onChange={onChange} placeholder="0.000" />
+        <span className="input-group-text">%</span>
+      </div>
+      <Form.Text className="text-muted d-block" style={{ fontSize: '0.7rem' }}>
+        Pre-fills new line items. Totals use each line&apos;s own rate.
+      </Form.Text>
+      {linesEditable && affected.length > 0 && (
+        <Form.Check
+          type="switch"
+          id={`apply-${field}`}
+          className="fs-12 mt-1"
+          checked={applyToLines}
+          onChange={(e) => setApplyToLines(e.target.checked)}
+          label={`Also set ${affected.length} existing line${affected.length === 1 ? '' : 's'} to ${formatPct(value)}`}
+        />
+      )}
+      {linesEditable && locked > 0 && (
+        <Form.Text className="text-muted d-block" style={{ fontSize: '0.68rem' }}>
+          {locked} line{locked === 1 ? '' : 's'} with a tax code keep the code&apos;s rate.
+        </Form.Text>
+      )}
+    </DetailsFormField>
+  )
+}
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -92,16 +176,12 @@ const PurchaseOrderDetailsPage = () => {
     setEditPurchaseCurrencyId,
     editExchangeCurrencyId,
     setEditExchangeCurrencyId,
-    editOthersParticulars,
-    setEditOthersParticulars,
-    editOthersAmount,
-    setEditOthersAmount,
     editVatPercentage,
     setEditVatPercentage,
     editAitPercentage,
     setEditAitPercentage,
-    editDiscountAmount,
-    setEditDiscountAmount,
+    editAdjustments,
+    setEditAdjustments,
     resetForm: resetOverviewForm,
   } = usePurchaseOrderOverviewForm()
 
@@ -113,6 +193,8 @@ const PurchaseOrderDetailsPage = () => {
   const [termsTemplatesList, setTermsTemplatesList] = useState([])
 
   const [submitting, setSubmitting] = useState(false)
+  const [applyVatToLines, setApplyVatToLines] = useState(false)
+  const [applyAitToLines, setApplyAitToLines] = useState(false)
   const setActionError = (msg) => {
     if (msg) {
       showToast(msg, 'danger')
@@ -211,6 +293,8 @@ const PurchaseOrderDetailsPage = () => {
   useEffect(() => {
     if (editMode && record) {
       resetOverviewForm(record)
+      setApplyVatToLines(false)
+      setApplyAitToLines(false)
       setActionError('')
     }
   }, [editMode, record])
@@ -224,6 +308,12 @@ const PurchaseOrderDetailsPage = () => {
     const cleanedTerms = editTermsText.replace(/<[^>]*>/g, '').trim()
     if (!cleanedTerms) {
       setActionError('Terms & Conditions Text is required.')
+      return
+    }
+    const taxableTotal = record?.subtotal != null ? Number(record.subtotal) - Number(record.discount_amount || 0) : null
+    const adjustmentErrors = validateAdjustments(editAdjustments, record?.lines_total, taxableTotal)
+    if (adjustmentErrors.length) {
+      setActionError(adjustmentErrors[0])
       return
     }
 
@@ -242,15 +332,50 @@ const PurchaseOrderDetailsPage = () => {
         exchange_rate: Number(editExchangeRate).toFixed(3),
         purchase_currency_id: Number(editPurchaseCurrencyId),
         exchange_currency_id: Number(editExchangeCurrencyId),
-        others_additional_particulars: Number(editOthersAmount) > 0 ? (editOthersParticulars || null) : null,
-        others_additional_particulars_amount: Number(editOthersAmount).toFixed(3),
-        value_added_tax_percentage: Number(editVatPercentage).toFixed(3),
-        advance_income_tax_percentage: Number(editAitPercentage).toFixed(3),
-        additional_discount_amount: Number(editDiscountAmount).toFixed(3),
+        adjustments: adjustmentsPayload(editAdjustments),
+        default_value_added_tax_percentage: Number(editVatPercentage).toFixed(3),
+        default_advance_income_tax_percentage: Number(editAitPercentage).toFixed(3),
       }
       await purchaseOrderApi.update(id, payload)
+
+      // Optionally push the new default rates onto existing lines. Lines with a tax code are
+      // skipped: the backend re-applies the code's rate on recalculation anyway.
+      const lineUpdates = (record?.status === 'DRAFT' ? (record?.line_items || []) : [])
+        .map((line) => {
+          const patch = {}
+          if (applyVatToLines && !line.vat_code && !sameRate(line.value_added_tax_percentage, editVatPercentage)) {
+            patch.value_added_tax_percentage = Number(editVatPercentage).toFixed(3)
+          }
+          if (applyAitToLines && !line.ait_code && !sameRate(line.advance_income_tax_percentage, editAitPercentage)) {
+            patch.advance_income_tax_percentage = Number(editAitPercentage).toFixed(3)
+          }
+          return Object.keys(patch).length ? { line, patch } : null
+        })
+        .filter(Boolean)
+
+      let failedLines = []
+      for (const { line, patch } of lineUpdates) {
+        try {
+          await purchaseOrderApi.updateLineItem(line.id, patch)
+        } catch (lineErr) {
+          failedLines.push(line.item_name || `line ${line.line_no}`)
+        }
+      }
+
       setEditMode(false)
-      showToast('Purchase Order updated successfully.', 'success')
+      if (failedLines.length) {
+        showToast(
+          `Purchase Order saved, but the new rate could not be applied to: ${failedLines.join(', ')}.`,
+          'warning'
+        )
+      } else {
+        showToast(
+          lineUpdates.length
+            ? `Purchase Order updated and rates applied to ${lineUpdates.length} line item${lineUpdates.length === 1 ? '' : 's'}.`
+            : 'Purchase Order updated successfully.',
+          'success'
+        )
+      }
       await fetchDetails(false)
     } catch (err) {
       const msg = err.message || 'Failed to update Purchase Order.'
@@ -272,11 +397,12 @@ const PurchaseOrderDetailsPage = () => {
     editExchangeRate,
     editPurchaseCurrencyId,
     editExchangeCurrencyId,
-    editOthersParticulars,
-    editOthersAmount,
     editVatPercentage,
     editAitPercentage,
-    editDiscountAmount,
+    editAdjustments,
+    applyVatToLines,
+    applyAitToLines,
+    record,
     fetchDetails,
   ])
 
@@ -487,48 +613,28 @@ const PurchaseOrderDetailsPage = () => {
                       placeholder="1.000"
                     />
 
-                    <DetailsFormField
-                      label="VAT %"
-                      type="number"
-                      step="0.001"
+                    <DefaultRateInput
+                      label="Default VAT %"
                       value={editVatPercentage}
                       onChange={(e) => setEditVatPercentage(e.target.value)}
-                      placeholder="0.000"
+                      applyToLines={applyVatToLines}
+                      setApplyToLines={setApplyVatToLines}
+                      items={items}
+                      field="value_added_tax_percentage"
+                      codeField="vat_code"
+                      linesEditable={record.status === 'DRAFT'}
                     />
 
-                    <DetailsFormField
-                      label="AIT %"
-                      type="number"
-                      step="0.001"
+                    <DefaultRateInput
+                      label="Default AIT %"
                       value={editAitPercentage}
                       onChange={(e) => setEditAitPercentage(e.target.value)}
-                      placeholder="0.000"
-                    />
-
-                    <DetailsFormField
-                      label="Discount Amount"
-                      type="number"
-                      step="0.001"
-                      value={editDiscountAmount}
-                      onChange={(e) => setEditDiscountAmount(e.target.value)}
-                      placeholder="0.000"
-                    />
-
-                    <DetailsFormField
-                      label="Others Description"
-                      type="text"
-                      value={editOthersParticulars}
-                      onChange={(e) => setEditOthersParticulars(e.target.value)}
-                      placeholder="Additional particulars name..."
-                    />
-
-                    <DetailsFormField
-                      label="Others Amount"
-                      type="number"
-                      step="0.001"
-                      value={editOthersAmount}
-                      onChange={(e) => setEditOthersAmount(e.target.value)}
-                      placeholder="0.000"
+                      applyToLines={applyAitToLines}
+                      setApplyToLines={setApplyAitToLines}
+                      items={items}
+                      field="advance_income_tax_percentage"
+                      codeField="ait_code"
+                      linesEditable={record.status === 'DRAFT'}
                     />
 
                     <DetailsFormField label="Delivery Contact Person">
@@ -575,6 +681,16 @@ const PurchaseOrderDetailsPage = () => {
                         placeholder="Enter remarks..."
                       />
                     </DetailsFormField>
+
+                    <Col xs={12}>
+                      <PoAdjustmentsEditor
+                        rows={editAdjustments}
+                        onChange={setEditAdjustments}
+                        linesTotal={record.lines_total != null ? Number(record.lines_total) : null}
+                        currency={record.purchase_currency_code || ''}
+                        disabled={submitting}
+                      />
+                    </Col>
                   </Row>
                 }
               >
@@ -623,26 +739,21 @@ const PurchaseOrderDetailsPage = () => {
                 <DetailsField label="Exchange Rate" value={record.exchange_rate ? formatNumber(record.exchange_rate) : '1.000'} fontMonospace />
                 <DetailsField label="Purchase Currency" value={record.purchase_currency_code} />
                 <DetailsField label="Exchange Currency" value={record.exchange_currency_code} />
-                <DetailsField
-                  label="VAT %"
-                  value={record.value_added_tax_percentage ? `${Number(record.value_added_tax_percentage).toFixed(3)}%` : '0.000%'}
-                  fontMonospace
+                <DefaultRateField
+                  label="Default VAT %"
+                  rate={record.default_value_added_tax_percentage}
+                  items={items}
+                  field="value_added_tax_percentage"
                 />
-                <DetailsField
-                  label="AIT %"
-                  value={record.advance_income_tax_percentage ? `${Number(record.advance_income_tax_percentage).toFixed(3)}%` : '0.000%'}
-                  fontMonospace
+                <DefaultRateField
+                  label="Default AIT %"
+                  rate={record.default_advance_income_tax_percentage}
+                  items={items}
+                  field="advance_income_tax_percentage"
                 />
-                <DetailsField
-                  label="Additional Discount"
-                  value={record.additional_discount_amount ? formatCurrency(record.additional_discount_amount) : '0.000'}
-                  fontMonospace
-                />
-                <DetailsField
-                  label={`Others (${record.others_additional_particulars || 'Additional Charges'})`}
-                  value={record.others_additional_particulars_amount ? formatCurrency(record.others_additional_particulars_amount) : '0.000'}
-                  fontMonospace
-                />
+                <DetailsField label="PO-level Adjustments" xl={6} lg={8} sm={12}>
+                  <AdjustmentChips adjustments={record.adjustments} />
+                </DetailsField>
                 <DetailsField
                   label="Delivery Address"
                   value={record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
@@ -736,16 +847,14 @@ const PurchaseOrderDetailsPage = () => {
                 companyId={activeCompanyId}
                 record={record}
                 items={items}
-                isEditable={isEditable}
                 creationMode={creationMode}
                 lineItemCan={lineItemCan}
-                formatCurrency={formatCurrency}
                 fetchDetails={fetchDetails}
               />
             )}
 
             <Col xs={12}>
-              <PurchaseOrderFinancialSummary record={record} />
+              <PurchaseOrderFinancialSummary record={record} items={items} />
             </Col>
           </Row>
         )}

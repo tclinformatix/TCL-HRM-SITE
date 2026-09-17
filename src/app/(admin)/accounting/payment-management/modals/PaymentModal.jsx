@@ -39,13 +39,13 @@ const RequiredLabel = ({ children }) => (
 /**
  * Create a payment. Every dropdown is fed by the module-owned lookups (payment-management
  * scoped) and fetches only when opened — i.e. after a company is chosen. Vendor payments
- * derive supplier + allocations from the open-payable picker; other types take a free-text
+ * derive supplier + allocations from the open vendor-bill picker; other types take a free-text
  * payee + a debit account + a manual amount. Required (must-select) fields are marked with *.
  */
 const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
   const [form, setForm] = useState(emptyForm())
   const [supplier, setSupplier] = useState(null)   // { id, name }
-  const [allocations, setAllocations] = useState([]) // [{ purchase_payable, allocated_amount }]
+  const [allocations, setAllocations] = useState([]) // [{ vendor_bill, allocated_amount, bill_no, ait_withheld_on_bill }]
   const [showAlloc, setShowAlloc] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -73,6 +73,11 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
     [allocations],
   )
   const effectiveAmount = isVendor ? allocTotal : (parseFloat(form.amount) || 0)
+  // AIT is withheld once: on the bill or on the payment, never both.
+  const billsWithAit = useMemo(
+    () => (isVendor ? allocations.filter((a) => a.ait_withheld_on_bill > 0).map((a) => a.bill_no) : []),
+    [isVendor, allocations],
+  )
 
   const set = (field) => (e) => setForm((f) => ({
  ...f,
@@ -85,14 +90,17 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
  id,
 name: opt?.label 
 } : null)
-    setAllocations([]) // payables are supplier-specific; reset when the supplier changes
+    setAllocations([]) // bills are supplier-specific; reset when the supplier changes
   }
 
   const submit = async () => {
     setError('')
     if (!form.bank_account) return setError('Bank account is required.')
     if (isVendor && !supplier?.id) return setError('Select a supplier for a vendor payment.')
-    if (isVendor && allocations.length === 0) return setError('Select at least one open payable to pay.')
+    if (isVendor && allocations.length === 0) return setError('Select at least one vendor bill to pay.')
+    if (billsWithAit.length && parseFloat(form.withheld_ait) > 0) {
+      return setError(`AIT was already withheld on ${billsWithAit.join(', ')}. Do not withhold it again on the payment.`)
+    }
     if (effectiveAmount <= 0) return setError('Payment amount must be greater than zero.')
     if (isCheque && !form.cheque_book) return setError('Select a cheque book to write the cheque on.')
     if (isCheque && !form.cheque_project) return setError('Select a project for the cheque.')
@@ -117,7 +125,7 @@ name: opt?.label
     }
     if (isVendor) {
       payload.supplier = supplier?.id
-      payload.allocations = allocations
+      payload.allocations = allocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount }))
     } else {
       payload.payee_name = form.payee_name
       payload.ap_account = form.ap_account || null
@@ -256,16 +264,16 @@ cheque_project: e.target.value
                   <div className="border rounded p-3 bg-light-subtle">
                     <div className="d-flex justify-content-between align-items-center">
                       <div>
-                        <div className="small text-muted">Open payables <span className="text-danger">*</span></div>
+                        <div className="small text-muted">Vendor bills to pay <span className="text-danger">*</span></div>
                         {allocations.length ? (
-                          <div className="fw-semibold"><Badge bg="info">{allocations.length} payable(s)</Badge> · {fmt(allocTotal)}</div>
+                          <div className="fw-semibold"><Badge bg="info">{allocations.length} bill(s)</Badge> · {fmt(allocTotal)}</div>
                         ) : (
-                          <div className="text-muted">{supplier ? 'No payables selected yet' : 'Select a supplier first'}</div>
+                          <div className="text-muted">{supplier ? 'No bills selected yet' : 'Select a supplier first'}</div>
                         )}
                       </div>
                       <AppButton variant="soft-primary" type="button" icon="solar:bill-list-broken"
                         disabled={!supplier} onClick={() => setShowAlloc(true)}>
-                        {allocations.length ? 'Edit selection' : 'Select payables'}
+                        {allocations.length ? 'Edit selection' : 'Select bills'}
                       </AppButton>
                     </div>
                   </div>
@@ -299,7 +307,11 @@ ap_account: e.target.value
 
             <Col md={4}>
               <Form.Label>Withheld AIT</Form.Label>
-              <Form.Control type="number" step="0.001" min="0" value={form.withheld_ait} onChange={set('withheld_ait')} placeholder="0.000" />
+              <Form.Control type="number" step="0.001" min="0" value={form.withheld_ait} onChange={set('withheld_ait')} placeholder="0.000"
+                disabled={billsWithAit.length > 0} isInvalid={billsWithAit.length > 0 && parseFloat(form.withheld_ait) > 0} />
+              {billsWithAit.length > 0 && (
+                <Form.Text className="text-muted">Already withheld on {billsWithAit.join(', ')}.</Form.Text>
+              )}
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown

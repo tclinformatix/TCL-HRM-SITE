@@ -145,6 +145,31 @@ const ApPurchaseAccountsSection = ({
       <Col md={6}>
         <Form.Group>
           <Form.Label className="text-muted fs-12 mb-1">
+            PO Charges Not in Item Cost Account
+          </Form.Label>
+          {isEditing ? (
+            <UniversalSearchableDropdown
+              options={accountOptions}
+              value={formData.other_po_charges_account}
+              onChange={(e) => onFormChange('other_po_charges_account', e.target.value)}
+              placeholder="Select an expense account (optional)"
+              showIcon={false}
+            />
+          ) : (
+            <div className="fw-semibold text-dark fs-13 py-1">
+              {config?.other_po_charges_account_code ? `${config.other_po_charges_account_code} - ${config.other_po_charges_account_name}` : '—'}
+            </div>
+          )}
+          <Form.Text className="text-muted fs-11">
+            PO adjustments marked &quot;not in item cost&quot; (installation, an admin fee) are debited here — or credited,
+            for a deduction — when the supplier&apos;s bill posts. Required only once such an adjustment is billed.
+          </Form.Text>
+        </Form.Group>
+      </Col>
+
+      <Col md={6}>
+        <Form.Group>
+          <Form.Label className="text-muted fs-12 mb-1">
             Landed Cost Clearing Account <span className="text-danger">*</span>
           </Form.Label>
           {isEditing ? (

@@ -185,7 +185,7 @@ reverse: can.reverse,
                     {allocations.map((a) => (
                       <tr key={a.id}>
                         <td className="text-end fw-semibold">{fmt(a.allocated_amount)}</td>
-                        <td><PaymentTrace trace={a.payable_trace} /></td>
+                        <td><PaymentTrace trace={a.bill_trace || a.payable_trace} /></td>
                       </tr>
                     ))}
                   </tbody>

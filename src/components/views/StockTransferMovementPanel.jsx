@@ -6,6 +6,7 @@ import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { formatAmount } from '@/utils/numberFormatter'
+import { VoucherStatusBadge } from '@/components/ui/VoucherLink'
 
 /**
  * "What stock received against this document has been moved to another warehouse?"
@@ -162,14 +163,7 @@ const StockTransferMovementPanel = ({
                           >
                             {row.journal_doc_no || 'View'}
                           </Link>
-                          {row.journal_entry_status && (
-                            <Badge
-                              bg={row.journal_entry_status === 'POSTED' ? 'success' : 'secondary'}
-                              className="fw-normal fs-10"
-                            >
-                              {row.journal_entry_status}
-                            </Badge>
-                          )}
+                          <VoucherStatusBadge status={row.journal_entry_status} className="fw-normal fs-10" />
                         </span>
                       ) : (
                         <span className="text-muted fs-12">—</span>

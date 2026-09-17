@@ -98,6 +98,35 @@ export const useDebitNoteLineItemsTableConfig = ({ canAuditView = false, onLineH
         </div>
       ),
     },
+    {
+      key: 'clearing_amount_base',
+      label: 'Booked As',
+      width: 230,
+      render: (_, row) => {
+        if (row.clearing_amount_base == null) {
+          return <span className="text-muted fs-12">{'—'}</span>
+        }
+        const parts = [
+          ['GR-IR (not yet billed)', row.clearing_amount_base],
+          ['Supplier AP (billed, net)', row.ap_amount_base],
+          ['Input VAT reclaimed', row.vat_amount_base],
+          ['AIT released', row.ait_amount_base],
+          ['Not refunded (loss)', row.variance_amount_base],
+        ].filter(([, v]) => Number(v))
+        const bills = (row.bill_credits || []).map((c) => c.bill_no).filter(Boolean)
+        return (
+          <div className="fs-12">
+            {parts.map(([label, v]) => (
+              <div key={label} className="d-flex justify-content-between gap-2">
+                <span className="text-muted">{label}</span>
+                <span className="font-monospace">{formatAmount(v)}</span>
+              </div>
+            ))}
+            {bills.length > 0 && <div className="text-muted mt-1">Credited on {[...new Set(bills)].join(', ')}</div>}
+          </div>
+        )
+      },
+    },
   ], [formatAmount])
 
   const actions = useMemo(

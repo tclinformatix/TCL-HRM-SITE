@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -19,6 +18,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
 import { reasonVariant } from '../hooks/useStockAdjustmentTableConfig'
 import LineItemsTable from '../components/LineItemsTable'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const StockAdjustmentDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -343,13 +343,13 @@ const StockAdjustmentDetailsPage = () => {
                 </>
               )}
               {details?.journal_entry && (
-                <DetailsField label="Journal Entry">
-                  <Link
-                    href={`/accounting/voucher-management?company=${details.company}&journal_entry_id=${details.journal_entry}`}
-                    className="fw-bold font-monospace text-primary text-decoration-underline fs-13"
-                  >
-                    {details.journal_entry_no || `JE-${details.journal_entry}`}
-                  </Link>
+                <DetailsField label="Accounting Voucher">
+                  <VoucherLink
+                    entryId={details.journal_entry}
+                    docNo={details.journal_doc_no || details.journal_entry_no}
+                    status={details.journal_entry_status}
+                    company={details.company}
+                  />
                 </DetailsField>
               )}
               {/* Where the gain/loss leg will land — visible before approval, not only

@@ -14,6 +14,7 @@ import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
 import { vendorBillApi } from '../utils/vendorBillApi'
 import { fmt, MATCH_COLORS, allowedActions } from '../utils/helper'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const CONFIRM_COPY = {
   submitApproval: {
@@ -92,6 +93,51 @@ const lineItemColumns = [
       <Badge bg={MATCH_COLORS[value] || 'secondary'}>
         {row.match_status_display || value || '—'}
       </Badge>
+    ),
+  },
+]
+
+const adjustmentColumns = [
+  {
+    key: 'name',
+    label: 'PO Adjustment',
+    width: 220,
+    render: (value, row) => (
+      <span>
+        <span className={`font-monospace fw-bold me-1 ${row.direction === 'DEDUCT' ? 'text-danger' : 'text-success'}`}>
+          {row.direction === 'DEDUCT' ? '−' : '+'}
+        </span>
+        {value}
+      </span>
+    ),
+  },
+  {
+    key: 'in_item_cost',
+    label: 'Accounting',
+    width: 230,
+    render: (value) => (
+      <span className="small text-muted">
+        {value ? 'In item cost — clears GR-IR' : 'Not in item cost — PO charges account'}
+      </span>
+    ),
+  },
+  {
+    key: 'expected_amount',
+    label: 'Per PO',
+    align: 'end',
+    width: 120,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'amount',
+    label: 'Invoiced',
+    align: 'end',
+    width: 140,
+    render: (value, row) => (
+      <span className={`font-monospace ${row.amount_overridden ? 'fw-semibold text-warning-emphasis' : ''}`}
+        title={row.amount_overridden ? 'Differs from the PO share — the difference posts as price variance' : undefined}>
+        {fmt(value)}
+      </span>
     ),
   },
 ]
@@ -296,18 +342,16 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             <DetailsField label="Supplier Invoice No" value={bill.supplier_invoice_no} fontMonospace />
             <DetailsField label="Invoice Date" value={bill.supplier_invoice_date} fontMonospace />
             <DetailsField label="Payment Status" value={bill.payment_status_display || bill.payment_status} />
-            <DetailsField label="Posted Journal">
+            <DetailsField label="Accounting Voucher">
               {bill.journal_entry ? (
-                <Link
-                  href={`/accounting/voucher-details/${bill.journal_entry}/?comp=${bill.company || ''}`}
-                  className="text-primary fw-semibold font-monospace fs-13 text-decoration-none"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {bill.journal_doc_no || 'View voucher'}
-                </Link>
+                <VoucherLink
+                  entryId={bill.journal_entry}
+                  docNo={bill.journal_doc_no}
+                  status={bill.journal_entry_status}
+                  company={bill.company}
+                />
               ) : (
-                <span className="text-dark fs-13 fw-semibold">— (not posted)</span>
+                <span className="text-dark fs-13 fw-semibold">— (raised when the bill is approved)</span>
               )}
             </DetailsField>
             <DetailsField label="Exchange Rate" value={bill.exchange_rate} fontMonospace />
@@ -349,6 +393,17 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
               <DetailsField label="Received Value" value={fmt(matchSummary.received_value)} fontMonospace />
               <DetailsField label="Invoice Value" value={fmt(matchSummary.invoice_value)} fontMonospace />
               <DetailsField label="Price Variance" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
+              {matchSummary.po_expected_payable != null && (
+                <>
+                  <DetailsField label="Payable per PO Terms" value={fmt(matchSummary.po_expected_payable)} fontMonospace />
+                  <DetailsField label="Invoice vs PO Terms" fontMonospace>
+                    <span className={`font-monospace fw-semibold fs-13 ${Math.abs(Number(matchSummary.difference_from_po || 0)) > 0.0005 ? 'text-warning-emphasis' : 'text-success'}`}
+                      title="Total payable on this bill minus what the PO's prices, discounts, adjustments and taxes give for the billed quantity">
+                      {fmt(matchSummary.difference_from_po)}
+                    </span>
+                  </DetailsField>
+                </>
+              )}
 
               <Col xs={12}>
                 <div className="d-flex gap-2 flex-wrap">
@@ -381,16 +436,37 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
           />
         </Col>
 
+        {bill.adjustments?.length > 0 && (
+          <Col xs={12}>
+            <SmartTableSection
+              data={bill.adjustments}
+              columns={adjustmentColumns}
+              actions={[]}
+              company={company}
+              label="PO Charges & Deductions"
+              titleIcon="solar:tuning-2-broken"
+              recordCount={bill.adjustments.length}
+              showSerial={false}
+              bordered
+              emptyText="No PO adjustments."
+            />
+          </Col>
+        )}
+
         <Col xs={12}>
           <DetailsCard title="Amounts">
             <DetailsField label="Gross" value={fmt(bill.gross_amount)} fontMonospace />
             <DetailsField label="Discount" value={fmt(bill.discount_amount)} fontMonospace />
             <DetailsField label="VAT" value={fmt(bill.vat_amount)} fontMonospace />
             <DetailsField label="AIT" value={fmt(bill.ait_amount)} fontMonospace />
-            <DetailsField label="Other Charges" value={fmt(bill.other_charges)} fontMonospace />
+            <DetailsField label="PO Charges Added" value={fmt(bill.adjustment_added_amount)} fontMonospace />
+            <DetailsField label="PO Deductions" value={fmt(bill.adjustment_deducted_amount)} fontMonospace />
+            <DetailsField label="Unplanned Charges (PPV)" value={fmt(bill.other_charges)} fontMonospace />
             <DetailsField label="Price Variance" value={fmt(bill.price_variance_amount)} fontMonospace />
             <DetailsField label="Total Payable" value={fmt(bill.total_payable)} fontMonospace />
-            <DetailsField label="Settled" value={fmt(bill.settled_amount)} fontMonospace />
+            <DetailsField label="Paid" value={fmt(bill.settled_amount)} fontMonospace />
+            <DetailsField label="Supplier Credits (Debit Notes)" value={fmt(bill.credited_amount)} fontMonospace />
+            <DetailsField label="Still Owed" value={fmt(bill.open_amount)} fontMonospace />
           </DetailsCard>
         </Col>
 
