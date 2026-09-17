@@ -15,8 +15,8 @@ export const useStockBalanceTableConfig = () => {
       key: 'item_name',
       label: 'Item Details',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
-          <div className="fw-semibold text-dark lh-sm">{value || '—'}</div>
+        <div className="text-wrap" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+          <div className="fw-semibold lh-sm">{value || '—'}</div>
           <div className="d-flex align-items-center gap-1 justify-content-between">
             <div className="text-muted font-monospace fs-12 mt-0.5">
               SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
@@ -32,7 +32,7 @@ export const useStockBalanceTableConfig = () => {
       key: 'warehouse_name',
       label: 'Location Details',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '160px', whiteSpace: 'normal' }}>
+        <div className="text-wrap" style={{ minWidth: '160px', whiteSpace: 'normal' }}>
           <div className="fw-semibold lh-sm">{value || '—'}</div>
           <div className="text-muted fs-12 mt-0.5 d-flex align-items-center gap-1 justify-content-between">
             <div>
@@ -79,7 +79,7 @@ export const useStockBalanceTableConfig = () => {
       align: 'end',
       render: (value, record) => (
         <div className="text-end" style={{ minWidth: '120px' }}>
-          <div className="font-monospace text-dark fw-bold">
+          <div className="font-monospace fw-bold">
             {formatAmount(value)}
           </div>
           <div className="text-muted font-monospace fs-12 mt-0.5">

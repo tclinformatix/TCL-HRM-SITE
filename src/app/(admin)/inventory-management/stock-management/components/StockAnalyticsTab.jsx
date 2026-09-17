@@ -790,7 +790,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
           <div className="d-flex align-items-center gap-2">
             <IconifyIcon icon="solar:danger-broken" className="fs-24 text-danger animate-pulse" />
             <div>
-              <strong className="fs-15 text-dark analytics-card-title">GL Reconciliation Mismatch!</strong>
+              <strong className="fs-15 analytics-card-title">GL Reconciliation Mismatch!</strong>
               <div className="fs-12 text-muted mt-1">
                 The subledger total does not match GL inventory accounts. Difference: <strong>{formatAmount(glReconData.difference)}</strong>
               </div>
@@ -806,7 +806,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
         <Alert variant="success" className="d-flex align-items-center p-3 mb-3 border-0 shadow-sm rounded-4">
           <IconifyIcon icon="solar:check-circle-broken" className="fs-24 text-success me-2" />
           <div>
-            <strong className="fs-15 text-dark analytics-card-title">GL Reconciled</strong>
+            <strong className="fs-15 analytics-card-title">GL Reconciled</strong>
             <div className="fs-12 text-muted mt-1">
               Inventory subledger total matches GL inventory accounts. ({glReconData.inventory_account_count} accounts checked).
             </div>
@@ -980,7 +980,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Col lg={6}>
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
-                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Status</h5>
+                        <h5 className="card-title fw-bold mb-4 analytics-card-title">Stock Valuation by Status</h5>
                         {valuationStatusDonutConfig && valuationData.by_status?.length > 0 ? (
                           <div style={{ minHeight: '270px' }}>
                             <ReactApexChart
@@ -1001,7 +1001,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Col lg={6}>
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
-                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Category</h5>
+                        <h5 className="card-title fw-bold mb-4 analytics-card-title">Stock Valuation by Category</h5>
                         {valuationCategoryBarConfig && valuationData.by_category?.length > 0 ? (
                           <div style={{ minHeight: '270px' }}>
                             <ReactApexChart
@@ -1060,7 +1060,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 />
               </>
             ) : (
-              <div className="text-center py-5 text-muted">Select a company to load valuation statistics.</div>
+              <div className="text-center py-5 text-muted">Select a company to view stock valuation analytics.</div>
             )}
           </Tab.Pane>
 
@@ -1070,12 +1070,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               <div className="text-center py-5 text-muted">Loading Aging Data...</div>
             ) : agingData ? (
               <>
-                <h5 className="fw-bold text-dark mb-4 analytics-card-title">Inventory Aging Analysis</h5>
+                <h5 className="fw-bold mb-4 analytics-card-title">Inventory Aging Analysis</h5>
                 <Row className="g-4 mb-4">
                   <Col lg={8}>
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
-                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Value Distribution by Age</h5>
+                        <h5 className="card-title fw-bold mb-4 analytics-card-title">Value Distribution by Age</h5>
                         {agingColumnConfig ? (
                           <div style={{ minHeight: '270px' }}>
                             <ReactApexChart
@@ -1108,7 +1108,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                               <CardBody className="p-3 d-flex align-items-center justify-content-between">
                                 <div className="text-start">
                                   <span className="text-muted fs-11 uppercase fw-bold tracking-wider">{meta.label}</span>
-                                  <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontSize: '20px', fontFamily: 'Outfit, sans-serif' }}>
+                                  <h3 className="mb-0 mt-1 fw-extrabold font-monospace" style={{ fontSize: '20px', fontFamily: 'Outfit, sans-serif' }}>
                                     {formatAmount(value)}
                                   </h3>
                                 </div>
@@ -1133,37 +1133,61 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   company={company}
                   showSerial={true}
                   bordered={true}
-                  emptyText="No items found."
-                  selectCompanyText="Select a company to load item-level aging records."
+                  emptyText="No aged inventory records found."
+                  selectCompanyText="Select a company to load aging details."
                 />
               </>
             ) : (
-              <div className="text-center py-5 text-muted">Select a company to load aging details.</div>
+              <div className="text-center py-5 text-muted">Select a company to view stock aging analytics.</div>
             )}
           </Tab.Pane>
 
-          {/* ABC Tab */}
+          {/* ABC Classification Tab */}
           <Tab.Pane eventKey="abc">
             {loading && !abcData ? (
-              <div className="text-center py-5 text-muted">Loading ABC Analysis...</div>
+              <div className="text-center py-5 text-muted">Generating ABC Classification...</div>
             ) : abcData ? (
               <>
-                <Row className="mb-4">
-                  <Col md={12}>
-                    <Card className="border shadow-none rounded-4 kpi-gradient-1">
-                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
-                        <div>
-                          <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Total Consumption Value</span>
-                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{ fontSize: '32px', fontFamily: 'Outfit, sans-serif' }}>
-                            {formatAmount(abcData.total_consumption_value)}
-                          </h2>
-                          <span className="text-muted fs-11 mt-2 d-block">
-                            Reporting Period: {abcData.period?.from ? new Date(abcData.period.from).toLocaleDateString('en-GB') : ''} to {abcData.period?.to ? new Date(abcData.period.to).toLocaleDateString('en-GB') : ''}
-                          </span>
+                <Row className="g-4 mb-4">
+                  <Col md={4}>
+                    <Card className="border shadow-none rounded-4 bg-soft-danger" style={{ borderColor }}>
+                      <CardBody className="p-4">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <span className="badge bg-danger px-2.5 py-1.5 rounded-pill fs-11">Class A (Top 70% Value)</span>
+                          <IconifyIcon icon="solar:fire-bold" className="fs-24 text-danger" />
                         </div>
-                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
-                          <IconifyIcon icon="solar:ranking-bold" className="fs-32 text-primary" />
+                        <h2 className="fw-extrabold mb-1 font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                          {formatAmount(abcData.summary?.A?.total_value)}
+                        </h2>
+                        <span className="text-muted fs-12">{abcData.summary?.A?.item_count || 0} Critical High-Value Items</span>
+                      </CardBody>
+                    </Card>
+                  </Col>
+                  <Col md={4}>
+                    <Card className="border shadow-none rounded-4 bg-soft-warning" style={{ borderColor }}>
+                      <CardBody className="p-4">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <span className="badge bg-warning text-dark px-2.5 py-1.5 rounded-pill fs-11">Class B (Next 20% Value)</span>
+                          <IconifyIcon icon="solar:chart-2-bold" className="fs-24 text-warning" />
                         </div>
+                        <h2 className="fw-extrabold mb-1 font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                          {formatAmount(abcData.summary?.B?.total_value)}
+                        </h2>
+                        <span className="text-muted fs-12">{abcData.summary?.B?.item_count || 0} Moderate Value Items</span>
+                      </CardBody>
+                    </Card>
+                  </Col>
+                  <Col md={4}>
+                    <Card className="border shadow-none rounded-4 bg-soft-success" style={{ borderColor }}>
+                      <CardBody className="p-4">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                          <span className="badge bg-success px-2.5 py-1.5 rounded-pill fs-11">Class C (Last 10% Value)</span>
+                          <IconifyIcon icon="solar:tag-horizontal-bold" className="fs-24 text-success" />
+                        </div>
+                        <h2 className="fw-extrabold mb-1 font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                          {formatAmount(abcData.summary?.C?.total_value)}
+                        </h2>
+                        <span className="text-muted fs-12">{abcData.summary?.C?.item_count || 0} Low-Value Bulk Items</span>
                       </CardBody>
                     </Card>
                   </Col>
@@ -1173,7 +1197,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Col md={12}>
                     <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4">
-                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Consumption Analysis & Pareto Distribution</h5>
+                        <h5 className="card-title fw-bold mb-4 analytics-card-title">Consumption Analysis & Pareto Distribution</h5>
                         {abcParetoConfig ? (
                           <div style={{ minHeight: '300px' }}>
                             <ReactApexChart
@@ -1218,7 +1242,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 {/* Visual Reconciliation Bridge centerpiece */}
                 <Card className="border shadow-none rounded-4 mb-4" style={{ background: cardBg, borderColor }}>
                   <CardBody className="p-4">
-                    <h5 className="fw-bold text-dark mb-4 analytics-card-title">Valuation Reconciliation Bridge</h5>
+                    <h5 className="fw-bold mb-4 analytics-card-title">Valuation Reconciliation Bridge</h5>
 
                     <div className="d-flex flex-column flex-md-row align-items-stretch justify-content-between gap-4 py-2">
                       {/* Left Node: Subledger */}
@@ -1232,7 +1256,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           <div className="bg-soft-primary p-2 rounded-3 text-primary">
                             <IconifyIcon icon="solar:box-bold" className="fs-20" />
                           </div>
-                          <span className="text-dark fw-bold fs-12 uppercase tracking-wider">Stock Subledger</span>
+                          <span className="fw-bold fs-12 uppercase tracking-wider">Stock Subledger</span>
                         </div>
                         <h4 className="mb-0 fw-extrabold text-primary font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                           {formatAmount(glReconData.subledger_value)}
@@ -1287,7 +1311,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                           <div className="bg-soft-success p-2 rounded-3 text-success">
                             <IconifyIcon icon="solar:wallet-bold" className="fs-20" />
                           </div>
-                          <span className="text-dark fw-bold fs-12 uppercase tracking-wider">General Ledger</span>
+                          <span className="fw-bold fs-12 uppercase tracking-wider">General Ledger</span>
                         </div>
                         <h4 className="mb-0 fw-extrabold text-success font-monospace" style={{ fontFamily: 'Outfit, sans-serif' }}>
                           {formatAmount(glReconData.gl_inventory_value)}
@@ -1333,7 +1357,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>
-                          <h5 className="fw-bold text-dark mb-4 analytics-card-title">General Ledger Audit Profile</h5>
+                          <h5 className="fw-bold mb-4 analytics-card-title">General Ledger Audit Profile</h5>
                           <div className="d-flex flex-column gap-3">
                             <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                               <span className="text-muted fs-13">Reconciliation Status</span>
@@ -1343,7 +1367,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                             </div>
                             <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                               <span className="text-muted fs-13">GL Code Accounts Audited</span>
-                              <span className="text-dark fw-bold font-monospace fs-13">{glReconData.inventory_account_count} Accounts</span>
+                              <span className="fw-bold font-monospace fs-13">{glReconData.inventory_account_count} Accounts</span>
                             </div>
                           </div>
                         </div>
@@ -1372,7 +1396,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                               icon={!glReconData.reconciled ? "solar:magnifier-broken" : "solar:check-circle-broken"}
                               className={`fs-24 ${!glReconData.reconciled ? 'text-danger' : 'text-success'}`}
                             />
-                            <h5 className="fw-bold text-dark mb-0 analytics-card-title">
+                            <h5 className="fw-bold mb-0 analytics-card-title">
                               {!glReconData.reconciled ? 'Discrepancy Diagnostics' : 'Subledger Health'}
                             </h5>
                           </div>
