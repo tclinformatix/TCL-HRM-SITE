@@ -169,9 +169,12 @@ const FinanceTab = ({ tab, filters, queryParams, user }) => {
 
   return (
     <>
+      {/* `exportFilters`, never the shell's `filters`: those carry HRM's integer
+          company id, and ERP answers a report asked for `company_id=1` with
+          `400 "You do not have access to this company"`. */}
       <FinanceHeaderBar
         tab={tab}
-        filters={filters}
+        exportFilters={exportFilters}
         user={user}
         summary={finance.summary.data}
         period={finance.series.data?.window}

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { Card, Row, Col, Spinner, InputGroup, Form } from 'react-bootstrap'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Card, Row, Col, InputGroup, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useSearchParams, useRouter } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -7,12 +7,44 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
-import DailySiteReportTable from './DailySiteReportTable'
+import { revalidateDashboard } from '@/hooks/useDashboardQuery'
+import useRowSelection from '@/hooks/useRowSelection'
+import { makeSelectionColumn } from '@/components/table/SelectionColumn'
+import DailySiteReportTable, { buildTotalsFooter } from './DailySiteReportTable'
 import BorderedTable from './BorderedTable'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreateLineItemModal from '../modals/CreateLineItemModal'
-import { summarizerApi } from '../utils/summarizerApi'
+import ExportStudioModal from '../modals/ExportStudioModal'
+import { summarizerApi, SUMMARIZER_ANALYTICS_ENDPOINT } from '../utils/summarizerApi'
+import { formatTaka } from '../utils/formatters'
 import { useDailySiteTableConfig } from '../hooks/useDailySiteTableConfig'
+import BulkDeleteBar from './BulkDeleteBar'
+
+const sumLines = (items) =>
+  items.reduce(
+    (acc, item) => ({
+      total_amount: acc.total_amount + Number(item.amount || 0),
+      total_paid: acc.total_paid + Number(item.paid || 0),
+      total_due: acc.total_due + Number(item.due || 0),
+      total_approved_amount: acc.total_approved_amount + Number(item.approved_amount || 0),
+    }),
+    { total_amount: 0, total_paid: 0, total_due: 0, total_approved_amount: 0 },
+  )
+
+/** A checkbox column whose header ticks only the rows of its own section. */
+const sectionSelectionColumn = (selection, rows) => {
+  const ids = rows.map((row) => row.id)
+  const picked = new Set(selection.validIds)
+  return makeSelectionColumn({
+    selectedIds: selection.validIds,
+    isAllSelected: ids.length > 0 && ids.every((id) => picked.has(id)),
+    columnProps: {
+      isSelectable: () => true,
+      onSelectRow: selection.columnProps.onSelectRow,
+      onSelectAll: (checked) => selection.setMany(ids, checked),
+    },
+  })
+}
 
 const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) => {
   const searchParams = useSearchParams()
@@ -26,7 +58,9 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   // Data list states
   const [groupedProjects, setGroupedProjects] = useState([])
   const [loading, setLoading] = useState(false)
-  const [exportLoading, setExportLoading] = useState(false)
+  const [loadedOnce, setLoadedOnce] = useState(false)
+  const [showExport, setShowExport] = useState(false)
+  const requestSeq = useRef(0)
 
   // Filtering states
   const [localProjects, setLocalProjects] = useState([])
@@ -67,21 +101,27 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   // Inline row editing state
   const [editingRowId, setEditingRowId] = useState(null)
+  const [editStagedQty, setEditStagedQty] = useState('')
   const [editPaidAmount, setEditPaidAmount] = useState('')
   const [editApprovedAmount, setEditApprovedAmount] = useState('')
   const [editRemarks, setEditRemarks] = useState('')
   const [rowUpdating, setRowUpdating] = useState(false)
 
-  const formatAmount = (amount) => {
-    return new Intl.NumberFormat('en-BD', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount || 0)
-  }
-
-  const getLineAmount = (item) => {
-    const amount = item?.amount ?? item?.requisition_amount ?? item?.req_amount ?? item?.line_amount ?? item?.total_amount
-    return Number(amount || 0)
+  // Bulk delete
+  const allLines = useMemo(() => groupedProjects.flatMap((p) => p.header_types.flatMap((h) => h.line_items)), [groupedProjects])
+  const rowSelection = useRowSelection(allLines)
+  const [showBulkDelete, setShowBulkDelete] = useState(false)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [bulkDeleteError, setBulkDeleteError] = useState('')
+  const selectRow = rowSelection.columnProps.onSelectRow
+  const selection = {
+    ...rowSelection,
+    // Untick first so a section's rows are never listed twice, then tick if asked.
+    setMany: (ids, checked) =>
+      ids.forEach((id) => {
+        selectRow(id, false)
+        if (checked) selectRow(id, true)
+      }),
   }
 
   const resolveHeaderTotals = (headerGroup) => {
@@ -98,7 +138,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
     return (headerGroup?.line_items || []).reduce(
       (acc, item) => {
-        acc.amount += getLineAmount(item)
+        acc.amount += Number(item?.amount || 0)
         acc.paid += Number(item?.paid || 0)
         acc.due += Number(item?.due || 0)
         acc.approved += Number(item?.approved_amount || 0)
@@ -137,6 +177,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
   // Load main grouped list data
   const loadLineItemsList = useCallback(async () => {
     if (!companyId) return
+    const seq = ++requestSeq.current
     setLoading(true)
     try {
       const data = await summarizerApi.getLineItems({
@@ -149,11 +190,15 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       })
 
       const listData = Array.isArray(data) ? data : data?.data || data?.results || []
-      setGroupedProjects(listData)
+      // An older, slower response must not replace a newer one.
+      if (seq === requestSeq.current) setGroupedProjects(listData)
     } catch (err) {
       showAlert(err.message || 'Failed to fetch line items list', 'danger')
     } finally {
-      setLoading(false)
+      if (seq === requestSeq.current) {
+        setLoading(false)
+        setLoadedOnce(true)
+      }
     }
   }, [companyId, date, urlSearch, urlProject, urlHeaderType])
 
@@ -163,9 +208,11 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   useEffect(() => {
     if (!localProjects.length) return
-    const isValid = localProjects.some((p) => String(p.project_code) === String(urlProject))
-    if (!urlProject || !isValid) {
-      patchUrl({ ds_project: localProjects[0].project_code })
+    // No project means All Projects. Forcing the company's first project here hid every
+    // other site's lines, and showed "nothing found" whenever that project had none that day.
+    // Only a code that doesn't belong to this company (e.g. after switching company) is cleared.
+    if (urlProject && !localProjects.some((p) => String(p.project_code) === String(urlProject))) {
+      patchUrl({ ds_project: '' })
     }
   }, [localProjects, urlProject, patchUrl])
 
@@ -184,10 +231,59 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       setShowDeleteModal(false)
       setDeletingItem(null)
       loadLineItemsList()
+      revalidateDashboard(SUMMARIZER_ANALYTICS_ENDPOINT)
     } catch (err) {
       setDeleteError(err.message || 'Failed to delete requisition line item')
     } finally {
       setSubmittingDelete(false)
+    }
+  }
+
+  const selectedSummary = useMemo(() => {
+    const rows = rowSelection.validRows
+    const projects = new Set(
+      groupedProjects.filter((p) => p.header_types.some((h) => h.line_items.some((item) => rowSelection.validIds.includes(item.id)))).map((p) => p.project_id),
+    )
+    return {
+      count: rows.length,
+      projects: projects.size,
+      amount: rows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
+      paid: rows.reduce((sum, row) => sum + Number(row.paid || 0), 0),
+    }
+  }, [rowSelection.validRows, rowSelection.validIds, groupedProjects])
+
+  const handleBulkDeleteConfirm = async () => {
+    const ids = [...rowSelection.validIds]
+    if (!ids.length) return
+    setBulkDeleting(true)
+    setBulkDeleteError('')
+    try {
+      const result = await summarizerApi.bulkDeleteLineItems(ids)
+      const gone = new Set(result?.deleted_ids || ids)
+      // Drop the rows straight away, then let the reload bring the server's totals.
+      setGroupedProjects((projects) =>
+        projects
+          .map((project) => ({
+            ...project,
+            header_types: project.header_types
+              .map((group) => {
+                const line_items = group.line_items.filter((item) => !gone.has(item.id))
+                return line_items.length === group.line_items.length ? group : { ...group, line_items, ...sumLines(line_items) }
+              })
+              .filter((group) => group.line_items.length > 0),
+          }))
+          .filter((project) => project.header_types.length > 0),
+      )
+      if (gone.has(editingRowId)) handleCancelEdit()
+      setShowBulkDelete(false)
+      rowSelection.toggle()
+      showAlert(`Deleted ${gone.size} line item${gone.size === 1 ? '' : 's'}. Top sheet totals are updated; re-generate to refresh the summaries.`, 'success')
+      loadLineItemsList()
+      revalidateDashboard(SUMMARIZER_ANALYTICS_ENDPOINT)
+    } catch (err) {
+      setBulkDeleteError(err.message || 'Failed to delete the selected line items')
+    } finally {
+      setBulkDeleting(false)
     }
   }
 
@@ -197,6 +293,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       if (!success) return
     }
     setEditingRowId(row.id)
+    setEditStagedQty(String(Number(row.effective_staged_quantity ?? row.requisition_quantity ?? 0)))
     setEditPaidAmount(row.paid != null ? String(row.paid) : '')
     setEditApprovedAmount(row.approved_amount != null ? String(row.approved_amount) : '')
     setEditRemarks(row.remarks || '')
@@ -204,6 +301,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
   const handleCancelEdit = () => {
     setEditingRowId(null)
+    setEditStagedQty('')
     setEditPaidAmount('')
     setEditApprovedAmount('')
     setEditRemarks('')
@@ -218,7 +316,20 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       return false
     }
 
+    const row = groupedProjects.flatMap((p) => p.header_types.flatMap((h) => h.line_items)).find((item) => item.id === rowId)
+    const requested = Number(row?.requisition_quantity || 0)
+    const numericStaged = parseFloat(editStagedQty)
+    if (Number.isNaN(numericStaged) || numericStaged <= 0) {
+      showAlert('Staged quantity must be greater than zero', 'danger')
+      return false
+    }
+    if (requested > 0 && numericStaged > requested + 0.0005) {
+      showAlert(`Staged quantity cannot exceed the requisitioned ${requested}`, 'danger')
+      return false
+    }
+
     const payload = {
+      staged_quantity: Math.round(numericStaged * 1000) / 1000,
       paid: numericPaid,
       remarks: editRemarks.trim(),
     }
@@ -234,10 +345,20 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
     setRowUpdating(true)
     try {
-      await summarizerApi.updateLineItem(rowId, payload)
-      showAlert('Daily site requisition updated successfully', 'success')
+      const updated = await summarizerApi.updateLineItem(rowId, payload)
+      // Patch the row and its section in place instead of reloading every project.
+      setGroupedProjects((projects) =>
+        projects.map((project) => ({
+          ...project,
+          header_types: project.header_types.map((group) => {
+            if (!group.line_items.some((item) => item.id === rowId)) return group
+            const line_items = group.line_items.map((item) => (item.id === rowId ? { ...item, ...updated } : item))
+            return { ...group, line_items, ...sumLines(line_items) }
+          }),
+        })),
+      )
       handleCancelEdit()
-      loadLineItemsList()
+      revalidateDashboard(SUMMARIZER_ANALYTICS_ENDPOINT)
       return true
     } catch (err) {
       showAlert(err.message || 'Failed to update requisition line item', 'danger')
@@ -247,37 +368,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     }
   }
 
-  // Exports
-  const handleExport = async (format) => {
-    if (!companyId) return
-    setExportLoading(true)
-    try {
-      const response =
-        format === 'pdf'
-          ? await summarizerApi.exportLineItemPdf(date, selectedProjectFilter)
-          : await summarizerApi.exportLineItemExcel(date, selectedProjectFilter)
-
-      const blob = await response.blob()
-      const downloadUrl = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = downloadUrl
-      link.download = `Daily_Site_Requisitions_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(downloadUrl)
-      showAlert(`${format.toUpperCase()} report exported successfully`, 'success')
-    } catch (err) {
-      showAlert(err.message || 'Failed to export reports', 'danger')
-    } finally {
-      setExportLoading(false)
-    }
-  }
-
   // Fetch Table View configuration props
   const { columns, actions } = useDailySiteTableConfig({
     permissions,
     editingRowId,
+    editStagedQty,
+    setEditStagedQty,
     editPaidAmount,
     setEditPaidAmount,
     editApprovedAmount,
@@ -294,14 +390,21 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
     setShowHistoryModal,
   })
 
+  const selecting = rowSelection.active
+  const selectedIds = rowSelection.validIds
   const handleRowClick = useCallback(
     (row) => {
+      // While selecting, a row click ticks the row instead of leaving the page.
+      if (selecting) {
+        selectRow(row.id, !selectedIds.includes(row.id))
+        return
+      }
       const pk = row?.requisition_pk
       if (pk) {
         router.push(`/requisition-management/requisition-details/${pk}`)
       }
     },
-    [router],
+    [router, selecting, selectedIds, selectRow],
   )
 
   // Format filter lists for Searchable Dropdowns
@@ -379,50 +482,37 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
             </Col>
 
             {/* Action Buttons */}
-            <Col xs={12} md={6} lg={3} className="d-flex justify-content-lg-end flex-wrap gap-2">
-              {permissions.canExport && (
-                <>
-                  <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    onClick={() => handleExport('pdf')}
-                    disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:file-text-bold-duotone" className="fs-16" />
-                    PDF
-                  </AppButton>
-                  <AppButton
-                    variant="soft-success"
-                    size="sm"
-                    onClick={() => handleExport('excel')}
-                    disabled={exportLoading || groupedProjects.length === 0}
-                    className="d-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:document-bold-duotone" className="fs-16" />
-                    Excel
-                  </AppButton>
-                </>
-              )}
+            <Col xs={12} md={6} lg={3} className="d-flex justify-content-lg-end align-items-end flex-wrap gap-2">
               {permissions.canAuditViewModel && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  onClick={() => setShowModelHistoryModal(true)}
-                  className="d-flex align-items-center gap-1"
-                >
-                  <IconifyIcon icon="solar:history-bold-duotone" className="fs-16" />
+                <AppButton variant="soft-secondary" size="sm" icon="solar:history-bold-duotone" onClick={() => setShowModelHistoryModal(true)}>
                   History
                 </AppButton>
               )}
-              {permissions.canCreate && (
+              {permissions.canDelete && (
                 <AppButton
-                  variant="primary"
+                  variant={rowSelection.active ? 'danger' : 'soft-danger'}
                   size="sm"
-                  onClick={() => setShowCreateModal(true)}
-                  className="d-flex align-items-center gap-1"
+                  icon={rowSelection.active ? 'solar:close-circle-bold-duotone' : 'solar:checklist-minimalistic-bold-duotone'}
+                  onClick={rowSelection.toggle}
+                  disabled={groupedProjects.length === 0 && !rowSelection.active}
+                  title={rowSelection.active ? 'Leave selection mode' : 'Select line items to delete in bulk'}
                 >
-                  <IconifyIcon icon="solar:add-circle-bold-duotone" className="fs-16" />
+                  {rowSelection.active ? 'Done' : 'Select'}
+                </AppButton>
+              )}
+              {permissions.canExport && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:printer-2-bold-duotone"
+                  onClick={() => setShowExport(true)}
+                  disabled={groupedProjects.length === 0}
+                >
+                  Export
+                </AppButton>
+              )}
+              {permissions.canCreate && (
+                <AppButton variant="primary" size="sm" icon="solar:add-circle-bold-duotone" onClick={() => setShowCreateModal(true)}>
                   Add Item
                 </AppButton>
               )}
@@ -432,12 +522,20 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
       </Card>
 
       {/* --- Main List Area --- */}
-      {loading ? (
+      {loading && !loadedOnce ? (
         <Card className="rs-card">
-          <Card.Body>
-            <div className="rs-state-box">
-              <Spinner animation="border" variant="primary" className="mb-2" />
-              <div className="rs-state-desc mb-0">Loading daily site requisitions...</div>
+          <Card.Body className="p-3">
+            <div className="rs-forge__skeleton rs-forge__skeleton--standalone" aria-label="Loading daily site requisitions">
+              {[0, 1, 2, 3, 4].map((row) => (
+                <div key={row} className="rs-forge__skeleton-row">
+                  <span style={{ width: '10%' }} />
+                  <span style={{ width: '12%' }} />
+                  <span style={{ width: `${34 - row * 4}%` }} />
+                  <span style={{ width: '9%' }} />
+                  <span style={{ width: '10%' }} />
+                  <span style={{ width: '10%' }} />
+                </div>
+              ))}
             </div>
           </Card.Body>
         </Card>
@@ -467,22 +565,16 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
           </Card.Body>
         </Card>
       ) : (
-        <div className="d-flex flex-column gap-3">
+        <div className={`d-flex flex-column gap-3 ${loading ? 'rs-refreshing' : ''}`}>
           {groupedProjects.map((projectGroup) => {
             const projectTotals = resolveProjectTotals(projectGroup)
-            const hasActions = actions.length > 0
-            const footerCells = [
-              { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-              { content: formatAmount(projectTotals.amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
-              { content: formatAmount(projectTotals.paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
-              { content: formatAmount(projectTotals.due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
-              { content: formatAmount(projectTotals.approved), align: 'end', className: 'fw-semibold' },
-              { content: '—', className: 'text-muted' },
-              ...(hasActions ? [{ content: null }] : []),
-            ]
+            const projectLines = projectGroup.header_types.flatMap((group) => group.line_items)
+            const tableColumns = rowSelection.active ? [sectionSelectionColumn(selection, projectLines), ...columns] : columns
+            const footerCells = buildTotalsFooter(tableColumns, projectTotals, 'Grand Total', actions.length > 0)
+            const partialLines = projectGroup.header_types.reduce((n, group) => n + group.line_items.filter((item) => item.is_partial).length, 0)
 
             return (
-              <Card key={projectGroup.project_id} className="rs-card rs-project-card overflow-hidden">
+              <Card key={projectGroup.project_id} className={`rs-card rs-project-card overflow-hidden ${rowSelection.active ? 'rs-selecting' : ''}`}>
                 {/* Project Card Header */}
                 <div className="rs-project-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                   <div className="d-flex align-items-center gap-2">
@@ -496,11 +588,17 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                   </div>
                   <div className="d-flex align-items-center gap-2 small">
                     <span className="text-muted">Total:</span>
-                    <span className="fw-bold text-primary font-monospace">৳{formatAmount(projectTotals.amount)}</span>
+                    <span className="fw-bold text-primary rs-num">{formatTaka(projectTotals.amount)}</span>
                     <span className="text-muted ms-2">Paid:</span>
-                    <span className="fw-bold text-success font-monospace">৳{formatAmount(projectTotals.paid)}</span>
+                    <span className="fw-bold text-success rs-num">{formatTaka(projectTotals.paid)}</span>
                     <span className="text-muted ms-2">Due:</span>
-                    <span className="fw-bold text-danger font-monospace">৳{formatAmount(projectTotals.due)}</span>
+                    <span className="fw-bold text-danger rs-num">{formatTaka(projectTotals.due)}</span>
+                    {partialLines > 0 && (
+                      <span className="rs-partial-badge ms-2" title="Lines staged below the requisitioned quantity">
+                        <IconifyIcon icon="solar:scissors-linear" />
+                        {partialLines} partially staged
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -514,7 +612,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                           project_name: projectGroup.project_name,
                           project_id: projectGroup.project_id,
                         }))}
-                        columns={columns}
+                        columns={rowSelection.active ? [sectionSelectionColumn(selection, headerGroup.line_items), ...columns] : columns}
                         actions={actions}
                         loading={false}
                         onRowClick={handleRowClick}
@@ -525,7 +623,7 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
 
                   <div className="mt-3">
                     <BorderedTable
-                      columns={columns}
+                      columns={tableColumns}
                       data={[]}
                       actions={actions}
                       loading={false}
@@ -542,13 +640,54 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         </div>
       )}
 
+      {rowSelection.active && (
+        <BulkDeleteBar
+          count={selectedSummary.count}
+          projects={selectedSummary.projects}
+          amount={selectedSummary.amount}
+          total={allLines.length}
+          onSelectAll={() => rowSelection.columnProps.onSelectAll(true)}
+          onClear={rowSelection.clear}
+          onExit={rowSelection.toggle}
+          onDelete={() => setShowBulkDelete(true)}
+        />
+      )}
+
+      <DeleteConfirmModal
+        show={showBulkDelete}
+        onHide={() => {
+          if (bulkDeleting) return
+          setShowBulkDelete(false)
+          setBulkDeleteError('')
+        }}
+        onConfirm={handleBulkDeleteConfirm}
+        title={`Delete ${selectedSummary.count} line item${selectedSummary.count === 1 ? '' : 's'}`}
+        message={`These lines come off the ${date} sheet for ${selectedSummary.projects} project${selectedSummary.projects === 1 ? '' : 's'}. Top sheet totals are recalculated and their summaries marked out of date.`}
+        itemName={`Amount ${formatTaka(selectedSummary.amount)}${selectedSummary.paid > 0 ? ` · already paid ${formatTaka(selectedSummary.paid)}` : ''}`}
+        submitting={bulkDeleting}
+        error={bulkDeleteError}
+      />
+
       {/* CREATE MODAL */}
       <CreateLineItemModal
         show={showCreateModal}
         onHide={() => setShowCreateModal(false)}
-        onSave={loadLineItemsList}
+        onSave={() => {
+          loadLineItemsList()
+          revalidateDashboard(SUMMARIZER_ANALYTICS_ENDPOINT)
+        }}
         companyId={companyId}
         headerTypeChoices={headerTypeChoices}
+      />
+
+      <ExportStudioModal
+        show={showExport}
+        onHide={() => setShowExport(false)}
+        kind="daily-site"
+        date={date}
+        projectCode={selectedProjectFilter}
+        title={`Daily Site Requisitions${localProjects.find((p) => String(p.project_code) === String(selectedProjectFilter))?.project_name ? ` · ${localProjects.find((p) => String(p.project_code) === String(selectedProjectFilter)).project_name}` : ''}`}
+        permissions={permissions}
       />
 
       {/* DELETE MODAL */}

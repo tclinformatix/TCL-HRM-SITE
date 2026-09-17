@@ -40,8 +40,10 @@ export const saveBlob = (blob, filename) => {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  // Give the browser a moment to start the download before releasing the URL.
-  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000)
+  // Release the URL well after the download starts. Browsers that ask where to save
+  // (Firefox, or Chrome with "Ask where to save") only read the blob once the user
+  // picks a folder, and a URL revoked before that saves a UUID-named, empty file.
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 60000)
 }
 
 /**

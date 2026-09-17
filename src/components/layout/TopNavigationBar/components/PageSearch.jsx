@@ -863,32 +863,6 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
   },
 
   // ====================================================
-  // ---------- REQUISITION MANAGEMENT MODULE TABS -------
-  // ====================================================
-  {
-    key: 'tab-top-sheet',
-    label: 'Top Sheet (Requisition Summarizer)',
-    url: '/requisition-management/requisition-summarizer?tab=top-sheet',
-    module: 'Requisition Management',
-    moduleKey: 'requisition-management',
-    parentKey: 'requisition-summarizer',
-    breadcrumbs: ['Requisition Management', 'Requisition Summarizer', 'Top Sheet'],
-    icon: 'solar:layers-minimalistic-broken',
-    searchTerms: 'top sheet requisition summarizer summary daily purchase allocation'
-  },
-  {
-    key: 'tab-daily-site-requisitions',
-    label: 'Daily Site Requisitions',
-    url: '/requisition-management/requisition-summarizer?tab=daily-site-requisitions',
-    module: 'Requisition Management',
-    moduleKey: 'requisition-management',
-    parentKey: 'requisition-summarizer',
-    breadcrumbs: ['Requisition Management', 'Requisition Summarizer', 'Daily Site Requisitions'],
-    icon: 'solar:clipboard-list-broken',
-    searchTerms: 'daily site requisitions site materials demand items project requisition'
-  },
-
-  // ====================================================
   // ---------- PLANNING & FORECASTING MODULE TABS ------
   // ====================================================
 

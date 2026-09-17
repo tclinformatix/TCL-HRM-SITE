@@ -103,14 +103,12 @@ export const voucherApi = {
   },
 
   /**
-   * What this user may do to a voucher in this company, and which statuses the list should
-   * open on.
+   * What this user may do to a voucher in this company.
    *
    * There is no separate "post" permission — `voucher-management.submit` covers raising a
    * voucher, and a voucher reaches POSTED when its last signatory approves it. So posting
    * power is being a signatory on the company's voucher chain, which only the backend can
-   * answer. The page uses `default_statuses` to seed its filter: drafts for a submitter,
-   * submitted-and-reversed for someone who posts.
+   * answer.
    */
   getWorkflowRole: async (companyId) => {
     const response = await fetch(

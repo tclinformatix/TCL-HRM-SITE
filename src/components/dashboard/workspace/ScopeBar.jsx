@@ -92,7 +92,7 @@ const ScopeBar = ({
 
   return (
     <div className="border-top px-3 py-2">
-      <Row className="g-2 align-items-end">
+      <Row className="g-2 align-items-center">
         {show.company && (
           <Col xs={12} sm={6} md={4} xl={2}>
             <CompanyFilter
@@ -161,15 +161,14 @@ const ScopeBar = ({
         )}
 
         {show.range && (
-          // Its own row until `xxl`, and this is a laptop fix rather than a
-          // phone one. The seven presets need about 470px; at 1366 -- the
-          // commonest laptop width -- three dropdowns took half the strip and
-          // left the pills ~460px, so every two-word label ("This week", "Last
-          // 90 days") wrapped and the strip grew to two ragged lines of
-          // half-height buttons. Given a row of their own they sit on one line
-          // from 992px up, and below that they were already wrapping to a row
-          // anyway.
-          <Col xs={12} xxl className="d-flex justify-content-xxl-end">
+          // Sized to its content from `lg`, and pushed right. The seven presets
+          // need about 470px; squeezed into a fixed-width column at 1366, every
+          // two-word label ("This week", "Last 90 days") wrapped inside its
+          // button. An `auto` column is never narrower than its pills, so the
+          // row's own wrapping does the deciding: beside the dropdowns on one
+          // line when they fit (Finance's single company picker always does),
+          // onto a line of their own when they do not (HR's four dropdowns).
+          <Col xs={12} lg="auto" className="ms-lg-auto">
             <RangeControl {...range} />
           </Col>
         )}

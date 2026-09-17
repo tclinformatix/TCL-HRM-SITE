@@ -203,7 +203,7 @@ export const AddEmployeesModal = ({ show, onHide, payrollRunId, locations = [], 
                                     <td className="fw-medium">{candidate.employee_full_name}</td>
                                     <td className="text-muted">{candidate.department}</td>
                                     <td className="text-muted">{candidate.designation}</td>
-                                    <td className="text-muted">{candidate.working_location}</td>
+                                    <td className="text-muted">{candidate.payroll_location || candidate.working_location}</td>
                                 </tr>
                             ))}
                         </tbody>
