@@ -701,7 +701,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   }, [valuationData, valuationItems.length, valuationPage])
 
   return (
-    <div className="p-3">
+    <div className="px-3 pt-2 pb-3">
       {/* Import Google Font for Ultra Premium Analytics Feel */}
 
       <style>{`
