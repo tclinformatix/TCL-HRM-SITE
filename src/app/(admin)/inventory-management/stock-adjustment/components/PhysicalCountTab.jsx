@@ -172,7 +172,7 @@ const PhysicalCountTab = ({ companyId, companyOptions = [], onCompanyChange, uiP
   })
 
   return (
-    <div className="p-3">
+    <div>
       <PhysicalCountFilters
         companyOptions={companyOptions}
         company={company}

@@ -47,7 +47,7 @@ const DebitNoteFilters = ({
   const handleRemoveFilter = (key) => handleFilterChange(key, '')
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter} sticky={false}>
+    <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={3} className="d-flex">

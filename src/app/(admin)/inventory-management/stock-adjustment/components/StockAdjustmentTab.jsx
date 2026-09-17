@@ -122,7 +122,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   })
 
   return (
-    <div className="p-3">
+    <div>
       <div className="d-flex flex-column gap-3">
         <StockAdjustmentFilters
           filters={activeFilters}
