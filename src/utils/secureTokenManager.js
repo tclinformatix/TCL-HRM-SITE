@@ -226,9 +226,9 @@ const parseJWT = (token) => {
 }
 
 /**
- * Check if JWT token is expired
+ * Check if JWT token is expired (with 5-second grace buffer)
  */
-const isTokenExpired = (token) => {
+export const isTokenExpired = (token) => {
   if (!token) return true
 
   const payload = parseJWT(token)
@@ -236,7 +236,7 @@ const isTokenExpired = (token) => {
 
   const expiryTime = payload.exp * 1000
   const currentTime = Date.now()
-  const buffer = 30000 // 30 seconds
+  const buffer = 5000 // 5 seconds
 
   return currentTime >= expiryTime - buffer
 }
@@ -553,49 +553,59 @@ export const authManager = {
     }
   },
 
+  isTokenExpired: (token) => isTokenExpired(token),
+
   /**
-   * Ensure valid session - auto-refreshes if needed
-   * Returns true if session is valid, false otherwise
+   * Ensure valid session
+   * 1. Check if access token is available and not expired
+   * 2. If missing/expired, check if refresh token is available and generate new access token
+   * 3. If neither found or refresh fails, redirect user to login page
    */
   ensureValidSession: async () => {
+    // Step 1: Check if access token is available and not expired
     const rawAccessToken = authManager.getRawAccessToken()
-    const refreshToken = authManager.getRefreshToken()
-
-    // No tokens at all - not authenticated
-    if (!rawAccessToken && !refreshToken) {
-      return false
-    }
-
-    // Check if access token is valid and not expiring soon (60-second safety buffer)
-    const payload = parseJWT(rawAccessToken)
-    const isExpiringSoon = payload && payload.exp ? (payload.exp * 1000 - Date.now() < 60 * 1000) : true
-
-    if (rawAccessToken && !isExpiringSoon && !isTokenExpired(rawAccessToken)) {
+    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return true
     }
 
-    // Access token expired/expiring - try to refresh using refresh token
-    if (refreshToken) {
+    // Step 2: If access token not found or expired, check if refresh token is available
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
       const refreshed = await refreshAccessToken()
-      return refreshed
+      if (refreshed) {
+        return true
+      }
     }
 
+    // Step 3: If neither found or refresh fails, redirect user to login page
+    authManager.handleSessionExpired(true)
     return false
   },
 
   /**
-   * Get valid access token, auto-refreshing via refresh token if expired
+   * Get valid access token
+   * 1. Check if access token is available and not expired
+   * 2. If missing/expired, check if refresh token is available and generate new access token
+   * 3. If neither found or refresh fails, redirect user to login page
    */
   getValidAccessToken: async () => {
+    // Step 1: Check if access token is available and not expired
     const rawAccessToken = authManager.getRawAccessToken()
     if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return rawAccessToken
     }
 
-    const refreshed = await refreshAccessToken()
-    if (refreshed) {
-      return authManager.getAccessToken() || authManager.getRawAccessToken()
+    // Step 2: If access token not found or expired, check if refresh token is available
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        return authManager.getAccessToken() || authManager.getRawAccessToken()
+      }
     }
+
+    // Step 3: If neither found or refresh fails, redirect user to login page
+    authManager.handleSessionExpired(true)
     return null
   },
 
@@ -673,7 +683,7 @@ export const refreshAccessToken = async () => {
  * Call this periodically to keep tokens fresh
  */
 export const proactiveTokenRefresh = async () => {
-  const accessToken = authManager.getAccessToken()
+  const accessToken = authManager.getAccessToken() || authManager.getRawAccessToken()
 
   if (!accessToken) return false
 
@@ -684,11 +694,14 @@ export const proactiveTokenRefresh = async () => {
   const currentTime = Date.now()
   const timeUntilExpiry = expiryTime - currentTime
 
-  // Refresh if less than 5 minutes remaining
-  const REFRESH_THRESHOLD = 5 * 60 * 1000 // 5 minutes
+  // Proactively refresh only if less than 30 seconds remaining before expiration
+  const REFRESH_THRESHOLD = 30 * 1000 // 30 seconds
 
   if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {
-    return await refreshAccessToken()
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
+      return await refreshAccessToken()
+    }
   }
 
   return true
@@ -820,14 +833,20 @@ if (isBrowser && typeof window.fetch === 'function') {
     }
 
     const currentAuth = headers.get('Authorization') || headers.get('authorization')
-    const isAuthInvalidOrMissing =
+    let isAuthInvalidOrMissing =
       !currentAuth ||
       currentAuth === 'Bearer null' ||
       currentAuth === 'Bearer undefined' ||
       currentAuth.trim() === 'Bearer'
 
-    // If Authorization is invalid/null/missing OR currently expired in storage, obtain a fresh token
-    if (isAuthInvalidOrMissing || !authManager.isAuthenticated()) {
+    if (!isAuthInvalidOrMissing && currentAuth.startsWith('Bearer ')) {
+      const existingToken = currentAuth.substring(7).trim()
+      if (isTokenExpired(existingToken)) {
+        isAuthInvalidOrMissing = true
+      }
+    }
+
+    if (isAuthInvalidOrMissing) {
       const validToken = await authManager.getValidAccessToken()
       if (validToken) {
         headers.set('Authorization', `Bearer ${validToken}`)

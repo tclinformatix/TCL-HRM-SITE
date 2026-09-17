@@ -705,7 +705,7 @@ const CreatePurchaseOrderModal = ({
                         creationType === 'from_requisition' ? 'Type search term to load Requisitions...' : 'No matching raised requisitions found.'
                       }
                       onSearchChange={
-                        creationType === 'from_requisition'
+                        ['from_requisition', 'from_raised_po'].includes(creationType)
                           ? handleRequisitionSearchDebounced
                           : undefined
                       }
