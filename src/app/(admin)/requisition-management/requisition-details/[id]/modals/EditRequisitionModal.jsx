@@ -11,6 +11,7 @@ import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
 import { useModulePermissions } from '@/hooks/useModulePermissions'
 import { costCenterApi } from '../../../../accounting/accounting-configuration/utils/costCenterApi'
 import { warehouseApi } from '../../../../inventory-management/warehouse-management/utils/warehouseApi'
+import { showToast } from '@/utils/toast'
 
 const toWarehouseOpt = (w) => ({ value: w.id, label: `${w.name} (${w.code})` })
 const toCostCenterOpt = (c) => ({
@@ -124,6 +125,10 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (!form.cost_center) {
+      showToast('Cost center is required for a requisition.', 'danger')
+      return
+    }
     const payload = {
       priority: form.priority || undefined,
       cost_center: form.cost_center || null,
@@ -183,6 +188,7 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
               <CreatableSearchSelect
                 label="Cost Center"
                 name="cost_center"
+                required
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}

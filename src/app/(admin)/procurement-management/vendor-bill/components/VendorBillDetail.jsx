@@ -23,7 +23,90 @@ const CONFIRM_COPY = {
   },
 }
 
-const lineItemColumns = [
+const num = (v) => Number(v || 0)
+const differs = (a, b) => Math.abs(num(a) - num(b)) > 0.0005
+
+/** Deduction amounts read as negative: "− 1,200.000". */
+const Deduction = ({ value, title }) => (
+  num(value) === 0
+    ? <span className="font-monospace text-muted">—</span>
+    : <span className="font-monospace text-danger" title={title}>− {fmt(value)}</span>
+)
+
+/**
+ * Line columns: the invoice figures, then every deduction and charge that makes up what the
+ * line owes — discount, one column per PO charge/deduction on the bill (the line's share), VAT
+ * added and AIT withheld — ending in the line's net payable.
+ */
+const buildLineItemColumns = (adjustments = []) => [
+  ...lineIdentityColumns,
+  {
+    key: 'gross',
+    label: 'Gross',
+    align: 'end',
+    width: 120,
+    render: (_, row) => <span className="font-monospace">{fmt(num(row.billed_quantity) * num(row.invoice_unit_price))}</span>,
+  },
+  {
+    key: 'discount_amount',
+    label: 'Discount',
+    align: 'end',
+    width: 120,
+    render: (value, row) => {
+      const expected = row.expected_discount_amount
+      const off = expected != null && differs(value, expected)
+      return (
+        <span className={off ? 'fw-semibold text-warning-emphasis' : ''}>
+          <Deduction value={value} title={off ? `PO share: ${fmt(expected)} — the difference posts as price variance` : undefined} />
+        </span>
+      )
+    },
+  },
+  ...adjustments.map((adj) => {
+    const isDeduct = adj.direction === 'DEDUCT'
+    return {
+      key: `adj_${adj.id}`,
+      label: `${isDeduct ? '−' : '+'} ${adj.name}`,
+      align: 'end',
+      width: 130,
+      render: (_, row) => {
+        const share = row.adjustment_shares?.[String(adj.id)]
+        if (share == null) return <span className="text-muted">—</span>
+        return isDeduct
+          ? <Deduction value={share} />
+          : <span className="font-monospace text-success">{num(share) === 0 ? '—' : `+ ${fmt(share)}`}</span>
+      },
+    }
+  }),
+  {
+    key: 'vat_amount',
+    label: '+ VAT',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'ait_amount',
+    label: '− AIT',
+    align: 'end',
+    width: 110,
+    render: (value) => <Deduction value={value} title="Withheld from the supplier payment" />,
+  },
+  {
+    key: 'net_amount',
+    label: 'Net Payable',
+    align: 'end',
+    width: 140,
+    render: (value, row) => (
+      <span className="font-monospace fw-semibold" title="Gross − discount ± charges/deductions + VAT − AIT">
+        {fmt(value ?? row.line_total)}
+      </span>
+    ),
+  },
+  matchColumn,
+]
+
+const lineIdentityColumns = [
   {
     key: 'line_no',
     label: '#',
@@ -61,41 +144,28 @@ const lineItemColumns = [
     label: 'Inv. Price',
     align: 'end',
     width: 120,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'vat_amount',
-    label: 'VAT',
-    align: 'end',
-    width: 110,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'ait_amount',
-    label: 'AIT',
-    align: 'end',
-    width: 110,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'line_total',
-    label: 'Line Total',
-    align: 'end',
-    width: 130,
-    render: (value) => <span className="font-monospace fw-semibold">{fmt(value)}</span>,
-  },
-  {
-    key: 'line_match_status',
-    label: 'Match',
-    align: 'center',
-    width: 120,
     render: (value, row) => (
-      <Badge bg={MATCH_COLORS[value] || 'secondary'}>
-        {row.match_status_display || value || '—'}
-      </Badge>
+      <span
+        className={`font-monospace ${differs(value, row.po_unit_price) && row.charge_type === 'GOODS' ? 'fw-semibold text-warning-emphasis' : ''}`}
+        title={row.charge_type === 'GOODS' ? `PO price: ${fmt(row.po_unit_price)}` : undefined}
+      >
+        {fmt(value)}
+      </span>
     ),
   },
 ]
+
+const matchColumn = {
+  key: 'line_match_status',
+  label: 'Match',
+  align: 'center',
+  width: 120,
+  render: (value, row) => (
+    <Badge bg={MATCH_COLORS[value] || 'secondary'}>
+      {row.match_status_display || value || '—'}
+    </Badge>
+  ),
+}
 
 const adjustmentColumns = [
   {
@@ -255,6 +325,36 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
 
   const lifecycleActions = uiPermissions.canUpdate ? allowedActions(bill) : []
   const lineItems = bill.line_items || []
+  const billAdjustments = bill.adjustments || []
+  const lineItemColumns = buildLineItemColumns(billAdjustments)
+  const sumOf = (pick) => lineItems.reduce((acc, row) => acc + num(pick(row)), 0)
+  const unplanned = num(bill.other_charges)
+  const lineFooterCells = lineItems.length ? [
+    { content: <span className="fw-semibold">Totals</span>, colSpan: lineIdentityColumns.length, align: 'end' },
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => num(r.billed_quantity) * num(r.invoice_unit_price)))}</span>, align: 'end' },
+    { content: <span className="fw-semibold"><Deduction value={sumOf((r) => r.discount_amount)} /></span>, align: 'end' },
+    ...billAdjustments.map((adj) => ({
+      content: (
+        <span className="fw-semibold">
+          {adj.direction === 'DEDUCT'
+            ? <Deduction value={adj.amount} />
+            : <span className="font-monospace text-success">+ {fmt(adj.amount)}</span>}
+        </span>
+      ),
+      align: 'end',
+    })),
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => r.vat_amount))}</span>, align: 'end' },
+    { content: <span className="fw-semibold"><Deduction value={sumOf((r) => r.ait_amount)} /></span>, align: 'end' },
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => r.net_amount ?? r.line_total))}</span>, align: 'end' },
+    {
+      content: unplanned ? (
+        <span className="small text-muted" title="Unplanned charges are not on any line; they post to price variance">
+          {unplanned > 0 ? '+' : '−'} {fmt(Math.abs(unplanned))} unplanned = {fmt(bill.total_payable)}
+        </span>
+      ) : null,
+      align: 'center',
+    },
+  ] : null
   const taxSummary = bill.tax_summary
   const taxLines = taxSummary?.lines || []
   const matchSummary = match?.summary || {}
@@ -401,7 +501,34 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
               <DetailsField label="PO Value" value={fmt(matchSummary.po_value)} fontMonospace />
               <DetailsField label="Received Value" value={fmt(matchSummary.received_value)} fontMonospace />
               <DetailsField label="Invoice Value" value={fmt(matchSummary.invoice_value)} fontMonospace />
-              <DetailsField label="Price Variance" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
+              <DetailsField label="Price Variance (total)" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
+              {matchSummary.variance_breakdown && (
+                <Col xs={12}>
+                  <div className="border rounded p-2 bg-light-subtle">
+                    <div className="small fw-semibold text-dark mb-1">
+                      Where the variance comes from <span className="text-muted fw-normal">(+ unfavourable / − favourable)</span>
+                    </div>
+                    <div className="d-flex flex-wrap gap-3 small">
+                      {[
+                        ['Unit price', matchSummary.variance_breakdown.unit_price, 'Invoice price vs PO price × billed quantity'],
+                        ['Discount', matchSummary.variance_breakdown.discount, 'Discount on the invoice vs the PO share'],
+                        ['Charges / deductions', matchSummary.variance_breakdown.adjustments, 'Item-cost PO adjustments invoiced differently from their PO share'],
+                        ['Unplanned charges', matchSummary.variance_breakdown.other_charges, 'Charges not on the PO'],
+                        ['FX & rounding (base)', matchSummary.variance_breakdown.fx_and_rounding_base, 'Receipt vs bill exchange rate and unit-cost rounding'],
+                      ].map(([label, value, hint]) => (
+                        <span key={label} title={hint}>
+                          <span className="text-muted">{label}: </span>
+                          <span className={`font-monospace ${differs(value, 0) ? 'fw-semibold text-warning-emphasis' : ''}`}>{fmt(value)}</span>
+                        </span>
+                      ))}
+                      <span title="Purchase price variance the vendor bill voucher will post, in base currency">
+                        <span className="text-muted">PPV to post (base): </span>
+                        <span className="font-monospace fw-semibold">{fmt(matchSummary.variance_breakdown.ppv_base)}</span>
+                      </span>
+                    </div>
+                  </div>
+                </Col>
+              )}
               {matchSummary.po_expected_payable != null && (
                 <>
                   <DetailsField label="Payable per PO Terms" value={fmt(matchSummary.po_expected_payable)} fontMonospace />
@@ -442,6 +569,7 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             showSerial={false}
             bordered
             emptyText="No line items."
+            footerCells={lineFooterCells}
           />
         </Col>
 

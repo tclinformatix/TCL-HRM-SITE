@@ -39,6 +39,15 @@ const DefaultRateStatus = ({ lines, field, rate }) => {
   )
 }
 
+/** A raise shows its requisition too, so it can be found by either number. */
+const sourceOption = (r) => {
+  const main = r.raised_no || r.raised_for_po_no || r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || String(r.id)
+  return {
+    value: String(r.id),
+    label: r.raised_no && r.requisition_no ? `${main} · ${r.requisition_no}` : main,
+  }
+}
+
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
 const quillModules = {
@@ -101,16 +110,29 @@ const CreatePurchaseOrderModal = ({
   const [lineItems, setLineItems] = useState([])
 
   const searchTimeoutRef = useRef(null)
+  const searchSeqRef = useRef(0)
   const initialRaisedForPoOptionsRef = useRef([])
+  const selectedSourceOptionRef = useRef(null)
+
+  // Replacing the options must not drop the source that is already selected.
+  const setSourceOptions = useCallback((options) => {
+    const selected = selectedSourceOptionRef.current
+    if (selected && !options.some((o) => o.value === selected.value)) {
+      setRaisedForPoOptions([selected, ...options])
+    } else {
+      setRaisedForPoOptions(options)
+    }
+  }, [])
 
   // Fetch requisition list on search change
   const handleRequisitionSearch = useCallback(async (searchKeyword) => {
     if (!companyId) return
+    const seq = ++searchSeqRef.current
     if (!searchKeyword || !searchKeyword.trim()) {
       if (creationType === 'from_raised_po') {
-        setRaisedForPoOptions(initialRaisedForPoOptionsRef.current || [])
+        setSourceOptions(initialRaisedForPoOptionsRef.current || [])
       } else {
-        setRaisedForPoOptions([])
+        setSourceOptions([])
       }
       return
     }
@@ -118,24 +140,21 @@ const CreatePurchaseOrderModal = ({
     try {
       const response = await purchaseOrderApi.getRequisitionList({
         company_id: companyId,
-        search: searchKeyword,
+        search: searchKeyword.trim(),
         po_creation_type: creationType,
       })
+      // A slower, older search must not overwrite the results of a newer one.
+      if (seq !== searchSeqRef.current) return
 
       const list = Array.isArray(response)
         ? response
         : (response?.requisition || response?.raised_for_po || response?.results || [])
 
-      setRaisedForPoOptions(
-        list.map((item) => ({
-          value: String(item.id),
-          label: item.raised_no || item.raised_for_po_no || item.po_no || item.purchase_order_no || item.requisition_no || item.requisition_number || String(item.id),
-        }))
-      )
+      setSourceOptions(list.map(sourceOption))
     } catch (err) {
       console.error('Failed to search options:', err)
     }
-  }, [companyId, creationType])
+  }, [companyId, creationType, setSourceOptions])
 
   const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
     if (searchTimeoutRef.current) {
@@ -243,16 +262,12 @@ const CreatePurchaseOrderModal = ({
 
       // Populate raised_for_po options from utils if from_raised_po
       if (mode === 'from_raised_po') {
-        const rawRaisedForPos = data?.raised_for_po || []
-        const mapped = rawRaisedForPos.map((r) => ({
-          value: String(r.id),
-          label: r.raised_no || r.raised_for_po_no || r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || String(r.id),
-        }))
+        const mapped = (data?.raised_for_po || []).map(sourceOption)
         initialRaisedForPoOptionsRef.current = mapped
-        setRaisedForPoOptions(mapped)
+        setSourceOptions(mapped)
       } else {
         initialRaisedForPoOptionsRef.current = []
-        setRaisedForPoOptions([])
+        setSourceOptions([])
       }
 
       // Map terms and conditions
@@ -262,11 +277,16 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }, [companyId])
+  }, [companyId, setSourceOptions])
 
   // Fetch requisition lines when a Requisition No is selected
   const handleRaisedForPoChange = useCallback(async (val, overrideMode) => {
     setRaisedForPoId(val)
+    if (!val) {
+      selectedSourceOptionRef.current = null
+    } else if (selectedSourceOptionRef.current?.value !== String(val)) {
+      selectedSourceOptionRef.current = raisedForPoOptions.find((o) => o.value === String(val)) || null
+    }
     if (!val) {
       setLineItems([])
       return
@@ -344,7 +364,7 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }, [companyId, creationType, defaultVatPercent, defaultAitPercent])
+  }, [companyId, creationType, defaultVatPercent, defaultAitPercent, raisedForPoOptions])
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -355,12 +375,13 @@ const CreatePurchaseOrderModal = ({
 
       setCreationType(mode)
       setRaisedForPoId(sourceId)
+      searchSeqRef.current += 1
 
       if (sourceId && sourceLabel) {
-        setRaisedForPoOptions([
-          { value: String(sourceId), label: sourceLabel }
-        ])
+        selectedSourceOptionRef.current = { value: String(sourceId), label: sourceLabel }
+        setRaisedForPoOptions([selectedSourceOptionRef.current])
       } else {
+        selectedSourceOptionRef.current = null
         setRaisedForPoOptions([])
       }
 
@@ -681,6 +702,8 @@ const CreatePurchaseOrderModal = ({
                       const mode = e.target.value
                       setCreationType(mode)
                       setRaisedForPoId('')
+                      selectedSourceOptionRef.current = null
+                      searchSeqRef.current += 1
                       if (mode === 'direct') {
                         setLineItems([
                           {

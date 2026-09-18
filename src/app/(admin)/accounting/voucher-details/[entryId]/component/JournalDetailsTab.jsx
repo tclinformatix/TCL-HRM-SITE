@@ -7,6 +7,7 @@ import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/vo
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
 import EntryInfoSection from './EntryInfoSection'
+import VoucherAttachmentsSection from './VoucherAttachmentsSection'
 import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -724,6 +725,16 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
                 </Button>
               ) : null
             }
+          />
+        </Col>
+
+        {/* ── Supporting documents ───────────────────────────── */}
+        <Col xs={12}>
+          <VoucherAttachmentsSection
+            entryId={entry.id}
+            voucherStatus={entry.status}
+            can={can}
+            showAlert={showAlert}
           />
         </Col>
 

@@ -33,6 +33,8 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
 import RaiseLineItemsForPoModal from './modals/RaiseLineItemsForPoModal'
+import AdjustQuantitiesModal from './modals/AdjustQuantitiesModal'
+import QuantityAdjustmentHistoryModal from './modals/QuantityAdjustmentHistoryModal'
 
 // ── Page Component ─────────────────────────────────────────────────────────
 const RequisitionDetailsPage = () => {
@@ -91,6 +93,8 @@ const RequisitionDetailsPage = () => {
   const itemRequisitionHistoryModal = useModal()
   const summaryModal = useModal()
   const raiseForPoModal = useModal()
+  const adjustQtyModal = useModal()
+  const adjustHistoryModal = useModal()
 
   // ── Data state ─────────────────────────────────────────────────────────
   const [requisition, setRequisition] = useState(null)
@@ -112,6 +116,7 @@ const RequisitionDetailsPage = () => {
   const [raisingForPo, setRaisingForPo] = useState(false)
   const [raiseForPoError, setRaiseForPoError] = useTimedState('')
   const [selectionMode, setSelectionMode] = useState(null)
+  const [adjustingQty, setAdjustingQty] = useState(false)
 
   // Clear selection when mode changes
   useEffect(() => {
@@ -124,6 +129,8 @@ const RequisitionDetailsPage = () => {
   const canDelete = Boolean(uiPermissions.canDelete && requisition?.can_delete)
   const canShowAddToSummary = ['APPROVED', 'SUBMITTED'].includes(requisition?.requisition_status)
   const canShowRaiseForPo = uiPermissions.canRaisePo
+  // The server decides: only the signatory whose approval is pending, while SUBMITTED.
+  const canAdjustQuantities = Boolean(requisition?.can_adjust_quantities)
 
   // ── Fetch helpers ──────────────────────────────────────────────────────
   const fetchRequisition = useCallback(async () => {
@@ -425,6 +432,27 @@ const RequisitionDetailsPage = () => {
     [id, selectedLineIds, requisition, router, fetchRequisition, fetchLineItems, raiseForPoModal, setRaiseForPoError],
   )
 
+  const handleAdjustQuantities = useCallback(
+    async (payload) => {
+      setAdjustingQty(true)
+      try {
+        const result = await detailsApi.adjustLineQuantities(id, payload)
+        adjustQtyModal.hide()
+        showToast(result?.message || 'Quantities adjusted.', 'success')
+        // Budget warnings: [{ type, line_id, message }]
+        ;(result?.warnings || []).forEach((w) => showToast(w?.message || String(w), 'warning'))
+        await Promise.all([fetchLineItems(), fetchRequisition()])
+      } catch (err) {
+        showToast(err.message || 'Failed to adjust quantities.', 'danger')
+      } finally {
+        setAdjustingQty(false)
+      }
+    },
+    [id, adjustQtyModal, fetchLineItems, fetchRequisition],
+  )
+
+  const fetchQuantityAdjustments = useCallback(() => detailsApi.getQuantityAdjustments(id), [id])
+
   // ── Loading gate ───────────────────────────────────────────────────────
   if (permissionsLoading || loadingDetail) {
     return (
@@ -710,6 +738,10 @@ const RequisitionDetailsPage = () => {
                 }}
                 onRefreshBudget={handleRefreshBudget}
                 canRefreshBudget={requisition?.requisition_status === 'DRAFT'}
+                canAdjustQuantities={canAdjustQuantities}
+                onAdjustQuantities={adjustQtyModal.show}
+                adjustmentCount={requisition?.quantity_adjustment_count ?? 0}
+                onViewAdjustments={adjustHistoryModal.show}
               />
             </Col>
 
@@ -896,6 +928,20 @@ const RequisitionDetailsPage = () => {
             </AppButton>
           </Modal.Footer>
         </Modal>
+
+        <AdjustQuantitiesModal
+          show={adjustQtyModal.open}
+          onHide={adjustQtyModal.hide}
+          lineItems={lineItems}
+          onSave={handleAdjustQuantities}
+          saving={adjustingQty}
+        />
+
+        <QuantityAdjustmentHistoryModal
+          show={adjustHistoryModal.open}
+          onHide={adjustHistoryModal.hide}
+          fetchData={fetchQuantityAdjustments}
+        />
 
         <RaiseLineItemsForPoModal
           show={raiseForPoModal.open}
