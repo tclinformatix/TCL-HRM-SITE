@@ -149,8 +149,42 @@ reverse: can.reverse,
                 <Field label="Amount">{fmt(payment.amount)}</Field>
                 <Field label="Allocated">{fmt(payment.allocated_total)}</Field>
                 <Field label="Withheld AIT">{fmt(payment.withheld_ait)}</Field>
+                <Field label={payment.payment_method === 'CHEQUE' ? 'Net paid (cheque amount)' : 'Net paid from bank'}>
+                  {fmt(payment.net_amount)}
+                </Field>
                 <Field label="Rejection reason">{payment.rejection_reason || '—'}</Field>
+                {parseFloat(payment.advance_amount) > 0 && (
+                  <Field label="Advance (before billing)">{fmt(payment.advance_amount)}</Field>
+                )}
+                {payment.payment_type === 'VENDOR' && (
+                  <Field label="Bills chosen">
+                    {payment.allocation_strategy === 'FIFO'
+                      ? <Badge bg="info">Oldest first</Badge>
+                      : <Badge bg="light" text="dark">By hand</Badge>}
+                  </Field>
+                )}
               </Row>
+              {parseFloat(payment.advance_amount) > 0 && (
+                <div className="border rounded p-2 mt-2 bg-light-subtle small">
+                  <div className="fw-semibold mb-1">Advance to supplier</div>
+                  <div>
+                    Usable on: {payment.advance_purchase_order_no ? `PO ${payment.advance_purchase_order_no}` : 'any bill'}
+                    {payment.advance_project_name ? ` · project ${payment.advance_project_name}` : ''}
+                  </div>
+                  {payment.advance_po_headroom != null && (
+                    <div>PO value not yet billed or advanced (excluding this payment): <strong>{fmt(payment.advance_po_headroom)}</strong></div>
+                  )}
+                  {payment.advance_over_cap_reason && (
+                    <div className="text-warning-emphasis">Over the PO headroom because: {payment.advance_over_cap_reason}</div>
+                  )}
+                  {(payment.vendor_advances || []).map((a) => (
+                    <div key={a.id} className="mt-1">
+                      Credit <strong>{a.advance_no}</strong> — {fmt(a.amount)}, adjusted {fmt(a.adjusted_amount)},
+                      refunded {fmt(a.refunded_amount)}, balance <strong>{fmt(a.balance)}</strong> <Badge bg="secondary">{a.status}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <hr className="my-2" />
               <div className="d-flex justify-content-end">
@@ -179,11 +213,12 @@ reverse: can.reverse,
               ) : (
                 <Table className="align-middle mb-0">
                   <thead className="bg-light-subtle">
-                    <tr><th style={{ width: 140 }} className="text-end">Allocated</th><th>Procure-to-Pay trace</th></tr>
+                    <tr><th style={{ width: 40 }}>#</th><th style={{ width: 140 }} className="text-end">Allocated</th><th>Procure-to-Pay trace</th></tr>
                   </thead>
                   <tbody>
                     {allocations.map((a) => (
                       <tr key={a.id}>
+                        <td className="text-muted small">{a.sequence || '—'}</td>
                         <td className="text-end fw-semibold">{fmt(a.allocated_amount)}</td>
                         <td><PaymentTrace trace={a.bill_trace || a.payable_trace} /></td>
                       </tr>

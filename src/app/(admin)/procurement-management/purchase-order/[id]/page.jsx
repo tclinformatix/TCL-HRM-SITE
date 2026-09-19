@@ -170,6 +170,8 @@ const PurchaseOrderDetailsPage = () => {
     setEditDeliveryContactNo,
     editRemarks,
     setEditRemarks,
+    editAdvanceRecoveryPercent,
+    setEditAdvanceRecoveryPercent,
     editExchangeRate,
     setEditExchangeRate,
     editPurchaseCurrencyId,
@@ -329,6 +331,9 @@ const PurchaseOrderDetailsPage = () => {
         delivery_contact_person: editDeliveryContactPerson || null,
         delivery_contact_person_contact_no: editDeliveryContactNo || null,
         remarks: editRemarks || null,
+        advance_recovery_percent: editAdvanceRecoveryPercent === '' || editAdvanceRecoveryPercent == null
+          ? null
+          : Number(editAdvanceRecoveryPercent).toFixed(3),
         exchange_rate: Number(editExchangeRate).toFixed(3),
         purchase_currency_id: Number(editPurchaseCurrencyId),
         exchange_currency_id: Number(editExchangeCurrencyId),
@@ -394,6 +399,7 @@ const PurchaseOrderDetailsPage = () => {
     editDeliveryContactPerson,
     editDeliveryContactNo,
     editRemarks,
+    editAdvanceRecoveryPercent,
     editExchangeRate,
     editPurchaseCurrencyId,
     editExchangeCurrencyId,
@@ -669,6 +675,21 @@ const PurchaseOrderDetailsPage = () => {
                       />
                     </DetailsFormField>
 
+                    <DetailsFormField label="Advance Recovery %" xl={4} lg={6} sm={12}>
+                      <div className="input-group">
+                        <Form.Control
+                          type="number"
+                          step="0.001"
+                          min="0"
+                          max="100"
+                          value={editAdvanceRecoveryPercent}
+                          onChange={(e) => setEditAdvanceRecoveryPercent(e.target.value)}
+                          placeholder="As much as available"
+                        />
+                        <span className="input-group-text">%</span>
+                      </div>
+                    </DetailsFormField>
+
                     <DetailsFormField
                       label="Remarks"
                       xl={12} lg={12} sm={12}
@@ -758,6 +779,12 @@ const PurchaseOrderDetailsPage = () => {
                   label="Delivery Address"
                   value={record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
                   fontMonospace
+                />
+                <DetailsField
+                  label="Advance Recovery"
+                  value={record.advance_recovery_percent != null
+                    ? `${Number(record.advance_recovery_percent)}% of each bill`
+                    : 'As much as the open advances allow'}
                 />
                 <DetailsField
                   label="Remarks"

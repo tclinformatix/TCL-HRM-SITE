@@ -102,6 +102,7 @@ const CreatePurchaseOrderModal = ({
   const [deliveryContactPerson, setDeliveryContactPerson] = useState('')
   const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [advanceRecoveryPercent, setAdvanceRecoveryPercent] = useState('')
   const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
   const [termsAndConditionsText, setTermsAndConditionsText] = useState('')
 
@@ -398,6 +399,7 @@ const CreatePurchaseOrderModal = ({
       setDeliveryContactPerson('')
       setDeliveryContactPhone('')
       setRemarks('')
+      setAdvanceRecoveryPercent('')
       setTermsAndConditionsList([])
       setTermsAndConditionsId('')
       setTermsAndConditionsText('')
@@ -644,6 +646,7 @@ const CreatePurchaseOrderModal = ({
         terms_and_conditions_id: Number(termsAndConditionsId),
         terms_and_conditions_text: termsAndConditionsText,
         remarks: remarks || null,
+        advance_recovery_percent: advanceRecoveryPercent === '' ? null : Number(advanceRecoveryPercent).toFixed(3),
         line_items: activeLineItems.map((line) => {
           const itemPayload = {
             item_id: line.item_id,
@@ -968,6 +971,30 @@ const CreatePurchaseOrderModal = ({
                           <span className="input-group-text">%</span>
                         </div>
                         <DefaultRateStatus lines={activeLines} field="advance_income_tax_percentage" rate={defaultAitPercent} />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">
+                          Advance Recovery % <span className="text-muted fw-normal fs-11">(optional)</span>
+                        </Form.Label>
+                        <div className="input-group">
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            min="0"
+                            max="100"
+                            placeholder="As much as available"
+                            value={advanceRecoveryPercent}
+                            onChange={(e) => setAdvanceRecoveryPercent(e.target.value)}
+                            disabled={submitting}
+                          />
+                          <span className="input-group-text">%</span>
+                        </div>
+                        <Form.Text className="text-muted fs-11">
+                          Share of each bill on this PO suggested for recovery from the vendor&apos;s open advances.
+                        </Form.Text>
                       </Form.Group>
                     </Col>
 

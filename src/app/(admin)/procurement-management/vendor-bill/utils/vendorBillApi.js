@@ -74,6 +74,8 @@ purchase_order: purchaseOrder
         submitApproval: (id) => post(`${VB}/vendor-bill/${id}/submit-approval/`),
         reject: (id, data) => post(`${VB}/vendor-bill/${id}/reject/`, data),
         reverse: (id, data) => post(`${VB}/vendor-bill/${id}/reverse/`, data),
+        // { hold: bool, reason } — a held bill is skipped by oldest-first payments.
+        paymentHold: (id, data) => post(`${VB}/vendor-bill/${id}/payment-hold/`, data),
 
         // audit history (record-level when id is set, model-level otherwise)
         getHistory: (id = null) =>

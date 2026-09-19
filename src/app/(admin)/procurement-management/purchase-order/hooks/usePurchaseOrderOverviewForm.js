@@ -10,6 +10,7 @@ export const usePurchaseOrderOverviewForm = () => {
   const [editDeliveryContactPerson, setEditDeliveryContactPerson] = useState('')
   const [editDeliveryContactNo, setEditDeliveryContactNo] = useState('')
   const [editRemarks, setEditRemarks] = useState('')
+  const [editAdvanceRecoveryPercent, setEditAdvanceRecoveryPercent] = useState('')
   const [editExchangeRate, setEditExchangeRate] = useState('')
   const [editPurchaseCurrencyId, setEditPurchaseCurrencyId] = useState('')
   const [editExchangeCurrencyId, setEditExchangeCurrencyId] = useState('')
@@ -32,6 +33,7 @@ export const usePurchaseOrderOverviewForm = () => {
     )
     setEditDeliveryContactNo(record.delivery_contact_person_contact_no || '')
     setEditRemarks(record.remarks || '')
+    setEditAdvanceRecoveryPercent(record.advance_recovery_percent ?? '')
     setEditExchangeRate(record.exchange_rate || '1.000')
     setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
     setEditExchangeCurrencyId(record.exchange_currency ? String(record.exchange_currency) : '')
@@ -57,6 +59,8 @@ export const usePurchaseOrderOverviewForm = () => {
     setEditDeliveryContactNo,
     editRemarks,
     setEditRemarks,
+    editAdvanceRecoveryPercent,
+    setEditAdvanceRecoveryPercent,
     editExchangeRate,
     setEditExchangeRate,
     editPurchaseCurrencyId,

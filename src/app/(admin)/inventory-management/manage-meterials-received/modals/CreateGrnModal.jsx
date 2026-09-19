@@ -71,6 +71,7 @@ const CreateGrnModal = ({
               remaining_quantity: remaining,
               unit_symbol: line.unit_symbol || 'UOM',
               received_quantity: remaining > 0 ? String(remaining) : '0',
+              challan_quantity: '',
               transport_cost: '0.00',
               load_unload_cost: '0.00',
               remarks: '',
@@ -125,6 +126,7 @@ const CreateGrnModal = ({
       .map((l) => ({
         po_line_item_id: String(l.po_line_item_id),
         received_quantity: String(Number(l.received_quantity || 0).toFixed(3)),
+        challan_quantity: l.challan_quantity === '' || l.challan_quantity == null ? null : String(Number(l.challan_quantity).toFixed(3)),
         transport_cost: String(Number(l.transport_cost || 0).toFixed(3)),
         load_unload_cost: String(Number(l.load_unload_cost || 0).toFixed(3)),
         remarks: l.remarks.trim() || null,
@@ -294,6 +296,7 @@ const CreateGrnModal = ({
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 80 }}>Ordered</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 80 }}>Received</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 80 }}>Remaining</th>
+                        <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 100 }} title="Quantity written on the supplier's challan (optional)">Challan Qty</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 100 }}>Receive Qty</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 100 }}>Transport Cost</th>
                         <th className="px-2 py-2 fs-11 text-muted text-end" style={{ width: 100 }}>Load/Unload Cost</th>
@@ -315,6 +318,18 @@ const CreateGrnModal = ({
                           </td>
                           <td className="px-2 py-1.5 fs-12 text-end font-monospace fw-semibold text-danger">
                             {line.remaining_quantity} <small className="text-muted">{line.unit_symbol}</small>
+                          </td>
+                          <td className="px-2 py-1.5">
+                            <Form.Control
+                              type="number"
+                              size="sm"
+                              className="text-end font-monospace"
+                              value={line.challan_quantity}
+                              onChange={(e) => handleLineChange(idx, 'challan_quantity', e.target.value)}
+                              min={0}
+                              step="0.001"
+                              placeholder="As per challan"
+                            />
                           </td>
                           <td className="px-2 py-1.5">
                             <Form.Control

@@ -12,6 +12,7 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
+import BillSettlementCard from './BillSettlementCard'
 import { vendorBillApi } from '../utils/vendorBillApi'
 import { fmt, MATCH_COLORS, allowedActions } from '../utils/helper'
 import VoucherLink from '@/components/ui/VoucherLink'
@@ -603,9 +604,16 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             <DetailsField label="Total Payable" value={fmt(bill.total_payable)} fontMonospace />
             <DetailsField label="Paid" value={fmt(bill.settled_amount)} fontMonospace />
             <DetailsField label="Supplier Credits (Debit Notes)" value={fmt(bill.credited_amount)} fontMonospace />
+            <DetailsField label="Advances Adjusted" value={fmt(bill.advance_adjusted_amount)} fontMonospace />
             <DetailsField label="Still Owed" value={fmt(bill.open_amount)} fontMonospace />
           </DetailsCard>
         </Col>
+
+        {bill.status === 'POSTED' && (
+          <Col xs={12}>
+            <BillSettlementCard bill={bill} canHold={uiPermissions?.canHold} onChanged={fetchBill} showAlert={showAlert} />
+          </Col>
+        )}
 
         {taxLines.length > 0 && (
           <Col xs={12}>

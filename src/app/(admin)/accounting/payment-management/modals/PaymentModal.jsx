@@ -9,6 +9,7 @@ import ModalFooter from '@/components/ui/ModalFooter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AllocationModal from './AllocationModal'
+import VendorSettlementPanel from '../components/VendorSettlementPanel'
 import { paymentApi } from '../utils/paymentApi'
 import { fmt, PAYMENT_TYPES, PAYMENT_METHODS } from '../utils/helper'
 
@@ -36,17 +37,43 @@ const RequiredLabel = ({ children }) => (
   <Form.Label>{children} <span className="text-danger">*</span></Form.Label>
 )
 
+/** Dr/Cr lines the payment will post, so the maker sees the voucher before submitting. */
+const JournalPreview = ({ billsAmount, advanceAmount, ait }) => {
+  const gross = billsAmount + advanceAmount
+  if (gross <= 0) return null
+  const rows = [
+    billsAmount > 0 && ['Dr', 'Accounts Payable (per bill cost center)', billsAmount],
+    advanceAmount > 0 && ['Dr', 'Advance to Suppliers', advanceAmount],
+    ['Cr', 'Bank', gross - ait],
+    ait > 0 && ['Cr', 'AIT Payable', ait],
+  ].filter(Boolean)
+  return (
+    <div className="border rounded p-2 small">
+      <div className="text-muted mb-1"><IconifyIcon icon="solar:document-text-broken" className="me-1" />Voucher preview (supplier-tagged)</div>
+      {rows.map(([side, account, amount]) => (
+        <div key={`${side}-${account}`} className="d-flex justify-content-between">
+          <span className={side === 'Cr' ? 'ps-4' : ''}><Badge bg={side === 'Dr' ? 'light' : 'secondary'} text={side === 'Dr' ? 'dark' : undefined} className="me-2">{side}</Badge>{account}</span>
+          <span className="fw-semibold">{fmt(amount)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Create a payment. Every dropdown is fed by the module-owned lookups (payment-management
- * scoped) and fetches only when opened — i.e. after a company is chosen. Vendor payments
- * derive supplier + allocations from the open vendor-bill picker; other types take a free-text
- * payee + a debit account + a manual amount. Required (must-select) fields are marked with *.
+ * scoped) and fetches only when opened — i.e. after a company is chosen. Vendor payments are
+ * settled through the VendorSettlementPanel (oldest-first lump sum, a hand-picked set of bills,
+ * or an advance before billing); other types take a free-text payee + a debit account + a manual
+ * amount. Required (must-select) fields are marked with *.
  */
 const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
   const [form, setForm] = useState(emptyForm())
   const [supplier, setSupplier] = useState(null)   // { id, name }
   const [allocations, setAllocations] = useState([]) // [{ vendor_bill, allocated_amount, bill_no, ait_withheld_on_bill }]
   const [showAlloc, setShowAlloc] = useState(false)
+  const [settlement, setSettlement] = useState(null) // VendorSettlementPanel output
+  const [settleMeta, setSettleMeta] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -55,7 +82,7 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
 
   useEffect(() => {
     if (!show) return
-    setForm(emptyForm()); setSupplier(null); setAllocations([]); setError('')
+    setForm(emptyForm()); setSupplier(null); setAllocations([]); setSettlement(null); setError('')
   }, [show])
 
   // Fetchers are company-scoped; UniversalSearchableDropdown calls them on open (fetch-after-company).
@@ -68,16 +95,13 @@ const PaymentModal = ({ show, companyId, onHide, onSaved }) => {
     paymentApi.lookups.chequeBooks(companyId, form.bank_account, search), [companyId, form.bank_account])
   const fetchProjects = useCallback((search) => paymentApi.lookups.projects(companyId, search), [companyId])
 
-  const allocTotal = useMemo(
-    () => allocations.reduce((s, a) => s + (parseFloat(a.allocated_amount) || 0), 0),
-    [allocations],
-  )
-  const effectiveAmount = isVendor ? allocTotal : (parseFloat(form.amount) || 0)
+  const effectiveAmount = isVendor ? (settlement?.amount || 0) : (parseFloat(form.amount) || 0)
+  const advanceAmount = isVendor ? (settlement?.advance_amount || 0) : 0
+  // Cash out of the bank — and the cheque's face value: the AIT withheld goes to the tax authority.
+  const withheldAit = parseFloat(form.withheld_ait) || 0
+  const netAmount = Math.round((effectiveAmount - withheldAit) * 1000) / 1000
   // AIT is withheld once: on the bill or on the payment, never both.
-  const billsWithAit = useMemo(
-    () => (isVendor ? allocations.filter((a) => a.ait_withheld_on_bill > 0).map((a) => a.bill_no) : []),
-    [isVendor, allocations],
-  )
+  const billsWithAit = useMemo(() => (isVendor ? settlement?.billsWithAit || [] : []), [isVendor, settlement])
 
   const set = (field) => (e) => setForm((f) => ({
  ...f,
@@ -97,11 +121,23 @@ name: opt?.label
     setError('')
     if (!form.bank_account) return setError('Bank account is required.')
     if (isVendor && !supplier?.id) return setError('Select a supplier for a vendor payment.')
-    if (isVendor && allocations.length === 0) return setError('Select at least one vendor bill to pay.')
+    if (isVendor && settleMeta.mode === 'FIFO' && settleMeta.leftover > 0 && settleMeta.leftoverChoice !== 'ADVANCE') {
+      return setError('Decide what happens to the leftover: pay it as an advance, or reduce the amount.')
+    }
+    if (isVendor && !(settlement?.allocations?.length) && !(settlement?.advance_amount > 0)) {
+      return setError('Allocate the payment to vendor bills, or pay it as an advance.')
+    }
+    if (isVendor && advanceAmount > 0 && settlement?.allocations?.length && parseFloat(form.withheld_ait) > 0) {
+      return setError('AIT cannot be split between bills and an advance. Pay the advance as its own payment.')
+    }
     if (billsWithAit.length && parseFloat(form.withheld_ait) > 0) {
       return setError(`AIT was already withheld on ${billsWithAit.join(', ')}. Do not withhold it again on the payment.`)
     }
     if (effectiveAmount <= 0) return setError('Payment amount must be greater than zero.')
+    if (withheldAit >= effectiveAmount) return setError('Withheld AIT must be less than the payment amount.')
+    if (isCheque && Math.abs(netAmount * 100 - Math.round(netAmount * 100)) > 1e-6) {
+      return setError(`A cheque carries at most 2 decimals, but the net amount is ${netAmount.toFixed(3)}.`)
+    }
     if (isCheque && !form.cheque_book) return setError('Select a cheque book to write the cheque on.')
     if (isCheque && !form.cheque_project) return setError('Select a project for the cheque.')
 
@@ -125,7 +161,13 @@ name: opt?.label
     }
     if (isVendor) {
       payload.supplier = supplier?.id
-      payload.allocations = allocations.map(({ vendor_bill, allocated_amount }) => ({ vendor_bill, allocated_amount }))
+      payload.allocations = settlement.allocations
+      payload.advance_amount = settlement.advance_amount || 0
+      payload.advance_purchase_order = settlement.advance_purchase_order
+      payload.advance_project = settlement.advance_project
+      payload.advance_over_cap_reason = settlement.advance_over_cap_reason
+      payload.allocation_strategy = settlement.allocation_strategy
+      payload.allocation_criteria = settlement.allocation_criteria
     } else {
       payload.payee_name = form.payee_name
       payload.ap_account = form.ap_account || null
@@ -144,7 +186,7 @@ name: opt?.label
 
   return (
     <>
-      <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
+      <Modal show={show} onHide={onHide} size={isVendor ? 'xl' : 'lg'} centered backdrop="static" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>New Payment</Modal.Title>
         </Modal.Header>
@@ -205,6 +247,16 @@ cheque_book: ''
                     <IconifyIcon icon="solar:bill-check-broken" className="me-1" />
                     The cheque is written on the next available leaf of the chosen book — no need to pre-create it.
                   </div>
+                  {effectiveAmount > 0 && (
+                    <div className="small mb-2">
+                      Cheque amount: <strong className="font-monospace">
+                        {netAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </strong>
+                      {withheldAit > 0 && (
+                        <span className="text-muted"> (payment {effectiveAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })} less {withheldAit.toLocaleString('en-US', { minimumFractionDigits: 2 })} AIT withheld)</span>
+                      )}
+                    </div>
+                  )}
                   <Row className="g-3">
                     <Col md={6}>
                       <UniversalSearchableDropdown
@@ -261,22 +313,13 @@ cheque_project: e.target.value
                   />
                 </Col>
                 <Col xs={12}>
-                  <div className="border rounded p-3 bg-light-subtle">
-                    <div className="d-flex justify-content-between align-items-center">
-                      <div>
-                        <div className="small text-muted">Vendor bills to pay <span className="text-danger">*</span></div>
-                        {allocations.length ? (
-                          <div className="fw-semibold"><Badge bg="info">{allocations.length} bill(s)</Badge> · {fmt(allocTotal)}</div>
-                        ) : (
-                          <div className="text-muted">{supplier ? 'No bills selected yet' : 'Select a supplier first'}</div>
-                        )}
-                      </div>
-                      <AppButton variant="soft-primary" type="button" icon="solar:bill-list-broken"
-                        disabled={!supplier} onClick={() => setShowAlloc(true)}>
-                        {allocations.length ? 'Edit selection' : 'Select bills'}
-                      </AppButton>
-                    </div>
-                  </div>
+                  <VendorSettlementPanel
+                    companyId={companyId}
+                    supplier={supplier}
+                    manualAllocations={allocations}
+                    onOpenManualPicker={() => setShowAlloc(true)}
+                    onChange={(result, meta) => { setSettlement(result); setSettleMeta(meta || {}) }}
+                  />
                 </Col>
               </>
             ) : (
@@ -343,6 +386,12 @@ cost_center: e.target.value
               <Form.Label>Narration</Form.Label>
               <Form.Control as="textarea" rows={2} value={form.narration} onChange={set('narration')} />
             </Col>
+            {isVendor && (
+              <Col xs={12}>
+                <JournalPreview billsAmount={effectiveAmount - advanceAmount} advanceAmount={advanceAmount}
+                  ait={parseFloat(form.withheld_ait) || 0} />
+              </Col>
+            )}
           </Row>
         </Modal.Body>
         <ModalFooter

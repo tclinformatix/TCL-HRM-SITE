@@ -58,7 +58,11 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
 
   const setAmount = (id, value) => setAmounts((prev) => ({ ...prev, [id]: value }))
 
-  const fillRemaining = (p) => setAmount(p.vendor_bill_id || p.id, String(p.remaining))
+  // What this payment may still take from a bill: its open amount less what other in-flight
+  // payments already hold (`available`; falls back to `remaining` for older API responses).
+  const availableOf = (p) => parseFloat(p.available ?? p.remaining) || 0
+
+  const fillRemaining = (p) => setAmount(p.vendor_bill_id || p.id, String(availableOf(p)))
 
   const apply = () => {
     const allocations = supplierPayables
@@ -67,7 +71,7 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
         return {
           vendor_bill: id,
           allocated_amount: parseFloat(amounts[id]) || 0,
-          remaining: parseFloat(p.remaining) || 0,
+          remaining: availableOf(p),
           bill_no: p.bill_no,
           ait_withheld_on_bill: parseFloat(p.ait_withheld_on_bill) || 0,
         }
@@ -76,7 +80,7 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     if (!supplierId) { setError('Select a supplier.'); return }
     if (allocations.length === 0) { setError('Allocate an amount to at least one vendor bill.'); return }
     const over = allocations.find((a) => a.allocated_amount > a.remaining + 1e-9)
-    if (over) { setError(`The allocation to ${over.bill_no} exceeds what the bill still owes.`); return }
+    if (over) { setError(`The allocation to ${over.bill_no} exceeds what is still available on the bill (after other payments awaiting posting).`); return }
     const supplierName = lockedSupplier
       ? lockedSupplierName
       : suppliers.find((s) => String(s.id) === String(supplierId))?.name
@@ -124,6 +128,7 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
                       <th className="text-end">Bill total</th>
                       <th className="text-end" title="Payments and supplier credits (debit notes) already applied">Paid / credited</th>
                       <th className="text-end">Remaining</th>
+                      <th className="text-end" title="Already in other payments that are not yet posted">Reserved</th>
                       <th style={{ width: 180 }} className="text-end">Allocate</th>
                     </tr>
                   </thead>
@@ -151,6 +156,14 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
                           <td className="text-end">{fmt(p.total_amount)}</td>
                           <td className="text-end text-muted">{fmt(covered)}</td>
                           <td className="text-end fw-semibold">{fmt(p.remaining)}</td>
+                          <td className="text-end">
+                            {parseFloat(p.reserved) > 0 ? (
+                              <span className="text-warning" title={`Held by ${(p.reserved_by || []).join(', ')}`}>
+                                {fmt(p.reserved)}
+                                <div className="small text-muted">{(p.reserved_by || []).join(', ')}</div>
+                              </span>
+                            ) : <span className="text-muted">—</span>}
+                          </td>
                           <td className="text-end">
                             <div className="d-flex gap-1 justify-content-end">
                               <Form.Control

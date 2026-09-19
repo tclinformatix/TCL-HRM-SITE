@@ -14,7 +14,13 @@ const CARD_COLORS = {
   warning: '#F28E2B',
   info: '#76B7B2',
   muted: '#6c757d',
+  secondary: '#8E7CC3',
 }
+
+// A name that isn't in the palette would reach CSS as an invalid colour and paint
+// the card transparent — white text on white, which reads as a blank gap in the row.
+const cardColor = (value) =>
+  CARD_COLORS[value] || (/^(#|rgb|hsl)/.test(value || '') ? value : CARD_COLORS.primary)
 
 const PAGE_SIZE = 25
 
@@ -307,17 +313,19 @@ const ReportPreview = ({ preview, onPageChange }) => {
       {sections.map((section, index) => {
         if (section.kind === 'cards') {
           return (
-            <Row key={sectionKey(section, index)} className="g-2">
+            // Flex, not a 12-column grid: a report with 5 cards would put 4 in the
+            // first row and leave the fifth alone beside three columns of white.
+            // `flex: 1 1 0` lets any number share the row evenly and wrap on narrow
+            // screens once each card is under its basis.
+            <div key={sectionKey(section, index)} className="d-flex flex-wrap gap-2">
               {(section.items || []).map((item, i) => (
-                <Col key={i} xs={12} sm={6} lg={12 / Math.min(section.items.length, 4)}>
-                  <div className="rounded-3 p-3 text-white h-100"
-                    style={{ background: CARD_COLORS[item.color] || item.color || CARD_COLORS.primary }}>
-                    <div className="fs-12 opacity-75">{item.label}</div>
-                    <div className="fs-20 fw-bold font-monospace">{item.value}</div>
-                  </div>
-                </Col>
+                <div key={i} className="rounded-3 p-3 text-white"
+                  style={{ background: cardColor(item.color), flex: '1 1 0', minWidth: 180 }}>
+                  <div className="fs-12 opacity-75">{item.label}</div>
+                  <div className="fs-20 fw-bold font-monospace">{item.value}</div>
+                </div>
               ))}
-            </Row>
+            </div>
           )
         }
 
@@ -345,7 +353,16 @@ const ReportPreview = ({ preview, onPageChange }) => {
         }
 
         if (section.kind === 'breakdown') {
-          const hasChart = Boolean(section.chart) && (section.rows || []).length > 0
+          // An all-zero breakdown (no advances yet, nothing overdue) charts to nothing:
+          // showing the empty plot area leaves half the card blank, so drop it.
+          // `value_column` for a single series; stacked / grouped bars leave it null
+          // and name their columns in `series` instead.
+          const chartKeys = section.chart?.value_column
+            ? [section.chart.value_column]
+            : (section.chart?.series || []).map((entry) => (Array.isArray(entry) ? entry[0] : entry?.[0]))
+          const chartHasData = chartKeys.length > 0 && (section.rows || []).some(
+            (row) => chartKeys.some((key) => Math.abs(Number(row?.[key] ?? 0)) > 0))
+          const hasChart = Boolean(section.chart) && (section.rows || []).length > 0 && chartHasData
           return (
             <Card key={sectionKey(section, index)} className="border shadow-none">
               <CardBody className="p-3">

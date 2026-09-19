@@ -1514,6 +1514,12 @@ export const MENU_ITEMS = [
         parentKey: 'procurement-management',
       },
       {
+        key: 'vendor-adjustment',
+        label: 'Vendor Adjustments',
+        url: '/procurement-management/vendor-adjustment',
+        parentKey: 'procurement-management',
+      },
+      {
         key: 'procurement-reports',
         label: 'Procurement Reports',
         url: '/procurement-management/procurement-reports',

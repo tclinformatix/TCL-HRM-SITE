@@ -90,6 +90,40 @@ export const useGrnLineItemsTableConfig = ({
         ),
       },
       {
+        key: 'challan_quantity',
+        label: 'Challan',
+        align: 'right',
+        width: 80,
+        render: (value, record) => {
+          if (editingLineItemId === record.id) {
+            return (
+              <div style={{ minWidth: '75px' }}>
+                <Form.Control
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  size="sm"
+                  className="font-monospace text-end px-1"
+                  value={lineFormData.challan_quantity}
+                  onChange={(e) => setLineFormData((prev) => ({ ...prev, challan_quantity: e.target.value }))}
+                  disabled={submitting}
+                  placeholder="—"
+                />
+              </div>
+            )
+          }
+          if (value == null) return <span className="text-muted">—</span>
+          // A short delivery against the challan is flagged so it is chased with the supplier.
+          const short = record.received_quantity != null && Number(value) > Number(record.received_quantity)
+          return (
+            <span className={`font-monospace ${short ? 'text-danger fw-semibold' : 'text-muted'}`}
+              title={short ? 'Received less than the challan says' : undefined}>
+              {Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+            </span>
+          )
+        },
+      },
+      {
         key: 'received_quantity',
         label: 'Received',
         align: 'right',

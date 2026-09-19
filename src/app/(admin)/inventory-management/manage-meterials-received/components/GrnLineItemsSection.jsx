@@ -26,6 +26,7 @@ export const GrnLineItemsSection = ({
 
   const [lineFormData, setLineFormData] = useState({
     received_quantity: '',
+    challan_quantity: '',
     transport_cost: '0.00',
     load_unload_cost: '0.00',
     remarks: '',
@@ -36,6 +37,7 @@ export const GrnLineItemsSection = ({
     setSelectedLine(line)
     setLineFormData({
       received_quantity: line.received_quantity || '',
+      challan_quantity: line.challan_quantity ?? '',
       transport_cost: line.transport_cost || '0.00',
       load_unload_cost: line.load_unload_cost || '0.00',
       remarks: line.remarks || '',
@@ -60,6 +62,9 @@ export const GrnLineItemsSection = ({
     try {
       const payload = {
         received_quantity: String(qty.toFixed(3)),
+        challan_quantity: lineFormData.challan_quantity === '' || lineFormData.challan_quantity == null
+          ? null
+          : String(Number(lineFormData.challan_quantity).toFixed(3)),
         transport_cost: String(Number(lineFormData.transport_cost || 0).toFixed(3)),
         load_unload_cost: String(Number(lineFormData.load_unload_cost || 0).toFixed(3)),
         remarks: lineFormData.remarks ? lineFormData.remarks.trim() : null,
