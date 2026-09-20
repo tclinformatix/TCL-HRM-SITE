@@ -1,0 +1,177 @@
+/**
+ * Client for the Nexora AI service.
+ *
+ * Its own base URL because Nexora AI is a separate microservice, deployed and
+ * scaled independently of HRM and ERP. It authenticates with the same HRM
+ * token everything else here uses -- there is no second login.
+ *
+ * The interesting function is `streamMessage`. It cannot use `EventSource`,
+ * the browser's built-in SSE client, for two reasons that are not negotiable:
+ * EventSource only issues GETs (so there is nowhere to put the message), and
+ * it cannot set an `Authorization` header (so there is nowhere to put the
+ * token). So it POSTs with `fetch` and reads the response body as a stream,
+ * parsing SSE frames by hand.
+ */
+import { authManager } from '@/utils/secureTokenManager';
+
+export const NEXORA_AI_BASE_URL =
+  process.env.NEXT_PUBLIC_NEXORA_AI_API_URL || 'http://127.0.0.1:8100';
+
+const API_ROOT = `${NEXORA_AI_BASE_URL}/api/nexora-ai`;
+
+async function authHeaders(extra = {}) {
+  const token = await authManager.getValidAccessToken();
+  return {
+    Authorization: token ? `Bearer ${token}` : '',
+    ...extra,
+  };
+}
+
+async function request(path, { method = 'GET', body, signal } = {}) {
+  const headers = await authHeaders(
+    body === undefined ? {} : { 'Content-Type': 'application/json' },
+  );
+
+  const response = await fetch(`${API_ROOT}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`;
+    try {
+      const payload = await response.json();
+      detail = payload.error || payload.detail || detail;
+    } catch {
+      /* a non-JSON error body is not worth surfacing verbatim */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+export const listConversations = (signal) =>
+  request('/conversations/', { signal });
+
+export const createConversation = () =>
+  request('/conversations/', { method: 'POST', body: {} });
+
+export const getConversation = (id, signal) =>
+  request(`/conversations/${id}/`, { signal });
+
+export const archiveConversation = (id) =>
+  request(`/conversations/${id}/`, { method: 'DELETE' });
+
+/**
+ * Upload one file. Multipart, so no Content-Type header -- the browser has to
+ * set it itself in order to include the multipart boundary.
+ */
+export async function uploadAttachment(conversationId, file, signal) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('conversation_id', conversationId);
+
+  const response = await fetch(`${API_ROOT}/attachments/`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: form,
+    signal,
+  });
+
+  if (!response.ok) {
+    let detail = 'Upload failed';
+    try {
+      detail = (await response.json()).error || detail;
+    } catch {
+      /* ignore */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+  return response.json();
+}
+
+/**
+ * Send a message and stream the reply.
+ *
+ * Calls `handlers.onEvent(name, data)` for each SSE frame as it arrives. The
+ * returned promise settles when the stream ends.
+ *
+ * `signal` aborts it -- which is what the stop button does. The server treats
+ * the disconnect as a cancellation and keeps the partial reply, so pressing
+ * stop does not throw away what has already been generated.
+ */
+export async function streamMessage(
+  conversationId,
+  { content, attachmentIds = [], signal, onEvent },
+) {
+  const response = await fetch(`${API_ROOT}/conversations/${conversationId}/stream/`, {
+    method: 'POST',
+    headers: await authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ content, attachment_ids: attachmentIds }),
+    signal,
+  });
+
+  if (!response.ok || !response.body) {
+    let detail = `The assistant could not be reached (${response.status})`;
+    try {
+      detail = (await response.json()).error || detail;
+    } catch {
+      /* ignore */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  // A frame can be split across two network chunks, so anything after the last
+  // complete frame is carried forward rather than parsed as-is.
+  let buffer = '';
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      const frames = buffer.split('\n\n');
+      buffer = frames.pop() ?? '';
+
+      for (const frame of frames) {
+        const parsed = parseFrame(frame);
+        if (parsed) onEvent(parsed.event, parsed.data);
+      }
+    }
+  } finally {
+    // Releasing matters on abort: without it the connection can stay half-open
+    // until the tab is closed.
+    reader.releaseLock();
+  }
+}
+
+function parseFrame(frame) {
+  let event = 'message';
+  const dataLines = [];
+
+  for (const line of frame.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+  }
+
+  if (!dataLines.length) return null;
+  try {
+    return { event, data: JSON.parse(dataLines.join('\n')) };
+  } catch {
+    return null;
+  }
+}
