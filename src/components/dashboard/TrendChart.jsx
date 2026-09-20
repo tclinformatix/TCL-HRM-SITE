@@ -28,6 +28,21 @@ import { useChartTheme, CHART_ANIMATION, CHART_FONT_FAMILY, fmtAmount, fmtCompac
  *
  * `secondaryTitle` labels that right axis, because an unlabelled second scale
  * is worse than no second scale.
+ *
+ * Every series on a side shares that side's scale. Two marks in the same frame
+ * are read against each other whether or not they were meant to be, so a series
+ * silently normalised to its own maximum is a chart that lies about proportion
+ * while every number in its tooltip stays correct — see the `yaxis` block for
+ * what that did to the workspace's overtime columns.
+ *
+ * `stacked` stacks the COLUMN series only — ApexCharts' `stackOnlyBar`, on by
+ * default since 3.42, keeps line series off the stack so a combo chart's
+ * cumulative line is still read against its own axis rather than summed with
+ * the one beside it. Reach for it when two column series are PARTS OF ONE
+ * WHOLE: regular hours and overtime make up the day, and drawn side by side
+ * they invite the reader to add a total that is already the height of the
+ * taller bar. Two independent measures must stay grouped, which is why this is
+ * off by default.
  */
 const TrendChart = ({
   title,
@@ -36,6 +51,7 @@ const TrendChart = ({
   series = [],
   height = 270,
   type = 'area',
+  stacked = false,
   valueFormatter = fmtAmount,
   axisFormatter = fmtCompact,
   secondaryFormatter = null,
@@ -104,7 +120,12 @@ const TrendChart = ({
           fontFamily: CHART_FONT_FAMILY,
           toolbar: { show: false },
           background: 'transparent',
-          stacked: false,
+          stacked,
+          // Columns stack; lines do not. Without this a stacked combo chart
+          // adds the cumulative line to the one under it and draws a total
+          // nobody asked for. Named explicitly rather than left to the default
+          // so the intent survives an ApexCharts upgrade.
+          stackOnlyBar: true,
           animations: CHART_ANIMATION,
         },
         theme: { mode: isDark ? 'dark' : 'light' },
@@ -159,7 +180,10 @@ const TrendChart = ({
             // and makes short bars look like floating pills.
             borderRadius: 4,
             borderRadiusApplication: 'end',
-            borderRadiusWhenStacked: 'all',
+            // `last`, not `all`: rounding every segment of a stack draws a gap
+            // and a shoulder at each boundary, which reads as separate bars
+            // resting on one another rather than as one bar divided.
+            borderRadiusWhenStacked: 'last',
           },
         },
         xaxis: {
@@ -174,10 +198,35 @@ const TrendChart = ({
         },
         yaxis: hasSecondary
           ? series.map((entry) => ({
-              seriesName: entry.name,
+              // The FIRST series on this side, not this series' own name.
+              //
+              // In ApexCharts `seriesName` is what makes several series SHARE
+              // one scale, and giving each entry its own name gave each series
+              // a private axis that auto-scaled to its own maximum. Only one
+              // per side drew ticks, so the other scales were invisible while
+              // still deciding how tall things were drawn -- and every mark on
+              // this chart was therefore plotted against a different ruler from
+              // the one printed beside it.
+              //
+              // It is not a cosmetic difference. On the employee workspace the
+              // overtime columns auto-scaled to the overtime maximum while the
+              // hours columns used the hours maximum: a 2.3h overtime bar next
+              // to an 8.7h worked bar was drawn more than TWICE the height its
+              // own axis label implied, and a day whose two figures were equal
+              // came out with one bar twice the other. That is the "overtime
+              // bar is too high" this chart was reporting, and no arithmetic
+              // anywhere was wrong -- the ruler was.
+              //
+              // It hit the lines too: "Worked to date" and "Expected to date"
+              // exist to be read against each other, and each was normalised to
+              // its own maximum, so "am I ahead or behind" -- the question the
+              // pair is on the card to answer -- could not be read off it.
+              seriesName: series.find(
+                (candidate) => Boolean(candidate.opposite) === Boolean(entry.opposite),
+              )?.name || entry.name,
               opposite: Boolean(entry.opposite),
-              // Only one axis per side draws its ticks; the rest share it, or
-              // Apex stacks four scales down the edge of the card.
+              // One set of ticks per side. The rest now genuinely share that
+              // axis rather than hiding one of their own.
               show: entry.name === series.find((s) => Boolean(s.opposite) === Boolean(entry.opposite))?.name,
               // Always an object, never `undefined`. ApexCharts maps over the
               // yaxis array and reads `title.text` unconditionally, so a single
@@ -207,7 +256,7 @@ const TrendChart = ({
         tooltip: { shared: true, intersect: false, y: { formatter: (val) => valueFormatter(val) } },
       },
     }
-  }, [categories, series, type, isDark, labelColor, gridColor, valueFormatter,
+  }, [categories, series, type, stacked, isDark, labelColor, gridColor, valueFormatter,
       axisFormatter, secondaryFormatter, secondaryTitle, maxXLabels])
 
   return (
