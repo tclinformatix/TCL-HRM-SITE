@@ -379,23 +379,51 @@ const AttendanceSection = ({
    * need two cards and two screens of scrolling to compare. The cumulative
    * series sits on its own right-hand axis because it climbs to ten times the
    * daily figure, and on a shared scale it would flatten the columns to nothing.
+   *
+   * ## The day's hours are split at the end of the shift, not double-counted
+   *
+   * `overtime_hours` is a SUBSET of `work_hours`, not a figure beside it. The
+   * attendance engine (`attendance/attendance_calculator.compute_hours`) sets
+   * `worked` to the whole span less the break, and `overtime` to the part of
+   * that span falling after the shift end -- so a 09:00-18:00 employee who
+   * leaves at 20:20 records 10.3 worked hours of which 2.3 are overtime.
+   *
+   * Drawing the two raw fields as two columns claimed 12.6 hours for that day.
+   * The worst case is a holiday or weekly off, where the same function makes
+   * EVERY worked hour overtime: five hours on a Sunday arrived as a 5h bar
+   * beside an identical 5h bar, reading as a ten-hour Sunday and making the
+   * overtime series look impossibly tall next to the weekdays around it. That
+   * is the "overtime bar is too high" the chart was reporting.
+   *
+   * So the first series is the REGULAR part -- worked less overtime -- and the
+   * two together partition the day: the orange begins exactly where the
+   * contracted hours end, which is what overtime means. The pair still sums to
+   * `work_hours`, so the columns reconcile with the "Hours worked" tile, with
+   * the cumulative line over them, and with the day table underneath.
+   *
+   * Floored at zero. Nothing should produce overtime exceeding worked hours,
+   * but a regularization writes the two fields independently
+   * (`utils_regularization_signatory`), and a negative bar would render
+   * downward through the axis rather than reporting the inconsistency.
    */
   const hoursChart = useMemo(() => {
     const cumulative = data?.cumulative || []
     const hasExpected = cumulative.some((row) => row.expected !== null && row.expected !== undefined)
+    const overtimeOf = (row) => Math.max(row.overtime_hours || 0, 0)
+    const regularOf = (row) => Math.max((row.work_hours || 0) - overtimeOf(row), 0)
     return {
       categories: elapsed.map((row) => row.date.slice(5)),
       series: [
         {
-          name: 'Hours worked',
+          name: 'Regular hours',
           type: 'column',
-          data: elapsed.map((row) => row.work_hours || 0),
+          data: elapsed.map(regularOf),
           color: CHART_COLORS.hours,
         },
         {
           name: 'Overtime',
           type: 'column',
-          data: elapsed.map((row) => row.overtime_hours || 0),
+          data: elapsed.map(overtimeOf),
           color: CHART_COLORS.overtime,
         },
         {
@@ -618,13 +646,20 @@ const AttendanceSection = ({
                         <Col xs={12} xl={8}>
                           <div className="text-muted text-uppercase mb-1"
                                style={{ fontSize: '0.6rem', letterSpacing: '0.05em' }}>
-                            Hours, overtime and the running total
+                            Each day&apos;s hours, split at the end of your shift
                           </div>
                           <TrendChart
                             bare
                             title=""
                             categories={hoursChart.categories}
                             series={hoursChart.series}
+                            // Regular and overtime are one day split in two, so
+                            // the column's height is the hours actually worked.
+                            // Side by side they read as two separate totals to
+                            // be added -- which is how a five-hour Sunday, all
+                            // of it overtime by the engine's holiday rule, came
+                            // to look like a ten-hour one.
+                            stacked
                             height={hoursHeight}
                             valueFormatter={fmtDuration}
                             axisFormatter={(value) => `${Math.round(value)}h`}
@@ -687,14 +722,24 @@ const AttendanceSection = ({
                                 </div>
 
                                 <Row className="g-2 mt-2 pt-2 border-top">
+                                  {/* Over ATTENDED days only, matching the
+                                      on-time dial above. A Sunday visit or a
+                                      tap of the reader on a holiday is real
+                                      work and is counted everywhere else on
+                                      this page, but it is not an answer to
+                                      "what time do you normally start". */}
                                   <Col xs={6}>
-                                    <div className="text-muted text-uppercase" style={{ fontSize: '0.6rem' }}>
+                                    <div className="text-muted text-uppercase"
+                                         title="Average over the days you attended"
+                                         style={{ fontSize: '0.6rem' }}>
                                       Avg arrival
                                     </div>
                                     <div className="fw-semibold">{punctuality.avg_check_in || '—'}</div>
                                   </Col>
                                   <Col xs={6}>
-                                    <div className="text-muted text-uppercase" style={{ fontSize: '0.6rem' }}>
+                                    <div className="text-muted text-uppercase"
+                                         title="Average over the days you attended"
+                                         style={{ fontSize: '0.6rem' }}>
                                       Avg departure
                                     </div>
                                     <div className="fw-semibold">{punctuality.avg_check_out || '—'}</div>
