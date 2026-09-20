@@ -2,8 +2,10 @@
  * Client for the Nexora AI service.
  *
  * Its own base URL because Nexora AI is a separate microservice, deployed and
- * scaled independently of HRM and ERP. It authenticates with the same HRM
- * token everything else here uses -- there is no second login.
+ * scaled independently of HRM and ERP -- resolved per call by
+ * `getNexoraAiBaseUrl`, so the service is reached at whatever host the app was
+ * opened from unless an explicit URL is configured. It authenticates with the
+ * same HRM token everything else here uses -- there is no second login.
  *
  * The interesting function is `streamMessage`. It cannot use `EventSource`,
  * the browser's built-in SSE client, for two reasons that are not negotiable:
@@ -12,12 +14,10 @@
  * token). So it POSTs with `fetch` and reads the response body as a stream,
  * parsing SSE frames by hand.
  */
+import { getNexoraAiBaseUrl } from '@/components/utils/BaseURL';
 import { authManager } from '@/utils/secureTokenManager';
 
-export const NEXORA_AI_BASE_URL =
-  process.env.NEXT_PUBLIC_NEXORA_AI_API_URL || 'http://127.0.0.1:8100';
-
-const API_ROOT = `${NEXORA_AI_BASE_URL}/api/nexora-ai`;
+const apiRoot = () => `${getNexoraAiBaseUrl()}/api/nexora-ai`;
 
 async function authHeaders(extra = {}) {
   const token = await authManager.getValidAccessToken();
@@ -32,7 +32,7 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     body === undefined ? {} : { 'Content-Type': 'application/json' },
   );
 
-  const response = await fetch(`${API_ROOT}${path}`, {
+  const response = await fetch(`${apiRoot()}${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -77,7 +77,7 @@ export async function uploadAttachment(conversationId, file, signal) {
   form.append('file', file);
   form.append('conversation_id', conversationId);
 
-  const response = await fetch(`${API_ROOT}/attachments/`, {
+  const response = await fetch(`${apiRoot()}/attachments/`, {
     method: 'POST',
     headers: await authHeaders(),
     body: form,
@@ -112,7 +112,7 @@ export async function streamMessage(
   conversationId,
   { content, attachmentIds = [], signal, onEvent },
 ) {
-  const response = await fetch(`${API_ROOT}/conversations/${conversationId}/stream/`, {
+  const response = await fetch(`${apiRoot()}/conversations/${conversationId}/stream/`, {
     method: 'POST',
     headers: await authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ content, attachment_ids: attachmentIds }),
