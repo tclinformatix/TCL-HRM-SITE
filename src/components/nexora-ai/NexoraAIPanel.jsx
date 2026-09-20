@@ -9,6 +9,14 @@
  *
  * It slides rather than appearing, and the transcript stays mounted while
  * closed, so reopening resumes instantly instead of re-fetching.
+ *
+ * On a wide screen it *docks*: the `nexora-ai-docked` class on <body> makes the
+ * topbar and page content give up a column, and the assistant sits beside the
+ * app rather than over it. Nothing is blocked and nothing is dimmed -- the user
+ * keeps navigating with it open. Below the breakpoint, where shrinking the app
+ * would leave an unusable sliver, the same markup falls back to an overlay with
+ * a scrim. Which of the two applies is decided entirely in CSS, so there is no
+ * resize listener here and no width for JavaScript to get out of step with.
  */
 import { useEffect, useState } from 'react';
 
@@ -34,13 +42,29 @@ const NexoraAIPanel = () => {
 
   const [draft, setDraft] = useState('');
 
-  // Escape closes the panel -- but never mid-answer, where it would read as
-  // "cancel" and throw away a reply the user is waiting for. The stop button
-  // is the way to do that.
+  // Drives the docking rules in _nexora-ai.scss. Set on <body> rather than on
+  // a wrapper because the topbar and the page content are siblings, and both
+  // have to move together.
+  useEffect(() => {
+    const { body } = document;
+    body.classList.toggle('nexora-ai-docked', isOpen);
+    // Removed on unmount too: a class left behind on a route change would keep
+    // the app permanently narrowed with nothing in the gap.
+    return () => body.classList.remove('nexora-ai-docked');
+  }, [isOpen]);
+
+  // Escape closes the panel, with two exceptions. Not mid-answer, where it
+  // would read as "cancel" and throw away a reply the user is waiting for --
+  // the stop button is the way to do that. And not while they are typing in
+  // the composer, where Escape means "clear this field", and closing the panel
+  // out from under a half-written question is the last thing anyone wants.
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !isStreaming) close();
+      if (event.key !== 'Escape' || isStreaming) return;
+      const active = document.activeElement;
+      if (active && active.closest?.('.nexora-ai-composer')) return;
+      close();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -56,8 +80,9 @@ const NexoraAIPanel = () => {
 
   return (
     <>
-      {/* Click-away. Rendered only while open so it never intercepts a click
-          on the page behind it. */}
+      {/* Click-away, for overlay mode only -- CSS hides it once the panel
+          docks, since a docked panel covers nothing. Rendered only while open
+          so it never intercepts a click on the page behind it. */}
       {isOpen && (
         <div
           className="nexora-ai-scrim"

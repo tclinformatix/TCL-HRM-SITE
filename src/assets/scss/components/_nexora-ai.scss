@@ -13,12 +13,51 @@
 // sliding panel stutter on a busy page.
 //
 
-// The panel is a fixed overlay, so it needs to sit above the topbar and the
-// sidebar but below Bootstrap's modals (1055), which must still be reachable.
+// The panel has two modes, and the difference is the whole point of it.
+//
+// DOCKED (wide screens): the panel takes a column of its own and the app
+// shrinks to make room. There is no scrim and nothing is blocked -- the user
+// can keep clicking through the app with the assistant open beside them, the
+// way an editor's side pane works. This is the default wherever there is
+// enough width for the app to still be usable after giving up a column.
+//
+// OVERLAY (narrow screens): below the docking threshold, shrinking the app
+// would leave a unusable sliver, so the panel covers it instead and a scrim
+// comes back. Same component, same markup -- only these rules differ.
+//
+// The topbar and .page-content already transition margin-right (see
+// structure/_topbar.scss and structure/_vertical.scss), so docking animates
+// without adding a single new transition to the app's own layout.
+
 $nexora-ai-z-panel: 1045;
 $nexora-ai-z-scrim: 1040;
-$nexora-ai-width: 420px;
 $nexora-ai-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+// Where docking stops being kind to the app, measured rather than guessed.
+//
+// Bootstrap's grid keys off *viewport* width, not the width a column actually
+// has, so shrinking .page-content does not make the dashboard reflow -- it
+// just squeezes the same layout into less room. Below roughly 860px of content
+// that squeeze starts to bite: names wrap mid-word, the calendar card clips,
+// buttons fall off their row.
+//
+// 860px of content + 260px of sidebar + a 320px panel = 1440px. Above that,
+// dock. Below it, overlay, because a broken dashboard beside the assistant is
+// worse than an assistant in front of a whole one.
+//
+// (Making this dock on smaller laptops is a job for the dashboard widgets --
+// they would need to respond to their container rather than the window -- not
+// for this panel.)
+$nexora-ai-dock-breakpoint: 1440px;
+
+:root {
+  --nexora-ai-width: 400px;
+}
+
+// Narrow enough to leave the app its 860px at the threshold.
+@media (max-width: 1699.98px) {
+  :root { --nexora-ai-width: 320px; }
+}
 
 // =============================================================================
 // Topbar trigger
@@ -94,7 +133,7 @@ $nexora-ai-ease: cubic-bezier(0.32, 0.72, 0, 1);
   z-index: $nexora-ai-z-panel;
   display: flex;
   flex-direction: column;
-  width: $nexora-ai-width;
+  width: var(--nexora-ai-width);
   max-width: 100vw;
   height: 100vh;
   background: var(--bs-body-bg);
@@ -122,7 +161,32 @@ $nexora-ai-ease: cubic-bezier(0.32, 0.72, 0, 1);
   }
 }
 
-// Full width on phones: 420px of a 390px screen is not a panel, it is a page.
+// -----------------------------------------------------------------------------
+// Docked mode: the app gives up a column instead of being covered.
+// -----------------------------------------------------------------------------
+@media (min-width: #{$nexora-ai-dock-breakpoint}) {
+  // Both already declare `transition: margin-right`, so this animates in step
+  // with the panel sliding in rather than snapping once it has arrived.
+  body.nexora-ai-docked {
+    .topbar,
+    .page-content {
+      margin-right: var(--nexora-ai-width);
+    }
+  }
+
+  // Nothing is covered, so nothing should be dimmed or click-blocked.
+  .nexora-ai-scrim {
+    display: none;
+  }
+
+  // Clear of the topbar's own shadow, since they now sit side by side rather
+  // than one over the other.
+  .nexora-ai-panel {
+    box-shadow: -1px 0 0 var(--bs-border-color);
+  }
+}
+
+// Full width on phones: 380px of a 390px screen is not a panel, it is a page.
 @media (max-width: 575.98px) {
   .nexora-ai-panel {
     width: 100vw;
@@ -798,6 +862,12 @@ html[data-bs-theme='dark'] {
     background: #11141d;
     border-left-color: rgba(255, 255, 255, 0.07);
     box-shadow: -18px 0 48px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (min-width: #{$nexora-ai-dock-breakpoint}) {
+    .nexora-ai-panel {
+      box-shadow: -1px 0 0 rgba(255, 255, 255, 0.07);
+    }
   }
 
   .nexora-ai-scrim {
