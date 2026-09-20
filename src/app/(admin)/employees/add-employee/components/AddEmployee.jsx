@@ -241,11 +241,7 @@ const AddEmployee = ({
     employee_fathers_name: yup.string().required('Father\'s name is required'),
     employee_mothers_name: yup.string().required('Mother\'s name is required'),
     employee_marital_status: yup.string().required('Marital status is required'),
-    employee_spouse_name: yup.string().when('employee_marital_status', {
-      is: (val) => val && typeof val === 'string' && val.toLowerCase() === 'married',
-      then: (schema) => schema.required('Spouse name is required when married').trim(),
-      otherwise: (schema) => schema.nullable().transform(v => v || ''),
-    }),
+    employee_spouse_name: yup.string().nullable().transform(v => (v === '' ? null : v)),
     employee_blood_group: yup.string().nullable().transform(v => (v === '' ? null : v)),
     employee_date_of_birth: yup
       .date()
@@ -814,9 +810,6 @@ const AddEmployee = ({
 
     // 2. Personal Info validation
     const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_date_of_birth'];
-    if (formData.employee_marital_status && typeof formData.employee_marital_status === 'string' && formData.employee_marital_status.toLowerCase() === 'married') {
-      personalRequired.push('employee_spouse_name');
-    }
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
       errors.personal = getMissingFieldsMessage(personalErrors);

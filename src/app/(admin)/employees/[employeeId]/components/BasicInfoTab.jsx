@@ -323,9 +323,6 @@ const BasicInfoTab = ({
             if (!personalForm.employee_marital_status) {
                 throw new Error('Marital Status is required.');
             }
-            if (personalForm.employee_marital_status === 'Married' && !personalForm.employee_spouse_name?.trim()) {
-                throw new Error('Spouse name is required when marital status is Married.');
-            }
             if (!personalForm.employee_date_of_birth) {
                 throw new Error('Date of Birth is required.');
             }
@@ -352,7 +349,7 @@ const BasicInfoTab = ({
                 employee_fathers_name: personalForm.employee_fathers_name.trim(),
                 employee_mothers_name: personalForm.employee_mothers_name.trim(),
                 employee_marital_status: personalForm.employee_marital_status,
-                employee_spouse_name: personalForm.employee_marital_status === 'Married' ? personalForm.employee_spouse_name.trim() : '',
+                employee_spouse_name: personalForm.employee_marital_status === 'Married' ? (personalForm.employee_spouse_name?.trim() || '') : '',
                 employee_blood_group: personalForm.employee_blood_group || null,
                 employee_religion: personalForm.employee_religion || 'Islam',
                 employee_date_of_birth: personalForm.employee_date_of_birth
@@ -941,13 +938,12 @@ const BasicInfoTab = ({
                                 {personalForm.employee_marital_status === 'Married' && (
                                     <Col md={6}>
                                         <Form.Group>
-                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name <span className="text-danger">*</span></Form.Label>
+                                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name</Form.Label>
                                             <Form.Control
                                                 type="text"
                                                 value={personalForm.employee_spouse_name}
                                                 onChange={(e) => setPersonalForm(p => ({ ...p, employee_spouse_name: e.target.value }))}
                                                 placeholder="Enter Spouse Name"
-                                                required
                                                 disabled={submittingPersonal}
                                             />
                                         </Form.Group>
