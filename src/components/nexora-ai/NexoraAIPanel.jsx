@@ -10,6 +10,10 @@
  * It slides rather than appearing, and the transcript stays mounted while
  * closed, so reopening resumes instantly instead of re-fetching.
  *
+ * On a phone it is the whole screen, which makes the visible viewport the
+ * thing that matters: see `useVisualViewportBounds` for why `100vh` puts the
+ * composer under the keyboard and what is used instead.
+ *
  * On a wide screen it *docks*: the `nexora-ai-docked` class on <body> makes the
  * topbar and page content give up a column, and the assistant sits beside the
  * app rather than over it. Nothing is blocked and nothing is dimmed -- the user
@@ -18,11 +22,12 @@
  * a scrim. Which of the two applies is decided entirely in CSS, so there is no
  * resize listener here and no width for JavaScript to get out of step with.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useNexoraAI } from '@/context/NexoraAIContext';
 import { useNexoraAIAccess } from '@/hooks/useNexoraAIAccess';
+import { useVisualViewportBounds } from '@/hooks/useVisualViewportBounds';
 
 import Composer from './components/Composer';
 import ConversationHistory from './components/ConversationHistory';
@@ -36,7 +41,7 @@ const NexoraAIPanel = () => {
     conversations, conversationId, messages,
     isLoadingThread, isStreaming, error, clearError,
     pendingFiles, showHistory, setShowHistory,
-    openThread, startNewConversation, archive,
+    openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
     send, stop,
   } = useNexoraAI();
@@ -44,16 +49,31 @@ const NexoraAIPanel = () => {
   const { canUseNexoraAI } = useNexoraAIAccess();
 
   const [draft, setDraft] = useState('');
+  const panelRef = useRef(null);
+
+  // On a phone the panel is the whole screen, and `100vh` is not the height of
+  // a phone screen -- least of all with a keyboard open over it. This measures
+  // what is actually visible and hands it to the stylesheet; see the hook for
+  // why `dvh` alone is not enough on iOS.
+  useVisualViewportBounds(panelRef, isOpen);
 
   // Drives the docking rules in _nexora-ai.scss. Set on <body> rather than on
   // a wrapper because the topbar and the page content are siblings, and both
   // have to move together.
+  //
+  // `nexora-ai-open` is the same signal without the claim about docking: below
+  // the dock breakpoint the panel covers the app rather than sitting beside
+  // it, and that is where the page behind has to stop scrolling under it.
   useEffect(() => {
     const { body } = document;
     body.classList.toggle('nexora-ai-docked', isOpen);
+    body.classList.toggle('nexora-ai-open', isOpen);
     // Removed on unmount too: a class left behind on a route change would keep
     // the app permanently narrowed with nothing in the gap.
-    return () => body.classList.remove('nexora-ai-docked');
+    return () => {
+      body.classList.remove('nexora-ai-docked');
+      body.classList.remove('nexora-ai-open');
+    };
   }, [isOpen]);
 
   // Escape closes the panel, with two exceptions. Not mid-answer, where it
@@ -99,6 +119,7 @@ const NexoraAIPanel = () => {
       )}
 
       <aside
+        ref={panelRef}
         className={`nexora-ai-panel ${isOpen ? 'is-open' : ''}`}
         aria-hidden={!isOpen}
         aria-label="Nexora AI"
@@ -154,6 +175,7 @@ const NexoraAIPanel = () => {
               conversations={conversations}
               activeId={conversationId}
               onOpen={openThread}
+              onRename={rename}
               onArchive={archive}
               onClose={() => setShowHistory(false)}
             />

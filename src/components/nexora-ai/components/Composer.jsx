@@ -7,12 +7,32 @@
  * and the one users will try first. The textarea grows with its content up to
  * a ceiling, past which it scrolls, so a long message does not eat the
  * transcript.
+ *
+ * That ceiling is not a constant on a phone. With a keyboard open there can be
+ * barely 300px of page left, and a box allowed to grow to 140px of it would
+ * leave the conversation it is a reply to almost entirely off screen -- so it
+ * is also capped at a share of whatever is actually visible.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const MAX_TEXTAREA_HEIGHT = 140;
+
+// Never more than this much of the visible height, keyboard included.
+const MAX_TEXTAREA_VIEWPORT_SHARE = 0.3;
+const MIN_TEXTAREA_HEIGHT = 38;
+
+const textareaCeiling = () => {
+  const visible = typeof window === 'undefined'
+    ? null
+    : (window.visualViewport?.height ?? window.innerHeight);
+  if (!visible) return MAX_TEXTAREA_HEIGHT;
+  return Math.max(
+    MIN_TEXTAREA_HEIGHT,
+    Math.min(MAX_TEXTAREA_HEIGHT, visible * MAX_TEXTAREA_VIEWPORT_SHARE),
+  );
+};
 
 const formatSize = (bytes) => {
   if (!bytes) return '';
@@ -26,14 +46,25 @@ const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, fil
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
-  useEffect(() => {
+  const resize = useCallback(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     // Reset first: without it the scrollHeight only ever grows, and the box
     // never shrinks back after the text is deleted.
     textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(textarea.scrollHeight, MAX_TEXTAREA_HEIGHT)}px`;
-  }, [value]);
+    textarea.style.height = `${Math.min(textarea.scrollHeight, textareaCeiling())}px`;
+  }, []);
+
+  useEffect(resize, [value, resize]);
+
+  // The keyboard opening changes the ceiling, and a box measured before it
+  // appeared would keep its old height over a screen half the size.
+  useEffect(() => {
+    const viewport = typeof window === 'undefined' ? null : window.visualViewport;
+    if (!viewport) return undefined;
+    viewport.addEventListener('resize', resize);
+    return () => viewport.removeEventListener('resize', resize);
+  }, [resize]);
 
   const handleKeyDown = (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -122,6 +153,10 @@ const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, fil
           rows={1}
           value={value}
           placeholder="Ask Nexora AI anything…"
+          // So a touch keyboard's return key says "send" rather than
+          // "return" -- it is what this one does, and on a phone that label
+          // is the only hint there is.
+          enterKeyHint="send"
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />

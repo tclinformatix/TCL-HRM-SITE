@@ -69,6 +69,20 @@ export const archiveConversation = (id) =>
   request(`/conversations/${id}/`, { method: 'DELETE' });
 
 /**
+ * Rename a thread.
+ *
+ * PATCH, not PUT: the title is the only part of a conversation anyone gets to
+ * write, and the server refuses the rest. It answers with the sidebar row
+ * rather than the transcript, so renaming stays the cheapest thing in the
+ * panel instead of re-downloading the whole conversation to redraw one line.
+ *
+ * An empty title is a reset, not an error -- the server hands the thread back
+ * to the auto-namer and a new name arrives shortly after.
+ */
+export const renameConversation = (id, title) =>
+  request(`/conversations/${id}/`, { method: 'PATCH', body: { title } });
+
+/**
  * Upload one file. Multipart, so no Content-Type header -- the browser has to
  * set it itself in order to include the multipart boundary.
  */

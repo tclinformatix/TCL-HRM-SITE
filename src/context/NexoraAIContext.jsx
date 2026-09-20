@@ -19,6 +19,7 @@ import {
   createConversation,
   getConversation,
   listConversations,
+  renameConversation,
   streamMessage,
   uploadAttachment,
 } from '@/utils/nexoraAiApi';
@@ -163,6 +164,39 @@ export function NexoraAIProvider({ children }) {
       setError(err.message);
     }
   }, [conversationId, rememberConversation]);
+
+  /**
+   * Rename a thread.
+   *
+   * The row changes before the request goes out, because renaming something
+   * you just typed a name for should not have a visible delay. If the server
+   * refuses it, the old name comes back -- kept here rather than re-fetched,
+   * so a failed rename does not also cost a round trip to undo.
+   */
+  const rename = useCallback(async (id, title) => {
+    let previous = null;
+    setConversations((current) =>
+      current.map((row) => {
+        if (row.id !== id) return row;
+        previous = row;
+        return { ...row, title, title_source: 'user' };
+      }),
+    );
+
+    try {
+      const updated = await renameConversation(id, title);
+      setConversations((current) =>
+        current.map((row) => (row.id === id ? { ...row, ...updated } : row)),
+      );
+    } catch (err) {
+      if (previous) {
+        setConversations((current) =>
+          current.map((row) => (row.id === id ? previous : row)),
+        );
+      }
+      setError(err.message);
+    }
+  }, []);
 
   const attachFiles = useCallback(async (files) => {
     let targetId = conversationId;
@@ -328,7 +362,7 @@ export function NexoraAIProvider({ children }) {
     conversations, conversationId, messages,
     isLoadingThread, isStreaming, error,
     pendingFiles, showHistory, setShowHistory,
-    openThread, startNewConversation, archive,
+    openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
     send, stop,
     clearError: () => setError(null),
@@ -336,7 +370,7 @@ export function NexoraAIProvider({ children }) {
     isOpen, open, close, toggle, hasSeenIntro, dismissIntro,
     conversations, conversationId, messages, isLoadingThread, isStreaming,
     error, pendingFiles, showHistory, openThread, startNewConversation,
-    archive, attachFiles, removePendingFile, send, stop,
+    archive, rename, attachFiles, removePendingFile, send, stop,
   ]);
 
   return <NexoraAIContext.Provider value={value}>{children}</NexoraAIContext.Provider>;
