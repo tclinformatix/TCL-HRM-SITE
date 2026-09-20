@@ -12,9 +12,10 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
+import VendorBillEditModal from '../modals/VendorBillEditModal'
 import BillSettlementCard from './BillSettlementCard'
 import { vendorBillApi } from '../utils/vendorBillApi'
-import { fmt, MATCH_COLORS, allowedActions } from '../utils/helper'
+import { fmt, isEditable, MATCH_COLORS, allowedActions } from '../utils/helper'
 import VoucherLink from '@/components/ui/VoucherLink'
 
 const CONFIRM_COPY = {
@@ -259,6 +260,7 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState(null)
   const [match, setMatch] = useState(null)
+  const [editing, setEditing] = useState(false)
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchBill = useCallback(async () => {
@@ -325,6 +327,8 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
   }
 
   const lifecycleActions = uiPermissions.canUpdate ? allowedActions(bill) : []
+  // A bill is only editable while it is a DRAFT; submitting for approval locks it.
+  const canEdit = uiPermissions.canUpdate && isEditable(bill)
   const lineItems = bill.line_items || []
   const billAdjustments = bill.adjustments || []
   const lineItemColumns = buildLineItemColumns(billAdjustments)
@@ -413,6 +417,18 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             >
               <span>Run Match</span>
             </AppButton>
+
+            {canEdit && (
+              <AppButton
+                variant="soft-primary"
+                size="sm"
+                disabled={busy}
+                onClick={() => setEditing(true)}
+                icon="solar:pen-new-square-broken"
+              >
+                <span>Edit</span>
+              </AppButton>
+            )}
 
             {lifecycleActions.map((lifecycleAction) => (
               <AppButton
@@ -648,6 +664,19 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
         )}
 
       </Row>
+
+      <VendorBillEditModal
+        show={editing}
+        billId={bill.id}
+        onHide={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false)
+          // The edit re-runs the three-way match server-side; drop the on-screen result.
+          setMatch(null)
+          fetchBill()
+        }}
+        showAlert={showAlert}
+      />
 
       <VendorBillActionModal
         action={action}

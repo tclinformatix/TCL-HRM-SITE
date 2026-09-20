@@ -18,6 +18,7 @@ import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillFilters from './components/VendorBillFilters'
 import { useVendorBillTableConfig } from './hooks/useVendorBillTableConfig'
 import VendorBillModal from './modals/VendorBillModal'
+import VendorBillEditModal from './modals/VendorBillEditModal'
 import VendorBillActionModal from './modals/VendorBillActionModal'
 import { vendorBillApi } from './utils/vendorBillApi'
 import { BILL_STATUSES, MATCH_STATUSES, allowedActions, toArray } from './utils/helper'
@@ -29,7 +30,9 @@ const VendorBillPage = () => {
   const [company, setCompany] = useState('')
   const [selectedAction, setSelectedAction] = useState(null)
   const [actionKey, setActionKey] = useState('')
+  const [editBillId, setEditBillId] = useState(null)
   const createModal = useModal()
+  const editModal = useModal()
 
   // ── Audit history ────────────────────────────────────────────────────────
   const [historyBill, setHistoryBill] = useState(null)
@@ -141,6 +144,20 @@ const VendorBillPage = () => {
     [router, company],
   )
 
+  // Draft bills only — the API refuses an edit in any other status.
+  const handleEdit = useCallback(
+    (bill) => {
+      setEditBillId(bill.id)
+      editModal.show()
+    },
+    [editModal],
+  )
+
+  const closeEditModal = useCallback(() => {
+    editModal.hide()
+    setEditBillId(null)
+  }, [editModal])
+
   // Per-record audit trail.
   const handleShowRecordHistory = useCallback(
     (bill) => {
@@ -200,6 +217,7 @@ const VendorBillPage = () => {
     canUpdate: can.update,
     actionKey,
     onView: handleViewDetails,
+    onEdit: handleEdit,
     onLifecycleAction: handleLifecycleAction,
     onHistory: handleShowRecordHistory,
   })
@@ -269,6 +287,17 @@ const VendorBillPage = () => {
           createModal.hide()
           if (bill?.id) handleViewDetails(bill)
           else refreshList()
+        }}
+        showAlert={showAlert}
+      />
+
+      <VendorBillEditModal
+        show={editModal.open}
+        billId={editBillId}
+        onHide={closeEditModal}
+        onSaved={() => {
+          closeEditModal()
+          refreshList()
         }}
         showAlert={showAlert}
       />

@@ -38,6 +38,11 @@ const post = (url, body) => fetch(url, {
 headers: getHeaders(),
 body: JSON.stringify(body || {}) 
 }).then(handleApiError);
+const put = (url, body) => fetch(url, {
+    method: 'PUT',
+    headers: getHeaders(),
+    body: JSON.stringify(body || {}),
+}).then(handleApiError);
 
 // ====================================================================
 // Vendor Bill API — the AP *creation* document (three-way match GRN→PO→Bill,
@@ -61,6 +66,8 @@ page_size: pageSize,
             })}`),
         detail: (id) => get(`${VB}/vendor-bill/${id}/detail/`),
         create: (data) => post(`${VB}/vendor-bill/create/`, data),
+        // DRAFT-only: header fields, per-line figures (keyed by line id) and PO adjustment amounts.
+        update: (id, data) => put(`${VB}/vendor-bill/${id}/update/`, data),
         match: (id) => get(`${VB}/vendor-bill/${id}/match/`),
 
         // GRN lines available to bill (three-way match source)

@@ -67,3 +67,9 @@ export const allowedActions = (bill) => {
     }
     return out;
 };
+
+/**
+ * A bill is editable only while it is a DRAFT — mirrors VendorBillService.update_bill,
+ * which refuses any other status. Submitting for approval locks it.
+ */
+export const isEditable = (bill) => bill?.status === 'DRAFT';
