@@ -800,11 +800,28 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     const handleSearch = useCallback(async (key, term) => {
         setSearchMap((prev) => ({ ...prev, [key]: term }));
-        if (fetchers[key]) {
+        const fetcher = fetchers[key];
+        if (fetcher) {
             try {
-                await fetchers[key](term, 1);
+                setLoading(true);
+                const res = await fetcher(term, 1);
+                const results = res?.results || [];
+                setDropdownOptions((prev) => ({
+                    ...prev,
+                    [key]: results,
+                }));
+                setHasMoreMap((prev) => ({
+                    ...prev,
+                    [key]: Boolean(res?.next),
+                }));
+                setNextUrlMap((prev) => ({
+                    ...prev,
+                    [key]: res?.next || null,
+                }));
             } catch (err) {
                 console.error(`Error searching ${key}:`, err);
+            } finally {
+                setLoading(false);
             }
         }
     }, [fetchers]);
@@ -815,7 +832,27 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         setLoadingMoreMap((prev) => ({ ...prev, [key]: true }));
         try {
             const currentSearch = searchMapRef.current[key] || '';
-            await fetchers[key](currentSearch, 1, nextUrl);
+            const res = await fetchers[key](currentSearch, 1, nextUrl);
+            const results = res?.results || [];
+            if (results.length > 0) {
+                setDropdownOptions((prev) => {
+                    const currentList = prev[key] || [];
+                    const existingVals = new Set(currentList.map((o) => String(o.value)));
+                    const uniqueNewOpts = results.filter((o) => !existingVals.has(String(o.value)));
+                    return {
+                        ...prev,
+                        [key]: [...currentList, ...uniqueNewOpts],
+                    };
+                });
+            }
+            setHasMoreMap((prev) => ({
+                ...prev,
+                [key]: Boolean(res?.next),
+            }));
+            setNextUrlMap((prev) => ({
+                ...prev,
+                [key]: res?.next || null,
+            }));
         } catch (err) {
             console.error(`Error loading more ${key}:`, err);
         } finally {

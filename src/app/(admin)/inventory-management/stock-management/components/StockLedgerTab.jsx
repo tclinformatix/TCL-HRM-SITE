@@ -84,7 +84,7 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
   const { columns, actions, searchPlaceholder } = useStockLedgerTableConfig()
 
   return (
-    <div className="p-3">
+    <div className="px-3 pt-2 pb-3">
       <StockLedgerFilters
         companyOptions={companyOptions}
         company={companyId}

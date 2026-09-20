@@ -21,14 +21,18 @@ const Step = ({ icon, label, value, sub }) => {
 const Arrow = () => <IconifyIcon icon="solar:alt-arrow-right-broken" className="text-muted" />
 
 /**
- * Source-document trace for one settlement target — the full Procure-to-Pay
- * chain (Requisition → PO → GRN → Vendor Bill → Payable) returned by the backend
- * `payable_trace`. Read-only; used in the payment detail allocations table.
+ * Source-document trace for one settlement target — the Procure-to-Pay chain
+ * (Requisition → PO → GRN → Vendor Bill) from the backend `bill_trace` (a paid vendor bill) or,
+ * for payments made before bills were paid directly, `payable_trace` (a receipt payable).
+ * Read-only; used in the payment detail allocations table.
  */
 const PaymentTrace = ({ trace }) => {
   if (!trace) return <span className="text-muted small">Non-procurement allocation</span>
 
-  const bills = trace.vendor_bills || []
+  const isBill = !!trace.vendor_bill_id
+  const bills = isBill
+    ? [{ bill_no: trace.bill_no, payment_status: trace.status }]
+    : (trace.vendor_bills || [])
   const rollup = trace.po_payment_rollup
 
   return (
@@ -52,8 +56,11 @@ const PaymentTrace = ({ trace }) => {
 
       <div className="d-flex align-items-center gap-3 flex-wrap small">
         <span><span className="text-muted">Supplier:</span> <strong>{trace.supplier_name || '—'}</strong></span>
-        <span><span className="text-muted">Payable:</span> {fmt(trace.total_amount)}</span>
+        <span><span className="text-muted">{isBill ? 'Bill total:' : 'Payable:'}</span> {fmt(trace.total_amount)}</span>
         <span><span className="text-muted">Settled:</span> {fmt(trace.settled_amount)}</span>
+        {isBill && Number(trace.credited_amount) > 0 && (
+          <span><span className="text-muted">Supplier credits:</span> {fmt(trace.credited_amount)}</span>
+        )}
         <span><span className="text-muted">Remaining:</span> {fmt(trace.remaining)}</span>
         <Badge bg={PAYABLE_STATUS_COLORS[trace.status] || 'secondary'}>{trace.status}</Badge>
         {rollup && (

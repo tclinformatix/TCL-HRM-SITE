@@ -3,6 +3,21 @@
 import { memo } from 'react'
 import BorderedTable from './BorderedTable'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { formatAmount } from '../utils/formatters'
+
+/** Footer cells for a daily-site table: the label spans every column before Amount. */
+export const buildTotalsFooter = (columns, totals, label, hasActions) => {
+  const labelSpan = Math.max(1, columns.findIndex((col) => col.key === 'amount'))
+  return [
+    { content: label, colSpan: labelSpan, className: 'fw-semibold text-uppercase text-muted' },
+    { content: formatAmount(totals.amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
+    { content: formatAmount(totals.paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
+    { content: formatAmount(totals.due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
+    { content: formatAmount(totals.approved), align: 'end', className: 'fw-semibold' },
+    { content: '—', className: 'text-muted' },
+    ...(hasActions ? [{ content: null }] : []),
+  ]
+}
 
 const DailySiteReportTable = ({
   title,
@@ -13,21 +28,9 @@ const DailySiteReportTable = ({
   emptyText = 'No records found.',
   onRowClick,
 }) => {
-  const formatAmount = (amount) => {
-    return new Intl.NumberFormat('en-BD', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount || 0)
-  }
-
-  const getLineAmount = (item) => {
-    const amount = item?.amount ?? item?.requisition_amount ?? item?.req_amount ?? item?.line_amount ?? item?.total_amount
-    return Number(amount || 0)
-  }
-
   const totals = data.reduce(
     (acc, item) => {
-      acc.amount += getLineAmount(item)
+      acc.amount += Number(item?.amount || 0)
       acc.paid += Number(item?.paid || 0)
       acc.due += Number(item?.due || 0)
       acc.approved += Number(item?.approved_amount || 0)
@@ -36,17 +39,7 @@ const DailySiteReportTable = ({
     { amount: 0, paid: 0, due: 0, approved: 0 },
   )
 
-  const footerCells = data.length
-    ? [
-        { content: 'Section Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-        { content: formatAmount(totals.amount), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
-        { content: formatAmount(totals.paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
-        { content: formatAmount(totals.due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
-        { content: formatAmount(totals.approved), align: 'end', className: 'fw-semibold' },
-        { content: '—', className: 'text-muted' },
-        ...(actions.length ? [{ content: null }] : []),
-      ]
-    : null
+  const footerCells = data.length ? buildTotalsFooter(columns, totals, 'Section Total', actions.length > 0) : null
 
   return (
     <div>

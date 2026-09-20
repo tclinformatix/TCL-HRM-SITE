@@ -16,7 +16,7 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'warehouse_name',
       label: 'Warehouse Name',
       render: (value) => (
-        <span className="fw-semibold text-dark">{value || '—'}</span>
+        <span className="fw-semibold">{value || '—'}</span>
       ),
     },
     {
@@ -36,7 +36,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Item Details',
       render: (value, record) => (
         <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
-          <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
+          <div className="fw-bold lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
       ),
@@ -61,7 +61,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Quantity',
       align: 'end',
       render: (value) => (
-        <span className="font-monospace text-dark">{formatAmount(value)}</span>
+        <span className="font-monospace">{formatAmount(value)}</span>
       ),
     },
     {
@@ -81,7 +81,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Item Details',
       render: (value, record) => (
         <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
-          <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
+          <div className="fw-bold lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
       ),
@@ -116,7 +116,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Quantity',
       align: 'end',
       render: (value) => (
-        <span className="font-monospace text-dark">{formatAmount(value)}</span>
+        <span className="font-monospace">{formatAmount(value)}</span>
       ),
     },
     {
@@ -153,7 +153,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Item Details',
       render: (value, record) => (
         <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
-          <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
+          <div className="fw-bold lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
       ),
@@ -163,7 +163,7 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Consumption Qty',
       align: 'end',
       render: (value) => (
-        <span className="font-monospace text-dark">{formatAmount(value)}</span>
+        <span className="font-monospace">{formatAmount(value)}</span>
       ),
     },
     {

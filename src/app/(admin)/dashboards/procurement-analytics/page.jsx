@@ -24,7 +24,10 @@ const ProcurementAnalyticsPage = () => (
   <PageAccessGuard featureName="procurement-analytics" requiredAction="view">
     {/* `useSearchParams` needs a Suspense boundary to stay statically routable. */}
     <Suspense fallback={<LoadingComponent message="Loading purchase-to-pay analytics…" />}>
-      <DashboardShell renderTab={renderTab} lockedTab="procurement" title="Procurement Analytics" />
+      {/* Approvals render inside the tab's action band, filtered to procurement
+          documents, beside the work queue -- not as the shell's all-module panel. */}
+      <DashboardShell renderTab={renderTab} lockedTab="procurement" title="Procurement Analytics"
+                      approvalsPlacement="tab" />
     </Suspense>
   </PageAccessGuard>
 )

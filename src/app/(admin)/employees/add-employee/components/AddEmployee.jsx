@@ -152,18 +152,6 @@ const AddEmployee = ({
     return phoneRegex.test(value.trim()) && digitsOnly.length >= 6 && digitsOnly.length <= 20;
   };
 
-  // Degree to matching required certificate field mapping
-  const DEGREE_CERTIFICATE_MAP = {
-    PSC: 'employee_psc_certificate',
-    JSC: 'employee_jsc_certificate',
-    SSC: 'employee_ssc_certificate',
-    HSC: 'employee_hsc_certificate',
-    Diploma: 'employee_diploma_certificate',
-    Bachelor: 'employee_bachelor_certificate',
-    Master: 'employee_master_certificate',
-    PhD: 'employee_phd_certificate',
-  };
-
   // Comprehensive validation schema
   const employeeSchema = yup.object({
     // Basic Information - ALL fields from EmployeeBasicInformation model
@@ -241,11 +229,7 @@ const AddEmployee = ({
     employee_fathers_name: yup.string().required('Father\'s name is required'),
     employee_mothers_name: yup.string().required('Mother\'s name is required'),
     employee_marital_status: yup.string().required('Marital status is required'),
-    employee_spouse_name: yup.string().when('employee_marital_status', {
-      is: (val) => val && typeof val === 'string' && val.toLowerCase() === 'married',
-      then: (schema) => schema.required('Spouse name is required when married').trim(),
-      otherwise: (schema) => schema.nullable().transform(v => v || ''),
-    }),
+    employee_spouse_name: yup.string().nullable().transform(v => (v === '' ? null : v)),
     employee_blood_group: yup.string().nullable().transform(v => (v === '' ? null : v)),
     employee_date_of_birth: yup
       .date()
@@ -814,9 +798,6 @@ const AddEmployee = ({
 
     // 2. Personal Info validation
     const personalRequired = ['employee_gender', 'employee_fathers_name', 'employee_mothers_name', 'employee_marital_status', 'employee_date_of_birth'];
-    if (formData.employee_marital_status && typeof formData.employee_marital_status === 'string' && formData.employee_marital_status.toLowerCase() === 'married') {
-      personalRequired.push('employee_spouse_name');
-    }
     const personalErrors = personalRequired.filter(field => !formData[field] || formData[field] === '');
     if (personalErrors.length > 0) {
       errors.personal = getMissingFieldsMessage(personalErrors);
@@ -898,13 +879,9 @@ const AddEmployee = ({
     // 4. Education Info validation
     const educationRequired = ['employee_highest_achieved_degree', 'employee_highest_achieving_institution_name'];
     const educationErrors = educationRequired.filter(field => !formData[field] || formData[field] === '');
-    const requiredCertField = DEGREE_CERTIFICATE_MAP[formData.employee_highest_achieved_degree];
 
     if (educationErrors.length > 0) {
       errors.education = getMissingFieldsMessage(educationErrors);
-      completed.education = false;
-    } else if (requiredCertField && !selectedFiles?.[requiredCertField]) {
-      errors.education = `${formData.employee_highest_achieved_degree} Certificate is required for the selected highest degree`;
       completed.education = false;
     } else {
       completed.education = true;

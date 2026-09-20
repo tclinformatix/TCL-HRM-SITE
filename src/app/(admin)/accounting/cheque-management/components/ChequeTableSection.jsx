@@ -192,7 +192,7 @@ const ChequeTableSection = ({
 
   const { columns, actions } = useChequeTableConfig({
     canUpdate: uiPermissions.canUpdate,
-    canExport: uiPermissions.canExport,
+    canPrint: uiPermissions.canPrint,
     canAuditView: uiPermissions.canAuditView,
     actionLoading,
     setDetailId,
@@ -396,6 +396,8 @@ const ChequeTableSection = ({
         chequeId={detailId}
         onHide={() => setDetailId(null)}
         showAlert={showAlert}
+        canPrint={uiPermissions.canPrint}
+        onPrint={(cheque) => { setDetailId(null); openPrint(cheque) }}
       />
 
       <ChequePrintModal

@@ -105,6 +105,17 @@ const LineEditorModal = ({
     }
   }, [show, lineItem])
 
+  // Auto-fill the entered UoM with the item's base UoM when an item is selected (in add mode)
+  useEffect(() => {
+    if (!lineItem && itemId && items.length > 0) {
+      const selectedItem = items.find((i) => String(i.id) === String(itemId))
+      const baseUomId = selectedItem?.base_uom__id || selectedItem?.base_uom_id || selectedItem?.base_uom
+      if (baseUomId) {
+        setEnteredUomId(String(baseUomId))
+      }
+    }
+  }, [itemId, items, lineItem])
+
   // Map options
   const itemOptions = useOpt(items, 'id', (item) => {
     const itemName = item.name || item.item_name || ''
@@ -113,7 +124,12 @@ const LineEditorModal = ({
   })
   const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
   const batchOptions = useOpt(batches, 'id', 'batch_number')
-  const uomOptions = useOpt(uoms, 'id', 'symbol')
+  const uomOptions = useOpt(uoms, 'id', (u) => {
+    const sym = u.symbol || ''
+    const nm = u.name || ''
+    if (sym && nm && sym !== nm) return `${sym} (${nm})`
+    return sym || nm
+  })
 
   const handleSubmit = (e) => {
     e.preventDefault()

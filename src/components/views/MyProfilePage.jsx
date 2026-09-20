@@ -1,15 +1,30 @@
 // components/MyProfilePage.jsx
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Card, CardBody, Row, Col, Badge, Spinner, Alert, Button } from 'react-bootstrap';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { Card, CardBody, Row, Col, Spinner, Alert, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import Link from 'next/link';
 import { useProfileDetails } from '@/hooks/useProfileDetails';
+import { showToast } from '@/utils/toast';
+import AppModal from '@/components/ui/AppModal';
+import AppButton from '@/components/ui/AppButton';
 
-// Fallback Initials Avatar Component
-const ProfileAvatar = ({ src, name, size = 96, className = '' }) => {
+// Profile Avatar Component: Click photo to view, Click camera to change
+const ProfileAvatar = ({
+  src,
+  name,
+  size = 92,
+  isUploading = false,
+  onAvatarClick,
+  onCameraClick,
+}) => {
   const [imgError, setImgError] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   const initials = useMemo(() => {
     if (!name) return 'U';
@@ -22,28 +37,114 @@ const ProfileAvatar = ({ src, name, size = 96, className = '' }) => {
 
   return (
     <div
-      className={`position-relative rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center border ${className}`}
-      style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        backgroundColor: '#f1f5f9',
-        borderColor: '#e2e8f0',
-        color: '#475569',
-      }}
+      className="position-relative flex-shrink-0"
+      style={{ width: `${size}px`, height: `${size}px` }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
-      {hasValidPhoto ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={src}
-          alt={name || 'Profile'}
-          onError={() => setImgError(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      ) : (
-        <span style={{ fontSize: `${Math.round(size * 0.36)}px`, fontWeight: 600, letterSpacing: '0.02em' }}>
-          {initials}
-        </span>
-      )}
+      {/* Circle Photo Container */}
+      <div
+        className="position-relative rounded-circle overflow-hidden d-flex align-items-center justify-content-center border shadow-sm"
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          backgroundColor: '#f1f5f9',
+          borderColor: '#e2e8f0',
+          color: '#475569',
+          cursor: isUploading ? 'wait' : hasValidPhoto ? 'pointer' : 'default',
+          transition: 'all 0.2s ease',
+        }}
+        onClick={onAvatarClick}
+        title={isUploading ? 'Uploading photo...' : hasValidPhoto ? 'Click to view photo' : ''}
+      >
+        {hasValidPhoto ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={src}
+            alt={name || 'Profile'}
+            onError={() => setImgError(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          <span style={{ fontSize: `${Math.round(size * 0.36)}px`, fontWeight: 600, letterSpacing: '0.02em' }}>
+            {initials}
+          </span>
+        )}
+
+        {/* Hover Overlay on photo: View Photo */}
+        {isHovered && !isUploading && hasValidPhoto && (
+          <div
+            className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
+              backdropFilter: 'blur(1px)',
+              color: '#ffffff',
+              zIndex: 3,
+            }}
+          >
+            <IconifyIcon icon="solar:eye-bold" className="fs-22 text-white" />
+            <span style={{ fontSize: '10px', fontWeight: 700, marginTop: '2px', letterSpacing: '0.5px' }}>
+              VIEW
+            </span>
+          </div>
+        )}
+
+        {/* Uploading State Overlay */}
+        {isUploading && (
+          <div
+            className="position-absolute top-0 start-0 w-100 h-100 rounded-circle d-flex flex-column align-items-center justify-content-center"
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.65)',
+              color: '#ffffff',
+              zIndex: 4,
+            }}
+          >
+            <Spinner animation="border" size="sm" variant="light" style={{ width: '22px', height: '22px', borderWidth: '2.5px' }} />
+            <span style={{ fontSize: '9px', fontWeight: 700, marginTop: '4px', letterSpacing: '0.5px' }}>
+              SAVING...
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Camera Button Badge (Clicking camera triggers Change Photo) */}
+      <button
+        type="button"
+        className="position-absolute bottom-0 end-0 rounded-circle shadow-sm border d-flex align-items-center justify-content-center p-0"
+        style={{
+          width: '30px',
+          height: '30px',
+          backgroundColor: '#ffffff',
+          borderColor: '#cbd5e1',
+          zIndex: 5,
+          cursor: isUploading ? 'wait' : 'pointer',
+          transform: 'translate(3px, 3px)',
+          transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+        }}
+        onMouseEnter={(e) => {
+          if (!isUploading) {
+            e.currentTarget.style.transform = 'translate(3px, 3px) scale(1.12)';
+            e.currentTarget.style.boxShadow = '0 4px 10px rgba(0,0,0,0.18)';
+          }
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'translate(3px, 3px) scale(1)';
+          e.currentTarget.style.boxShadow = '';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCameraClick();
+        }}
+        title="Change photo"
+        aria-label="Change photo"
+        disabled={isUploading}
+      >
+        {isUploading ? (
+          <Spinner animation="border" size="sm" style={{ width: '12px', height: '12px', borderWidth: '2px', color: '#0d6efd' }} />
+        ) : (
+          <IconifyIcon icon="solar:camera-bold" className="fs-15 text-primary" />
+        )}
+      </button>
     </div>
   );
 };
@@ -118,7 +219,54 @@ const SectionHeader = ({ title }) => (
 );
 
 const MyProfilePage = () => {
-  const { profile, loading, error, hasError, refetch } = useProfileDetails();
+  const { profile, loading, error, hasError, refetch, updateProfilePicture } = useProfileDetails();
+  const fileInputRef = useRef(null);
+
+  const [isUploading, setIsUploading] = useState(false);
+  const [localPreview, setLocalPreview] = useState(null);
+  const [photoVersion, setPhotoVersion] = useState(Date.now());
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+
+  useEffect(() => {
+    setLocalPreview(null);
+    setPhotoVersion(Date.now());
+  }, [profile?.picture]);
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (PNG, JPG, JPEG, WEBP, etc.)', 'warning');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Image file size must be less than 5MB', 'danger');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    // Create optimistic local preview
+    const objectUrl = URL.createObjectURL(file);
+    setLocalPreview(objectUrl);
+    setIsUploading(true);
+
+    try {
+      await updateProfilePicture(file);
+      setPhotoVersion(Date.now());
+    } catch (err) {
+      console.error('Failed to update profile picture:', err);
+      setLocalPreview(null);
+      showToast(err.message || 'Failed to update profile picture', 'danger');
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const formatDate = (dateString) => {
     if (!dateString) return null;
@@ -200,6 +348,9 @@ const MyProfilePage = () => {
   const age = calculateAge(profile?.date_of_birth);
   const formattedDob = formatDate(profile?.date_of_birth);
 
+  const photoSrc = localPreview || (profile?.picture ? `${profile.picture}${profile.picture.includes('?') ? '&' : '?'}v=${photoVersion}` : null);
+  const hasPhoto = Boolean(photoSrc && photoSrc !== 'null' && photoSrc !== 'undefined');
+
   return (
     <div className="container-fluid pb-4">
       {/* Page Header Bar */}
@@ -217,22 +368,38 @@ const MyProfilePage = () => {
         </div>
       </div>
 
+      {/* Hidden File Input for Image Upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png, image/jpeg, image/jpg, image/webp, image/gif"
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+      />
+
       {/* Profile Overview Hero Card */}
       <Card className="border shadow-none rounded-3 mb-4 bg-white">
         <CardBody className="p-4">
           <div className="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4">
-            {/* Avatar */}
-            <div className="position-relative">
-              <ProfileAvatar
-                src={profile?.picture}
-                name={profile?.full_name}
-                size={90}
-              />
-            </div>
+            {/* Avatar: Click photo to view, Click camera button to change */}
+            <ProfileAvatar
+              src={photoSrc}
+              name={profile?.full_name}
+              size={92}
+              isUploading={isUploading}
+              onAvatarClick={() => {
+                if (hasPhoto) {
+                  setShowPhotoModal(true);
+                }
+              }}
+              onCameraClick={() => {
+                if (!isUploading) fileInputRef.current?.click();
+              }}
+            />
 
             {/* Profile Info Summary */}
             <div className="flex-grow-1 text-center text-md-start min-w-0">
-              <div className="d-flex flex-column flex-md-row align-items-center align-items-md-center justify-content-between gap-2 mb-1">
+              <div className="d-flex flex-column flex-md-row align-items-center align-items-md-center justify-content-between gap-3 mb-1">
                 <div>
                   <h3 className="fw-bold text-dark-emphasis fs-20 mb-1">
                     {profile?.full_name || 'User Profile'}
@@ -448,6 +615,65 @@ const MyProfilePage = () => {
           </Card>
         </Col>
       </Row>
+
+      {/* Full Size Photo Preview Modal */}
+      <AppModal
+        show={showPhotoModal}
+        onHide={() => setShowPhotoModal(false)}
+        centered
+        size="md"
+        title={
+          <div className="d-flex align-items-center gap-2">
+            <IconifyIcon icon="solar:user-circle-bold" className="text-primary fs-20" />
+            <span className="fs-15 fw-bold">{profile?.full_name || 'My Profile Picture'}</span>
+          </div>
+        }
+        showSubmit={false}
+        cancelLabel="Close"
+        cancelVariant="outline-secondary"
+      >
+        <div className="text-center">
+          <div
+            className="position-relative mx-auto rounded-3 overflow-hidden d-flex align-items-center justify-content-center"
+            style={{
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              minHeight: '280px',
+              maxHeight: '65vh',
+            }}
+          >
+            {photoSrc && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={photoSrc}
+                alt={profile?.full_name || 'Profile Picture'}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '65vh',
+                  objectFit: 'contain',
+                  display: 'block',
+                  borderRadius: '6px',
+                }}
+              />
+            )}
+          </div>
+          <div className="mt-3 text-muted fs-12 d-flex justify-content-center align-items-center gap-2 flex-wrap">
+            {designation?.title && <span>{designation.title}</span>}
+            {department?.name && (
+              <>
+                <span>&middot;</span>
+                <span>{department.name}</span>
+              </>
+            )}
+            {company?.name && (
+              <>
+                <span>&middot;</span>
+                <span>{company.name}</span>
+              </>
+            )}
+          </div>
+        </div>
+      </AppModal>
     </div>
   );
 };

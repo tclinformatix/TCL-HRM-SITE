@@ -166,6 +166,10 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!form.cost_center) {
+      showToast('Cost center is required for a requisition.', 'danger')
+      return
+    }
     setSubmitting(true)
     try {
       const payload = {
@@ -231,6 +235,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
               <CreatableSearchSelect
                 label="Cost Center"
                 name="cost_center"
+                required
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}

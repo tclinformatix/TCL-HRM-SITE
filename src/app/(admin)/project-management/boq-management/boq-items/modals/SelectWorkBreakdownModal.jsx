@@ -243,6 +243,7 @@ const SelectWorkBreakdownModal = ({
                 <Col md={6}>
                     <UniversalSearchableDropdown
                         label={workTypeField?.label || 'Work Type'}
+                        required
                         options={workTypeField?.options || []}
                         fetchOptions={workTypeField?.fetchOptions}
                         value={workTypeId}

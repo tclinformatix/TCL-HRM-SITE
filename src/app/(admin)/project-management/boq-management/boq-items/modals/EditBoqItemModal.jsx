@@ -70,7 +70,10 @@ const EditBoqItemModal = ({
                 project_code: item.project_code || '',
                 boq_header: item.boq_header_pk ?? item.boq_header ?? '',
                 work_type: item.work_type?.id ?? item.work_type_id ?? item.work_type ?? '',
-                work_breakdown: item.work_breakdown?.id ?? item.work_breakdown ?? '',
+                // The detail serializer nests work breakdown as `{ pk, work_type, name, code }`,
+                // so read `pk` first — falling through to the raw object here sends NaN -> null
+                // on save and silently clears the FK.
+                work_breakdown: item.work_breakdown?.pk ?? item.work_breakdown?.id ?? item.work_breakdown ?? '',
                 item_name: item.item_name ?? '',
                 description: item.description ?? '',
                 unit: item.unit ?? '',
@@ -178,6 +181,9 @@ const EditBoqItemModal = ({
     const handleWorkTypeChange = (val) => {
         setFormData(f => ({ ...f, work_type: val, work_breakdown: '' }));
         setSelectedWb(null);
+        if (validationErrors.work_type) {
+            setValidationErrors(prev => ({ ...prev, work_type: null }));
+        }
     };
 
     const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0));
@@ -227,7 +233,11 @@ const EditBoqItemModal = ({
         if (!formData.item_name?.trim()) {
             errors.item_name = 'Item Name is required';
         }
-        if (!formData.work_breakdown) {
+        if (!formData.work_type) {
+            errors.work_type = 'Work Type is required';
+        }
+        const workBreakdownId = Number(formData.work_breakdown);
+        if (!formData.work_breakdown || !Number.isFinite(workBreakdownId)) {
             errors.work_breakdown = 'Work Breakdown is required';
         }
         if (!formData.unit) {
@@ -251,7 +261,7 @@ const EditBoqItemModal = ({
         setValidationErrors({});
         onSubmit({
             boq_header: Number(formData.boq_header),
-            work_breakdown: Number(formData.work_breakdown),
+            work_breakdown: workBreakdownId,
             item_name: formData.item_name.trim(),
             description: formData.description.trim(),
             unit: formData.unit,
@@ -367,7 +377,7 @@ const EditBoqItemModal = ({
                 <Col lg={6} md={12}>
                     <Form.Group>
                         <Form.Label>
-                            Work Type
+                            Work Type <span className="text-danger">*</span>
                         </Form.Label>
                         <div className="d-flex gap-2 align-items-start">
                             <div className="flex-grow-1">
@@ -377,13 +387,20 @@ const EditBoqItemModal = ({
                                     value={formData.work_type}
                                     onChange={e => handleWorkTypeChange(e.target.value)}
                                     placeholder={workTypeField?.placeholder || 'Select Work Type'}
+                                    required
                                     showIcon={false}
                                     disabled={!formData.project_code || mainFormDisabled || workTypeField?.disabled}
+                                    isInvalid={!!validationErrors.work_type}
                                     valueKey="value"
                                     labelKey="label"
                                     hasMore={workTypeField?.hasMore}
                                     nextUrl={workTypeField?.nextUrl}
                                 />
+                                {validationErrors.work_type && (
+                                    <div className="text-danger small mt-1">
+                                        {validationErrors.work_type}
+                                    </div>
+                                )}
                             </div>
                             {canCreateWorkType && !showWtCreate && (
                                 <AppButton

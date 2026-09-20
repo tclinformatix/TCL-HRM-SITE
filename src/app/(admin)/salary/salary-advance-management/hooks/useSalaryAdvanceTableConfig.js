@@ -95,7 +95,7 @@ export const useSalaryAdvanceTableConfig = ({
             {
                 key: 'delete',
                 onClick: onDelete,
-                visibleWhen: (row) => row.status === 'PENDING',
+                visibleWhen: row => row?.can_delete ?? false,
             },
             {
                 key: 'history',

@@ -64,15 +64,6 @@ const StockManagementPage = () => {
     }
   }, [activeTab, uiPermissions])
 
-  // Clear tab-specific filters when the active tab changes (except company/tab)
-  const lastTabRef = useRef(activeTab)
-  useEffect(() => {
-    if (lastTabRef.current !== activeTab) {
-      lastTabRef.current = activeTab
-      patchUrl({}, ['item', 'warehouse', 'stock_status', 'has_stock', 'movement_type', 'date_from', 'date_to', 'grn', 'is_reversal', 'page'])
-    }
-  }, [activeTab, patchUrl])
-
   // Sync searchParams -> state (company)
   useEffect(() => {
     const urlCompanyId = searchParams.get('company')
@@ -121,15 +112,29 @@ const StockManagementPage = () => {
 
   const handleCompanyChange = (value) => {
     setSelectedCompany(value)
-    patchUrl({ company: value }, ['page', 'page_size', 'item', 'warehouse', 'stock_status', 'has_stock', 'movement_type', 'date_from', 'date_to', 'grn', 'is_reversal'])
+    patchUrl({ company: value }, ['page', 'page_size', 'item', 'warehouse', 'stock_status', 'has_stock', 'movement_type', 'date_from', 'date_to', 'grn', 'is_reversal', 'search'])
   }
 
-  const handleItemSelectFromBalance = (itemId) => {
-    patchUrl({ tab: 'ledger', item: itemId, page: '1' })
+  const handleItemSelectFromBalance = (selected) => {
+    const updates = { tab: 'ledger', page: '1' }
+
+    if (typeof selected === 'object' && selected !== null) {
+      const itemId = selected.item || selected.item_id
+      const warehouseId = selected.warehouse || selected.warehouse_id
+      const stockStatus = selected.stock_status
+
+      if (itemId) updates.item = String(itemId)
+      if (warehouseId) updates.warehouse = String(warehouseId)
+      if (stockStatus) updates.stock_status = String(stockStatus)
+    } else if (selected) {
+      updates.item = String(selected)
+    }
+
+    patchUrl(updates, ['search', 'movement_type', 'grn', 'date_from', 'date_to', 'is_reversal'])
   }
 
   const handleInvestigateFromAnalytics = () => {
-    patchUrl({ tab: 'ledger', page: '1' })
+    patchUrl({ tab: 'ledger', page: '1' }, ['item', 'warehouse', 'stock_status', 'movement_type', 'grn', 'date_from', 'date_to', 'is_reversal', 'search'])
   }
 
   const showAlert = useCallback((message, type = 'success') => {

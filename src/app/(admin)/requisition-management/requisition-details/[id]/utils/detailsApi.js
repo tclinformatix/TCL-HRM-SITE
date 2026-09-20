@@ -27,6 +27,20 @@ const getExportFile = async (response) => ({
 export const detailsApi = {
   pdfPreviewSource: 'requisition',
 
+  // ─── Signatory quantity adjustments ───────────────────────────────────────
+  /** lines: [{ line_id, quantity }] — a signatory lowering quantities during approval. */
+  adjustLineQuantities: (id, { lines, reason }) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/adjust-line-quantities/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ lines, reason }),
+    }).then(handleResponse),
+
+  getQuantityAdjustments: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/quantity-adjustments/`, {
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   // ─── Requisition ──────────────────────────────────────────────────────────
   getRequisition: (id) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/get-requisition/`, {

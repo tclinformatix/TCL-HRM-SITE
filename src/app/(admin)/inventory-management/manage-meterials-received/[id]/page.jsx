@@ -1,8 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { Col, Row, Form, Badge } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -17,6 +16,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -209,6 +209,7 @@ const GrnDetailsPage = () => {
         can={can}
         api={grnApi}
         modelName="Received Material"
+        signatoryModelName="goodsreceiptnote"
         subTitle={details?.challan_no ? `Challan: ${details.challan_no}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -380,6 +381,26 @@ const GrnDetailsPage = () => {
                   {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
                 </span>
               </DetailsField>
+              {details?.po_adjustments?.length > 0 && (
+                <DetailsField label="PO Charges & Deductions" xl={6} lg={8} sm={12}>
+                  <div className="d-flex flex-column gap-1 fs-12">
+                    {details.po_adjustments.map((adj) => (
+                      <span key={adj.id}>
+                        <span className={`font-monospace fw-semibold ${adj.direction === 'DEDUCT' ? 'text-danger' : 'text-success'}`}>
+                          {adj.direction === 'DEDUCT' ? '−' : '+'} {Number(adj.amount).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                        </span>{' '}
+                        {adj.name}{' '}
+                        <span className="text-muted">
+                          {adj.in_item_cost ? '· shared into line stock cost' : '· not in stock cost (booked on the bill)'}
+                        </span>
+                      </span>
+                    ))}
+                    <span className="text-muted" style={{ fontSize: '0.68rem' }}>
+                      Already on the purchase order — enter only third-party costs as transport / load-unload here.
+                    </span>
+                  </div>
+                </DetailsField>
+              )}
               <DetailsField label="GRN Value (Base)" fontMonospace>
                 <span className="text-primary fw-semibold fs-13 font-monospace">
                   {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
@@ -399,25 +420,12 @@ const GrnDetailsPage = () => {
                 </>
               )}
               <DetailsField label="Accounting Voucher" fontMonospace>
-                {details?.journal_entry ? (
-                  <span className="d-inline-flex align-items-center gap-2">
-                    <Link
-                      href={`/accounting/voucher-details/${details.journal_entry}/?comp=${searchParams.get('company') || ''}`}
-                      className="text-primary fw-semibold font-monospace fs-13"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {details.journal_doc_no || 'View voucher'}
-                    </Link>
-                    {details?.journal_entry_status && (
-                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
-                        {details.journal_entry_status === 'DRAFT' ? 'Draft (auto)' : details.journal_entry_status}
-                      </Badge>
-                    )}
-                  </span>
-                ) : (
-                  <span className="text-muted fs-13">—</span>
-                )}
+                <VoucherLink
+                  entryId={details?.journal_entry}
+                  docNo={details?.journal_doc_no}
+                  status={details?.journal_entry_status}
+                  company={searchParams.get('company')}
+                />
               </DetailsField>
               <DetailsField label="Received By" value={details?.received_by_name} fontMonospace />
               <DetailsField label="Remarks" xl={12} lg={12} sm={12} value={details?.remarks} />

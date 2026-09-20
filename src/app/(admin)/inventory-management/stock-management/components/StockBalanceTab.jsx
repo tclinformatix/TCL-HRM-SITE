@@ -75,7 +75,7 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
   const { columns, actions, searchPlaceholder } = useStockBalanceTableConfig()
 
   return (
-    <div className="p-3">
+    <div className="px-3 pt-2 pb-3">
       <StockBalanceFilters
         companyOptions={companyOptions}
         company={companyId}
@@ -103,7 +103,7 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
         company={companyId}
         onRowClick={(row) => {
           if (onItemSelect) {
-            onItemSelect(row.item)
+            onItemSelect(row)
           }
         }}
         emptyText="No stock balances found."

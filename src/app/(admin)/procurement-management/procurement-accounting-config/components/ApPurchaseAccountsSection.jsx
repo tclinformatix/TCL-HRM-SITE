@@ -54,22 +54,25 @@ const ApPurchaseAccountsSection = ({
       <Col md={6}>
         <Form.Group>
           <Form.Label className="text-muted fs-12 mb-1">
-            Purchase Returns Account <span className="text-danger">*</span>
+            Purchase Returns Account <span className="text-muted fw-normal">(not used)</span>
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
               options={accountOptions}
               value={formData.purchase_returns_account}
               onChange={(e) => onFormChange('purchase_returns_account', e.target.value)}
-              placeholder="Select Purchase Returns Account"
+              placeholder="Not needed"
               showIcon={false}
-              required
             />
           ) : (
             <div className="fw-semibold text-dark fs-13 py-1">
               {config?.purchase_returns_account_code ? `${config.purchase_returns_account_code} - ${config.purchase_returns_account_name}` : '—'}
             </div>
           )}
+          <Form.Text className="text-muted fs-11">
+            Supplier returns credit each item category&apos;s inventory account, so the ledger always matches the
+            stock that left. This account is ignored and can be cleared.
+          </Form.Text>
         </Form.Group>
       </Col>
 
@@ -139,6 +142,31 @@ const ApPurchaseAccountsSection = ({
               {config?.purchase_price_variance_account_code ? `${config.purchase_price_variance_account_code} - ${config.purchase_price_variance_account_name}` : '—'}
             </div>
           )}
+        </Form.Group>
+      </Col>
+
+      <Col md={6}>
+        <Form.Group>
+          <Form.Label className="text-muted fs-12 mb-1">
+            PO Charges Not in Item Cost Account
+          </Form.Label>
+          {isEditing ? (
+            <UniversalSearchableDropdown
+              options={accountOptions}
+              value={formData.other_po_charges_account}
+              onChange={(e) => onFormChange('other_po_charges_account', e.target.value)}
+              placeholder="Select an expense account (optional)"
+              showIcon={false}
+            />
+          ) : (
+            <div className="fw-semibold text-dark fs-13 py-1">
+              {config?.other_po_charges_account_code ? `${config.other_po_charges_account_code} - ${config.other_po_charges_account_name}` : '—'}
+            </div>
+          )}
+          <Form.Text className="text-muted fs-11">
+            PO adjustments marked &quot;not in item cost&quot; (installation, an admin fee) are debited here — or credited,
+            for a deduction — when the supplier&apos;s bill posts. Required only once such an adjustment is billed.
+          </Form.Text>
         </Form.Group>
       </Col>
 

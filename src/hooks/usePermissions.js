@@ -62,18 +62,19 @@ export const usePermissions = () => {
         permissionsRef.current = globalPermissionsCache;
     }, [permissions]);
 
-    // ✅ UPDATED: Get user ID based on user type (uses username with fallback to employee_id)
+    // ✅ Get user ID based on user type (matches useMenuPermissions: employee_id for regular users)
     const getUserData = useCallback(() => {
         try {
             const super_user = authManager.isSuperUser();
 
-            // ✅ NEW LOGIC: Use username first, then employee_id as fallback
-            const userId = localStorage.getItem('username') || localStorage.getItem('employee_id') || 'admin';
+            const userId = super_user
+                ? (localStorage.getItem('username') || 'admin')
+                : (localStorage.getItem('employee_id') || localStorage.getItem('username') || localStorage.getItem('user_id') || 'admin');
 
             claimCacheFor(userId);
 
             const companyId = localStorage.getItem('company_id');
-            const accessToken = authManager.getAccessToken();
+            const accessToken = authManager.getAccessToken() || authManager.getRawAccessToken();
 
             return { userId, companyId, accessToken, super_user };
         } catch (error) {
@@ -158,6 +159,7 @@ export const usePermissions = () => {
 
                 const requestBody = {
                     user_name: userId,
+                    user_id: localStorage.getItem('employee_id') || localStorage.getItem('user_id') || userId,
                     checks
                 };
 
@@ -334,6 +336,7 @@ export const usePermissions = () => {
 
                 const requestBody = {
                     user_name: userId,
+                    user_id: localStorage.getItem('employee_id') || localStorage.getItem('user_id') || userId,
                     checks
                 };
 

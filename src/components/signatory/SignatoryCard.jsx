@@ -54,14 +54,21 @@ const MODEL_NAME_ALIAS_MAP = {
   'stocktransfer': 'stocktransfer',
   'stockadjustment': 'stockadjustment',
   'materialissue': 'materialissue',
-  'materialsreceived': 'materialsreceived',
-  'managematerialsreceived': 'materialsreceived',
+  'goodsreceiptnote': 'goodsreceiptnote',
+  'materialsreceived': 'goodsreceiptnote',
+  'managematerialsreceived': 'goodsreceiptnote',
+  'managemeterialsreceived': 'goodsreceiptnote',
+  'receivedmaterial': 'goodsreceiptnote',
+  'receivedmaterials': 'goodsreceiptnote',
+  'materialreceived': 'goodsreceiptnote',
+  'grn': 'goodsreceiptnote',
   'openingstock': 'openingstock',
   'debitnote': 'debitnote',
   'qcinspection': 'qcinspection',
   'comparativestatement': 'comparativestatement',
   'supplierquotation': 'supplierquotation',
   'requestforquotation': 'requestforquotation',
+  'rfq': 'requestforquotation',
   'scopebaseline': 'scopebaseline',
   'scopechangerequest': 'scopechangerequest',
   'budgetversion': 'budgetversion',
@@ -71,6 +78,9 @@ const MODEL_NAME_ALIAS_MAP = {
   'subcontractorrabill': 'subcontractorrabill',
   'wipreliefdocument': 'wipreliefdocument',
   'variationorder': 'variationorder',
+  'assetreturnrequest': 'assetreturnrequest',
+  'salaryadvance': 'salaryadvance',
+  'earlypayoutrequest': 'earlypayoutrequest',
 }
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
@@ -99,7 +109,7 @@ const SignatoryCard = ({
   const cleanModelName = MODEL_NAME_ALIAS_MAP[sanitizedModel] || sanitizedModel
   const staticTaskId = cleanModelName ? (signatoryApprovalApi.taskTypes?.[cleanModelName] || null) : null
 
-  const resolvedTaskId = taskId || staticTaskId || (isWrapped ? signatory_details.task_content_type_id : null)
+  const resolvedTaskId = taskId || staticTaskId || (isWrapped ? signatory_details.task_content_type_id : (signatory_details?.task_content_type_id || signatory_details?.task_type_id || null))
   const resolvedObjectId = (isWrapped && signatory_details.task_object_id) ? signatory_details.task_object_id : (objectId || signatory_details?.task_object_id)
 
   const [activeTaskId, setActiveTaskId] = useState(resolvedTaskId || null)

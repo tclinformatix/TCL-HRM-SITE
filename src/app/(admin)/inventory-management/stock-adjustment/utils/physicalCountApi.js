@@ -29,10 +29,14 @@ const handleApiError = async (response) => {
 }
 
 export const physicalCountApi = {
-  getUtils: async (companyId = '') => {
+  getUtils: async (companyId = '', warehouseId = '') => {
     const params = new URLSearchParams()
     if (companyId) {
       params.set('company_id', companyId)
+    }
+    // With a warehouse, the response also lists `available_items` (in stock there).
+    if (warehouseId) {
+      params.set('warehouse_id', warehouseId)
     }
     const query = params.toString()
     const response = await fetch(

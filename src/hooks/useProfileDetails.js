@@ -1,6 +1,7 @@
 // hooks/useProfileDetails.js
 import { useState, useEffect, useCallback } from 'react';
 import profileAPI from '@/utils/profileApi';
+import { showToast } from '@/utils/toast';
 
 export const useProfileDetails = () => {
     const [profile, setProfile] = useState(null);
@@ -24,10 +25,50 @@ export const useProfileDetails = () => {
         fetchProfile();
     }, [fetchProfile]);
 
+    useEffect(() => {
+        const handleProfileUpdated = () => {
+            fetchProfile();
+        };
+        if (typeof window !== 'undefined') {
+            window.addEventListener('profile-updated', handleProfileUpdated);
+            return () => {
+                window.removeEventListener('profile-updated', handleProfileUpdated);
+            };
+        }
+    }, [fetchProfile]);
+
+    const updateProfilePicture = useCallback(async (file) => {
+        try {
+            const updatedData = await profileAPI.updateProfilePicture(file);
+            // Calling specific toast immediately cancels the generic "Updated successfully" interceptor toast
+            showToast('Profile picture updated successfully', 'success');
+            if (updatedData && typeof updatedData === 'object') {
+                setProfile(prev => {
+                    if (!prev) return updatedData;
+                    return {
+                        ...prev,
+                        ...updatedData,
+                        picture: updatedData.picture || prev.picture,
+                    };
+                });
+            }
+            await fetchProfile();
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('profile-updated', { detail: updatedData }));
+            }
+            return updatedData;
+        } catch (err) {
+            throw err;
+        }
+    }, [fetchProfile]);
+
     const updateProfile = useCallback(async (profileData) => {
         try {
             const updatedData = await profileAPI.updateProfile(profileData);
             await fetchProfile();
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('profile-updated', { detail: updatedData }));
+            }
             return updatedData;
         } catch (err) {
             throw err;
@@ -51,6 +92,7 @@ export const useProfileDetails = () => {
         hasError: !!error,
         refetch: fetchProfile,
         updateProfile,
+        updateProfilePicture,
         changePassword,
     };
 };

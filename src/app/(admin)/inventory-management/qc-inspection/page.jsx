@@ -73,13 +73,9 @@ const QcInspectionPage = () => {
 
       <Row>
         <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Inventory Management" title="Quality Control Inspection" message="Loading…" />}>
-                <QcInspectionManagement uiPermissions={uiPermissions} showAlert={showAlert} />
-              </Suspense>
-            </CardBody>
-          </Card>
+          <Suspense fallback={<LoadingComponent subName="Inventory Management" title="Quality Control Inspection" message="Loading…" />}>
+            <QcInspectionManagement uiPermissions={uiPermissions} showAlert={showAlert} />
+          </Suspense>
         </Col>
       </Row>
     </>

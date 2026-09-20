@@ -1473,7 +1473,7 @@ const PayrollRecordManagementPage = () => {
                                                             <div className="fw-medium">{record.employee_name}</div>
                                                             <small className="text-muted">ID: {record.employee_id_display}</small>
                                                         </td>
-                                                        <td>{record.employee_working_location}</td>
+                                                        <td>{record.employee_payroll_location || record.employee_working_location}</td>
                                                         <td>{record.employee_department || '-'}</td>
                                                         <td>{record.employee_designation || '-'}</td>
                                                         <td style={{ textAlign: 'right' }}>{formatCurrency(record.base_salary)}</td>

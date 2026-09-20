@@ -44,6 +44,10 @@ const LineItemsSection = ({
   canShowRaiseForPo = false,
   onRefreshBudget,
   canRefreshBudget = false,
+  canAdjustQuantities = false,
+  onAdjustQuantities,
+  adjustmentCount = 0,
+  onViewAdjustments,
 }) => {
   const selectAllRef = useRef(null)
   const isPoDisabled = requisition?.can_raise_for_po?.can === false
@@ -185,6 +189,12 @@ const LineItemsSection = ({
               title={`Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}`}
             />
           )}
+          {/* Set only once a signatory changed the quantity this round. */}
+          {item.requested_quantity != null && Number(item.requested_quantity) !== Number(value) && (
+            <small className="d-block text-warning fw-normal fs-11" title="Adjusted by a signatory during approval">
+              of <Num v={item.requested_quantity} /> requested
+            </small>
+          )}
         </span>
       ),
     },
@@ -318,6 +328,30 @@ const LineItemsSection = ({
             >
               <IconifyIcon icon="solar:refresh-broken" className="fs-16 me-1" />
               Refresh Budget
+            </AppButton>
+          )}
+          {adjustmentCount > 0 && (
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              title="Quantity changes made by signatories"
+              onClick={onViewAdjustments}
+              className="text-nowrap"
+            >
+              <IconifyIcon icon="solar:history-broken" className="fs-16 me-1" />
+              Adjustments ({adjustmentCount})
+            </AppButton>
+          )}
+          {canAdjustQuantities && (
+            <AppButton
+              variant="soft-warning"
+              size="sm"
+              title="Lower line quantities before approving"
+              onClick={onAdjustQuantities}
+              className="text-nowrap"
+            >
+              <IconifyIcon icon="solar:tuning-square-2-broken" className="fs-16 me-1" />
+              Adjust Quantities
             </AppButton>
           )}
           {canEdit && (

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { authManager, proactiveTokenRefresh } from '@/utils/secureTokenManager';
+import { authManager, proactiveTokenRefresh, isTokenExpired } from '@/utils/secureTokenManager';
 
 // Inactivity timeout: 24 hours
 const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000;
@@ -59,6 +59,9 @@ const SessionChecker = () => {
 
     /**
      * Proactive token refresh - keeps tokens fresh while user is active
+     * 1. Check if access token is available and valid (no refresh if healthy)
+     * 2. If missing/expired, check if refresh token is available and refresh
+     * 3. Finally, if neither found or refresh fails, redirect to login page
      */
     const refreshTokenIfNeeded = useCallback(async () => {
         if (isPublicRoute || isRefreshingRef.current) return;
@@ -66,16 +69,25 @@ const SessionChecker = () => {
         try {
             isRefreshingRef.current = true;
 
-            const sessionValid = await authManager.ensureValidSession();
-            if (!sessionValid) {
-                // If there are no tokens left, redirect to login preserving current path
-                authManager.handleSessionExpired(true);
+            // 1. Check if access token is available and not expired
+            const rawAccessToken = authManager.getRawAccessToken();
+            if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
+                // Access token is valid - proactively refresh only if expiring within 30s
+                await proactiveTokenRefresh();
                 return;
             }
 
-            // Additional proactive refresh check
-            await proactiveTokenRefresh();
+            // 2. If access token is missing or expired, check if refresh token is available and generate new token
+            const refreshToken = authManager.getRefreshToken();
+            if (refreshToken && !isTokenExpired(refreshToken)) {
+                const refreshed = await authManager.refreshAccessToken();
+                if (refreshed) {
+                    return;
+                }
+            }
 
+            // 3. Finally if neither is found or refresh fails, redirect user to login page
+            authManager.handleSessionExpired(true);
         } catch (error) {
             console.error('❌ Token refresh error:', error);
             if (error?.response?.status === 401 || error?.response?.status === 403) {

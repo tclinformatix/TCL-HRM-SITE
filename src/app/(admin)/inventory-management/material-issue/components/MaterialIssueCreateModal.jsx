@@ -1,4 +1,3 @@
-
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
@@ -12,6 +11,7 @@ import { materialIssueApi } from '../utils/materialIssueApi'
 export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
+  const [errors, setErrors] = useState({})
 
   // Dropdowns options
   const [projects, setProjects] = useState([])
@@ -38,6 +38,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
       setFormIssueDate(new Date().toISOString().split('T')[0])
       setFormPurpose('')
       setFormRemarks('')
+      setErrors({})
     }
   }, [show])
 
@@ -80,14 +81,31 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
   }, [show, companyId, formProject, formRequisition])
 
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
+  const warehouseOptions = useOpt(warehouses, 'id', (w) => (w.code ? `${w.code} - ${w.name}` : w.name))
   const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
 
+  const validateForm = () => {
+    const newErrors = {}
+    if (!formProject) {
+      newErrors.project = 'Project is required.'
+    }
+    if (!formWarehouse) {
+      newErrors.warehouse = 'Warehouse is required.'
+    }
+    if (!formIssueDate) {
+      newErrors.issue_date = 'Issue date is required.'
+    }
+    setErrors(newErrors)
+    return newErrors
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!formWarehouse) {
-      showToast('Warehouse is required.', 'warning')
+    const validationErrors = validateForm()
+    if (Object.keys(validationErrors).length > 0) {
+      const firstError = Object.values(validationErrors)[0]
+      showToast(firstError, 'warning')
       return
     }
 
@@ -117,70 +135,91 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
   }
 
   return (
-    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered>
-      <Form onSubmit={handleSubmit}>
+    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered size="lg">
+      <Form onSubmit={handleSubmit} noValidate>
         <Modal.Header closeButton={!submitting}>
           <Modal.Title className="fs-16 fw-semibold">Create Material Issue</Modal.Title>
         </Modal.Header>
         <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
+          <Row className="g-3">
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={projectOptions}
                 value={formProject}
-                onChange={(e) => setFormProject(e.target.value)}
+                onChange={(e) => {
+                  setFormProject(e.target.value)
+                  setFormWarehouse('')
+                  setFormCostCenter('')
+                  setFormRequisition('')
+                  setErrors((prev) => ({ ...prev, project: undefined, warehouse: undefined }))
+                }}
                 label="Project"
                 placeholder="Select Project"
                 showIcon={false}
+                required
+                isInvalid={Boolean(errors.project)}
               />
+              {errors.project && <div className="text-danger mt-1 fs-12 fw-medium">{errors.project}</div>}
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={warehouseOptions}
                 value={formWarehouse}
-                onChange={(e) => setFormWarehouse(e.target.value)}
+                onChange={(e) => {
+                  setFormWarehouse(e.target.value)
+                  setErrors((prev) => ({ ...prev, warehouse: undefined }))
+                }}
                 label="Warehouse"
-                placeholder="Select Warehouse"
+                placeholder={!formProject ? 'Select Project First' : 'Select Warehouse'}
                 showIcon={false}
                 required
                 disabled={!formProject}
+                isInvalid={Boolean(errors.warehouse)}
               />
+              {errors.warehouse && <div className="text-danger mt-1 fs-12 fw-medium">{errors.warehouse}</div>}
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={costCenterOptions}
                 value={formCostCenter}
                 onChange={(e) => setFormCostCenter(e.target.value)}
                 label="Cost Center"
-                placeholder="Select Cost Center"
+                placeholder={!formProject ? 'Select Project First' : 'Select Cost Center'}
                 showIcon={false}
                 disabled={!formProject}
               />
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={requisitionOptions}
                 value={formRequisition}
                 onChange={(e) => setFormRequisition(e.target.value)}
                 label="Requisition (Optional Seed)"
-                placeholder="Select Requisition"
+                placeholder={!formProject ? 'Select Project First' : 'Select Requisition'}
                 showIcon={false}
                 disabled={!formProject}
               />
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Issue Date</Form.Label>
+                <Form.Label className="fs-12 text-muted mb-1">
+                  Issue Date <span className="text-danger">*</span>
+                </Form.Label>
                 <UniversalDatePicker
                   type="date"
                   value={formIssueDate}
-                  onChange={(e) => setFormIssueDate(e.target.value)}
+                  onChange={(e) => {
+                    setFormIssueDate(e.target.value)
+                    setErrors((prev) => ({ ...prev, issue_date: undefined }))
+                  }}
                   required
+                  isInvalid={Boolean(errors.issue_date)}
                   max={new Date().toISOString().split('T')[0]}
                 />
+                {errors.issue_date && <div className="text-danger mt-1 fs-12 fw-medium">{errors.issue_date}</div>}
               </Form.Group>
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Purpose</Form.Label>
                 <Form.Control
@@ -223,6 +262,7 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
 export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
+  const [errors, setErrors] = useState({})
 
   // Dropdowns options
   const [projects, setProjects] = useState([])
@@ -241,6 +281,7 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
       setFormRequisition('')
       setFormIssueDate(new Date().toISOString().split('T')[0])
       setFormPurpose('')
+      setErrors({})
     }
   }, [show])
 
@@ -279,10 +320,27 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
   const projectOptions = useOpt(projects, 'project_code', 'project_name')
   const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
 
+  const validateForm = () => {
+    const newErrors = {}
+    if (!formProject) {
+      newErrors.project = 'Project is required.'
+    }
+    if (!formRequisition) {
+      newErrors.requisition = 'Requisition is required.'
+    }
+    if (!formIssueDate) {
+      newErrors.issue_date = 'Issue date is required.'
+    }
+    setErrors(newErrors)
+    return newErrors
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!formRequisition) {
-      showToast('Requisition is required.', 'warning')
+    const validationErrors = validateForm()
+    if (Object.keys(validationErrors).length > 0) {
+      const firstError = Object.values(validationErrors)[0]
+      showToast(firstError, 'warning')
       return
     }
 
@@ -307,48 +365,67 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
   }
 
   return (
-    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered>
-      <Form onSubmit={handleSubmit}>
+    <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered size="lg">
+      <Form onSubmit={handleSubmit} noValidate>
         <Modal.Header closeButton={!submitting}>
           <Modal.Title className="fs-16 fw-semibold">Create From Requisition</Modal.Title>
         </Modal.Header>
         <Modal.Body className="py-3">
-          <Row className="gy-3">
-            <Col xs={12}>
+          <Row className="g-3">
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={projectOptions}
                 value={formProject}
-                onChange={(e) => setFormProject(e.target.value)}
+                onChange={(e) => {
+                  setFormProject(e.target.value)
+                  setFormRequisition('')
+                  setErrors((prev) => ({ ...prev, project: undefined, requisition: undefined }))
+                }}
                 label="Project"
                 placeholder="Select Project"
                 showIcon={false}
+                required
+                isInvalid={Boolean(errors.project)}
               />
+              {errors.project && <div className="text-danger mt-1 fs-12 fw-medium">{errors.project}</div>}
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 options={requisitionOptions}
                 value={formRequisition}
-                onChange={(e) => setFormRequisition(e.target.value)}
+                onChange={(e) => {
+                  setFormRequisition(e.target.value)
+                  setErrors((prev) => ({ ...prev, requisition: undefined }))
+                }}
                 label="Requisition"
-                placeholder="Select Requisition"
+                placeholder={!formProject ? 'Select Project First' : 'Select Requisition'}
                 showIcon={false}
                 required
                 disabled={!formProject}
+                isInvalid={Boolean(errors.requisition)}
               />
+              {errors.requisition && <div className="text-danger mt-1 fs-12 fw-medium">{errors.requisition}</div>}
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Issue Date</Form.Label>
+                <Form.Label className="fs-12 text-muted mb-1">
+                  Issue Date <span className="text-danger">*</span>
+                </Form.Label>
                 <UniversalDatePicker
                   type="date"
                   value={formIssueDate}
                   max={new Date().toISOString().split('T')[0]}
-                  onChange={(e) => setFormIssueDate(e.target.value)}
+                  onChange={(e) => {
+                    setFormIssueDate(e.target.value)
+                    setErrors((prev) => ({ ...prev, issue_date: undefined }))
+                  }}
                   required
+                  isInvalid={Boolean(errors.issue_date)}
                 />
+                {errors.issue_date && <div className="text-danger mt-1 fs-12 fw-medium">{errors.issue_date}</div>}
               </Form.Group>
             </Col>
-            <Col xs={12}>
+            <Col xs={12} md={6}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Purpose</Form.Label>
                 <Form.Control

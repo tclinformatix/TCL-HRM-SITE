@@ -67,6 +67,8 @@ page_size: pageSize,
             })}`),
         get: (id) => get(`${ACC}/payment/${id}/get/`),
         create: (data) => post(`${ACC}/payment/create/`, data),
+        // DRAFT only; `allocations`, when sent, replaces the whole set.
+        update: (id, data) => post(`${ACC}/payment/${id}/update/`, data),
 
         // lifecycle transitions (approve/reject are signatory-driven — not exposed here)
         submit: (id) => post(`${ACC}/payment/${id}/submit/`),
@@ -86,10 +88,36 @@ reason
 
     // ---- Open payables (settlement targets) ---------------------------
     payables: {
-        open: ({ supplier, company } = {}) =>
+        // Oldest first; each row carries `reserved` / `reserved_by` (other in-flight payments)
+        // and `available`. Pass excludePayment when editing a draft so it doesn't reserve against itself.
+        open: ({ supplier, company, excludePayment } = {}) =>
             get(`${ACC}/payment/fetch-open-payables/?${buildQuery({
  supplier,
-company 
+company,
+exclude_payment: excludePayment,
+})}`),
+    },
+
+    // ---- Vendor settlement (oldest-first planning + where the vendor stands) ----
+    settlement: {
+        // Read-only proposal: { allocations, skipped, bills (waterfall rows), allocated, leftover }.
+        preview: ({ company, supplier, amount, projects, purchaseOrders, includeBills, excludeBills, skipBills, pinned, excludePayment } = {}) =>
+            post(`${ACC}/payment/allocation-preview/`, {
+                company,
+                supplier,
+                amount,
+                projects: projects?.length ? projects : undefined,
+                purchase_orders: purchaseOrders?.length ? purchaseOrders : undefined,
+                include_bills: includeBills?.length ? includeBills : undefined,
+                exclude_bills: excludeBills?.length ? excludeBills : undefined,
+                skip_bills: skipBills?.length ? skipBills : undefined,
+                pinned: pinned && Object.keys(pinned).length ? pinned : undefined,
+                exclude_payment: excludePayment,
+            }),
+        vendorPosition: ({ company, supplier } = {}) =>
+            get(`${ACC}/payment/vendor-position/?${buildQuery({
+ company,
+supplier
 })}`),
     },
 
@@ -124,6 +152,13 @@ search
  company_id: company,
 bank_account: bankAccount,
 search
+})}`),
+        // The supplier's live POs, each with `headroom` (value not yet billed or advanced).
+        purchaseOrders: (company, supplier, search, excludePayment) => get(`${LOOKUPS}/purchase-orders/?${buildQuery({
+ company_id: company,
+supplier,
+search,
+exclude_payment: excludePayment,
 })}`),
         projects: (company, search) => get(`${LOOKUPS}/projects/?${buildQuery({
  company_id: company,

@@ -194,7 +194,7 @@ export default function DetailsActionsRenderer({
   const resolvedSignatoryDetails = signatory_details !== undefined ? signatory_details : (record?.signatory_details || {})
   const resolvedSignatoryHistory = signatory_history !== undefined ? signatory_history : (record?.signatory_history || {})
   const resolvedSignatoryObjectId = signatoryObjectId || (resolvedIsHrm ? resolvedSignatoryDetails?.task_object_id : null) || record?.boq_budget_latest_version_pk || targetId
-  const resolvedSignatoryTaskId = signatoryTaskId || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id) : null) || null
+  const resolvedSignatoryTaskId = signatoryTaskId || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_content_type_id || record?.signatory_task_id || record?.task_content_type_id) : (record?.signatory_task_id || record?.task_content_type_id || resolvedSignatoryDetails?.task_content_type_id || resolvedSignatoryDetails?.task_type_id)) || null
   const resolvedSignatoryModelName = signatoryModelName || modelName || ''
   const resolvedSignatoryStatus = signatoryStatus || resolvedStatus || record?.status || ''
   const resolvedTaskType = taskType || (resolvedIsHrm ? (resolvedSignatoryDetails?.task_type || record?.task_type) : undefined)
@@ -474,40 +474,7 @@ export default function DetailsActionsRenderer({
   const exportItems = []
   const dangerItems = []
 
-  // 1. Workflow Actions
-  // Signatory Approvals
-  if (hasSignatories && !isEditing) {
-    workflowItems.push({
-      id: 'signatory',
-      label: 'Signatory Approvals',
-      icon: 'solar:users-group-two-rounded-broken',
-      iconColor: 'text-primary',
-      onClick: () => setShowSignatoryModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if ((actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing) {
-    workflowItems.push({
-      id: 'submit',
-      label: 'Submit',
-      icon: submitIcon,
-      iconColor: 'text-success',
-      onClick: () => setShowSubmitModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if ((actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing) {
-    workflowItems.push({
-      id: 'resubmit',
-      label: 'Resubmit',
-      icon: resubmitIcon,
-      iconColor: 'text-info',
-      onClick: () => setShowResubmitModal(true),
-      category: 'workflow',
-    })
-  }
+  // (Signatory Approvals, Submit, Resubmit, Revise, Publish, Reverse, and Cancel buttons are rendered separately outside the dropdown menu)
 
   if (actionsList.includes('reopen') && resolvedCanReopen && resolvedCanReopenDetail && apiReopen && !isEditing) {
     workflowItems.push({
@@ -516,39 +483,6 @@ export default function DetailsActionsRenderer({
       icon: 'solar:restart-broken',
       iconColor: 'text-warning',
       onClick: () => setShowReopenModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if ((actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing) {
-    workflowItems.push({
-      id: 'reverse',
-      label: reverseLabel,
-      icon: reverseIcon,
-      iconColor: 'text-danger',
-      onClick: () => setShowReverseModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if (actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing) {
-    workflowItems.push({
-      id: 'publish',
-      label: 'Publish',
-      icon: 'solar:upload-track-2-broken',
-      iconColor: 'text-success',
-      onClick: () => setShowPublishModal(true),
-      category: 'workflow',
-    })
-  }
-
-  if (actionsList.includes('revise') && resolvedCanRevise && apiRevise && !isEditing) {
-    workflowItems.push({
-      id: 'revise',
-      label: 'Revise',
-      icon: 'solar:pen-new-square-broken',
-      iconColor: 'text-warning',
-      onClick: () => setShowReviseModal(true),
       category: 'workflow',
     })
   }
@@ -606,17 +540,7 @@ export default function DetailsActionsRenderer({
     })
   }
 
-  // 4. Destructive Actions (Cancel, Delete)
-  if (actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing) {
-    dangerItems.push({
-      id: 'cancel',
-      label: 'Cancel',
-      icon: 'solar:close-circle-broken',
-      iconColor: 'text-danger',
-      onClick: () => setShowCancelModal(true),
-      category: 'danger',
-    })
-  }
+  // 4. Destructive Actions (Delete)
 
   if (actionsList.includes('delete') && resolvedCanDelete && !isEditing) {
     dangerItems.push({
@@ -966,10 +890,166 @@ export default function DetailsActionsRenderer({
     }
   }
 
+  const canShowStandaloneSubmit = (actionsList.includes('submit') || actionsList.includes('workflow')) && resolvedCanSubmit && resolvedCanSubmitDetail && apiSubmit && !isEditing
+  const canShowStandaloneResubmit = (actionsList.includes('resubmit') || actionsList.includes('workflow')) && resolvedCanResubmit && resolvedCanResubmitDetail && apiResubmit && !isEditing
+  const canShowStandaloneSignatory = hasSignatories && !isEditing
+  const canShowStandaloneRevise = actionsList.includes('revise') && resolvedCanRevise && apiRevise && !isEditing
+  const canShowStandalonePublish = actionsList.includes('publish') && hasPublishApi && resolvedCanPublish && !isEditing
+  const canShowStandaloneReverse = (actionsList.includes('reverse') || actionsList.includes('workflow')) && resolvedCanReverse && resolvedCanReverseDetail && apiReverse && !isEditing
+  const canShowStandaloneCancel = actionsList.includes('cancel') && hasCancelApi && resolvedCanCancel && !isEditing
+
+  // Dropdown should only show spinning / loading if an action inside the dropdown is running (e.g. export, delete, reopen)
+  const isAnyDropdownActionRunning = deleting || exportingPdf || exportingExcel || (localSubmitting && activeAction === 'reopen')
+
+  const renderSingleActionItem = (item) => {
+    if (!item) return null
+    if (item.customRender) {
+      return <React.Fragment key={item.id || 'single-action'}>{item.customRender()}</React.Fragment>
+    }
+
+    let variant = item.variant
+    if (!variant) {
+      if (item.id === 'delete' || item.category === 'danger') {
+        variant = deleteVariant || 'soft-danger'
+      } else if (item.id === 'history') {
+        variant = historyVariant || 'soft-secondary'
+      } else if (item.id === 'reopen') {
+        variant = 'soft-warning'
+      } else if (item.id === 'exportPdf') {
+        variant = 'soft-danger'
+      } else if (item.id === 'exportExcel') {
+        variant = 'soft-success'
+      } else if (item.id === 'edit') {
+        variant = 'soft-primary'
+      } else {
+        variant = actionsDropdownVariant || 'soft-primary'
+      }
+    }
+
+    return (
+      <AppButton
+        key={item.id || 'single-action'}
+        variant={variant}
+        size={size}
+        onClick={item.onClick}
+        disabled={item.disabled || isAnyActionRunning}
+        loading={item.loading}
+        icon={item.icon}
+        className={`d-inline-flex align-items-center text-nowrap gap-1 ${className}`}
+      >
+        <span>{item.label}</span>
+      </AppButton>
+    )
+  }
+
   return (
     <>
+      {/* Standalone Signatory Approvals Button */}
+      {canShowStandaloneSignatory && (
+        <AppButton
+          key="action-signatory"
+          variant="soft-primary"
+          size={size}
+          onClick={() => setShowSignatoryModal(true)}
+          disabled={isAnyActionRunning}
+          icon="solar:users-group-two-rounded-broken"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        >
+          <span>Signatory Approvals</span>
+        </AppButton>
+      )}
+
+      {/* Standalone Revise Button */}
+      {canShowStandaloneRevise && (
+        <AppButton
+          key="action-revise"
+          variant="soft-warning"
+          size={size}
+          onClick={() => setShowReviseModal(true)}
+          loading={localSubmitting && activeAction === 'revise'}
+          disabled={isAnyActionRunning}
+          icon="solar:pen-new-square-broken"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        >
+          <span>{localSubmitting && activeAction === 'revise' ? 'Revising...' : 'Revise'}</span>
+        </AppButton>
+      )}
+
+      {/* Standalone Publish Button */}
+      {canShowStandalonePublish && (
+        <PublishButton
+          key="action-publish"
+          variant="soft-success"
+          size={size}
+          onClick={() => setShowPublishModal(true)}
+          loading={localSubmitting && activeAction === 'publish'}
+          disabled={isAnyActionRunning}
+          label="Publish"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Submit Button */}
+      {canShowStandaloneSubmit && (
+        <SubmitButton
+          variant="success"
+          size={size}
+          onClick={() => setShowSubmitModal(true)}
+          loading={localSubmitting && activeAction === 'submit'}
+          disabled={isAnyActionRunning}
+          icon={submitIcon}
+          label="Submit"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Resubmit Button */}
+      {canShowStandaloneResubmit && (
+        <ResubmitButton
+          variant="info"
+          size={size}
+          onClick={() => setShowResubmitModal(true)}
+          loading={localSubmitting && activeAction === 'resubmit'}
+          disabled={isAnyActionRunning}
+          icon={resubmitIcon}
+          label="Resubmit"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Reverse Button */}
+      {canShowStandaloneReverse && (
+        <ReverseButton
+          key="action-reverse"
+          variant={reverseVariant}
+          size={size}
+          onClick={() => setShowReverseModal(true)}
+          loading={localSubmitting && activeAction === 'reverse'}
+          disabled={isAnyActionRunning}
+          icon={reverseIcon}
+          label={reverseLabel}
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
+      {/* Standalone Cancel Button */}
+      {canShowStandaloneCancel && (
+        <CancelButton
+          key="action-cancel"
+          variant="soft-danger"
+          size={size}
+          onClick={() => setShowCancelModal(true)}
+          loading={localSubmitting && activeAction === 'cancel'}
+          disabled={isAnyActionRunning}
+          label="Cancel"
+          className="d-inline-flex align-items-center text-nowrap gap-1"
+        />
+      )}
+
       {asDropdown ? (
-        totalActionsCount > 0 ? (
+        totalActionsCount === 1 ? (
+          renderSingleActionItem(dropdownSections[0][0])
+        ) : totalActionsCount > 1 ? (
           <Dropdown
             align="end"
             className={`d-inline-block ${className}`}
@@ -984,7 +1064,7 @@ export default function DetailsActionsRenderer({
               size={size}
               className="arrow-none d-inline-flex align-items-center text-nowrap gap-1 shadow-none"
               disabled={isAnyActionRunning}
-              loading={isAnyActionRunning}
+              loading={isAnyDropdownActionRunning}
               icon={actionsDropdownIcon}
             >
               <span>{actionsDropdownLabel}</span>

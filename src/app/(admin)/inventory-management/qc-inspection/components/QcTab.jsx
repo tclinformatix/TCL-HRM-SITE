@@ -276,7 +276,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   }, [fetchQcList, company, page, pageSize, activeFilters])
 
   return (
-    <div className="p-3">
+    <div>
       <QcFilters
         companyOptions={companyOptions}
         company={company}

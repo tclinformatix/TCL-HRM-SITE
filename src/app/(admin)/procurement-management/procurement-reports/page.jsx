@@ -137,6 +137,14 @@ const ProcurementReportsPage = () => {
   // ── preview load ───────────────────────────────────────────────────────────
   const loadPreview = useCallback(async () => {
     if (!activeReport || !company) return
+    // A report that can't run without a filter (e.g. the R/A statement needs a vendor) waits
+    // for it instead of calling the backend just to be refused.
+    const missing = (activeReport.filters || []).find((filter) => filter.required && !filterValues[filter.key])
+    if (missing) {
+      setPreview(null)
+      setPreviewError(`Pick a ${missing.label.toLowerCase()} to build this report.`)
+      return
+    }
     setPreviewLoading(true)
     setPreviewError('')
     try {

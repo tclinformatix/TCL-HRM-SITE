@@ -193,6 +193,7 @@ export const useMenuPermissions = () => {
             let accessToken = await authManager.getValidAccessToken();
 
             if (!userId || !accessToken) {
+                authManager.handleSessionExpired(true);
                 throw new Error('Missing user credentials');
             }
 

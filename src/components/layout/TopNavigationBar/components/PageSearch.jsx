@@ -308,6 +308,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "unit-of-measurement": "Unit of Measurement",
   "uom-conversion": "UOM Conversion",
   "vendor-bill": "Vendor Bills",
+  "vendor-adjustment": "Vendor Adjustments",
   "vendor-management": "Vendor Management",
   "vendor-type": "Vendor Type",
   "vendor-types": "Vendor Types",
@@ -860,32 +861,6 @@ const QUICK_SUPPLEMENTARY_ITEMS = [
     breadcrumbs: ['Inventory Management', 'Inventory Reports', 'GL Reconciliation Explorer'],
     icon: 'solar:wallet-money-broken',
     searchTerms: 'gl reconciliation explorer subledger general ledger variance'
-  },
-
-  // ====================================================
-  // ---------- REQUISITION MANAGEMENT MODULE TABS -------
-  // ====================================================
-  {
-    key: 'tab-top-sheet',
-    label: 'Top Sheet (Requisition Summarizer)',
-    url: '/requisition-management/requisition-summarizer?tab=top-sheet',
-    module: 'Requisition Management',
-    moduleKey: 'requisition-management',
-    parentKey: 'requisition-summarizer',
-    breadcrumbs: ['Requisition Management', 'Requisition Summarizer', 'Top Sheet'],
-    icon: 'solar:layers-minimalistic-broken',
-    searchTerms: 'top sheet requisition summarizer summary daily purchase allocation'
-  },
-  {
-    key: 'tab-daily-site-requisitions',
-    label: 'Daily Site Requisitions',
-    url: '/requisition-management/requisition-summarizer?tab=daily-site-requisitions',
-    module: 'Requisition Management',
-    moduleKey: 'requisition-management',
-    parentKey: 'requisition-summarizer',
-    breadcrumbs: ['Requisition Management', 'Requisition Summarizer', 'Daily Site Requisitions'],
-    icon: 'solar:clipboard-list-broken',
-    searchTerms: 'daily site requisitions site materials demand items project requisition'
   },
 
   // ====================================================

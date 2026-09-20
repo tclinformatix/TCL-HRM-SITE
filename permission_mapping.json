@@ -4870,6 +4870,37 @@
             "app/(admin)/inventory-management/uom-conversion/page.jsx"
         ]
     },
+    "vendor-adjustment": {
+        "approve": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "cancel": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx",
+            "app/(admin)/procurement-management/vendor-adjustment/page.jsx"
+        ],
+        "post": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/vendor-adjustment/[adjustmentId]/page.jsx",
+            "app/(admin)/procurement-management/vendor-adjustment/page.jsx"
+        ]
+    },
     "vendor-bill": {
         "audit-view": [
             "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
@@ -4878,6 +4909,9 @@
             "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
         ],
         "create": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "hold": [
             "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
         ],
         "reject": [

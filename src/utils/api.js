@@ -5,9 +5,17 @@ import { secureTokenManager, authManager, authenticatedFetch } from '@/utils/sec
 const API_BASE_URL = BaseURL;
 
 export const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
+    const token = authManager.getAccessToken() || authManager.getRawAccessToken();
     return {
-        Authorization: `Bearer ${token}`,
+        Authorization: token ? `Bearer ${token}` : '',
+        'Content-Type': 'application/json',
+    };
+};
+
+export const getAuthHeaders = async () => {
+    const token = await authManager.getValidAccessToken();
+    return {
+        Authorization: token ? `Bearer ${token}` : '',
         'Content-Type': 'application/json',
     };
 };

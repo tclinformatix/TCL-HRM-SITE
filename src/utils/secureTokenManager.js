@@ -3,6 +3,9 @@
  * Provides encrypted token storage with browser fingerprinting
  * Uses custom encryption/decryption methods
  */
+import BaseURL, { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
+import { toast } from 'react-hot-toast'
 
 // Check if we're in browser environment
 const isBrowser = typeof window !== 'undefined'
@@ -224,9 +227,9 @@ const parseJWT = (token) => {
 }
 
 /**
- * Check if JWT token is expired
+ * Check if JWT token is expired (with 5-second grace buffer)
  */
-const isTokenExpired = (token) => {
+export const isTokenExpired = (token) => {
   if (!token) return true
 
   const payload = parseJWT(token)
@@ -234,7 +237,7 @@ const isTokenExpired = (token) => {
 
   const expiryTime = payload.exp * 1000
   const currentTime = Date.now()
-  const buffer = 30000 // 30 seconds
+  const buffer = 5000 // 5 seconds
 
   return currentTime >= expiryTime - buffer
 }
@@ -412,6 +415,11 @@ export const secureTokenManager = {
 export const handleSessionExpired = (redirect = true) => {
   if (!isBrowser) return
 
+  // Dismiss any existing toasts so user is redirected cleanly without error popups
+  try {
+    toast.dismiss()
+  } catch (e) {}
+
   secureTokenManager.clearAll()
 
   if (redirect) {
@@ -462,12 +470,59 @@ export const authManager = {
 
   getUserField: (field) => {
     if (!isBrowser) return null
-    return localStorage.getItem(field)
+    const stored = localStorage.getItem(field)
+    if (stored) return stored
+
+    // Fallback: extract from token payload
+    const payload = authManager.getTokenPayload()
+    if (payload && payload[field] !== undefined) {
+      return String(payload[field])
+    }
+    return null
   },
 
   isSuperUser: () => {
     if (!isBrowser) return false
-    return localStorage.getItem('super_user') === 'true'
+    const superVal = localStorage.getItem('super_user')
+    if (superVal === 'true' || superVal === 'True' || superVal === '1' || superVal === true) return true
+
+    const username = localStorage.getItem('username')
+    if (username && String(username).toLowerCase() === 'admin') return true
+
+    const userId = localStorage.getItem('user_id')
+    if (userId && String(userId).toLowerCase() === 'admin') return true
+
+    try {
+      const userData = JSON.parse(localStorage.getItem('user_data') || '{}')
+      if (
+        userData.is_superuser ||
+        userData.is_super_user ||
+        userData.super_user ||
+        userData.is_staff ||
+        userData.role === 'admin' ||
+        userData.role === 'SUPERUSER' ||
+        String(userData.username).toLowerCase() === 'admin'
+      ) {
+        return true
+      }
+    } catch (e) {}
+
+    // Fallback: check JWT token payload if localStorage was cleared
+    const payload = authManager.getTokenPayload()
+    if (payload) {
+      return !!(
+        payload.super_user ||
+        payload.is_superuser ||
+        payload.is_super_user ||
+        payload.is_staff ||
+        payload.role === 'admin' ||
+        payload.role === 'SUPERUSER' ||
+        payload.role === 'superuser' ||
+        (payload.username && String(payload.username).toLowerCase() === 'admin') ||
+        (payload.user_name && String(payload.user_name).toLowerCase() === 'admin')
+      )
+    }
+    return false
   },
 
   getTokenPayload: (token = null) => {
@@ -504,49 +559,59 @@ export const authManager = {
     }
   },
 
+  isTokenExpired: (token) => isTokenExpired(token),
+
   /**
-   * Ensure valid session - auto-refreshes if needed
-   * Returns true if session is valid, false otherwise
+   * Ensure valid session
+   * 1. Check if access token is available and not expired
+   * 2. If missing/expired, check if refresh token is available and generate new access token
+   * 3. If neither found or refresh fails, redirect user to login page
    */
   ensureValidSession: async () => {
+    // Step 1: Check if access token is available and not expired
     const rawAccessToken = authManager.getRawAccessToken()
-    const refreshToken = authManager.getRefreshToken()
-
-    // No tokens at all - not authenticated
-    if (!rawAccessToken && !refreshToken) {
-      return false
-    }
-
-    // Check if access token is valid and not expiring soon (60-second safety buffer)
-    const payload = parseJWT(rawAccessToken)
-    const isExpiringSoon = payload && payload.exp ? (payload.exp * 1000 - Date.now() < 60 * 1000) : true
-
-    if (rawAccessToken && !isExpiringSoon && !isTokenExpired(rawAccessToken)) {
+    if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return true
     }
 
-    // Access token expired/expiring - try to refresh using refresh token
-    if (refreshToken) {
+    // Step 2: If access token not found or expired, check if refresh token is available
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
       const refreshed = await refreshAccessToken()
-      return refreshed
+      if (refreshed) {
+        return true
+      }
     }
 
+    // Step 3: If neither found or refresh fails, redirect user to login page
+    authManager.handleSessionExpired(true)
     return false
   },
 
   /**
-   * Get valid access token, auto-refreshing via refresh token if expired
+   * Get valid access token
+   * 1. Check if access token is available and not expired
+   * 2. If missing/expired, check if refresh token is available and generate new access token
+   * 3. If neither found or refresh fails, redirect user to login page
    */
   getValidAccessToken: async () => {
+    // Step 1: Check if access token is available and not expired
     const rawAccessToken = authManager.getRawAccessToken()
     if (rawAccessToken && !isTokenExpired(rawAccessToken)) {
       return rawAccessToken
     }
 
-    const refreshed = await refreshAccessToken()
-    if (refreshed) {
-      return authManager.getAccessToken() || authManager.getRawAccessToken()
+    // Step 2: If access token not found or expired, check if refresh token is available
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        return authManager.getAccessToken() || authManager.getRawAccessToken()
+      }
     }
+
+    // Step 3: If neither found or refresh fails, redirect user to login page
+    authManager.handleSessionExpired(true)
     return null
   },
 
@@ -563,8 +628,6 @@ if (isBrowser) {
 /**
  * Refresh access token using refresh token (deduplicated singleton promise)
  */
-import { apiEndpoints } from '@/utils/api'
-import { fetchWithTimeout } from '@/utils/fetchWithTimeout'
 let refreshPromise = null
 
 export const refreshAccessToken = async () => {
@@ -580,7 +643,8 @@ export const refreshAccessToken = async () => {
     }
 
     try {
-      const response = await fetchWithTimeout(apiEndpoints.auth.tokenRefresh, {
+      const refreshUrl = `${BaseURL}/api/auth/token/refresh/`
+      const response = await fetchWithTimeout(refreshUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -625,7 +689,7 @@ export const refreshAccessToken = async () => {
  * Call this periodically to keep tokens fresh
  */
 export const proactiveTokenRefresh = async () => {
-  const accessToken = authManager.getAccessToken()
+  const accessToken = authManager.getAccessToken() || authManager.getRawAccessToken()
 
   if (!accessToken) return false
 
@@ -636,11 +700,14 @@ export const proactiveTokenRefresh = async () => {
   const currentTime = Date.now()
   const timeUntilExpiry = expiryTime - currentTime
 
-  // Refresh if less than 5 minutes remaining
-  const REFRESH_THRESHOLD = 5 * 60 * 1000 // 5 minutes
+  // Proactively refresh only if less than 30 seconds remaining before expiration
+  const REFRESH_THRESHOLD = 30 * 1000 // 30 seconds
 
   if (timeUntilExpiry < REFRESH_THRESHOLD && timeUntilExpiry > 0) {
-    return await refreshAccessToken()
+    const refreshToken = authManager.getRefreshToken()
+    if (refreshToken && !isTokenExpired(refreshToken)) {
+      return await refreshAccessToken()
+    }
   }
 
   return true
@@ -656,21 +723,9 @@ if (isBrowser) {
       const sessionKey = event.key.replace('_backup_', '')
 
       if (event.newValue) {
-        // Token updated in another tab - sync to this tab
         sessionStorage.setItem(sessionKey, event.newValue)
-        // console.log('🔄 Synced token from another tab:', sessionKey);
       }
-      // Note: Token removal (logout) is NOT synced to keep logout tab-specific
     }
-
-    // Handle logout in other tabs (Disabled as per user request)
-    /*
-    if (event.key === 'auth_logout_signal' && event.newValue) {
-      // console.log('🚪 Logout detected in another tab');
-      secureTokenManager.clearAll()
-      window.location.href = '/auth/sign-in'
-    }
-    */
   })
 }
 
@@ -680,19 +735,16 @@ if (isBrowser) {
 export const authenticatedFetch = async (url, options = {}) => {
   if (!isBrowser) throw new Error('authenticatedFetch can only be used in browser')
 
-  let token = authManager.getAccessToken()
+  let token = await authManager.getValidAccessToken()
 
   if (!token) {
-    const refreshed = await refreshAccessToken()
-    if (!refreshed) {
-      authManager.logout()
-      throw new Error('No valid authentication token')
-    }
-    token = authManager.getAccessToken()
+    authManager.logout()
+    throw new Error('No valid authentication token')
   }
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...options.headers,
     Authorization: `Bearer ${token}`,
   }
@@ -704,7 +756,7 @@ export const authenticatedFetch = async (url, options = {}) => {
       const refreshed = await refreshAccessToken()
 
       if (refreshed) {
-        const newToken = authManager.getAccessToken()
+        const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
         headers['Authorization'] = `Bearer ${newToken}`
         return fetch(url, { ...options, headers })
       } else {
@@ -716,6 +768,120 @@ export const authenticatedFetch = async (url, options = {}) => {
     return response
   } catch (error) {
     throw error
+  }
+}
+
+/**
+ * Global fetch interceptor for browser environment
+ * Automatically attaches valid JWT Bearer token and retries on 401
+ */
+if (isBrowser && typeof window.fetch === 'function') {
+  const originalFetch = window.fetch.bind(window)
+
+  const isAuthBypassUrl = (urlStr) => {
+    if (!urlStr) return true
+    const str = String(urlStr)
+    // Ignore Next.js static bundles, images, maps, third-party CDNs
+    if (
+      str.includes('/_next/') ||
+      str.includes('/favicon.ico') ||
+      str.includes('maps.googleapis.com') ||
+      str.includes('cdn.jsdelivr.net') ||
+      str.includes('@emoji-mart')
+    ) {
+      return true
+    }
+    // Ignore auth bypass endpoints
+    if (
+      str.includes('/api/auth/login') ||
+      str.includes('/api/auth/signup') ||
+      str.includes('/api/auth/verify-email') ||
+      str.includes('/api/auth/resend-verification') ||
+      str.includes('/api/auth/password-reset') ||
+      str.includes('/api/auth/token/refresh')
+    ) {
+      return true
+    }
+    return false
+  }
+
+  const isApiTargetUrl = (urlStr) => {
+    if (!urlStr) return false
+    const str = String(urlStr)
+    if (isAuthBypassUrl(str)) return false
+    return (
+      str.startsWith('/api/') ||
+      str.includes('/api/') ||
+      (BaseURL && str.startsWith(BaseURL)) ||
+      (ERP_BASE_URL && str.startsWith(ERP_BASE_URL))
+    )
+  }
+
+  window.fetch = async function (input, init = {}) {
+    const url = typeof input === 'string' ? input : input?.url || ''
+
+    // If not a target API or is an auth bypass endpoint, proceed with original fetch
+    if (!isApiTargetUrl(url)) {
+      return originalFetch(input, init)
+    }
+
+    const options = { ...init }
+    let headers
+
+    if (options.headers instanceof Headers) {
+      headers = new Headers(options.headers)
+    } else if (Array.isArray(options.headers)) {
+      headers = new Headers(options.headers)
+    } else if (options.headers && typeof options.headers === 'object') {
+      headers = new Headers(options.headers)
+    } else {
+      headers = new Headers()
+    }
+
+    const currentAuth = headers.get('Authorization') || headers.get('authorization')
+    let isAuthInvalidOrMissing =
+      !currentAuth ||
+      currentAuth === 'Bearer null' ||
+      currentAuth === 'Bearer undefined' ||
+      currentAuth.trim() === 'Bearer'
+
+    if (!isAuthInvalidOrMissing && currentAuth.startsWith('Bearer ')) {
+      const existingToken = currentAuth.substring(7).trim()
+      if (isTokenExpired(existingToken)) {
+        isAuthInvalidOrMissing = true
+      }
+    }
+
+    if (isAuthInvalidOrMissing) {
+      const validToken = await authManager.getValidAccessToken()
+      if (validToken) {
+        headers.set('Authorization', `Bearer ${validToken}`)
+      }
+    }
+
+    options.headers = headers
+
+    try {
+      const response = await originalFetch(input, options)
+
+      // Automatically retry once on 401 Unauthorized using a refreshed token
+      if (response.status === 401 && !options._isRetry) {
+        const refreshed = await refreshAccessToken()
+        if (refreshed) {
+          const newToken = authManager.getAccessToken() || authManager.getRawAccessToken()
+          if (newToken) {
+            headers.set('Authorization', `Bearer ${newToken}`)
+            options.headers = headers
+            options._isRetry = true
+            return originalFetch(input, options)
+          }
+        }
+      }
+
+      return response
+    } catch (error) {
+      throw error
+    }
   }
 }
 

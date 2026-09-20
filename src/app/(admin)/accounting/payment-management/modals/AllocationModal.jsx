@@ -8,11 +8,13 @@ import { paymentApi } from '../utils/paymentApi'
 import { toArray, fmt, PAYABLE_STATUS_COLORS } from '../utils/helper'
 
 /**
- * Open-payable picker for a vendor payment, scoped to a chosen supplier. The
- * payables carry the full Requisition → PO → GRN → Bill trace. If no supplier is
- * provided, falls back to listing every open payable grouped by supplier.
+ * Open vendor-bill picker for a supplier payment. A payment settles posted vendor bills — the
+ * document whose voucher credited supplier AP with what is owed (after discounts, adjustments,
+ * VAT and AIT withheld on the bill). "Remaining" is what the bill still owes after earlier
+ * payments and supplier credits (debit notes). If no supplier is provided, lists every open bill
+ * grouped by supplier.
  *
- * Returns via onApply: { supplierId, supplierName, allocations: [{ purchase_payable, allocated_amount }] }
+ * Returns via onApply: { supplierId, supplierName, allocations: [{ vendor_bill, allocated_amount, bill_no, ait_withheld_on_bill }] }
  */
 const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplierName: lockedSupplierName, initialAllocations = [], onHide, onApply }) => {
   const [loading, setLoading] = useState(false)
@@ -27,11 +29,11 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     setLoading(true)
     setSupplierId(lockedSupplier || '')
     const seed = {}
-    initialAllocations.forEach((a) => { seed[a.purchase_payable] = String(a.allocated_amount) })
+    initialAllocations.forEach((a) => { seed[a.vendor_bill] = String(a.allocated_amount) })
     setAmounts(seed)
     paymentApi.payables.open({ company: companyId, supplier: lockedSupplier })
       .then((res) => setPayables(toArray(res?.results ?? res)))
-      .catch((e) => setError(e.message || 'Failed to load open payables'))
+      .catch((e) => setError(e.message || 'Failed to load open vendor bills'))
       .finally(() => setLoading(false))
   }, [show, companyId, lockedSupplier]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -50,43 +52,56 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
   )
 
   const total = useMemo(
-    () => supplierPayables.reduce((sum, p) => sum + (parseFloat(amounts[p.payable_id || p.id]) || 0), 0),
+    () => supplierPayables.reduce((sum, p) => sum + (parseFloat(amounts[p.vendor_bill_id || p.id]) || 0), 0),
     [supplierPayables, amounts],
   )
 
   const setAmount = (id, value) => setAmounts((prev) => ({ ...prev, [id]: value }))
 
-  const fillRemaining = (p) => setAmount(p.payable_id || p.id, String(p.remaining))
+  // What this payment may still take from a bill: its open amount less what other in-flight
+  // payments already hold (`available`; falls back to `remaining` for older API responses).
+  const availableOf = (p) => parseFloat(p.available ?? p.remaining) || 0
+
+  const fillRemaining = (p) => setAmount(p.vendor_bill_id || p.id, String(availableOf(p)))
 
   const apply = () => {
     const allocations = supplierPayables
-      .map((p) => ({ purchase_payable: p.payable_id || p.id, allocated_amount: parseFloat(amounts[p.payable_id || p.id]) || 0, remaining: parseFloat(p.remaining) || 0 }))
+      .map((p) => {
+        const id = p.vendor_bill_id || p.id
+        return {
+          vendor_bill: id,
+          allocated_amount: parseFloat(amounts[id]) || 0,
+          remaining: availableOf(p),
+          bill_no: p.bill_no,
+          ait_withheld_on_bill: parseFloat(p.ait_withheld_on_bill) || 0,
+        }
+      })
       .filter((a) => a.allocated_amount > 0)
     if (!supplierId) { setError('Select a supplier.'); return }
-    if (allocations.length === 0) { setError('Allocate an amount to at least one payable.'); return }
+    if (allocations.length === 0) { setError('Allocate an amount to at least one vendor bill.'); return }
     const over = allocations.find((a) => a.allocated_amount > a.remaining + 1e-9)
-    if (over) { setError('An allocation exceeds the remaining payable amount.'); return }
+    if (over) { setError(`The allocation to ${over.bill_no} exceeds what is still available on the bill (after other payments awaiting posting).`); return }
     const supplierName = lockedSupplier
       ? lockedSupplierName
       : suppliers.find((s) => String(s.id) === String(supplierId))?.name
     onApply({
       supplierId,
       supplierName,
-      allocations: allocations.map(({ purchase_payable, allocated_amount }) => ({ purchase_payable, allocated_amount })),
+      allocations: allocations.map(({ remaining, ...rest }) => rest),
     })
   }
 
   return (
     <Modal show={show} onHide={onHide} size="xl" centered>
       <Modal.Header closeButton>
-        <Modal.Title>Select open payables</Modal.Title>
+        <Modal.Title>Select vendor bills to pay</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         {error && <Alert variant="danger">{error}</Alert>}
         {loading ? (
           <div className="text-center py-4"><Spinner animation="border" variant="primary" /></div>
         ) : payables.length === 0 ? (
-          <p className="text-muted mb-0">No open payables for this company.</p>
+          <p className="text-muted mb-0">No posted vendor bills with an open amount. Goods are paid once the supplier&apos;s bill is posted.</p>
         ) : (
           <>
             {lockedSupplier ? (
@@ -108,22 +123,30 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
                 <Table className="align-middle table-hover">
                   <thead className="bg-light-subtle">
                     <tr>
-                      <th>Payable / Bill</th>
+                      <th>Vendor Bill</th>
                       <th>Source trace</th>
-                      <th className="text-end">Total</th>
+                      <th className="text-end">Bill total</th>
+                      <th className="text-end" title="Payments and supplier credits (debit notes) already applied">Paid / credited</th>
                       <th className="text-end">Remaining</th>
+                      <th className="text-end" title="Already in other payments that are not yet posted">Reserved</th>
                       <th style={{ width: 180 }} className="text-end">Allocate</th>
                     </tr>
                   </thead>
                   <tbody>
                     {supplierPayables.map((p) => {
-                      const id = p.payable_id || p.id
-                      const bills = (p.vendor_bills || []).map((b) => b.bill_no).join(', ')
+                      const id = p.vendor_bill_id || p.id
+                      const covered = (parseFloat(p.settled_amount) || 0) + (parseFloat(p.credited_amount) || 0)
                       return (
                         <tr key={id}>
                           <td>
-                            <div className="fw-semibold">{bills || p.grn_no || id}</div>
+                            <div className="fw-semibold">{p.bill_no}</div>
+                            <div className="small text-muted">Invoice {p.supplier_invoice_no || '—'}{p.supplier_invoice_date ? ` · ${p.supplier_invoice_date}` : ''}</div>
                             <Badge bg={PAYABLE_STATUS_COLORS[p.status] || 'secondary'}>{p.status}</Badge>
+                            {parseFloat(p.ait_withheld_on_bill) > 0 && (
+                              <Badge bg="light" text="dark" className="ms-1" title="AIT was withheld when the bill posted; do not withhold it again on the payment">
+                                AIT {fmt(p.ait_withheld_on_bill)} withheld on bill
+                              </Badge>
+                            )}
                           </td>
                           <td className="small text-muted">
                             {p.requisition_no && <div>Req: {p.requisition_no}</div>}
@@ -131,7 +154,16 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
                             {p.grn_no && <div>GRN: {p.grn_no}</div>}
                           </td>
                           <td className="text-end">{fmt(p.total_amount)}</td>
+                          <td className="text-end text-muted">{fmt(covered)}</td>
                           <td className="text-end fw-semibold">{fmt(p.remaining)}</td>
+                          <td className="text-end">
+                            {parseFloat(p.reserved) > 0 ? (
+                              <span className="text-warning" title={`Held by ${(p.reserved_by || []).join(', ')}`}>
+                                {fmt(p.reserved)}
+                                <div className="small text-muted">{(p.reserved_by || []).join(', ')}</div>
+                              </span>
+                            ) : <span className="text-muted">—</span>}
+                          </td>
                           <td className="text-end">
                             <div className="d-flex gap-1 justify-content-end">
                               <Form.Control

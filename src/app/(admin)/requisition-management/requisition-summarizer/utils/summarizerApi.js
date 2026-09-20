@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { getDownloadFilename } from '@/utils/downloadBlob'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -17,6 +18,24 @@ const handleApiResponse = async (response) => {
     throw new Error(error.error || error.detail || 'API request failed')
   }
   return response.json()
+}
+
+/** Read through useDashboardQuery (service 'erp') so it is cached and de-duplicated. */
+export const SUMMARIZER_ANALYTICS_ENDPOINT = '/api/requisition-management/daily-requisition-summary-header/analytics/'
+
+const EXPORT_PATHS = {
+  'top-sheet': '/api/requisition-management/daily-site-requisition-top-sheet-export/',
+  'daily-site': '/api/requisition-management/daily-site-requisition-export/',
+}
+
+const FILE_EXTENSIONS = { pdf: 'pdf', image: 'png', excel: 'xlsx' }
+
+/** "A4 landscape; font=8.5; scale=0.82" -> { page: 'A4 landscape', font: 8.5, scale: 0.82 } */
+export const parseExportPageFit = (header) => {
+  if (!header) return null
+  const [page, ...pairs] = header.split(';').map((part) => part.trim())
+  const values = Object.fromEntries(pairs.map((pair) => pair.split('=')))
+  return { page, font: Number(values.font), scale: Number(values.scale) }
 }
 
 export const summarizerApi = {
@@ -90,15 +109,16 @@ export const summarizerApi = {
   },
 
   /**
-   * Trigger daily summary calculation
+   * Trigger daily summary generation. Unchanged projects are reused unless `force`;
+   * `headerIds` limits the run to those rows (retry one project).
    * POST /api/requisition-management/daily-requisition-summary-header/summarize/
    */
-  summarize: async (date) => {
+  summarize: async (date, { force = false, headerIds = null } = {}) => {
     const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-header/summarize/`
     const response = await fetch(url, {
       method: 'POST',
       headers: getHeaders(),
-      body: JSON.stringify({ date }),
+      body: JSON.stringify({ date, force, ...(headerIds?.length ? { header_ids: headerIds } : {}) }),
     })
     return handleApiResponse(response)
   },
@@ -132,45 +152,6 @@ export const summarizerApi = {
     const response = await fetch(url, { headers: getHeaders() })
     return handleApiResponse(response)
   },
-
-  /**
-   * Export Top Sheet to PDF blob
-   */
-  exportHeaderPdf: async (date) => {
-    const query = new URLSearchParams()
-    const dateStr = typeof date === 'object' ? date?.date : date
-    if (dateStr) query.append('date', dateStr)
-
-    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-top-sheet-export/pdf/?${query.toString()}`
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
-    })
-    if (!response.ok) throw new Error('Failed to export PDF')
-    return response
-  },
-
-  /**
-   * Export Top Sheet to Excel blob
-   */
-  exportHeaderExcel: async (date) => {
-    const query = new URLSearchParams()
-    const dateStr = typeof date === 'object' ? date?.date : date
-    if (dateStr) query.append('date', dateStr)
-
-    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-top-sheet-export/excel/?${query.toString()}`
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
-    })
-    if (!response.ok) throw new Error('Failed to export Excel')
-    return response
-  },
-
 
   // ─── DAILY SITE REQUISITIONS (LINE ITEMS) ENDPOINTS ───────────────────────
 
@@ -265,6 +246,21 @@ export const summarizerApi = {
   },
 
   /**
+   * Delete several line items at once. All or nothing: if any id is missing or outside
+   * the user's access, nothing is deleted and the error names those ids.
+   * POST /api/requisition-management/daily-requisition-summary-line-item/bulk-delete/
+   */
+  bulkDeleteLineItems: async (ids) => {
+    const url = `${API_BASE_URL}/api/requisition-management/daily-requisition-summary-line-item/bulk-delete/`
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ ids }),
+    })
+    return handleApiResponse(response)
+  },
+
+  /**
    * Get single line item's history
    * GET /api/requisition-management/daily-requisition-summary-line-item/{summary-line-pk}/history/
    */
@@ -294,53 +290,34 @@ export const summarizerApi = {
     return handleApiResponse(response)
   },
 
-  /**
-   * Export daily site requisitions line items to PDF
-   */
-  exportLineItemPdf: async (date, project_code) => {
-    let finalDate = date
-    let finalProjectCode = project_code
-    if (typeof date === 'object' && date !== null) {
-      finalDate = date.date
-      finalProjectCode = date.project_code || date.project_id
-    }
-    const query = new URLSearchParams()
-    if (finalDate) query.append('date', finalDate)
-    if (finalProjectCode) query.append('project_code', finalProjectCode)
-
-    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-export/pdf/?${query.toString()}`
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
-    })
-    if (!response.ok) throw new Error('Failed to export PDF')
-    return response
-  },
+  // ─── EXPORTS (PDF / PNG / EXCEL) ───────────────────────────────────────────
 
   /**
-   * Export daily site requisitions line items to Excel
+   * Fetch a one-page export as a blob.
+   * kind: 'top-sheet' | 'daily-site'; format: 'pdf' | 'image' | 'excel'
+   * Returns { blob, fileName, pageFit } — pageFit is the backend's X-Page-Fit header,
+   * e.g. "A4 landscape; font=8.5; scale=1.0".
    */
-  exportLineItemExcel: async (date, project_code) => {
-    let finalDate = date
-    let finalProjectCode = project_code
-    if (typeof date === 'object' && date !== null) {
-      finalDate = date.date
-      finalProjectCode = date.project_code || date.project_id
-    }
+  exportReport: async (kind, format, { date, projectCode, download = false } = {}) => {
     const query = new URLSearchParams()
-    if (finalDate) query.append('date', finalDate)
-    if (finalProjectCode) query.append('project_code', finalProjectCode)
+    if (date) query.append('date', date)
+    if (projectCode) query.append('project_code', projectCode)
+    if (download) query.append('download', '1')
 
-    const url = `${API_BASE_URL}/api/requisition-management/daily-site-requisition-export/excel/?${query.toString()}`
+    const url = `${API_BASE_URL}${EXPORT_PATHS[kind]}${format}/?${query.toString()}`
     const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
-      },
+      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
     })
-    if (!response.ok) throw new Error('Failed to export Excel')
-    return response
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error || `Failed to export ${format.toUpperCase()}`)
+    }
+    const blob = await response.blob()
+    if (!blob.size) throw new Error(`The ${format.toUpperCase()} came back empty. Please try again.`)
+    return {
+      blob,
+      fileName: getDownloadFilename(response, `${kind === 'top-sheet' ? 'Top-Sheet' : 'Daily-Site-Requisition'}_${date}.${FILE_EXTENSIONS[format]}`),
+      pageFit: parseExportPageFit(response.headers.get('X-Page-Fit')),
+    }
   },
 }

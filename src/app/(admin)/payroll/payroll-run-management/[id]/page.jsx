@@ -44,7 +44,7 @@ const PayrollRunDetailsPage = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const requestId = params?.id;
-    const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+    const companyIdParam = searchParams.get('company') || searchParams.get('company_id') || '';
 
     const { theme } = useLayoutContext();
     const isDark = theme === 'dark';
@@ -66,6 +66,10 @@ const PayrollRunDetailsPage = () => {
     ]);
 
     const [details, setDetails] = useState(null);
+    // The URL is the fast path, but a link without `?company=` used to leave every ERP picker
+    // on the page disabled — the bank account and cheque book dropdowns in the disbursement
+    // modal rendered empty and uneditable. The run itself knows its company.
+    const companyId = companyIdParam || (details?.company ? String(details.company) : '');
     const [pageLoading, setPageLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [isRecalculate, setIsRecalculate] = useState(false);

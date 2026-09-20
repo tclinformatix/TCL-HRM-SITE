@@ -63,7 +63,7 @@ ActionButton.displayName = 'ActionButton'
 const TableHead = ({ hasActions, categoryName, categoryCount }) => (
   <thead>
     <tr className="bg-primary bg-opacity-10" style={{ padding: 1 }}>
-      <th colSpan={14}>
+      <th colSpan={12}>
         <span className="fw-semibold text-dark me-2" style={{ fontSize: 12 }}>
           {categoryName}
         </span>
@@ -73,25 +73,20 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
       </th>
     </tr>
     <tr>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
-      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>Item SKU</th>
-      <th rowSpan={2} style={thStyle}>Sub-category</th>
-      <th rowSpan={2} style={thStyle}>Name</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
-      <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Total Cost</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total Committed Qty</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
+      <th style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
+      <th style={{ ...thStyle, minWidth: 150 }}>Item SKU</th>
+      <th style={thStyle}>Sub-category</th>
+      <th style={thStyle}>Name</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
+      <th style={thStyle}>Planned Unit</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Total Cost</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total Committed Qty</th>
+      <th style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
       {hasActions && (
-        <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 80 }}>Actions</th>
+        <th style={{ ...thStyle, textAlign: 'center', width: 80 }}>Actions</th>
       )}
-    </tr>
-    <tr>
-      <th style={thStyle}>Base</th>
-      <th style={thStyle}>Purchase</th>
-      <th style={thStyle}>Sale</th>
     </tr>
   </thead>
 )
@@ -159,9 +154,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                         <span>{bi.name ?? '—'}</span>
                       </td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.planned_quantity)}</td>
-                      <td>{formatUom(bi.base_uom_name, bi.base_uom_symbol)}</td>
-                      <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
-                      <td>{formatUom(bi.sale_uom_name, bi.sale_uom_symbol)}</td>
+                      <td>{formatUom(item.unit?.name, item.unit?.symbol)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_rate)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_cost)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.consumption)}</td>

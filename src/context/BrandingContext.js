@@ -47,6 +47,18 @@ export const BrandingProvider = ({ children }) => {
         fetchBranding();
     }, [fetchBranding]);
 
+    useEffect(() => {
+        const handleProfileUpdated = () => {
+            fetchBranding();
+        };
+        if (typeof window !== 'undefined') {
+            window.addEventListener('profile-updated', handleProfileUpdated);
+            return () => {
+                window.removeEventListener('profile-updated', handleProfileUpdated);
+            };
+        }
+    }, [fetchBranding]);
+
     const value = {
         user: data?.user || {},
         company: data?.company || {},

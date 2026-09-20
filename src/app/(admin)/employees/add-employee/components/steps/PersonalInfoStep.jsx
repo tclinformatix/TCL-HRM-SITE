@@ -209,7 +209,7 @@ const PersonalInfoStep = ({
             control={control}
             name="employee_spouse_name"
             placeholder="Enter Spouse Name"
-            label={isMarried ? "Spouse Name *" : "Spouse Name (if married)"}
+            label="Spouse Name"
             error={errors.employee_spouse_name?.message}
             disabled={uiPermissions.isReadOnly}
           />

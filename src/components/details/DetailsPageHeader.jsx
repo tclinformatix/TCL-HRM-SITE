@@ -242,21 +242,16 @@ const DetailsPageHeader = ({
 
   const [showConfirmSave, setShowConfirmSave] = useState(false)
 
-  // Extract extraActions and postActions into dropdown items when asDropdown is true
+  // Extract extraActions into dropdown items when asDropdown is true
   const { dropdownItems: extractedExtraItems, rawNodes: extraRawNodes } = useMemo(
     () => (asDropdown ? extractItemsFromNode(extraActions) : { dropdownItems: [], rawNodes: [] }),
     [asDropdown, extraActions]
   )
 
-  const { dropdownItems: extractedPostItems, rawNodes: postRawNodes } = useMemo(
-    () => (asDropdown ? extractItemsFromNode(postActions) : { dropdownItems: [], rawNodes: [] }),
-    [asDropdown, postActions]
-  )
-
   const combinedExtraDropdownItems = useMemo(() => {
     const existing = Array.isArray(extraDropdownItems) ? extraDropdownItems : []
-    return [...extractedExtraItems, ...existing, ...extractedPostItems]
-  }, [extractedExtraItems, extraDropdownItems, extractedPostItems])
+    return [...extractedExtraItems, ...existing]
+  }, [extractedExtraItems, extraDropdownItems])
 
   // Determine dynamic title for edit mode
   let displayTitle = resolvedTitle
@@ -331,6 +326,9 @@ const DetailsPageHeader = ({
                   {!asDropdown && extraActions}
                   {asDropdown && extraRawNodes}
 
+                  {/* Render postActions before Actions dropdown so Actions dropdown is always the most right-aligned button */}
+                  {postActions}
+
                   <DetailsActionsRenderer
                     record={record}
                     can={can}
@@ -391,10 +389,6 @@ const DetailsPageHeader = ({
                     showSignatory={showSignatory}
                     onSignatorySuccess={onSignatorySuccess}
                   />
-
-                  {/* If not in dropdown mode, render flat postActions */}
-                  {!asDropdown && postActions}
-                  {asDropdown && postRawNodes}
                 </>
               ) : (
                 <>

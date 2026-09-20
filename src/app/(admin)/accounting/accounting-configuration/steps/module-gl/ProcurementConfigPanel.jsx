@@ -16,6 +16,7 @@ const EMPTY_FORM = {
     input_vat_account: '',
     ait_payable_account: '',
     purchase_price_variance_account: '',
+    other_po_charges_account: '',
     landed_cost_clearing_account: '',
     default_grn_journal: '',
     debit_note_journal: '',
@@ -31,6 +32,7 @@ const toForm = (data) => ({
     input_vat_account: data.input_vat_account || '',
     ait_payable_account: data.ait_payable_account || '',
     purchase_price_variance_account: data.purchase_price_variance_account || '',
+    other_po_charges_account: data.other_po_charges_account || '',
     landed_cost_clearing_account: data.landed_cost_clearing_account || '',
     default_grn_journal: data.default_grn_journal || '',
     debit_note_journal: data.debit_note_journal || '',
@@ -118,7 +120,7 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
     const handleSubmit = async (e) => {
         e.preventDefault();
         const requiredFields = [
-            'default_ap_account', 'purchase_returns_account', 'rejected_goods_loss_account',
+            'default_ap_account', 'rejected_goods_loss_account',
             'grni_ap_account', 'input_vat_account', 'ait_payable_account',
             'purchase_price_variance_account', 'landed_cost_clearing_account',
             'default_grn_journal', 'debit_note_journal', 'vendor_bill_journal',
@@ -141,12 +143,13 @@ const ProcurementConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged
             const payload = {
                 company: companyId,
                 default_ap_account: formData.default_ap_account,
-                purchase_returns_account: formData.purchase_returns_account,
+                purchase_returns_account: formData.purchase_returns_account || null,
                 rejected_goods_loss_account: formData.rejected_goods_loss_account,
                 grni_ap_account: formData.grni_ap_account,
                 input_vat_account: formData.input_vat_account,
                 ait_payable_account: formData.ait_payable_account,
                 purchase_price_variance_account: formData.purchase_price_variance_account,
+                other_po_charges_account: formData.other_po_charges_account || null,
                 landed_cost_clearing_account: formData.landed_cost_clearing_account,
                 default_grn_journal: formData.default_grn_journal,
                 debit_note_journal: formData.debit_note_journal,

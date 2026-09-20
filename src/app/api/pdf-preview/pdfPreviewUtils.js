@@ -51,6 +51,9 @@ const HRM_PATH_PREFIXES = [
 export const ALLOWED_PATH_PREFIXES = [
   '/api/inventory-management/reports/',
   '/api/requisition-management/reports/',
+  // Daily site requisition exports (top sheet + line items) predate the reports hub.
+  '/api/requisition-management/daily-site-requisition-top-sheet-export/',
+  '/api/requisition-management/daily-site-requisition-export/',
   '/api/project-management/reports/',
   '/api/procurement/reports/',
   // The accounting reports hub. No PATH_PREFIX_HOSTS entry is needed — accounting
