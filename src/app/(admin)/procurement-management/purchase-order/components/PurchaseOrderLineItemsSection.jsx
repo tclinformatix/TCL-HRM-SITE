@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Col, Form } from 'react-bootstrap'
+import { Col, Form, OverlayTrigger, Popover } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -9,16 +9,60 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import { usePurchaseOrderLineItems } from '../hooks/usePurchaseOrderLineItems'
 import { usePurchaseOrderLineItemsTableConfig } from '../hooks/usePurchaseOrderLineItemsTableConfig'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
+import { computeApiLine, formatPct, round3, sumLines } from '../utils/poCalculations'
+import { formatAmount } from '@/utils/numberFormatter'
+
+const FooterAmount = ({ sign, value, strong }) => (
+  <span className={`font-monospace ${strong ? 'fw-bold text-primary fs-14' : 'fw-semibold'} ${value < 0 ? 'text-danger' : ''}`}>
+    {sign && value ? `${sign} ` : ''}{formatAmount(value)}
+  </span>
+)
+
+const HowTotalsWork = ({ record }) => (
+  <OverlayTrigger
+    trigger={['hover', 'focus']}
+    placement="bottom-end"
+    overlay={
+      <Popover style={{ maxWidth: 380 }}>
+        <Popover.Header as="div" className="fs-12 fw-semibold py-2">How purchase order totals work</Popover.Header>
+        <Popover.Body className="py-2 fs-12">
+          <ol className="ps-3 mb-2">
+            <li className="mb-1"><b>Gross</b> = quantity × unit price.</li>
+            <li className="mb-1">The <b>line discount</b> is subtracted → the taxable value.</li>
+            <li className="mb-1">
+              <b>VAT</b> is <span className="text-success">added</span> and <b>AIT</b> is{' '}
+              <span className="text-danger">withheld</span> — both at <i>that line&apos;s own rate</i>, on the
+              discounted value → <b>Line Total</b>.
+            </li>
+            <li className="mb-1">
+              In the Financial Summary, each PO-level <b>adjustment</b> is added or deducted once →{' '}
+              <b>Grand Total</b>. Those marked <i>part of item cost</i> are also spread over the lines by
+              value, so they land in the stock cost when goods are received.
+            </li>
+          </ol>
+          <div className="text-muted border-top pt-2">
+            The PO&apos;s VAT {formatPct(record?.default_value_added_tax_percentage)} / AIT {formatPct(record?.default_advance_income_tax_percentage)}{' '}
+            are <b>defaults</b> that pre-fill new lines. They are not applied on top of the lines. Rates that differ
+            from the default are highlighted in amber.
+          </div>
+        </Popover.Body>
+      </Popover>
+    }
+  >
+    <button type="button" className="btn btn-sm btn-soft-info d-inline-flex align-items-center" style={{ cursor: 'help' }}>
+      <IconifyIcon icon="solar:calculator-minimalistic-broken" className="me-1" />
+      How totals work
+    </button>
+  </OverlayTrigger>
+)
 
 const PurchaseOrderLineItemsSection = ({
   id,
   companyId,
   record,
   items,
-  isEditable,
   creationMode,
   lineItemCan,
-  formatCurrency,
   fetchDetails,
 }) => {
   const [selectedExcludedIds, setSelectedExcludedIds] = useState([])
@@ -70,6 +114,9 @@ const PurchaseOrderLineItemsSection = ({
   useEffect(() => {
     setEditingLineItemId(null)
   }, [items])
+
+  // Line add / edit / delete is DRAFT-only on the backend (header edits also allow REJECTED).
+  const linesEditable = record?.status === 'DRAFT'
 
   const allExcludedIds = record?.excluded_lines?.map((l) => l.id) || []
   const isAllSelected = allExcludedIds.length > 0 && selectedExcludedIds.length === allExcludedIds.length
@@ -186,7 +233,7 @@ const PurchaseOrderLineItemsSection = ({
     return items
   }, [items, editingLineItemId])
 
-  const { columns, actions, excludedColumns } = usePurchaseOrderLineItemsTableConfig({
+  const { columns, actions, excludedColumns, liveCalc } = usePurchaseOrderLineItemsTableConfig({
     editingLineItemId,
     lineItemIdVal,
     setLineItemIdVal,
@@ -206,9 +253,8 @@ const PurchaseOrderLineItemsSection = ({
     setLineDiscount,
     lineDesc,
     setLineDesc,
-    formatCurrency,
     submitting,
-    isEditable,
+    linesEditable,
     creationMode,
     lineItemCan,
     record,
@@ -247,38 +293,59 @@ const PurchaseOrderLineItemsSection = ({
     })
   }, [actions])
 
-  // Footer sums the rows above it. Header-level adjustments (additional discount,
-  // other charges) are shown in the Financial Summary on top of this figure.
-  const linesTotal = React.useMemo(
-    () => items.reduce((sum, item) => sum + (Number(item.line_total) || 0), 0),
-    [items]
-  )
+  // Column totals under the table. While a row is being edited (or added) the footer uses the
+  // live figures, so the user sees the effect on the PO before saving.
+  const isPreview = editingLineItemId !== null
+  const columnTotals = React.useMemo(() => {
+    const lines = items.map((item) => (
+      item.id === editingLineItemId
+        ? liveCalc
+        : {
+            ...computeApiLine(item),
+            vat: round3(item.value_added_tax_amount),
+            ait: round3(item.advance_income_tax_amount),
+            total: round3(item.line_total),
+          }
+    ))
+    if (editingLineItemId === 'new') lines.push(liveCalc)
+    return sumLines(lines)
+  }, [items, editingLineItemId, liveCalc])
+
+  const stockCostTotal = React.useMemo(() => {
+    const allocation = record?.cost_allocation
+    if (!allocation) return null
+    return round3(Object.values(allocation).reduce((sum, line) => sum + Number(line.item_cost || 0), 0))
+  }, [record?.cost_allocation])
 
   const footerCells = React.useMemo(() => {
+    const cell = (content, extra = {}) => ({
+      content,
+      colSpan: 1,
+      align: 'end',
+      className: 'bg-light-subtle align-middle',
+      ...extra,
+    })
     return [
-      {
-        content: <span className="fw-bold fs-14">Lines Total:</span>,
-        colSpan: 10,
-        align: 'end',
-        className: 'bg-light-subtle py-2 align-middle',
-      },
-      {
-        content: (
-          <span className="fw-bold text-primary fs-14">
-            {record.purchase_currency_code || 'BDT'} {formatCurrency(linesTotal)}
-          </span>
-        ),
-        colSpan: 1,
-        align: 'end',
-        className: 'bg-light-subtle align-middle pr-2',
-      },
-      {
-        content: null,
-        colSpan: 2,
-        className: 'bg-light-subtle',
-      }
+      cell(
+        <span className="fw-bold fs-13">
+          {isPreview && <span className="badge bg-primary-subtle text-primary me-2 fw-medium">Preview incl. unsaved row</span>}
+          Totals{record.purchase_currency_code ? ` (${record.purchase_currency_code})` : ''}
+        </span>,
+        { colSpan: 4 } // serial, item, qty, unit price
+      ),
+      cell(<FooterAmount value={columnTotals.gross} />),
+      cell(<FooterAmount sign="+" value={columnTotals.vat} />),
+      cell(<FooterAmount sign="−" value={columnTotals.ait} />),
+      cell(<FooterAmount sign="−" value={columnTotals.discount} />),
+      cell(<FooterAmount value={columnTotals.total} strong />),
+      cell(
+        stockCostTotal != null
+          ? <span className="font-monospace text-muted fs-12" title="Σ item cost: the value these lines add to stock when fully received">{formatAmount(stockCostTotal)}</span>
+          : null
+      ),
+      cell(null, { colSpan: 2, className: 'bg-light-subtle' }), // remarks, actions
     ]
-  }, [record.purchase_currency_code, linesTotal, formatCurrency])
+  }, [record.purchase_currency_code, columnTotals, isPreview, stockCostTotal])
 
   return (
     <>
@@ -297,11 +364,8 @@ const PurchaseOrderLineItemsSection = ({
             emptyText="No line items for this purchase order."
             footerCells={items.length > 0 ? footerCells : null}
             searchActions={(
-              lineItemCan.auditViewModel ||
-              lineItemCan.auditView ||
-              (creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new')
-            ) ? (
               <>
+                {items.length > 0 && <HowTotalsWork record={record} />}
                 {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
                   <ModelHistoryButton
                     size="sm"
@@ -311,7 +375,7 @@ const PurchaseOrderLineItemsSection = ({
                     Model History
                   </ModelHistoryButton>
                 )}
-                {creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new' && (
+                {creationMode === 'direct' && lineItemCan.create && linesEditable && editingLineItemId !== 'new' && (
                 <AppButton
                   type="button"
                   variant="soft-primary"
@@ -324,7 +388,7 @@ const PurchaseOrderLineItemsSection = ({
                 </AppButton>
                 )}
               </>
-            ) : null}
+            )}
           />
         </Form>
       </Col>
@@ -342,7 +406,7 @@ const PurchaseOrderLineItemsSection = ({
             showSerial
             bordered
             emptyText="No excluded requisition lines found."
-            headerActions={record?.status === 'DRAFT' && lineItemCan.update && selectedExcludedIds.length > 0 ? (
+            headerActions={linesEditable && lineItemCan.update && selectedExcludedIds.length > 0 ? (
               <AppButton
                 type="button"
                 variant="soft-success"

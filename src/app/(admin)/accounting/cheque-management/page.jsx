@@ -29,6 +29,8 @@ const ChequeManagementPage = () => {
   const permissionsLoading = regLoading || pdcLoading || bookLoading || slipLoading || tempLoading
 
   const uiPermissions = useMemo(() => {
+    // Print/reprint endpoints check cheque-management "create" — on the PDC tab too.
+    const canPrint = !!canReg.create
     return {
       register: {
         canView: canReg.view,
@@ -36,6 +38,7 @@ const ChequeManagementPage = () => {
         canUpdate: canReg.update,
         canDelete: canReg.delete,
         canExport: canReg.export,
+        canPrint,
         canAuditView: canReg['audit-view'],
         canAuditViewModel: canReg['audit-view-model'],
       },
@@ -45,6 +48,7 @@ const ChequeManagementPage = () => {
         canUpdate: canPdc.update,
         canDelete: canPdc.delete,
         canExport: canPdc.export,
+        canPrint,
         canAuditView: canPdc['audit-view'],
         canAuditViewModel: canPdc['audit-view-model'],
       },

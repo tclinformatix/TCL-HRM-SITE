@@ -5,7 +5,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useChequeTableConfig = ({
   canUpdate,
-  canExport,
+  canPrint,
   canAuditView,
   actionLoading,
   setDetailId,
@@ -102,7 +102,7 @@ export const useChequeTableConfig = ({
         label: 'Print',
         icon: 'solar:printer-broken',
         variant: 'soft-info',
-        visible: canExport,
+        visible: canPrint,
         visibleWhen: (r) => r.direction === 'ISSUED' && r.status !== 'CANCELLED',
         onClick: (r) => openPrint(r),
       },
@@ -188,7 +188,7 @@ export const useChequeTableConfig = ({
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [canUpdate, canExport, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
+    [canUpdate, canPrint, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
   )
 
   const actions = useMemo(() => {

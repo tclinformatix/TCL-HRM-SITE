@@ -308,6 +308,7 @@ const DEFAULT_PROTECTED_PERMISSIONS = {
   "unit-of-measurement": "Unit of Measurement",
   "uom-conversion": "UOM Conversion",
   "vendor-bill": "Vendor Bills",
+  "vendor-adjustment": "Vendor Adjustments",
   "vendor-management": "Vendor Management",
   "vendor-type": "Vendor Type",
   "vendor-types": "Vendor Types",

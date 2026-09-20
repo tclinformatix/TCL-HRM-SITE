@@ -7,6 +7,7 @@ import { chequePrintApi } from '../utils/chequePrintApi'
 import { toArray, fmt, STATUS_COLORS } from '../utils/helper'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/ui/StatusBadge'
+import { showToast } from '@/utils/toast'
 
 const Field = ({ label, children }) => (
   <div className="mb-2">
@@ -16,7 +17,7 @@ const Field = ({ label, children }) => (
 )
 
 /** Read-only cheque detail with status-history timeline and links to its GL entries. */
-const ChequeDetailModal = ({ chequeId, onHide }) => {
+const ChequeDetailModal = ({ chequeId, onHide, canPrint = false, onPrint }) => {
   const [cheque, setCheque] = useState(null)
   const [printLogs, setPrintLogs] = useState([])
   const [loading, setLoading] = useState(false)
@@ -232,6 +233,12 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
         )}
       </Modal.Body>
       <Modal.Footer>
+        {/* Only our own (issued) cheques are printed; a first print is a Print, later ones a Reprint. */}
+        {canPrint && onPrint && cheque?.direction === 'ISSUED' && cheque?.status !== 'CANCELLED' && (
+          <AppButton variant="soft-info" icon="solar:printer-broken" onClick={() => onPrint(cheque)}>
+            {(cheque.print_count || 0) > 0 ? `Reprint (printed ${cheque.print_count}×)` : 'Print Cheque'}
+          </AppButton>
+        )}
         <AppButton variant="outline-secondary" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>

@@ -28,7 +28,11 @@ export const formatCurrency = (amount) => {
 
 export const ceilTo3Decimals = (value) => {
   const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.ceil(parsed * 1000) / 1000 : 0;
+  if (!Number.isFinite(parsed)) return 0;
+  // Trim binary float noise before ceiling: 2.007 * 1000 is 2007.0000000000002, which a
+  // bare Math.ceil turned into 2.008 — about 1 in 100 three-decimal amounts were saved one
+  // thousandth too high. Genuine extra decimals (2.0071) still round up.
+  return Math.ceil(Number((parsed * 1000).toFixed(6))) / 1000;
 };
 
 export const formatCeil3Decimals = (value) => {

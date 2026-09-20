@@ -12,8 +12,11 @@ import SignatoryApprovalButton from '@/components/signatory/SignatoryApprovalBut
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
+import VendorBillEditModal from '../modals/VendorBillEditModal'
+import BillSettlementCard from './BillSettlementCard'
 import { vendorBillApi } from '../utils/vendorBillApi'
-import { fmt, MATCH_COLORS, allowedActions } from '../utils/helper'
+import { fmt, isEditable, MATCH_COLORS, allowedActions } from '../utils/helper'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const CONFIRM_COPY = {
   submitApproval: {
@@ -22,7 +25,90 @@ const CONFIRM_COPY = {
   },
 }
 
-const lineItemColumns = [
+const num = (v) => Number(v || 0)
+const differs = (a, b) => Math.abs(num(a) - num(b)) > 0.0005
+
+/** Deduction amounts read as negative: "− 1,200.000". */
+const Deduction = ({ value, title }) => (
+  num(value) === 0
+    ? <span className="font-monospace text-muted">—</span>
+    : <span className="font-monospace text-danger" title={title}>− {fmt(value)}</span>
+)
+
+/**
+ * Line columns: the invoice figures, then every deduction and charge that makes up what the
+ * line owes — discount, one column per PO charge/deduction on the bill (the line's share), VAT
+ * added and AIT withheld — ending in the line's net payable.
+ */
+const buildLineItemColumns = (adjustments = []) => [
+  ...lineIdentityColumns,
+  {
+    key: 'gross',
+    label: 'Gross',
+    align: 'end',
+    width: 120,
+    render: (_, row) => <span className="font-monospace">{fmt(num(row.billed_quantity) * num(row.invoice_unit_price))}</span>,
+  },
+  {
+    key: 'discount_amount',
+    label: 'Discount',
+    align: 'end',
+    width: 120,
+    render: (value, row) => {
+      const expected = row.expected_discount_amount
+      const off = expected != null && differs(value, expected)
+      return (
+        <span className={off ? 'fw-semibold text-warning-emphasis' : ''}>
+          <Deduction value={value} title={off ? `PO share: ${fmt(expected)} — the difference posts as price variance` : undefined} />
+        </span>
+      )
+    },
+  },
+  ...adjustments.map((adj) => {
+    const isDeduct = adj.direction === 'DEDUCT'
+    return {
+      key: `adj_${adj.id}`,
+      label: `${isDeduct ? '−' : '+'} ${adj.name}`,
+      align: 'end',
+      width: 130,
+      render: (_, row) => {
+        const share = row.adjustment_shares?.[String(adj.id)]
+        if (share == null) return <span className="text-muted">—</span>
+        return isDeduct
+          ? <Deduction value={share} />
+          : <span className="font-monospace text-success">{num(share) === 0 ? '—' : `+ ${fmt(share)}`}</span>
+      },
+    }
+  }),
+  {
+    key: 'vat_amount',
+    label: '+ VAT',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'ait_amount',
+    label: '− AIT',
+    align: 'end',
+    width: 110,
+    render: (value) => <Deduction value={value} title="Withheld from the supplier payment" />,
+  },
+  {
+    key: 'net_amount',
+    label: 'Net Payable',
+    align: 'end',
+    width: 140,
+    render: (value, row) => (
+      <span className="font-monospace fw-semibold" title="Gross − discount ± charges/deductions + VAT − AIT">
+        {fmt(value ?? row.line_total)}
+      </span>
+    ),
+  },
+  matchColumn,
+]
+
+const lineIdentityColumns = [
   {
     key: 'line_no',
     label: '#',
@@ -60,38 +146,70 @@ const lineItemColumns = [
     label: 'Inv. Price',
     align: 'end',
     width: 120,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'vat_amount',
-    label: 'VAT',
-    align: 'end',
-    width: 110,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'ait_amount',
-    label: 'AIT',
-    align: 'end',
-    width: 110,
-    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
-  },
-  {
-    key: 'line_total',
-    label: 'Line Total',
-    align: 'end',
-    width: 130,
-    render: (value) => <span className="font-monospace fw-semibold">{fmt(value)}</span>,
-  },
-  {
-    key: 'line_match_status',
-    label: 'Match',
-    align: 'center',
-    width: 120,
     render: (value, row) => (
-      <Badge bg={MATCH_COLORS[value] || 'secondary'}>
-        {row.match_status_display || value || '—'}
-      </Badge>
+      <span
+        className={`font-monospace ${differs(value, row.po_unit_price) && row.charge_type === 'GOODS' ? 'fw-semibold text-warning-emphasis' : ''}`}
+        title={row.charge_type === 'GOODS' ? `PO price: ${fmt(row.po_unit_price)}` : undefined}
+      >
+        {fmt(value)}
+      </span>
+    ),
+  },
+]
+
+const matchColumn = {
+  key: 'line_match_status',
+  label: 'Match',
+  align: 'center',
+  width: 120,
+  render: (value, row) => (
+    <Badge bg={MATCH_COLORS[value] || 'secondary'}>
+      {row.match_status_display || value || '—'}
+    </Badge>
+  ),
+}
+
+const adjustmentColumns = [
+  {
+    key: 'name',
+    label: 'PO Adjustment',
+    width: 220,
+    render: (value, row) => (
+      <span>
+        <span className={`font-monospace fw-bold me-1 ${row.direction === 'DEDUCT' ? 'text-danger' : 'text-success'}`}>
+          {row.direction === 'DEDUCT' ? '−' : '+'}
+        </span>
+        {value}
+      </span>
+    ),
+  },
+  {
+    key: 'in_item_cost',
+    label: 'Accounting',
+    width: 230,
+    render: (value) => (
+      <span className="small text-muted">
+        {value ? 'In item cost — clears GR-IR' : 'Not in item cost — PO charges account'}
+      </span>
+    ),
+  },
+  {
+    key: 'expected_amount',
+    label: 'Per PO',
+    align: 'end',
+    width: 120,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'amount',
+    label: 'Invoiced',
+    align: 'end',
+    width: 140,
+    render: (value, row) => (
+      <span className={`font-monospace ${row.amount_overridden ? 'fw-semibold text-warning-emphasis' : ''}`}
+        title={row.amount_overridden ? 'Differs from the PO share — the difference posts as price variance' : undefined}>
+        {fmt(value)}
+      </span>
     ),
   },
 ]
@@ -142,6 +260,7 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState(null)
   const [match, setMatch] = useState(null)
+  const [editing, setEditing] = useState(false)
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchBill = useCallback(async () => {
@@ -208,7 +327,39 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
   }
 
   const lifecycleActions = uiPermissions.canUpdate ? allowedActions(bill) : []
+  // A bill is only editable while it is a DRAFT; submitting for approval locks it.
+  const canEdit = uiPermissions.canUpdate && isEditable(bill)
   const lineItems = bill.line_items || []
+  const billAdjustments = bill.adjustments || []
+  const lineItemColumns = buildLineItemColumns(billAdjustments)
+  const sumOf = (pick) => lineItems.reduce((acc, row) => acc + num(pick(row)), 0)
+  const unplanned = num(bill.other_charges)
+  const lineFooterCells = lineItems.length ? [
+    { content: <span className="fw-semibold">Totals</span>, colSpan: lineIdentityColumns.length, align: 'end' },
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => num(r.billed_quantity) * num(r.invoice_unit_price)))}</span>, align: 'end' },
+    { content: <span className="fw-semibold"><Deduction value={sumOf((r) => r.discount_amount)} /></span>, align: 'end' },
+    ...billAdjustments.map((adj) => ({
+      content: (
+        <span className="fw-semibold">
+          {adj.direction === 'DEDUCT'
+            ? <Deduction value={adj.amount} />
+            : <span className="font-monospace text-success">+ {fmt(adj.amount)}</span>}
+        </span>
+      ),
+      align: 'end',
+    })),
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => r.vat_amount))}</span>, align: 'end' },
+    { content: <span className="fw-semibold"><Deduction value={sumOf((r) => r.ait_amount)} /></span>, align: 'end' },
+    { content: <span className="fw-semibold font-monospace">{fmt(sumOf((r) => r.net_amount ?? r.line_total))}</span>, align: 'end' },
+    {
+      content: unplanned ? (
+        <span className="small text-muted" title="Unplanned charges are not on any line; they post to price variance">
+          {unplanned > 0 ? '+' : '−'} {fmt(Math.abs(unplanned))} unplanned = {fmt(bill.total_payable)}
+        </span>
+      ) : null,
+      align: 'center',
+    },
+  ] : null
   const taxSummary = bill.tax_summary
   const taxLines = taxSummary?.lines || []
   const matchSummary = match?.summary || {}
@@ -219,7 +370,10 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
     status: bill.status,
     status_display: bill.status_display,
   }
+  // The signatory modal reads its permissions from `can`; approve / reject rights per layer
+  // come from the server's signatory details.
   const headerCan = {
+    ...uiPermissions,
     auditView: uiPermissions.canAuditView,
   }
 
@@ -245,6 +399,12 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
         showDelete={false}
         historyFetchData={() => vendorBillApi.bills.getHistory(bill.id)}
         historyModelName={`Vendor Bill: ${bill.bill_no}`}
+        signatory_details={bill.signatory_details ?? {}}
+        signatory_history={bill.signatory_history ?? {}}
+        signatoryModelName="vendorbill"
+        signatoryObjectId={bill.id}
+        signatoryStatus={bill.status}
+        onSignatorySuccess={fetchBill}
         extraActions={
           <>
             <AppButton
@@ -257,6 +417,18 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             >
               <span>Run Match</span>
             </AppButton>
+
+            {canEdit && (
+              <AppButton
+                variant="soft-primary"
+                size="sm"
+                disabled={busy}
+                onClick={() => setEditing(true)}
+                icon="solar:pen-new-square-broken"
+              >
+                <span>Edit</span>
+              </AppButton>
+            )}
 
             {lifecycleActions.map((lifecycleAction) => (
               <AppButton
@@ -296,18 +468,16 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             <DetailsField label="Supplier Invoice No" value={bill.supplier_invoice_no} fontMonospace />
             <DetailsField label="Invoice Date" value={bill.supplier_invoice_date} fontMonospace />
             <DetailsField label="Payment Status" value={bill.payment_status_display || bill.payment_status} />
-            <DetailsField label="Posted Journal">
+            <DetailsField label="Accounting Voucher">
               {bill.journal_entry ? (
-                <Link
-                  href={`/accounting/voucher-details/${bill.journal_entry}/?comp=${bill.company || ''}`}
-                  className="text-primary fw-semibold font-monospace fs-13 text-decoration-none"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {bill.journal_doc_no || 'View voucher'}
-                </Link>
+                <VoucherLink
+                  entryId={bill.journal_entry}
+                  docNo={bill.journal_doc_no}
+                  status={bill.journal_entry_status}
+                  company={bill.company}
+                />
               ) : (
-                <span className="text-dark fs-13 fw-semibold">— (not posted)</span>
+                <span className="text-dark fs-13 fw-semibold">— (raised when the bill is approved)</span>
               )}
             </DetailsField>
             <DetailsField label="Exchange Rate" value={bill.exchange_rate} fontMonospace />
@@ -348,7 +518,45 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
               <DetailsField label="PO Value" value={fmt(matchSummary.po_value)} fontMonospace />
               <DetailsField label="Received Value" value={fmt(matchSummary.received_value)} fontMonospace />
               <DetailsField label="Invoice Value" value={fmt(matchSummary.invoice_value)} fontMonospace />
-              <DetailsField label="Price Variance" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
+              <DetailsField label="Price Variance (total)" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
+              {matchSummary.variance_breakdown && (
+                <Col xs={12}>
+                  <div className="border rounded p-2 bg-light-subtle">
+                    <div className="small fw-semibold text-dark mb-1">
+                      Where the variance comes from <span className="text-muted fw-normal">(+ unfavourable / − favourable)</span>
+                    </div>
+                    <div className="d-flex flex-wrap gap-3 small">
+                      {[
+                        ['Unit price', matchSummary.variance_breakdown.unit_price, 'Invoice price vs PO price × billed quantity'],
+                        ['Discount', matchSummary.variance_breakdown.discount, 'Discount on the invoice vs the PO share'],
+                        ['Charges / deductions', matchSummary.variance_breakdown.adjustments, 'Item-cost PO adjustments invoiced differently from their PO share'],
+                        ['Unplanned charges', matchSummary.variance_breakdown.other_charges, 'Charges not on the PO'],
+                        ['FX & rounding (base)', matchSummary.variance_breakdown.fx_and_rounding_base, 'Receipt vs bill exchange rate and unit-cost rounding'],
+                      ].map(([label, value, hint]) => (
+                        <span key={label} title={hint}>
+                          <span className="text-muted">{label}: </span>
+                          <span className={`font-monospace ${differs(value, 0) ? 'fw-semibold text-warning-emphasis' : ''}`}>{fmt(value)}</span>
+                        </span>
+                      ))}
+                      <span title="Purchase price variance the vendor bill voucher will post, in base currency">
+                        <span className="text-muted">PPV to post (base): </span>
+                        <span className="font-monospace fw-semibold">{fmt(matchSummary.variance_breakdown.ppv_base)}</span>
+                      </span>
+                    </div>
+                  </div>
+                </Col>
+              )}
+              {matchSummary.po_expected_payable != null && (
+                <>
+                  <DetailsField label="Payable per PO Terms" value={fmt(matchSummary.po_expected_payable)} fontMonospace />
+                  <DetailsField label="Invoice vs PO Terms" fontMonospace>
+                    <span className={`font-monospace fw-semibold fs-13 ${Math.abs(Number(matchSummary.difference_from_po || 0)) > 0.0005 ? 'text-warning-emphasis' : 'text-success'}`}
+                      title="Total payable on this bill minus what the PO's prices, discounts, adjustments and taxes give for the billed quantity">
+                      {fmt(matchSummary.difference_from_po)}
+                    </span>
+                  </DetailsField>
+                </>
+              )}
 
               <Col xs={12}>
                 <div className="d-flex gap-2 flex-wrap">
@@ -378,8 +586,26 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             showSerial={false}
             bordered
             emptyText="No line items."
+            footerCells={lineFooterCells}
           />
         </Col>
+
+        {bill.adjustments?.length > 0 && (
+          <Col xs={12}>
+            <SmartTableSection
+              data={bill.adjustments}
+              columns={adjustmentColumns}
+              actions={[]}
+              company={company}
+              label="PO Charges & Deductions"
+              titleIcon="solar:tuning-2-broken"
+              recordCount={bill.adjustments.length}
+              showSerial={false}
+              bordered
+              emptyText="No PO adjustments."
+            />
+          </Col>
+        )}
 
         <Col xs={12}>
           <DetailsCard title="Amounts">
@@ -387,12 +613,23 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
             <DetailsField label="Discount" value={fmt(bill.discount_amount)} fontMonospace />
             <DetailsField label="VAT" value={fmt(bill.vat_amount)} fontMonospace />
             <DetailsField label="AIT" value={fmt(bill.ait_amount)} fontMonospace />
-            <DetailsField label="Other Charges" value={fmt(bill.other_charges)} fontMonospace />
+            <DetailsField label="PO Charges Added" value={fmt(bill.adjustment_added_amount)} fontMonospace />
+            <DetailsField label="PO Deductions" value={fmt(bill.adjustment_deducted_amount)} fontMonospace />
+            <DetailsField label="Unplanned Charges (PPV)" value={fmt(bill.other_charges)} fontMonospace />
             <DetailsField label="Price Variance" value={fmt(bill.price_variance_amount)} fontMonospace />
             <DetailsField label="Total Payable" value={fmt(bill.total_payable)} fontMonospace />
-            <DetailsField label="Settled" value={fmt(bill.settled_amount)} fontMonospace />
+            <DetailsField label="Paid" value={fmt(bill.settled_amount)} fontMonospace />
+            <DetailsField label="Supplier Credits (Debit Notes)" value={fmt(bill.credited_amount)} fontMonospace />
+            <DetailsField label="Advances Adjusted" value={fmt(bill.advance_adjusted_amount)} fontMonospace />
+            <DetailsField label="Still Owed" value={fmt(bill.open_amount)} fontMonospace />
           </DetailsCard>
         </Col>
+
+        {bill.status === 'POSTED' && (
+          <Col xs={12}>
+            <BillSettlementCard bill={bill} canHold={uiPermissions?.canHold} onChanged={fetchBill} showAlert={showAlert} />
+          </Col>
+        )}
 
         {taxLines.length > 0 && (
           <Col xs={12}>
@@ -427,6 +664,19 @@ const VendorBillDetail = ({ billId, uiPermissions, permissionsLoading = false, s
         )}
 
       </Row>
+
+      <VendorBillEditModal
+        show={editing}
+        billId={bill.id}
+        onHide={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false)
+          // The edit re-runs the three-way match server-side; drop the on-screen result.
+          setMatch(null)
+          fetchBill()
+        }}
+        showAlert={showAlert}
+      />
 
       <VendorBillActionModal
         action={action}

@@ -369,7 +369,7 @@ const RaisedRequisitionDetailsPage = () => {
                   <span>Raise RFQ</span>
                 </AppButton>
               )}
-              {can.createPo && (
+              {can.createPo && record?.can_create_po !== false && (
                 <AppButton
                   variant="success"
                   size="sm"

@@ -67,8 +67,9 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
     setLineQty('')
     setLineUnitPrice('')
     setLineDesc('')
-    setLineVatPercent(record?.value_added_tax_percentage || '0.000')
-    setLineAitPercent(record?.advance_income_tax_percentage || '0.000')
+    // New lines start at the PO's default rates — that is all the header percentages do.
+    setLineVatPercent(record?.default_value_added_tax_percentage || '0.000')
+    setLineAitPercent(record?.default_advance_income_tax_percentage || '0.000')
     setLineDiscount('0.000')
     setActionError('')
     lineItemModal.show()
@@ -92,6 +93,28 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
 
   const handleSaveLineItem = useCallback(async (e) => {
     if (e && e.preventDefault) e.preventDefault()
+
+    // The row's Save action calls this directly rather than submitting the form, so the
+    // browser's `required` checks never run — validate here instead.
+    const validationError = (() => {
+      if (!lineItemIdVal) return 'Select an item.'
+      if (!lineUnitIdVal) return 'Select a unit of measure.'
+      if (!(Number(lineQty) > 0)) return 'Ordered quantity must be greater than zero.'
+      if (lineUnitPrice === '' || Number(lineUnitPrice) < 0) return 'Enter a unit price of zero or more.'
+      if (Number(lineVatPercent) < 0 || Number(lineAitPercent) < 0) return 'VAT and AIT percentages cannot be negative.'
+      if (Number(lineDiscount) < 0) return 'Discount cannot be negative.'
+      const gross = Number(lineQty) * Number(lineUnitPrice)
+      if (Number(lineDiscount) > gross) {
+        return `Discount (${Number(lineDiscount).toFixed(3)}) cannot exceed the line's gross amount (${gross.toFixed(3)}).`
+      }
+      return null
+    })()
+    if (validationError) {
+      setActionError(validationError)
+      showToast(validationError, 'danger')
+      return
+    }
+
     setSubmitting(true)
     setActionError('')
     try {

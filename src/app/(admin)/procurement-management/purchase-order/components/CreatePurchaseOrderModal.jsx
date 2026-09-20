@@ -11,7 +11,42 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import { showToast } from '@/utils/toast'
-import { formatNumber } from '@/utils/numberFormatter'
+import { formatAmount } from '@/utils/numberFormatter'
+import { computeLine, computePoTotals, formatPct, sameRate } from '../utils/poCalculations'
+import { LineTotalWithReceipt, TotalsWaterfall, buildWaterfallRows } from './PoCalculationParts'
+import PoAdjustmentsEditor, { adjustmentsPayload, validateAdjustments } from './PoAdjustmentsEditor'
+
+const lineCalc = (item) => computeLine({
+  qty: item.ordered_quantity,
+  unitPrice: item.unit_price,
+  vatPct: item.value_added_tax_percentage,
+  aitPct: item.advance_income_tax_percentage,
+  discount: item.discount_amount,
+})
+
+/** Under a default-rate input: does the default actually match what the lines carry? */
+const DefaultRateStatus = ({ lines, field, rate }) => {
+  if (!lines.length) return null
+  const differing = lines.filter((l) => !sameRate(l[field], rate)).length
+  return differing === 0 ? (
+    <Form.Text className="text-success d-block" style={{ fontSize: '0.7rem' }}>
+      {lines.length === 1 ? 'The line uses' : `All ${lines.length} lines use`} {formatPct(rate)}
+    </Form.Text>
+  ) : (
+    <Form.Text className="text-warning-emphasis d-block" style={{ fontSize: '0.7rem' }}>
+      {differing} of {lines.length} line{lines.length === 1 ? ' uses' : 's use'} a different rate — totals follow each line
+    </Form.Text>
+  )
+}
+
+/** A raise shows its requisition too, so it can be found by either number. */
+const sourceOption = (r) => {
+  const main = r.raised_no || r.raised_for_po_no || r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || String(r.id)
+  return {
+    value: String(r.id),
+    label: r.raised_no && r.requisition_no ? `${main} · ${r.requisition_no}` : main,
+  }
+}
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -59,14 +94,15 @@ const CreatePurchaseOrderModal = ({
   const [exchangeRate, setExchangeRate] = useState('1.000')
   const [defaultVatPercent, setDefaultVatPercent] = useState('15.000')
   const [defaultAitPercent, setDefaultAitPercent] = useState('5.000')
-  const [discountAmount, setDiscountAmount] = useState('0.000')
-  const [othersParticulars, setOthersParticulars] = useState('')
-  const [othersAmount, setOthersAmount] = useState('0.000')
+  // PO-level charges / deductions: [{ key, name, direction: 'ADD' | 'DEDUCT', amount }]
+  const [adjustments, setAdjustments] = useState([])
+  const committedDefaultsRef = useRef({ value_added_tax_percentage: '15.000', advance_income_tax_percentage: '5.000' })
   const [expectedDeliveryDate, setExpectedDeliveryDate] = useState('')
   const [deliveryAddress, setDeliveryAddress] = useState('')
   const [deliveryContactPerson, setDeliveryContactPerson] = useState('')
   const [deliveryContactPhone, setDeliveryContactPhone] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [advanceRecoveryPercent, setAdvanceRecoveryPercent] = useState('')
   const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
   const [termsAndConditionsText, setTermsAndConditionsText] = useState('')
 
@@ -75,16 +111,29 @@ const CreatePurchaseOrderModal = ({
   const [lineItems, setLineItems] = useState([])
 
   const searchTimeoutRef = useRef(null)
+  const searchSeqRef = useRef(0)
   const initialRaisedForPoOptionsRef = useRef([])
+  const selectedSourceOptionRef = useRef(null)
+
+  // Replacing the options must not drop the source that is already selected.
+  const setSourceOptions = useCallback((options) => {
+    const selected = selectedSourceOptionRef.current
+    if (selected && !options.some((o) => o.value === selected.value)) {
+      setRaisedForPoOptions([selected, ...options])
+    } else {
+      setRaisedForPoOptions(options)
+    }
+  }, [])
 
   // Fetch requisition list on search change
   const handleRequisitionSearch = useCallback(async (searchKeyword) => {
     if (!companyId) return
+    const seq = ++searchSeqRef.current
     if (!searchKeyword || !searchKeyword.trim()) {
       if (creationType === 'from_raised_po') {
-        setRaisedForPoOptions(initialRaisedForPoOptionsRef.current || [])
+        setSourceOptions(initialRaisedForPoOptionsRef.current || [])
       } else {
-        setRaisedForPoOptions([])
+        setSourceOptions([])
       }
       return
     }
@@ -92,24 +141,21 @@ const CreatePurchaseOrderModal = ({
     try {
       const response = await purchaseOrderApi.getRequisitionList({
         company_id: companyId,
-        search: searchKeyword,
+        search: searchKeyword.trim(),
         po_creation_type: creationType,
       })
+      // A slower, older search must not overwrite the results of a newer one.
+      if (seq !== searchSeqRef.current) return
 
       const list = Array.isArray(response)
         ? response
         : (response?.requisition || response?.raised_for_po || response?.results || [])
 
-      setRaisedForPoOptions(
-        list.map((item) => ({
-          value: String(item.id),
-          label: item.raised_no || item.raised_for_po_no || item.po_no || item.purchase_order_no || item.requisition_no || item.requisition_number || String(item.id),
-        }))
-      )
+      setSourceOptions(list.map(sourceOption))
     } catch (err) {
       console.error('Failed to search options:', err)
     }
-  }, [companyId, creationType])
+  }, [companyId, creationType, setSourceOptions])
 
   const handleRequisitionSearchDebounced = useCallback((searchKeyword) => {
     if (searchTimeoutRef.current) {
@@ -217,16 +263,12 @@ const CreatePurchaseOrderModal = ({
 
       // Populate raised_for_po options from utils if from_raised_po
       if (mode === 'from_raised_po') {
-        const rawRaisedForPos = data?.raised_for_po || []
-        const mapped = rawRaisedForPos.map((r) => ({
-          value: String(r.id),
-          label: r.raised_no || r.raised_for_po_no || r.po_no || r.purchase_order_no || r.requisition_no || r.requisition_number || String(r.id),
-        }))
+        const mapped = (data?.raised_for_po || []).map(sourceOption)
         initialRaisedForPoOptionsRef.current = mapped
-        setRaisedForPoOptions(mapped)
+        setSourceOptions(mapped)
       } else {
         initialRaisedForPoOptionsRef.current = []
-        setRaisedForPoOptions([])
+        setSourceOptions([])
       }
 
       // Map terms and conditions
@@ -236,11 +278,16 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }, [companyId])
+  }, [companyId, setSourceOptions])
 
   // Fetch requisition lines when a Requisition No is selected
   const handleRaisedForPoChange = useCallback(async (val, overrideMode) => {
     setRaisedForPoId(val)
+    if (!val) {
+      selectedSourceOptionRef.current = null
+    } else if (selectedSourceOptionRef.current?.value !== String(val)) {
+      selectedSourceOptionRef.current = raisedForPoOptions.find((o) => o.value === String(val)) || null
+    }
     if (!val) {
       setLineItems([])
       return
@@ -303,7 +350,8 @@ const CreatePurchaseOrderModal = ({
           order_unit_id: line.unit?.id || line.unit || line.order_unit_id || line.order_unit?.id || line.order_unit || '',
           unit_name: line.unit_name || line.unit?.name || line.order_unit_name || line.order_unit?.name || '',
           unit_symbol: line.unit_symbol || line.unit?.symbol || line.order_unit_symbol || line.order_unit?.symbol || '',
-          ordered_quantity: line.requisition_quantity || line.quantity || line.ordered_quantity || '1',
+          // From a raise, only what is not already on another PO is left to order.
+          ordered_quantity: line.remaining_po_quantity || line.requisition_quantity || line.quantity || line.ordered_quantity || '1',
           unit_price: line.unit_price || line.price || '0.00',
           description: line.specification || line.description || '',
           value_added_tax_percentage: line.value_added_tax_percentage || defaultVatPercent,
@@ -317,7 +365,7 @@ const CreatePurchaseOrderModal = ({
     } finally {
       setLoadingOptions(false)
     }
-  }, [companyId, creationType, defaultVatPercent, defaultAitPercent])
+  }, [companyId, creationType, defaultVatPercent, defaultAitPercent, raisedForPoOptions])
 
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -328,12 +376,13 @@ const CreatePurchaseOrderModal = ({
 
       setCreationType(mode)
       setRaisedForPoId(sourceId)
+      searchSeqRef.current += 1
 
       if (sourceId && sourceLabel) {
-        setRaisedForPoOptions([
-          { value: String(sourceId), label: sourceLabel }
-        ])
+        selectedSourceOptionRef.current = { value: String(sourceId), label: sourceLabel }
+        setRaisedForPoOptions([selectedSourceOptionRef.current])
       } else {
+        selectedSourceOptionRef.current = null
         setRaisedForPoOptions([])
       }
 
@@ -343,14 +392,14 @@ const CreatePurchaseOrderModal = ({
       setExchangeRate('1.000')
       setDefaultVatPercent('15.000')
       setDefaultAitPercent('5.000')
-      setDiscountAmount('0.000')
-      setOthersParticulars('')
-      setOthersAmount('0.000')
+      committedDefaultsRef.current = { value_added_tax_percentage: '15.000', advance_income_tax_percentage: '5.000' }
+      setAdjustments([])
       setExpectedDeliveryDate('')
       setDeliveryAddress('')
       setDeliveryContactPerson('')
       setDeliveryContactPhone('')
       setRemarks('')
+      setAdvanceRecoveryPercent('')
       setTermsAndConditionsList([])
       setTermsAndConditionsId('')
       setTermsAndConditionsText('')
@@ -410,6 +459,25 @@ const CreatePurchaseOrderModal = ({
     )
   }
 
+  // When a default rate is changed (on blur, not per keystroke), lines still carrying the
+  // previous default follow it; lines the user set to something else are left alone.
+  const commitDefaultRate = (field, next, label) => {
+    const prev = committedDefaultsRef.current[field]
+    committedDefaultsRef.current[field] = next
+    if (next === '' || sameRate(prev, next)) return
+    const following = lineItems.filter((item) => sameRate(item[field], prev)).length
+    if (!following) return
+    setLineItems((current) =>
+      current.map((item) => (sameRate(item[field], prev) ? { ...item, [field]: next } : item))
+    )
+    const kept = lineItems.length - following
+    showToast(
+      `${label} changed to ${formatPct(next)} on ${following} line${following === 1 ? '' : 's'} that used the old default`
+        + (kept ? `; ${kept} customised line${kept === 1 ? '' : 's'} kept.` : '.'),
+      'info'
+    )
+  }
+
   // Apply default tax values to all lines
   const applyDefaultVatToAll = () => {
     setLineItems((prev) =>
@@ -425,43 +493,15 @@ const CreatePurchaseOrderModal = ({
     showToast('Applied AIT % to all items.', 'success')
   }
 
-  // Totals calculations
-  const totals = useMemo(() => {
-    let subtotal = 0
-    let vatAmount = 0
-    let aitAmount = 0
-    let itemDiscounts = 0
-
-    const activeLines = creationType === 'direct'
-      ? lineItems
-      : lineItems.filter((item) => item.checked)
-
-    activeLines.forEach((item) => {
-      const qty = Number(item.ordered_quantity) || 0
-      const price = Number(item.unit_price) || 0
-      const lineSubtotal = qty * price
-      const vatPercent = Number(item.value_added_tax_percentage) || 0
-      const aitPercent = Number(item.advance_income_tax_percentage) || 0
-      const lineDiscount = Number(item.discount_amount) || 0
-
-      subtotal += lineSubtotal
-      vatAmount += (lineSubtotal * vatPercent) / 100
-      aitAmount += (lineSubtotal * aitPercent) / 100
-      itemDiscounts += lineDiscount
-    })
-
-    const parentDiscount = Number(discountAmount) || 0
-    const parentOthers = Number(othersAmount) || 0
-    const grandTotal = subtotal + vatAmount - aitAmount - itemDiscounts - parentDiscount + parentOthers
-
-    return {
-      subtotal,
-      vatAmount,
-      aitAmount,
-      itemDiscounts,
-      grandTotal: Math.max(0, grandTotal),
-    }
-  }, [lineItems, discountAmount, othersAmount, creationType])
+  // Totals — same arithmetic and rounding as the backend's recalculate_po_totals.
+  const activeLines = useMemo(
+    () => (creationType === 'direct' ? lineItems : lineItems.filter((item) => item.checked)),
+    [lineItems, creationType]
+  )
+  const totals = useMemo(
+    () => computePoTotals(activeLines.map(lineCalc), { adjustments }),
+    [activeLines, adjustments]
+  )
 
   // Submit Handler
   const handleSubmit = async (e) => {
@@ -527,16 +567,9 @@ const CreatePurchaseOrderModal = ({
       setError('Default AIT percentage cannot be negative.')
       return
     }
-    if (Number(discountAmount) < 0) {
-      setError('Discount amount cannot be negative.')
-      return
-    }
-    if (Number(othersAmount) < 0) {
-      setError('Others amount cannot be negative.')
-      return
-    }
-    if (Number(othersAmount) > 0 && !othersParticulars) {
-      setError('Others Particulars Description is required when Others Amount is provided.')
+    const adjustmentErrors = validateAdjustments(adjustments, totals.linesTotal, totals.taxable)
+    if (adjustmentErrors.length) {
+      setError(adjustmentErrors[0])
       return
     }
 
@@ -580,6 +613,15 @@ const CreatePurchaseOrderModal = ({
         setError(`Discount amount cannot be negative at row ${i + 1}.`)
         return
       }
+      const { gross } = lineCalc(line)
+      if (Number(line.discount_amount) > gross) {
+        setError(`Discount at row ${i + 1} (${formatAmount(line.discount_amount)}) is larger than its gross amount (${formatAmount(gross)}).`)
+        return
+      }
+    }
+    if (totals.grandTotal < 0) {
+      setError('Grand total cannot be negative — reduce the deductions.')
+      return
     }
 
     setSubmitting(true)
@@ -594,11 +636,9 @@ const CreatePurchaseOrderModal = ({
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
         exchange_rate: Number(exchangeRate).toFixed(3),
-        value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
-        advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
-        additional_discount_amount: Number(discountAmount).toFixed(3),
-        others_additional_particulars: Number(othersAmount) > 0 ? (othersParticulars || null) : null,
-        others_additional_particulars_amount: Number(othersAmount).toFixed(3),
+        default_value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
+        default_advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
+        adjustments: adjustmentsPayload(adjustments),
         expected_delivery_date: expectedDeliveryDate,
         delivery_address: deliveryAddress,
         delivery_contact_person: deliveryContactPerson || null,
@@ -606,6 +646,7 @@ const CreatePurchaseOrderModal = ({
         terms_and_conditions_id: Number(termsAndConditionsId),
         terms_and_conditions_text: termsAndConditionsText,
         remarks: remarks || null,
+        advance_recovery_percent: advanceRecoveryPercent === '' ? null : Number(advanceRecoveryPercent).toFixed(3),
         line_items: activeLineItems.map((line) => {
           const itemPayload = {
             item_id: line.item_id,
@@ -635,9 +676,6 @@ const CreatePurchaseOrderModal = ({
     }
   }
 
-  const formatCurrency = (val) => {
-    return formatNumber(val)
-  }
 
   return (
     <Modal show={show} onHide={onHide} centered size="xl" backdrop="static">
@@ -667,6 +705,8 @@ const CreatePurchaseOrderModal = ({
                       const mode = e.target.value
                       setCreationType(mode)
                       setRaisedForPoId('')
+                      selectedSourceOptionRef.current = null
+                      searchSeqRef.current += 1
                       if (mode === 'direct') {
                         setLineItems([
                           {
@@ -875,96 +915,88 @@ const CreatePurchaseOrderModal = ({
                     <Col lg={4}>
                       <Form.Group>
                         <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
-                          <span>Default VAT %</span>
+                          <span>Default VAT % <span className="text-muted fw-normal fs-11">(pre-fills lines)</span></span>
                           {lineItems.length > 0 && (
-                            <span
+                            <button
+                              type="button"
                               onClick={applyDefaultVatToAll}
-                              className="text-primary cursor-pointer fs-11"
-                              style={{ textDecoration: 'underline' }}
+                              className="btn btn-link p-0 text-primary fs-11"
+                              disabled={submitting}
                             >
-                              Apply to All
-                            </span>
+                              Apply to all lines
+                            </button>
                           )}
                         </Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          value={defaultVatPercent}
-                          onChange={(e) => setDefaultVatPercent(e.target.value)}
-                          disabled={submitting}
-                        />
+                        <div className="input-group">
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            min="0"
+                            value={defaultVatPercent}
+                            onChange={(e) => setDefaultVatPercent(e.target.value)}
+                            onBlur={(e) => commitDefaultRate('value_added_tax_percentage', e.target.value, 'VAT')}
+                            disabled={submitting}
+                          />
+                          <span className="input-group-text">%</span>
+                        </div>
+                        <DefaultRateStatus lines={activeLines} field="value_added_tax_percentage" rate={defaultVatPercent} />
                       </Form.Group>
                     </Col>
 
                     <Col lg={4}>
                       <Form.Group>
                         <Form.Label className="fw-semibold d-flex justify-content-between align-items-center">
-                          <span>Default AIT %</span>
+                          <span>Default AIT % <span className="text-muted fw-normal fs-11">(pre-fills lines)</span></span>
                           {lineItems.length > 0 && (
-                            <span
+                            <button
+                              type="button"
                               onClick={applyDefaultAitToAll}
-                              className="text-primary cursor-pointer fs-11"
-                              style={{ textDecoration: 'underline' }}
+                              className="btn btn-link p-0 text-primary fs-11"
+                              disabled={submitting}
                             >
-                              Apply to All
-                            </span>
+                              Apply to all lines
+                            </button>
                           )}
                         </Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          value={defaultAitPercent}
-                          onChange={(e) => setDefaultAitPercent(e.target.value)}
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col lg={4}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold">Discount Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          value={discountAmount}
-                          onChange={(e) => setDiscountAmount(e.target.value)}
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    <Col lg={4}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold">Others Amount</Form.Label>
-                        <Form.Control
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          value={othersAmount}
-                          onChange={(e) => setOthersAmount(e.target.value)}
-                          disabled={submitting}
-                        />
-                      </Form.Group>
-                    </Col>
-
-                    {Number(othersAmount) > 0 && (
-                      <Col md={12}>
-                        <Form.Group>
-                          <Form.Label className="fw-semibold">Others Particulars Description <span className="text-danger">*</span></Form.Label>
+                        <div className="input-group">
                           <Form.Control
-                            type="text"
-                            placeholder="e.g. Shipping charges, handling fees..."
-                            value={othersParticulars}
-                            onChange={(e) => setOthersParticulars(e.target.value)}
-                            required
+                            type="number"
+                            step="0.001"
+                            min="0"
+                            value={defaultAitPercent}
+                            onChange={(e) => setDefaultAitPercent(e.target.value)}
+                            onBlur={(e) => commitDefaultRate('advance_income_tax_percentage', e.target.value, 'AIT')}
                             disabled={submitting}
                           />
-                        </Form.Group>
-                      </Col>
-                    )}
+                          <span className="input-group-text">%</span>
+                        </div>
+                        <DefaultRateStatus lines={activeLines} field="advance_income_tax_percentage" rate={defaultAitPercent} />
+                      </Form.Group>
+                    </Col>
+
+                    <Col lg={4}>
+                      <Form.Group>
+                        <Form.Label className="fw-semibold">
+                          Advance Recovery % <span className="text-muted fw-normal fs-11">(optional)</span>
+                        </Form.Label>
+                        <div className="input-group">
+                          <Form.Control
+                            type="number"
+                            step="0.001"
+                            min="0"
+                            max="100"
+                            placeholder="As much as available"
+                            value={advanceRecoveryPercent}
+                            onChange={(e) => setAdvanceRecoveryPercent(e.target.value)}
+                            disabled={submitting}
+                          />
+                          <span className="input-group-text">%</span>
+                        </div>
+                        <Form.Text className="text-muted fs-11">
+                          Share of each bill on this PO suggested for recovery from the vendor&apos;s open advances.
+                        </Form.Text>
+                      </Form.Group>
+                    </Col>
 
                     <Col md={12}>
                       <Form.Group>
@@ -1065,22 +1097,16 @@ const CreatePurchaseOrderModal = ({
                           <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
                           <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
                           <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
-                          <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
+                          <th style={{ width: '130px', minWidth: '130px' }} className="text-end">Line Total</th>
                           <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
                         </tr>
                       </thead>
                       <tbody>
                         {lineItems.map((item, index) => {
-                          const qty = Number(item.ordered_quantity) || 0
-                          const price = Number(item.unit_price) || 0
-                          const vatPercent = Number(item.value_added_tax_percentage) || 0
-                          const aitPercent = Number(item.advance_income_tax_percentage) || 0
-                          const discount = Number(item.discount_amount) || 0
-
-                          const sub = qty * price
-                          const vat = (sub * vatPercent) / 100
-                          const ait = (sub * aitPercent) / 100
-                          const itemTotal = Math.max(0, sub + vat - ait - discount)
+                          const calc = lineCalc(item)
+                          const discountTooBig = calc.discount > calc.gross
+                          const vatDiffers = !sameRate(item.value_added_tax_percentage, defaultVatPercent)
+                          const aitDiffers = !sameRate(item.advance_income_tax_percentage, defaultAitPercent)
 
                           const isDirect = creationType === 'direct'
 
@@ -1192,6 +1218,10 @@ const CreatePurchaseOrderModal = ({
                                       disabled={submitting || (!isDirect && !item.checked)}
                                     />
                                   </div>
+                                  <div className="d-flex justify-content-between fs-11 px-1 py-1 rounded bg-light border">
+                                    <span className="text-muted" title="Quantity × unit price">Gross</span>
+                                    <span className="fw-semibold font-monospace text-dark">{formatAmount(calc.gross)}</span>
+                                  </div>
                                   <div className="d-flex align-items-center gap-1">
                                     <span className="text-muted fs-11" style={{ minWidth: '32px' }}>Disc:</span>
                                     <Form.Control
@@ -1201,6 +1231,8 @@ const CreatePurchaseOrderModal = ({
                                       value={item.discount_amount}
                                       onChange={(e) => updateLineItem(index, 'discount_amount', e.target.value)}
                                       className="form-control-sm"
+                                      isInvalid={discountTooBig}
+                                      title={discountTooBig ? 'Discount is larger than the gross amount' : undefined}
                                       disabled={submitting || (!isDirect && !item.checked)}
                                     />
                                   </div>
@@ -1218,10 +1250,12 @@ const CreatePurchaseOrderModal = ({
                                       min="0"
                                       value={item.value_added_tax_percentage}
                                       onChange={(e) => updateLineItem(index, 'value_added_tax_percentage', e.target.value)}
-                                      className="form-control-sm"
+                                      className={`form-control-sm ${vatDiffers ? 'border-warning bg-warning-subtle' : ''}`}
+                                      title={vatDiffers ? `Differs from the default VAT ${formatPct(defaultVatPercent)}` : undefined}
                                       disabled={submitting || (!isDirect && !item.checked)}
                                     />
                                   </div>
+                                  <div className="text-end fs-11 font-monospace text-success">+ {formatAmount(calc.vat)}</div>
                                   <div className="d-flex align-items-center gap-1">
                                     <span className="text-muted fs-11" style={{ minWidth: '35px' }}>AIT%:</span>
                                     <Form.Control
@@ -1230,16 +1264,24 @@ const CreatePurchaseOrderModal = ({
                                       min="0"
                                       value={item.advance_income_tax_percentage}
                                       onChange={(e) => updateLineItem(index, 'advance_income_tax_percentage', e.target.value)}
-                                      className="form-control-sm"
+                                      className={`form-control-sm ${aitDiffers ? 'border-warning bg-warning-subtle' : ''}`}
+                                      title={aitDiffers ? `Differs from the default AIT ${formatPct(defaultAitPercent)}` : undefined}
                                       disabled={submitting || (!isDirect && !item.checked)}
                                     />
                                   </div>
+                                  <div className="text-end fs-11 font-monospace text-danger">− {formatAmount(calc.ait)}</div>
                                 </div>
                               </td>
 
                               {/* Total */}
-                              <td className="fw-semibold text-end pr-2 text-dark pt-3">
-                                {formatCurrency(itemTotal)}
+                              <td className="text-end pr-2 pt-3">
+                                <LineTotalWithReceipt
+                                  calc={calc}
+                                  qty={item.ordered_quantity}
+                                  unitPrice={item.unit_price}
+                                  unitSymbol={item.unit_symbol}
+                                  preview
+                                />
                               </td>
 
                               {/* Action Button */}
@@ -1275,7 +1317,7 @@ const CreatePurchaseOrderModal = ({
                         })}
                         {creationType === 'direct' && (
                           <tr>
-                            <td colSpan={3} className="py-2 border-0 bg-transparent">
+                            <td colSpan={6} className="py-2 border-0 bg-transparent">
                               <Button
                                 variant="soft-primary"
                                 size="sm"
@@ -1287,29 +1329,64 @@ const CreatePurchaseOrderModal = ({
                                 Add Item
                               </Button>
                             </td>
-                            <td className="text-end fw-bold align-middle bg-light-subtle">
-                              Grand Total:
-                            </td>
-                            <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
-                              {formatCurrency(totals.grandTotal)}
-                            </td>
-                            <td className="bg-light-subtle"></td>
-                          </tr>
-                        )}
-                        {creationType !== 'direct' && (
-                          <tr>
-                            <td colSpan={4} className="text-end fw-bold align-middle bg-light-subtle py-2">
-                              Grand Total:
-                            </td>
-                            <td className="fw-bold align-middle text-end text-primary bg-light-subtle pr-2 fs-14">
-                              {formatCurrency(totals.grandTotal)}
-                            </td>
-                            <td className="bg-light-subtle"></td>
                           </tr>
                         )}
                       </tbody>
                     </Table>
                   </div>
+                )}
+
+                {activeLines.length > 0 && (
+                  <div className="mt-3">
+                    <PoAdjustmentsEditor
+                      rows={adjustments}
+                      onChange={setAdjustments}
+                      linesTotal={totals.linesTotal}
+                      disabled={submitting}
+                    />
+                  </div>
+                )}
+
+                {activeLines.length > 0 && (
+                  <Row className="g-3 mt-1">
+                    <Col lg={5}>
+                      <div className="border rounded bg-white p-3 h-100 fs-12">
+                        <div className="fw-semibold text-dark mb-2 d-flex align-items-center gap-1">
+                          <IconifyIcon icon="solar:calculator-minimalistic-broken" className="text-primary" />
+                          How the total is built
+                        </div>
+                        <ol className="ps-3 mb-2 text-muted">
+                          <li className="mb-1"><b className="text-dark">Gross</b> = quantity × unit price, per line.</li>
+                          <li className="mb-1"><span className="text-danger fw-semibold">− Line discount</span> → taxable value.</li>
+                          <li className="mb-1">
+                            <span className="text-success fw-semibold">+ VAT</span> and{' '}
+                            <span className="text-danger fw-semibold">− AIT (withheld)</span> at each line&apos;s own
+                            rate, on the taxable value → line total.
+                          </li>
+                          <li>
+                            <span className="text-success fw-semibold">+ added</span> /{' '}
+                            <span className="text-danger fw-semibold">− deducted</span> PO-level adjustments apply once
+                            to the whole PO; those in item cost also raise or lower the received stock cost.
+                          </li>
+                        </ol>
+                        <div className="text-muted border-top pt-2">
+                          Default VAT/AIT only pre-fill lines. Rates highlighted in{' '}
+                          <span className="px-1 rounded bg-warning-subtle text-warning-emphasis">amber</span> differ from the default.
+                          Hover a line total for its breakdown.
+                        </div>
+                      </div>
+                    </Col>
+                    <Col lg={7}>
+                      <div className="border rounded bg-white p-3 h-100">
+                        <TotalsWaterfall
+                          rows={buildWaterfallRows(totals, {
+                            linesTotalHint: 'Sum of the line totals above',
+                            emptyAdjustmentsHint: 'None added',
+                          })}
+                        />
+                      </div>
+                    </Col>
+                  </Row>
                 )}
               </div>
 

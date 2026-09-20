@@ -13,6 +13,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import { showToast } from '@/utils/toast'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import DebitNoteLineItemsTable from '../components/DebitNoteLineItemsTable'
+import VoucherLink from '@/components/ui/VoucherLink'
 
 const DebitNoteDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -112,7 +113,14 @@ const DebitNoteDetailsPage = () => {
               <DetailsField label="Total Amount" value={formatAmount(details?.total_amount)} xl={3} lg={4} sm={6} />
               <DetailsField label="Total Amount (Base)" value={formatAmount(details?.total_amount_base)} xl={3} lg={4} sm={6} />
               <DetailsField label="Exchange Rate" value={details?.exchange_rate} xl={3} lg={4} sm={6} fontMonospace />
-              <DetailsField label="Journal Doc No" value={details?.journal_doc_no || '—'} xl={3} lg={4} sm={6} fontMonospace />
+              <DetailsField label="Accounting Voucher" xl={3} lg={4} sm={6}>
+                <VoucherLink
+                  entryId={details?.journal_entry}
+                  docNo={details?.journal_doc_no}
+                  status={details?.journal_entry_status}
+                  company={details?.company}
+                />
+              </DetailsField>
               <DetailsField label="Remarks" xl={12} lg={12} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
               </DetailsField>

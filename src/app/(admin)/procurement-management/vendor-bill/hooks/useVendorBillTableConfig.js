@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
-import { fmt, MATCH_COLORS, STATUS_COLORS } from '../utils/helper'
+import { fmt, isEditable, MATCH_COLORS, STATUS_COLORS } from '../utils/helper'
 
 export const useVendorBillTableConfig = ({
   canUpdate,
   actionKey,
   onView,
+  onEdit,
   onLifecycleAction,
   onHistory,
 }) => {
@@ -87,6 +88,15 @@ export const useVendorBillTableConfig = ({
         onClick: onView,
       },
       {
+        // A bill is only editable while it is a DRAFT; approval locks it.
+        key: 'edit',
+        label: 'Edit',
+        title: 'Edit Draft Bill',
+        visible: canUpdate,
+        visibleWhen: isEditable,
+        onClick: onEdit,
+      },
+      {
         key: 'submitApproval',
         label: 'Submit for Approval',
         title: 'Submit for Approval',
@@ -96,15 +106,6 @@ export const useVendorBillTableConfig = ({
         visibleWhen: (bill) => bill.status === 'DRAFT',
         loading: (bill) => actionKey === `${bill.id}:submitApproval`,
         onClick: (bill) => onLifecycleAction(bill, 'submitApproval'),
-      },
-      {
-        key: 'reject',
-        label: 'Reject',
-        icon: 'solar:close-circle-broken',
-        variant: 'soft-danger',
-        visible: canUpdate,
-        visibleWhen: (bill) => ['DRAFT', 'PENDING_APPROVAL'].includes(bill.status),
-        onClick: (bill) => onLifecycleAction(bill, 'reject'),
       },
       {
         key: 'reverse',
@@ -121,7 +122,7 @@ export const useVendorBillTableConfig = ({
         onClick: onHistory,
       },
     ],
-    [actionKey, canUpdate, onLifecycleAction, onView, onHistory],
+    [actionKey, canUpdate, onLifecycleAction, onView, onEdit, onHistory],
   )
 
   return {

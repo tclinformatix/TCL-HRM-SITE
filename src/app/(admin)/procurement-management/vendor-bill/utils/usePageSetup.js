@@ -12,7 +12,7 @@ import { showToast } from '@/utils/toast';
 export const usePageSetup = () => {
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
         'vendor-bill',
-        ['view', 'create', 'update', 'submit', 'reject', 'reverse', 'audit-view', 'audit-view-model']
+        ['view', 'create', 'update', 'submit', 'reject', 'reverse', 'hold', 'audit-view', 'audit-view-model']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -22,6 +22,8 @@ export const usePageSetup = () => {
         canSubmit: hasPermission('submit'),
         canReject: hasPermission('reject'),
         canReverse: hasPermission('reverse'),
+        // Payment hold keeps a disputed bill out of oldest-first payments.
+        canHold: hasPermission('hold'),
         // Approval runs through the signatory engine, not a vendor-bill endpoint.
         canApprove: hasPermission('submit'),
         canOverride: hasPermission('submit'),

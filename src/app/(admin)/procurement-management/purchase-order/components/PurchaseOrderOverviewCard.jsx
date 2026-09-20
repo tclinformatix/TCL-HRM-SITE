@@ -372,38 +372,38 @@ const PurchaseOrderOverviewCard = ({
             </Col>
 
             <Col sm={6}>
-              <span className="text-muted d-block small">VAT %</span>
+              <span className="text-muted d-block small">Default VAT %</span>
               <span className="text-dark fw-medium">
-                {record.value_added_tax_percentage
-                  ? `${Number(record.value_added_tax_percentage).toFixed(3)}%`
+                {record.default_value_added_tax_percentage
+                  ? `${Number(record.default_value_added_tax_percentage).toFixed(3)}%`
                   : '0.000%'}
               </span>
             </Col>
 
             <Col sm={6}>
-              <span className="text-muted d-block small">AIT %</span>
+              <span className="text-muted d-block small">Default AIT %</span>
               <span className="text-dark fw-medium">
-                {record.advance_income_tax_percentage
-                  ? `${Number(record.advance_income_tax_percentage).toFixed(3)}%`
+                {record.default_advance_income_tax_percentage
+                  ? `${Number(record.default_advance_income_tax_percentage).toFixed(3)}%`
                   : '0.000%'}
               </span>
             </Col>
 
             <Col sm={6}>
-              <span className="text-muted d-block small">Discount Amount</span>
+              <span className="text-muted d-block small">Line Discounts</span>
               <span className="text-dark fw-medium">
                 {record.discount_amount ? formatCurrency(record.discount_amount) : '0.00'}
               </span>
             </Col>
 
             <Col sm={6}>
-              <span className="text-muted d-block small">
-                Others ({record.others_additional_particulars || 'Additional Charges'})
-              </span>
+              <span className="text-muted d-block small">PO-level Adjustments</span>
               <span className="text-dark fw-medium">
-                {record.others_additional_particulars_amount
-                  ? formatCurrency(record.others_additional_particulars_amount)
-                  : '0.00'}
+                {(record.adjustments || []).length
+                  ? record.adjustments
+                    .map((adj) => `${adj.direction === 'DEDUCT' ? '−' : '+'} ${adj.name} ${formatCurrency(adj.amount)}`)
+                    .join(', ')
+                  : 'None'}
               </span>
             </Col>
 
