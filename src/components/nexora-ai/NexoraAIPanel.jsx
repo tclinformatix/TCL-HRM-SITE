@@ -22,6 +22,7 @@ import { useEffect, useState } from 'react';
 
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useNexoraAI } from '@/context/NexoraAIContext';
+import { useNexoraAIAccess } from '@/hooks/useNexoraAIAccess';
 
 import Composer from './components/Composer';
 import ConversationHistory from './components/ConversationHistory';
@@ -39,6 +40,8 @@ const NexoraAIPanel = () => {
     attachFiles, removePendingFile,
     send, stop,
   } = useNexoraAI();
+
+  const { canUseNexoraAI } = useNexoraAIAccess();
 
   const [draft, setDraft] = useState('');
 
@@ -77,6 +80,10 @@ const NexoraAIPanel = () => {
   };
 
   const showIntro = !hasSeenIntro && messages.length === 0;
+
+  // After the hooks, never before: returning early above them would change the
+  // hook order between renders the moment the permission map arrives.
+  if (!canUseNexoraAI) return null;
 
   return (
     <>

@@ -14,9 +14,16 @@
  */
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useNexoraAI } from '@/context/NexoraAIContext';
+import { useNexoraAIAccess } from '@/hooks/useNexoraAIAccess';
 
 const NexoraAIButton = () => {
   const { toggle, isOpen, hasSeenIntro } = useNexoraAI();
+  const { canUseNexoraAI } = useNexoraAIAccess();
+
+  // Nothing at all, rather than a disabled button: a disabled control
+  // advertises a capability the user cannot have and invites them to ask why
+  // it does not work.
+  if (!canUseNexoraAI) return null;
 
   return (
     <div className="topbar-item">
