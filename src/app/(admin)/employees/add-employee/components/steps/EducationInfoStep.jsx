@@ -116,7 +116,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            PSC Certificate {selectedDegree === 'PSC' && <span className="text-danger">* (Required)</span>}
+            PSC Certificate
           </label>
           <Form.Control
             type="file"
@@ -130,7 +130,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            JSC Certificate {selectedDegree === 'JSC' && <span className="text-danger">* (Required)</span>}
+            JSC Certificate
           </label>
           <Form.Control
             type="file"
@@ -144,7 +144,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            SSC Certificate {selectedDegree === 'SSC' && <span className="text-danger">* (Required)</span>}
+            SSC Certificate
           </label>
           <Form.Control
             type="file"
@@ -158,7 +158,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            HSC Certificate {selectedDegree === 'HSC' && <span className="text-danger">* (Required)</span>}
+            HSC Certificate
           </label>
           <Form.Control
             type="file"
@@ -172,7 +172,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            Diploma Certificate {selectedDegree === 'Diploma' && <span className="text-danger">* (Required)</span>}
+            Diploma Certificate
           </label>
           <Form.Control
             type="file"
@@ -186,7 +186,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            Bachelor Certificate {selectedDegree === 'Bachelor' && <span className="text-danger">* (Required)</span>}
+            Bachelor Certificate
           </label>
           <Form.Control
             type="file"
@@ -200,7 +200,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            Master Certificate {selectedDegree === 'Master' && <span className="text-danger">* (Required)</span>}
+            Master Certificate
           </label>
           <Form.Control
             type="file"
@@ -214,7 +214,7 @@ const EducationInfoStep = ({
       <Col lg={6}>
         <div className="mb-2">
           <label className="form-label fw-semibold text-dark fs-13">
-            PhD Certificate {selectedDegree === 'PhD' && <span className="text-danger">* (Required)</span>}
+            PhD Certificate
           </label>
           <Form.Control
             type="file"
