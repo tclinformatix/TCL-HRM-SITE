@@ -15,27 +15,49 @@ const num = (value) => {
 /**
  * Financial summary for a purchase order.
  *
- * The breakdown mirrors `recalculate_po_totals` on the backend — note that AIT is
+ * Line-level amounts come straight from the backend (`recalculate_po_totals`):
+ *   lines_total = subtotal + line VAT - line AIT - line discounts   (= Σ line_total)
+ *
+ * The header VAT / AIT percentages are then applied on top of lines_total. AIT is
  * *withheld*, so it is subtracted rather than added:
- *   grand_total = subtotal + VAT - AIT - discount + other charges
+ *   grand_total = lines_total + header VAT - header AIT - additional discount + other charges
+ *
+ * `discount_amount` on the header is line discounts + additional discount, so the
+ * line-level share is derived by removing `additional_discount_amount`.
  */
 const PurchaseOrderFinancialSummary = ({ record }) => {
   const currency = record?.purchase_currency_code || ''
 
-  const { subtotal, vat, ait, discount, others, grandTotal, taxNet } = useMemo(() => {
+  const {
+    subtotal, lineVat, lineAit, lineDiscount, additionalDiscount, linesTotal, vatPct, aitPct, headerVat, headerAit,
+    others, grandTotal, taxNet,
+  } = useMemo(() => {
     const subtotal = num(record?.subtotal)
-    const vat = num(record?.value_added_tax_amount)
-    const ait = num(record?.advance_income_tax_amount)
+    const lineVat = num(record?.value_added_tax_amount)
+    const lineAit = num(record?.advance_income_tax_amount)
     const discount = num(record?.discount_amount)
+    const additionalDiscount = num(record?.additional_discount_amount)
+    const lineDiscount = discount - additionalDiscount
     const others = num(record?.others_additional_particulars_amount)
+    const linesTotal = subtotal + lineVat - lineAit - lineDiscount
+    const vatPct = num(record?.value_added_tax_percentage)
+    const aitPct = num(record?.advance_income_tax_percentage)
+    const headerVat = (linesTotal * vatPct) / 100
+    const headerAit = (linesTotal * aitPct) / 100
     return {
       subtotal,
-      vat,
-      ait,
-      discount,
+      lineVat,
+      lineAit,
+      lineDiscount,
+      additionalDiscount,
+      linesTotal,
+      vatPct,
+      aitPct,
+      headerVat,
+      headerAit,
       others,
-      grandTotal: num(record?.grand_total),
-      taxNet: vat - ait,
+      grandTotal: linesTotal + headerVat - headerAit - additionalDiscount + others,
+      taxNet: lineVat - lineAit,
     }
   }, [record])
 
@@ -44,10 +66,10 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
   const money = (value) => `${currency} ${formatAmount(value)}`.trim()
 
   const rows = [
-    { label: 'Subtotal', value: subtotal, sign: '' },
-    { label: `Add: VAT (${formatAmount(record?.value_added_tax_percentage || 0)}%)`, value: vat, sign: '+' },
-    { label: `Less: AIT withheld (${formatAmount(record?.advance_income_tax_percentage || 0)}%)`, value: ait, sign: '−' },
-    { label: 'Less: Discount', value: discount, sign: '−' },
+    { label: 'Lines Total', value: linesTotal, sign: '' },
+    { label: `Add: VAT (${formatAmount(vatPct)}%)`, value: headerVat, sign: '+' },
+    { label: `Less: AIT withheld (${formatAmount(aitPct)}%)`, value: headerAit, sign: '−' },
+    { label: 'Less: Additional discount', value: additionalDiscount, sign: '−' },
     { label: `Add: ${othersLabel}`, value: others, sign: '+' },
   ]
 
@@ -61,24 +83,24 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
         <Row className="g-4 align-items-stretch">
           <Col md={12} lg={6}>
             <PoStatStrip className="mb-3">
-              <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
+              <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of Line Gross Amounts" />
               <PoStat
                 label="Net tax"
                 value={money(taxNet)}
-                sub={`VAT ${formatAmount(vat)} − AIT ${formatAmount(ait)}`}
+                sub={`VAT ${formatAmount(lineVat)} − AIT ${formatAmount(lineAit)}`}
               />
             </PoStatStrip>
 
             <PoStatStrip>
               <PoStat
-                label="Discount & charges"
-                value={money(others - discount)}
-                sub={`${othersLabel} − discount`}
+                label="Line discounts"
+                value={money(lineDiscount)}
+                sub="Sum of Line Item Discounts"
               />
               <PoStat
-                label="Grand total"
-                value={money(grandTotal)}
-                sub={`Payable in ${currency || 'purchase currency'}`}
+                label="Lines total"
+                value={money(linesTotal)}
+                sub="Subtotal + Net Tax − Line Discounts"
                 tone="primary"
               />
             </PoStatStrip>

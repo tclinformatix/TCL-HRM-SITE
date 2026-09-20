@@ -247,10 +247,17 @@ const PurchaseOrderLineItemsSection = ({
     })
   }, [actions])
 
+  // Footer sums the rows above it. Header-level adjustments (additional discount,
+  // other charges) are shown in the Financial Summary on top of this figure.
+  const linesTotal = React.useMemo(
+    () => items.reduce((sum, item) => sum + (Number(item.line_total) || 0), 0),
+    [items]
+  )
+
   const footerCells = React.useMemo(() => {
     return [
       {
-        content: <span className="fw-bold fs-14">Grand Total:</span>,
+        content: <span className="fw-bold fs-14">Lines Total:</span>,
         colSpan: 10,
         align: 'end',
         className: 'bg-light-subtle py-2 align-middle',
@@ -258,7 +265,7 @@ const PurchaseOrderLineItemsSection = ({
       {
         content: (
           <span className="fw-bold text-primary fs-14">
-            {record.purchase_currency_code || 'BDT'} {formatCurrency(record.grand_total)}
+            {record.purchase_currency_code || 'BDT'} {formatCurrency(linesTotal)}
           </span>
         ),
         colSpan: 1,
@@ -271,7 +278,7 @@ const PurchaseOrderLineItemsSection = ({
         className: 'bg-light-subtle',
       }
     ]
-  }, [record.purchase_currency_code, record.grand_total, formatCurrency])
+  }, [record.purchase_currency_code, linesTotal, formatCurrency])
 
   return (
     <>
