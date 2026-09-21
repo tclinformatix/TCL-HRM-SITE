@@ -48,7 +48,7 @@ export const useCompanyTableConfig = ({
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
-                    <span className="text-secondary fs-13">
+                    <span className="text-dark fs-13">
                         {row?.company_type_display || value || '—'}
                     </span>
                 ),
@@ -59,7 +59,7 @@ export const useCompanyTableConfig = ({
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
-                    <span className="text-secondary fs-13">
+                    <span className="text-dark fs-13">
                         {value || row?.company_group_name || '—'}
                     </span>
                 ),
@@ -76,7 +76,7 @@ export const useCompanyTableConfig = ({
                         return <span className="text-muted fs-12">—</span>;
                     }
                     const text = [city, countryName !== '—' ? countryName : null].filter(Boolean).join(', ');
-                    return <span className="text-secondary fs-13">{text}</span>;
+                    return <span className="text-dark fs-13">{text}</span>;
                 },
             },
             {

@@ -36,7 +36,7 @@ export const useCompanyGroupTableConfig = ({
                         return <span className="text-muted fs-12">—</span>;
                     }
                     const text = [city, countryName !== '—' ? countryName : null].filter(Boolean).join(', ');
-                    return <span className="text-secondary fs-13">{text}</span>;
+                    return <span className="text-dark fs-13">{text}</span>;
                 },
             },
             {
