@@ -37,23 +37,10 @@ const CompanyLocationFilters = ({
                 value: match?.label || filters.location_type,
             });
         }
-        if (filters.is_active !== undefined && filters.is_active !== '') {
-            const isActive = String(filters.is_active) === 'true';
-            list.push({
-                key: 'is_active',
-                label: 'Status',
-                value: isActive ? 'Active' : 'Inactive',
-            });
-        }
         return list;
     }, [filters, locationTypeOptions]);
 
     const handleRemoveFilter = (key) => onFilterChange(key, '');
-
-    const statusOptions = [
-        { value: 'true', label: 'Active' },
-        { value: 'false', label: 'Inactive' },
-    ];
 
     return (
         <FilterContainer
@@ -83,20 +70,6 @@ const CompanyLocationFilters = ({
                         value={filters.location_type || ''}
                         onChange={(e) => onFilterChange('location_type', e.target.value)}
                         placeholder="Select Location Type"
-                        showIcon={false}
-                        disabled={utilsLoading}
-                    />
-                </Col>
-
-                {/* Active / Inactive Status Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-                    <UniversalSearchableDropdown
-                        className="h-100 w-100 d-flex flex-column"
-                        label="Status"
-                        options={statusOptions}
-                        value={filters.is_active || ''}
-                        onChange={(e) => onFilterChange('is_active', e.target.value)}
-                        placeholder="Select Status"
                         showIcon={false}
                         disabled={utilsLoading}
                     />

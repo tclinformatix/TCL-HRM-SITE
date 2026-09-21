@@ -75,7 +75,6 @@ export default function CompanyLocationManagementPage() {
     const pageSize = Number(searchParams.get('page_size')) || 20;
     const urlSearch = searchParams.get('search') || '';
     const urlLocationType = searchParams.get('location_type') || '';
-    const urlIsActive = searchParams.get('is_active') || '';
 
     const [searchText, setSearchText] = useState(urlSearch);
 
@@ -89,9 +88,8 @@ export default function CompanyLocationManagementPage() {
         const filters = {};
         if (urlSearch) filters.search = urlSearch;
         if (urlLocationType) filters.location_type = urlLocationType;
-        if (urlIsActive !== '') filters.is_active = urlIsActive;
         return filters;
-    }, [urlSearch, urlLocationType, urlIsActive]);
+    }, [urlSearch, urlLocationType]);
 
     // 5. Paginated List Fetching
     const {
@@ -159,7 +157,7 @@ export default function CompanyLocationManagementPage() {
     };
 
     const handleResetFilters = () => {
-        patchUrl({ location_type: undefined, is_active: undefined, page: '1' });
+        patchUrl({ location_type: undefined, page: '1' });
     };
 
     return (
