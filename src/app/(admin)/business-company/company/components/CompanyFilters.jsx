@@ -58,10 +58,11 @@ const CompanyFilters = ({
                 <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
+                        label="Company Type"
                         options={companyTypeOptions}
                         value={filters.company_type || ''}
                         onChange={(e) => onFilterChange('company_type', e.target.value)}
-                        placeholder="Filter by Company Type"
+                        placeholder="Select Company Type"
                         showIcon={false}
                         disabled={utilsLoading}
                     />
@@ -71,10 +72,11 @@ const CompanyFilters = ({
                 <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
+                        label="Status"
                         options={statusOptions}
                         value={filters.status || ''}
                         onChange={(e) => onFilterChange('status', e.target.value)}
-                        placeholder="Filter by Status"
+                        placeholder="Select Status"
                         showIcon={false}
                         disabled={utilsLoading}
                     />

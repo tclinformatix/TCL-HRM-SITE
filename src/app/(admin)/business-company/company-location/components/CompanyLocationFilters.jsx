@@ -64,24 +64,25 @@ const CompanyLocationFilters = ({
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
                 <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-                    <div className="w-100">
-                        <CompanyFilter
-                            options={companyOptions}
-                            value={company}
-                            onChange={(e) => onCompanyChange(e.target.value)}
-                            disabled={utilsLoading}
-                        />
-                    </div>
+                    <CompanyFilter
+                        options={companyOptions}
+                        value={company}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        label="Company"
+                        required={true}
+                        disabled={utilsLoading}
+                    />
                 </Col>
 
                 {/* Location Type Filter */}
                 <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
+                        label="Location Type"
                         options={locationTypeOptions}
                         value={filters.location_type || ''}
                         onChange={(e) => onFilterChange('location_type', e.target.value)}
-                        placeholder="Filter by Location Type"
+                        placeholder="Select Location Type"
                         showIcon={false}
                         disabled={utilsLoading}
                     />
@@ -91,10 +92,11 @@ const CompanyLocationFilters = ({
                 <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
+                        label="Status"
                         options={statusOptions}
                         value={filters.is_active || ''}
                         onChange={(e) => onFilterChange('is_active', e.target.value)}
-                        placeholder="Filter by Status"
+                        placeholder="Select Status"
                         showIcon={false}
                         disabled={utilsLoading}
                     />
