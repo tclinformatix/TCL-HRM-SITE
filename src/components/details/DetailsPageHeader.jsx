@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { usePathname } from 'next/navigation'
 import { Col, Row } from 'react-bootstrap'
 import BackButton from '@/components/ui/BackButton'
 import AppButton from '@/components/ui/AppButton'
@@ -279,6 +280,19 @@ const DetailsPageHeader = ({
     }
   }
 
+  const pathname = usePathname()
+
+  // Auto-resolve a sensible fallbackUrl if none provided (e.g. /business-company/company/3 -> /business-company/company)
+  const resolvedFallbackUrl = useMemo(() => {
+    if (fallbackUrl) return fallbackUrl
+    if (!pathname) return '/'
+    const segments = pathname.split('/').filter(Boolean)
+    if (segments.length > 1) {
+      return '/' + segments.slice(0, -1).join('/')
+    }
+    return '/'
+  }, [fallbackUrl, pathname])
+
   // Find record status: prioritize customStatus, then exact record.status, then fallback keys
   const recordStatus = customStatus !== undefined 
     ? customStatus 
@@ -293,7 +307,7 @@ const DetailsPageHeader = ({
             <div className="d-flex align-items-center gap-2 gap-sm-3" style={{ minWidth: 0, flex: '1 1 auto' }}>
               {onBack !== false && (
                 <BackButton
-                  fallbackUrl={fallbackUrl}
+                  fallbackUrl={resolvedFallbackUrl}
                   onClick={typeof onBack === 'function' ? onBack : undefined}
                 />
               )}

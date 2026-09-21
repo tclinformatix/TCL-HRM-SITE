@@ -21,7 +21,6 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import { companyGroupApi } from './utils/companyGroupApi';
 import { useCompanyGroupTableConfig } from './hooks/useCompanyGroupTableConfig';
 import CreateCompanyGroupModal from './modals/CreateCompanyGroupModal';
-import EditCompanyGroupModal from './modals/EditCompanyGroupModal';
 
 const FEATURE_NAME = 'company-group';
 
@@ -74,8 +73,6 @@ export default function CompanyGroupManagementPage() {
 
     // 5. Modals & Action Setup
     const createModal = useModal();
-    const editModal = useModal();
-    const [editingRecord, setEditingRecord] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     const handleCreateCompanyGroup = async (payload) => {
@@ -96,21 +93,6 @@ export default function CompanyGroupManagementPage() {
         }
     };
 
-    const handleUpdateCompanyGroup = async (id, payload) => {
-        setSubmitting(true);
-        try {
-            await companyGroupApi.update(id, payload);
-            showToast('Company group updated successfully.', 'success');
-            editModal.hide();
-            setEditingRecord(null);
-            fetchCompanyGroups('global', pageNo, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to update company group.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
     // 6. Record Actions (View Navigation, Delete, Record History, Model History)
     const recordActions = useRecordActions({
         modelName: 'Company Group',
@@ -124,16 +106,10 @@ export default function CompanyGroupManagementPage() {
         },
     });
 
-    const handleEditClick = (row) => {
-        setEditingRecord(row);
-        editModal.show();
-    };
-
     // 7. Table Configuration
     const { columns, actions } = useCompanyGroupTableConfig({
         can,
         onView: recordActions.handleView,
-        onEdit: handleEditClick,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
     });
@@ -196,18 +172,6 @@ export default function CompanyGroupManagementPage() {
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreateCompanyGroup}
-                    submitting={submitting}
-                />
-
-                {/* Edit Modal */}
-                <EditCompanyGroupModal
-                    show={editModal.open}
-                    onHide={() => {
-                        editModal.hide();
-                        setEditingRecord(null);
-                    }}
-                    onSubmit={handleUpdateCompanyGroup}
-                    record={editingRecord}
                     submitting={submitting}
                 />
 

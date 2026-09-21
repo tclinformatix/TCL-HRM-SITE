@@ -33,77 +33,134 @@ const LogoAssetCard = ({
     const isUploaded = Boolean(url);
 
     return (
-        <Col xs={12} sm={6} lg={3}>
-            <div className="border border-light-subtle rounded-3 p-3 bg-light bg-opacity-25 h-100 d-flex flex-column justify-content-between transition-all shadow-none">
-                {/* Header: Title & Dimension */}
-                <div>
-                    <div className="d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <span className="fs-12 fw-semibold text-dark text-truncate" title={title}>
-                            {title}
-                        </span>
-                        {dimensions && (
-                            <Badge
-                                bg="secondary"
-                                className="badge-soft-secondary font-monospace fs-10 fw-normal px-1.5 py-0.5 border"
-                            >
-                                {dimensions}
-                            </Badge>
+        <Col xs={12} sm={6} md={3} className="mb-2">
+            <div
+                className="card h-100 border shadow-none transition-all position-relative overflow-hidden group"
+                style={{
+                    borderRadius: '12px',
+                    borderColor: 'var(--bs-border-color-translucent)',
+                    background: isUploaded
+                        ? 'linear-gradient(180deg, rgba(var(--bs-primary-rgb), 0.03) 0%, rgba(var(--bs-body-bg-rgb), 0.6) 100%)'
+                        : 'var(--bs-tertiary-bg-subtle, rgba(0,0,0,0.02))',
+                }}
+            >
+                <div className="card-body p-3 d-flex flex-column justify-content-between">
+                    {/* Header */}
+                    <div className="mb-2">
+                        <div className="d-flex align-items-start justify-content-between gap-1">
+                            <span className="fs-12 fw-bold text-body text-truncate" title={title}>
+                                 {title}
+                            </span>
+                            {dimensions && (
+                                 <span
+                                     className="badge font-monospace fs-10 fw-medium px-2 py-0.5 rounded-pill"
+                                     style={{
+                                         backgroundColor: 'var(--bs-secondary-bg)',
+                                         color: 'var(--bs-secondary-color)',
+                                         border: '1px solid var(--bs-border-color)',
+                                         letterSpacing: '0.2px',
+                                     }}
+                                 >
+                                     {dimensions}
+                                 </span>
+                            )}
+                        </div>
+                        {subtitle && (
+                            <div className="fs-11 text-muted text-truncate mt-0.5" title={subtitle}>
+                                {subtitle}
+                            </div>
                         )}
                     </div>
-                    {subtitle && <div className="fs-11 text-muted mb-2 text-truncate" title={subtitle}>{subtitle}</div>}
-                </div>
 
-                {/* Preview Frame */}
-                <div
-                    className={`rounded-2 border d-flex align-items-center justify-content-center p-2 my-2 position-relative overflow-hidden ${
-                        isUploaded
-                            ? 'bg-body border-light-subtle shadow-sm'
-                            : 'bg-body-tertiary bg-opacity-50 border-dashed border-secondary-subtle'
-                    }`}
-                    style={{ minHeight: 100, maxHeight: 115 }}
-                >
-                    {isUploaded ? (
-                        <Image
-                            src={url}
-                            alt={title}
-                            width={140}
-                            height={80}
-                            className="object-fit-contain w-100 h-100"
-                            unoptimized
-                        />
-                    ) : (
-                        <div className="text-muted d-flex flex-column align-items-center justify-content-center py-2">
-                            <IconifyIcon icon={icon} className="fs-22 text-secondary opacity-50 mb-1" />
-                            <span className="fs-11 text-muted">Not uploaded</span>
-                        </div>
-                    )}
-                </div>
+                    {/* Preview Box */}
+                    <div
+                        className="rounded-3 border d-flex align-items-center justify-content-center p-2 position-relative overflow-hidden my-2"
+                        style={{
+                            height: 120,
+                            backgroundColor: 'var(--bs-tertiary-bg, rgba(255, 255, 255, 0.03))',
+                            borderColor: isUploaded ? 'var(--bs-border-color)' : 'var(--bs-border-color-translucent)',
+                            backgroundImage: isUploaded
+                                ? 'radial-gradient(var(--bs-border-color, rgba(255,255,255,0.15)) 1px, transparent 1px)'
+                                : 'none',
+                            backgroundSize: '8px 8px',
+                        }}
+                    >
+                        {isUploaded ? (
+                            <>
+                                <Image
+                                    src={url}
+                                    alt={title}
+                                    width={160}
+                                    height={90}
+                                    className="object-fit-contain w-100 h-100 position-relative"
+                                    style={{ zIndex: 1 }}
+                                    unoptimized
+                                />
+                                <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-decoration-none transition-all"
+                                    style={{
+                                        backgroundColor: 'rgba(15, 23, 42, 0.72)',
+                                        backdropFilter: 'blur(3px)',
+                                        opacity: 0,
+                                        zIndex: 2,
+                                        transition: 'opacity 0.2s ease',
+                                    }}
+                                    onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                                    onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
+                                >
+                                    <div className="bg-primary rounded-circle p-2 d-flex align-items-center justify-content-center shadow mb-1">
+                                        <IconifyIcon icon="solar:maximize-square-minimalistic-bold" className="fs-16 text-white" />
+                                    </div>
+                                    <span className="fs-11 fw-semibold tracking-wide">View Full Size</span>
+                                </a>
+                            </>
+                        ) : (
+                            <div className="text-center py-2">
+                                <div
+                                    className="rounded-circle d-inline-flex align-items-center justify-content-center mb-1.5"
+                                    style={{
+                                        width: 38,
+                                        height: 38,
+                                        backgroundColor: 'rgba(var(--bs-secondary-rgb), 0.08)',
+                                    }}
+                                >
+                                    <IconifyIcon icon={icon} className="fs-20 text-muted opacity-75" />
+                                </div>
+                                <div className="fs-11 text-muted fw-medium">No asset uploaded</div>
+                            </div>
+                        )}
+                    </div>
 
-                {/* Footer: Action & Status */}
-                <div className="d-flex align-items-center justify-content-between pt-2 border-top border-light-subtle mt-1">
-                    {isUploaded ? (
-                        <>
-                            <Badge bg="success" className="badge-soft-success fs-10 fw-normal">
-                                Available
-                            </Badge>
-                            <a
-                                href={url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="fs-11 text-primary text-decoration-none d-inline-flex align-items-center gap-1"
-                            >
-                                <span>View Full</span>
-                                <IconifyIcon icon="solar:arrow-right-up-linear" className="fs-12" />
-                            </a>
-                        </>
-                    ) : (
-                        <>
-                            <Badge bg="secondary" className="badge-soft-secondary fs-10 fw-normal">
-                                Missing
-                            </Badge>
-                            <span className="fs-11 text-muted">—</span>
-                        </>
-                    )}
+                    {/* Footer / Status */}
+                    <div className="d-flex align-items-center justify-content-between pt-2 mt-auto border-top border-light-subtle">
+                        {isUploaded ? (
+                            <>
+                                <span className="badge bg-success-subtle text-success border border-success-subtle fs-11 fw-medium px-2 py-0.5 rounded-pill d-inline-flex align-items-center gap-1">
+                                    <span className="rounded-circle bg-success" style={{ width: 6, height: 6 }} />
+                                    Active Asset
+                                </span>
+                                <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="fs-11 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1 hover-underline"
+                                >
+                                    <span>Preview</span>
+                                    <IconifyIcon icon="solar:arrow-right-up-linear" className="fs-12" />
+                                </a>
+                            </>
+                        ) : (
+                            <>
+                                <span className="badge bg-secondary-subtle text-muted border border-secondary-subtle fs-11 fw-normal px-2 py-0.5 rounded-pill">
+                                    Not Set
+                                </span>
+                                <span className="fs-11 text-muted opacity-50">—</span>
+                            </>
+                        )}
+                    </div>
                 </div>
             </div>
         </Col>
@@ -143,10 +200,6 @@ export default function CompanyGroupDetailsPage() {
         loadDetails();
     }, [loadDetails]);
 
-    const handleBack = () => {
-        router.push('/business-company/company-group');
-    };
-
     const handleUpdateCompanyGroup = async (id, payload) => {
         setSubmitting(true);
         try {
@@ -183,14 +236,19 @@ export default function CompanyGroupDetailsPage() {
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
-                    <div className="d-flex align-items-center gap-2">
+                    <div
+                        className="d-flex align-items-center gap-2 cursor-pointer group"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => row?.id && router.push(`/business-company/company/${row.id}`)}
+                    >
                         <div
                             className="avatar-xs rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center text-primary flex-shrink-0"
                             style={{ width: 28, height: 28 }}
                         >
                             <IconifyIcon icon="solar:buildings-2-broken" className="fs-15" />
                         </div>
-                        <span className="fw-semibold text-dark fs-13">
+                        <span className="fw-semibold text-body fs-13 text-primary-hover">
                             {value || row?.name || '—'}
                         </span>
                     </div>
@@ -206,7 +264,7 @@ export default function CompanyGroupDetailsPage() {
                         variant="soft-primary"
                         size="sm"
                         className="d-inline-flex align-items-center gap-1"
-                        onClick={() => router.push(`/business-company/company`)}
+                        onClick={() => row?.id && router.push(`/business-company/company/${row.id}`)}
                     >
                         <span>View Company</span>
                         <IconifyIcon icon="solar:arrow-right-linear" className="fs-13" />
@@ -243,10 +301,12 @@ export default function CompanyGroupDetailsPage() {
             <DetailsPageHeader
                 record={details}
                 can={can}
+                canUpdate={can.update}
+                canDelete={can.delete}
                 api={companyGroupApi}
                 modelName="Company Group"
                 setIsEditing={editModal.show}
-                onBack={handleBack}
+                fallbackUrl="/business-company/company-group"
                 showDelete={can.delete}
                 onDeleteSuccess={() => router.push('/business-company/company-group')}
                 historyFetchData={() => companyGroupApi.getHistory(groupId)}
@@ -296,7 +356,10 @@ export default function CompanyGroupDetailsPage() {
 
                 {/* Brand & Logo Assets Card */}
                 <Col xl={12}>
-                    <DetailsCard title="Brand & Logo Assets">
+                    <DetailsCard
+                        title="Brand & Logo Assets"
+                        titleIcon="solar:gallery-wide-broken"
+                    >
                         <Row className="g-3 w-100">
                             <LogoAssetCard
                                 title="Main Logo"

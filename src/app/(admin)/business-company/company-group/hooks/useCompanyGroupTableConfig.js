@@ -6,7 +6,6 @@ import { getCountryName } from '../utils/companyGroupApi';
 export const useCompanyGroupTableConfig = ({
     can = {},
     onView,
-    onEdit,
     onDelete,
     onHistory,
 } = {}) => {
