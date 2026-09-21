@@ -355,7 +355,7 @@ const [Entity]DetailsPage = () => {
                 api={[entity]Api}
                 modelName="[Entity]"
                 setIsEditing={editModal.show}  // Triggers Modal instead of inline mode
-                onBack={handleBack}
+                fallbackUrl="/[feature-path]/[entity]"
             />
 
             {/* Overview & Child Tables */}
