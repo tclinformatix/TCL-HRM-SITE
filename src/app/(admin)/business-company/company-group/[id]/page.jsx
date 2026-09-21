@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Card, Col, Row, Badge } from 'react-bootstrap';
+import { Card, Col, Row, Badge, Modal } from 'react-bootstrap';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -29,6 +29,7 @@ const LogoAssetCard = ({
     dimensions,
     subtitle,
     icon = 'solar:gallery-wide-broken',
+    onViewImage,
 }) => {
     const isUploaded = Boolean(url);
 
@@ -83,6 +84,12 @@ const LogoAssetCard = ({
                                 ? 'radial-gradient(var(--bs-border-color, rgba(255,255,255,0.15)) 1px, transparent 1px)'
                                 : 'none',
                             backgroundSize: '8px 8px',
+                            cursor: isUploaded ? 'pointer' : 'default',
+                        }}
+                        onClick={() => {
+                            if (isUploaded && onViewImage) {
+                                onViewImage({ url, title });
+                            }
                         }}
                     >
                         {isUploaded ? (
@@ -96,11 +103,8 @@ const LogoAssetCard = ({
                                     style={{ zIndex: 1 }}
                                     unoptimized
                                 />
-                                <a
-                                    href={url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white text-decoration-none transition-all"
+                                <div
+                                    className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white transition-all"
                                     style={{
                                         backgroundColor: 'rgba(15, 23, 42, 0.72)',
                                         backdropFilter: 'blur(3px)',
@@ -115,7 +119,7 @@ const LogoAssetCard = ({
                                         <IconifyIcon icon="solar:maximize-square-minimalistic-bold" className="fs-16 text-white" />
                                     </div>
                                     <span className="fs-11 fw-semibold tracking-wide">View Full Size</span>
-                                </a>
+                                </div>
                             </>
                         ) : (
                             <div className="text-center py-2">
@@ -137,21 +141,10 @@ const LogoAssetCard = ({
                     {/* Footer / Status */}
                     <div className="d-flex align-items-center justify-content-between pt-2 mt-auto border-top border-light-subtle">
                         {isUploaded ? (
-                            <>
-                                <span className="badge bg-success-subtle text-success border border-success-subtle fs-11 fw-medium px-2 py-0.5 rounded-pill d-inline-flex align-items-center gap-1">
-                                    <span className="rounded-circle bg-success" style={{ width: 6, height: 6 }} />
-                                    Active Asset
-                                </span>
-                                <a
-                                    href={url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="fs-11 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1 hover-underline"
-                                >
-                                    <span>Preview</span>
-                                    <IconifyIcon icon="solar:arrow-right-up-linear" className="fs-12" />
-                                </a>
-                            </>
+                            <span className="badge bg-success-subtle text-success border border-success-subtle fs-11 fw-medium px-2 py-0.5 rounded-pill d-inline-flex align-items-center gap-1">
+                                <span className="rounded-circle bg-success" style={{ width: 6, height: 6 }} />
+                                Active Asset
+                            </span>
                         ) : (
                             <>
                                 <span className="badge bg-secondary-subtle text-muted border border-secondary-subtle fs-11 fw-normal px-2 py-0.5 rounded-pill">
@@ -181,6 +174,7 @@ export default function CompanyGroupDetailsPage() {
     const [details, setDetails] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+    const [previewImage, setPreviewImage] = useState(null);
     const editModal = useModal();
 
     const loadDetails = useCallback(async () => {
@@ -367,6 +361,7 @@ export default function CompanyGroupDetailsPage() {
                                 dimensions="1080 × 1080"
                                 subtitle="Primary corporate logo"
                                 icon="solar:gallery-wide-broken"
+                                onViewImage={setPreviewImage}
                             />
                             <LogoAssetCard
                                 title="Big Logo / Banner"
@@ -374,6 +369,7 @@ export default function CompanyGroupDetailsPage() {
                                 dimensions="2048 × 2048"
                                 subtitle="High-res widescreen banner"
                                 icon="solar:tv-bold-duotone"
+                                onViewImage={setPreviewImage}
                             />
                             <LogoAssetCard
                                 title="Small Logo / Icon"
@@ -381,6 +377,7 @@ export default function CompanyGroupDetailsPage() {
                                 dimensions="180 × 180"
                                 subtitle="Square thumbnail & icon"
                                 icon="solar:widget-2-bold-duotone"
+                                onViewImage={setPreviewImage}
                             />
                             <LogoAssetCard
                                 title="Favicon"
@@ -388,6 +385,7 @@ export default function CompanyGroupDetailsPage() {
                                 dimensions="32 × 32 (.ico)"
                                 subtitle="Browser tab shortcut icon"
                                 icon="solar:global-bold-duotone"
+                                onViewImage={setPreviewImage}
                             />
                         </Row>
                     </DetailsCard>
@@ -416,6 +414,34 @@ export default function CompanyGroupDetailsPage() {
                 record={details}
                 submitting={submitting}
             />
+
+            {/* Image Preview Modal */}
+            <Modal
+                show={Boolean(previewImage)}
+                onHide={() => setPreviewImage(null)}
+                centered
+                size="lg"
+            >
+                <Modal.Header closeButton className="border-0 pb-1">
+                    <Modal.Title className="fs-15 fw-semibold d-flex align-items-center gap-2">
+                        <IconifyIcon icon="solar:gallery-wide-broken" className="text-primary fs-18" />
+                        <span>{previewImage?.title || 'Asset Preview'}</span>
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="p-3 text-center d-flex align-items-center justify-content-center bg-body-tertiary rounded-bottom" style={{ minHeight: '300px' }}>
+                    {previewImage?.url && (
+                        <Image
+                            src={previewImage.url}
+                            alt={previewImage.title || 'Preview'}
+                            width={800}
+                            height={600}
+                            className="img-fluid rounded object-fit-contain"
+                            style={{ maxHeight: '70vh', width: 'auto' }}
+                            unoptimized
+                        />
+                    )}
+                </Modal.Body>
+            </Modal>
 
             {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
             <ModuleActionModals recordActions={recordActions} />
