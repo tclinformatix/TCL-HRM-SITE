@@ -90,10 +90,15 @@ export const useGrnLineItemsTableConfig = ({
         ),
       },
       {
+        // "Challan Qty", never bare "Challan": this is the quantity the supplier's challan
+        // says was sent, compared against `received_quantity` to flag short deliveries and
+        // read by the delivery-wise bill statement. The challan NUMBER is a different
+        // thing entirely and lives on the GRN header (`challan_no`) — a column labelled
+        // just "Challan" invites a document number to be typed into an accounting figure.
         key: 'challan_quantity',
-        label: 'Challan',
+        label: 'Challan Qty',
         align: 'right',
-        width: 80,
+        width: 95,
         render: (value, record) => {
           if (editingLineItemId === record.id) {
             return (

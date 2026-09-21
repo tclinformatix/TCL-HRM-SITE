@@ -307,7 +307,7 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                     <th>UoM</th>
                     <th>Batch</th>
                     <th className="text-end">Received</th>
-                    <th className="text-end">QC Accepted</th>
+                    <th className="text-end">Released</th>
                     <th className="text-end">Already Issued</th>
                     <th className="text-end">Remaining</th>
                     <th style={{ width: 140 }} className="text-end">Issue Qty</th>
@@ -338,7 +338,7 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                       </td>
                       <td className="text-muted font-monospace fs-12">{row.batch_number || '—'}</td>
                       <td className="text-end font-monospace text-muted">{row.received_quantity}</td>
-                      <td className="text-end font-monospace text-muted">{row.qc_accepted_quantity}</td>
+                      <td className="text-end font-monospace text-muted">{row.released_quantity}</td>
                       <td className="text-end font-monospace text-muted">{row.already_issued}</td>
                       <td className="text-end font-monospace fw-semibold text-dark">
                         {row.remaining_issuable}
