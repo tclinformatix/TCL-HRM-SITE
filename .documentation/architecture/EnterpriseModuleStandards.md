@@ -429,6 +429,8 @@ export const use[Entity]TableConfig = ({
     );
 
     // 2. Action Items: { key, label, icon, variant, visible, onClick }
+    // Note: Per modern enterprise standard, Edit and Delete actions are handled strictly
+    // on the Details Page (via DetailsPageHeader) rather than in list table action dropdowns.
     const actions = useMemo(() => [
         {
             key: 'view',
@@ -439,14 +441,6 @@ export const use[Entity]TableConfig = ({
             onClick: (row) => onView?.(row),
         },
         {
-            key: 'edit',
-            label: 'Edit',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-warning',
-            visible: can.update !== false,
-            onClick: (row) => onEdit?.(row),
-        },
-        {
             key: 'history',
             label: 'Record Audit History',
             icon: 'solar:history-broken',
@@ -454,15 +448,7 @@ export const use[Entity]TableConfig = ({
             visible: can.auditView !== false || can.auditViewModel !== false,
             onClick: (row) => onHistory?.(row),
         },
-        {
-            key: 'delete',
-            label: 'Delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            visible: can.delete !== false,
-            onClick: (row) => onDelete?.(row),
-        },
-    ], [can, onView, onEdit, onHistory, onDelete]);
+    ], [can, onView, onHistory]);
 
     return { columns, actions };
 };
