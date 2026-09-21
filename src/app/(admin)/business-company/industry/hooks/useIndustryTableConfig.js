@@ -5,18 +5,16 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 export const useIndustryTableConfig = ({
     can = {},
     industryTypeMap = {},
-    onView,
     onEdit,
     onDelete,
     onHistory,
 } = {}) => {
-    // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }
+    // 1. Column Definitions: { key, label, render, headerClassName, className, align }
     const columns = useMemo(
         () => [
             {
                 key: 'name',
                 label: 'Industry Name',
-                underlineOnHover: true,
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
@@ -75,14 +73,6 @@ export const useIndustryTableConfig = ({
     const actions = useMemo(
         () => [
             {
-                key: 'view',
-                label: 'View Details',
-                icon: 'solar:eye-broken',
-                variant: 'soft-info',
-                visible: can.view !== false,
-                onClick: (row) => onView?.(row),
-            },
-            {
                 key: 'edit',
                 label: 'Edit',
                 icon: 'solar:pen-2-broken',
@@ -107,7 +97,7 @@ export const useIndustryTableConfig = ({
                 onClick: (row) => onDelete?.(row),
             },
         ],
-        [can, onView, onEdit, onHistory, onDelete]
+        [can, onEdit, onHistory, onDelete]
     );
 
     return { columns, actions };

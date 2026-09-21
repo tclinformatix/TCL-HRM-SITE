@@ -113,7 +113,7 @@ export const industryApi = {
 
     update: async (id, data) => {
         const response = await fetch(`${API_BASE_URL}/api/business_company/industry/${id}/update/`, {
-            method: 'PUT',
+            method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify(data),
         });

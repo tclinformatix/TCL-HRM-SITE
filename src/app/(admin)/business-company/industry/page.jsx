@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -25,7 +25,6 @@ import EditIndustryModal from './modals/EditIndustryModal';
 const FEATURE_NAME = 'industry';
 
 export default function IndustryManagementPage() {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
@@ -112,14 +111,10 @@ export default function IndustryManagementPage() {
     const handleCreateIndustry = async (payload) => {
         setSubmitting(true);
         try {
-            const res = await industryApi.create(payload);
+            await industryApi.create(payload);
             showToast('Industry created successfully.', 'success');
             createModal.hide();
-            if (res && res.id) {
-                router.push(`/business-company/industry/${res.id}`);
-            } else {
-                fetchIndustries('global', pageNo, pageSize, activeFilters);
-            }
+            fetchIndustries('global', pageNo, pageSize, activeFilters);
         } catch (err) {
             showToast(err.message || 'Failed to create industry.', 'danger');
         } finally {
@@ -142,10 +137,9 @@ export default function IndustryManagementPage() {
         }
     };
 
-    // 6. Record Actions (View, Delete, Record History, Model History)
+    // 6. Record Actions (Delete, Record History, Model History)
     const recordActions = useRecordActions({
         modelName: 'Industry',
-        basePath: '/business-company/industry',
         deleteApiFn: industryApi.delete,
         historyApiFn: industryApi.getHistory,
         modelHistoryApiFn: industryApi.getModelHistory,
@@ -164,7 +158,6 @@ export default function IndustryManagementPage() {
     const { columns, actions } = useIndustryTableConfig({
         can,
         industryTypeMap,
-        onView: recordActions.handleView,
         onEdit: handleEditClick,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
@@ -223,8 +216,6 @@ export default function IndustryManagementPage() {
                                 })
                             }
                             onPageChange={(p) => patchUrl({ page: String(p) })}
-                            onRowClick={recordActions.handleView}
-                            rowClassName="entity-list-row cursor-pointer"
                             emptyText="No industries found."
                         />
                     </Col>
