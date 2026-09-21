@@ -43,7 +43,7 @@ const NexoraAIPanel = () => {
     pendingFiles, showHistory, setShowHistory,
     openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
-    send, stop,
+    send, stop, respondTo,
   } = useNexoraAI();
 
   const { canUseNexoraAI } = useNexoraAIAccess();
@@ -196,7 +196,11 @@ const NexoraAIPanel = () => {
                   <IconifyIcon icon="ri:loader-4-line" className="fs-24 nexora-ai-spin" />
                 </div>
               ) : (
-                <MessageList messages={messages} isStreaming={isStreaming} />
+                <MessageList
+                  messages={messages}
+                  isStreaming={isStreaming}
+                  onRespond={respondTo}
+                />
               )}
             </>
           )}

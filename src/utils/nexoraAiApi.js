@@ -145,10 +145,80 @@ export async function streamMessage(
     throw error;
   }
 
+  await consumeStream(response, onEvent);
+}
+
+/**
+ * Answer a card the assistant raised, and stream what happens next.
+ *
+ * The request carries an option id and whatever fields the card declared --
+ * and nothing else. It cannot name a tool, an employee or a date, because the
+ * server holds what the action is and the wire format has no slot for it. That
+ * is deliberate: a click picks one of the choices it was offered, and that is
+ * the whole of what it can say.
+ *
+ * `idempotencyKey` is generated per click rather than per card, so a retry of
+ * the same click replays while a genuine second click on a still-open card is
+ * a new one. Without it a dropped connection mid-approval becomes two
+ * approvals.
+ */
+export async function respondToInteraction(
+  conversationId,
+  interactionId,
+  { optionId, values = {}, idempotencyKey, signal, onEvent },
+) {
+  const response = await fetch(
+    `${apiRoot()}/conversations/${conversationId}/interactions/${interactionId}/respond/`,
+    {
+      method: 'POST',
+      headers: await authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        option_id: optionId,
+        values,
+        idempotency_key: idempotencyKey,
+      }),
+      signal,
+    },
+  );
+
+  if (!response.ok) {
+    let detail = `That could not be completed (${response.status})`;
+    try {
+      detail = (await response.json()).error || detail;
+    } catch {
+      /* ignore */
+    }
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
+  }
+
+  // A replayed idempotency key is answered from the stored row as plain JSON
+  // rather than as a stream -- there is nothing left to narrate.
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('text/event-stream') || !response.body) {
+    const body = await response.json().catch(() => ({}));
+    onEvent('interaction_resolved', {
+      interaction_id: interactionId,
+      status: body.status || 'answered',
+      replayed: Boolean(body.replayed),
+    });
+    return;
+  }
+
+  await consumeStream(response, onEvent);
+}
+
+/**
+ * Read an SSE body and hand each frame to `onEvent`.
+ *
+ * Shared by both streaming calls. The buffering is the part worth keeping
+ * together: a frame can be split across two network chunks, so anything after
+ * the last complete frame is carried forward rather than parsed as-is.
+ */
+async function consumeStream(response, onEvent) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
-  // A frame can be split across two network chunks, so anything after the last
-  // complete frame is carried forward rather than parsed as-is.
   let buffer = '';
 
   try {

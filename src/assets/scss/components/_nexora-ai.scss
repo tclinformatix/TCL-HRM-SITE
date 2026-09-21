@@ -1010,7 +1010,269 @@ $nexora-ai-dock-breakpoint: 1440px;
 // tinted surfaces built from the gradient's indigo.
 // =============================================================================
 
-html[data-bs-theme='dark'] {
+html
+// ---------------------------------------------------------------------------
+// Confirmation cards and reference links
+//
+// A card is the one thing in this panel that can change a record, so it is
+// styled to read as a distinct object rather than as more of the reply: its own
+// surface, its own border, sitting under the bubble rather than inside it.
+// The figures on it come from HRM, and they are given the weight that implies.
+// ---------------------------------------------------------------------------
+
+.nexora-ai-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-card {
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  background: var(--bs-body-bg);
+  font-size: 0.8125rem;
+
+  // A settled card stays in the transcript -- it is the record of what was
+  // agreed to -- but it must not look answerable. Dimmed rather than removed,
+  // because scrolling back to find what you confirmed is a real thing people do.
+  &.is-settled {
+    opacity: 0.72;
+    border-style: dashed;
+  }
+}
+
+.nexora-ai-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-card-title {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.nexora-ai-card-summary {
+  margin: 0 0 0.5rem;
+  color: var(--bs-secondary-color, #6c757d);
+  font-size: 0.75rem;
+}
+
+.nexora-ai-card-facts {
+  margin: 0 0 0.5rem;
+  display: grid;
+  // Two columns where there is room, one when there is not. The panel is 400px
+  // docked and the whole screen on a phone, so this has to survive both.
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.375rem 0.75rem;
+
+  > div {
+    min-width: 0;
+  }
+
+  dt {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color, #6c757d);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.8125rem;
+    word-break: break-word;
+  }
+
+  // The number the decision turns on -- the days being used, usually.
+  .is-emphasis dd {
+    font-weight: 600;
+  }
+}
+
+.nexora-ai-card-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.75rem;
+  color: #b45309;
+
+  &.is-error {
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+.nexora-ai-card-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  // Long queues are normal. Scrolling the list rather than the panel keeps the
+  // action button reachable without hunting for it.
+  max-height: 13rem;
+  overflow-y: auto;
+}
+
+.nexora-ai-card-pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(99, 102, 241, 0.06);
+  }
+
+  input {
+    margin-top: 0.125rem;
+    flex: none;
+  }
+}
+
+.nexora-ai-card-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.nexora-ai-card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.nexora-ai-card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+
+  .form-control {
+    font-size: 0.8125rem;
+  }
+}
+
+.nexora-ai-card-label {
+  font-size: 0.6875rem;
+  color: var(--bs-secondary-color, #6c757d);
+
+  em {
+    font-style: normal;
+    color: var(--bs-danger, #dc3545);
+  }
+}
+
+.nexora-ai-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+
+  .btn {
+    font-size: 0.75rem;
+  }
+}
+
+// Declining is a text button, not a filled one. It should be easy to find and
+// should not compete with the action the card is actually about.
+.nexora-ai-card-decline {
+  color: var(--bs-secondary-color, #6c757d);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bs-body-color);
+  }
+}
+
+.nexora-ai-card-settled {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color, #6c757d);
+}
+
+// What the lookup returned, beside what the assistant said about it. Quieter
+// than a card -- a card is a question and needs answering, this is an answer
+// and needs reading -- so it is marked with a rule down the side rather than a
+// full border.
+.nexora-ai-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-finding {
+  padding: 0.5rem 0.625rem;
+  border-left: 2px solid var(--bs-primary);
+  border-radius: 0 8px 8px 0;
+  background: var(--bs-tertiary-bg);
+}
+
+.nexora-ai-finding-body {
+  // Same rule as the bubble: server-computed text, still rendered as text.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--bs-body-color);
+}
+
+.nexora-ai-finding-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+
+  &:hover {
+    color: var(--bs-primary);
+  }
+}
+
+.nexora-ai-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.nexora-ai-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 0.6875rem;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+
+  &:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    background: rgba(99, 102, 241, 0.06);
+    color: var(--bs-body-color);
+  }
+}
+
+[data-bs-theme='dark'] {
   .nexora-ai-panel {
     background: #11141d;
     border-left-color: rgba(255, 255, 255, 0.07);
@@ -1042,8 +1304,29 @@ html[data-bs-theme='dark'] {
   .nexora-ai-suggestion,
   .nexora-ai-file-chip,
   .nexora-ai-composer-row,
-  .nexora-ai-intro-badge {
+  .nexora-ai-intro-badge,
+  .nexora-ai-card,
+  .nexora-ai-reference {
     border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .nexora-ai-card {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .nexora-ai-finding {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  // Amber is unreadable on the dark ground the panel uses.
+  .nexora-ai-card-warning {
+    color: #fbbf24;
+  }
+
+  .nexora-ai-card-pick:hover,
+  .nexora-ai-reference:hover {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(129, 140, 248, 0.45);
   }
 
   .is-assistant .nexora-ai-bubble,

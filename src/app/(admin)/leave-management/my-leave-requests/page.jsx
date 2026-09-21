@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -155,6 +155,31 @@ const MyLeaveRequestsPage = () => {
     const createModal = useModal();
     const viewModal = useModal();
     const cancelModal = useModal();
+
+    // `?action=apply` opens the apply form directly.
+    //
+    // Applying is otherwise modal-only, with no URL that reaches the form, so
+    // nothing outside this page could send somebody to it -- which included
+    // Nexora AI, whose whole job when it cannot do something itself is to point
+    // at the screen that can. The parameter is consumed on arrival so a refresh
+    // or a back-button press does not reopen a form the user already closed.
+    const searchParams = useSearchParams();
+    useEffect(() => {
+        if (searchParams.get('action') !== 'apply') return;
+        if (permissionsLoading || !can.create) return;
+
+        createModal.show();
+
+        const next = new URLSearchParams(searchParams.toString());
+        next.delete('action');
+        router.replace(
+            `/leave-management/my-leave-requests${next.toString() ? `?${next}` : ''}`,
+            { scroll: false },
+        );
+        // createModal is a fresh object each render, so it is deliberately not a
+        // dependency -- including it would reopen the modal on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchParams, permissionsLoading, can.create, router]);
 
     const [selectedRequest, setSelectedRequest] = useState(null);
     const [submitting, setSubmitting] = useState(false);

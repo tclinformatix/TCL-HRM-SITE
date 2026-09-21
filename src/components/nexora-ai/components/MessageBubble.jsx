@@ -8,11 +8,22 @@
  * deliberate: a language model's output is untrusted input, and turning it
  * into markup is how a chat panel becomes an injection vector. Paragraphs and
  * line breaks survive, which is what the formatting is actually for.
+ *
+ * Cards and links sit *beside* the text rather than inside it, and that is the
+ * same rule rather than an exception to it. Both are structured data the server
+ * computed -- an `Interaction` payload, a list of `{label, href}` -- so
+ * rendering them into real elements involves interpreting nothing the model
+ * wrote. The assistant can point at a leave request without ever having been
+ * able to write a URL, which is the only version of that feature that is safe.
  */
 import Image from 'next/image';
 
 import logoSm from '@/assets/images/logo-sm.png';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+import FindingsPanel from './FindingsPanel';
+import InteractionCard from './InteractionCard';
+import ReferenceChips from './ReferenceChips';
 
 const formatSize = (bytes) => {
   if (!bytes) return '';
@@ -21,7 +32,7 @@ const formatSize = (bytes) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const MessageBubble = ({ message }) => {
+const MessageBubble = ({ message, onRespond, busy }) => {
   const isUser = message.role === 'user';
   const isStreaming = message.status === 'streaming';
   const failed = message.status === 'failed';
@@ -60,6 +71,29 @@ const MessageBubble = ({ message }) => {
             </div>
           )}
         </div>
+
+        {/* Before the cards and the links: this is the answer, and those are
+            what to do about it. */}
+        {!!message.blocks?.findings?.length && (
+          <FindingsPanel items={message.blocks.findings} />
+        )}
+
+        {!!message.interactions?.length && (
+          <div className="nexora-ai-cards">
+            {message.interactions.map((card) => (
+              <InteractionCard
+                key={card.id}
+                card={card}
+                disabled={busy}
+                onRespond={onRespond}
+              />
+            ))}
+          </div>
+        )}
+
+        {!!message.blocks?.references?.length && (
+          <ReferenceChips items={message.blocks.references} />
+        )}
 
         {failed && (
           <div className="nexora-ai-turn-note is-error">

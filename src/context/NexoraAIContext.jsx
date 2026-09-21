@@ -20,6 +20,7 @@ import {
   getConversation,
   listConversations,
   renameConversation,
+  respondToInteraction,
   streamMessage,
   uploadAttachment,
 } from '@/utils/nexoraAiApi';
@@ -238,6 +239,138 @@ export function NexoraAIProvider({ children }) {
     abortRef.current?.abort();
   }, []);
 
+  /**
+   * The SSE handler both streaming calls share.
+   *
+   * `send` and `respondToInteraction` produce the same kinds of frame -- an
+   * assistant bubble that fills with text, and now cards and links alongside
+   * it. Keeping one handler is what stops the two paths from slowly disagreeing
+   * about what a message looks like.
+   */
+  const handleStreamEvent = useCallback((event, data, ctx) => {
+    if (event === 'user_message') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.provisionalId ? { ...message, id: data.message_id } : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'start') {
+      ctx.setAssistantId(data.message_id);
+      setMessages((current) => [
+        ...current,
+        {
+          id: data.message_id,
+          role: 'assistant',
+          content: '',
+          status: 'streaming',
+          interactions: [],
+          blocks: null,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      return;
+    }
+
+    if (event === 'delta') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, content: message.content + data.text }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'interaction') {
+      // A card arrives mid-turn, before the sentence introducing it has
+      // finished streaming. Attached to the assistant bubble rather than kept
+      // separately, so it scrolls, wraps and reloads with the reply it belongs
+      // to -- and so a reopened thread renders from the same shape.
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? {
+                ...message,
+                interactions: [
+                  ...(message.interactions || []).filter((card) => card.id !== data.id),
+                  { id: data.id, kind: data.kind, payload: data, status: 'pending', is_open: true },
+                ],
+              }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'interaction_resolved') {
+      // Settle it wherever it is in the thread -- the card being answered
+      // belongs to an *earlier* bubble than the one now being written.
+      setMessages((current) =>
+        current.map((message) => {
+          const cards = message.interactions || [];
+          if (!cards.some((card) => card.id === data.interaction_id)) return message;
+          return {
+            ...message,
+            interactions: cards.map((card) =>
+              card.id === data.interaction_id
+                ? { ...card, status: data.status, is_open: false }
+                : card,
+            ),
+          };
+        }),
+      );
+      return;
+    }
+
+    // The tool's own formatted answer, shown as data rather than relayed
+    // through the model's sentence. Same merge as references below.
+    if (event === 'findings') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, blocks: { ...(message.blocks || {}), findings: data.items } }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'references') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, blocks: { ...(message.blocks || {}), references: data.items } }
+            : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'done') {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId() ? { ...message, status: 'complete' } : message,
+        ),
+      );
+      return;
+    }
+
+    if (event === 'error') {
+      setError(data.message);
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === ctx.assistantId()
+            ? { ...message, status: 'failed', error: data.message }
+            : message,
+        ),
+      );
+    }
+  }, []);
+
   const send = useCallback(async (text) => {
     const content = (text || '').trim();
     const ready = pendingFiles.filter((file) => !file.uploading && file.id);
@@ -277,62 +410,11 @@ export function NexoraAIProvider({ children }) {
         content,
         attachmentIds: ready.map((file) => file.id),
         signal: controller.signal,
-        onEvent: (event, data) => {
-          if (event === 'user_message') {
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === provisionalId ? { ...message, id: data.message_id } : message,
-              ),
-            );
-            return;
-          }
-
-          if (event === 'start') {
-            assistantId = data.message_id;
-            setMessages((current) => [
-              ...current,
-              {
-                id: data.message_id,
-                role: 'assistant',
-                content: '',
-                status: 'streaming',
-                created_at: new Date().toISOString(),
-              },
-            ]);
-            return;
-          }
-
-          if (event === 'delta') {
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId
-                  ? { ...message, content: message.content + data.text }
-                  : message,
-              ),
-            );
-            return;
-          }
-
-          if (event === 'done') {
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId ? { ...message, status: 'complete' } : message,
-              ),
-            );
-            return;
-          }
-
-          if (event === 'error') {
-            setError(data.message);
-            setMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId
-                  ? { ...message, status: 'failed', error: data.message }
-                  : message,
-              ),
-            );
-          }
-        },
+        onEvent: (event, data) => handleStreamEvent(event, data, {
+          provisionalId,
+          assistantId: () => assistantId,
+          setAssistantId: (id) => { assistantId = id; },
+        }),
       });
     } catch (err) {
       if (err.name === 'AbortError') {
@@ -354,7 +436,79 @@ export function NexoraAIProvider({ children }) {
         .then((page) => setConversations(page.results || []))
         .catch(() => {});
     }
-  }, [conversationId, isStreaming, pendingFiles, startNewConversation]);
+  }, [conversationId, isStreaming, pendingFiles, startNewConversation, handleStreamEvent]);
+
+  /**
+   * Answer a card.
+   *
+   * Reads like `send`, and differs in one way that matters: the card is marked
+   * closed *before* the request goes out. A confirmation button that stays live
+   * while the write is in flight is a button somebody presses twice, and the
+   * second press is a second approval.
+   */
+  const respondTo = useCallback(async (interactionId, optionId, values = {}) => {
+    if (!conversationId || isStreaming) return;
+
+    setError(null);
+    setMessages((current) =>
+      current.map((message) => {
+        const cards = message.interactions || [];
+        if (!cards.some((card) => card.id === interactionId)) return message;
+        return {
+          ...message,
+          interactions: cards.map((card) =>
+            card.id === interactionId ? { ...card, is_open: false, status: 'sending' } : card,
+          ),
+        };
+      }),
+    );
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsStreaming(true);
+
+    let assistantId = null;
+
+    try {
+      await respondToInteraction(conversationId, interactionId, {
+        optionId,
+        values,
+        // Per click, not per card: a retry of this click replays, while a
+        // genuine second click on a still-open card is a new request.
+        idempotencyKey: `${interactionId}-${optionId}-${Date.now()}`,
+        signal: controller.signal,
+        onEvent: (event, data) => handleStreamEvent(event, data, {
+          provisionalId: null,
+          assistantId: () => assistantId,
+          setAssistantId: (id) => { assistantId = id; },
+        }),
+      });
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        setError(err.message);
+        // Reopened, because the request never landed -- the action did not
+        // happen and the user should be able to try again. A card left closed
+        // here would strand them with no way to finish what they started.
+        setMessages((current) =>
+          current.map((message) => {
+            const cards = message.interactions || [];
+            if (!cards.some((card) => card.id === interactionId)) return message;
+            return {
+              ...message,
+              interactions: cards.map((card) =>
+                card.id === interactionId
+                  ? { ...card, is_open: true, status: 'pending' }
+                  : card,
+              ),
+            };
+          }),
+        );
+      }
+    } finally {
+      abortRef.current = null;
+      setIsStreaming(false);
+    }
+  }, [conversationId, isStreaming, handleStreamEvent]);
 
   const value = useMemo(() => ({
     isOpen, open, close, toggle,
@@ -364,13 +518,13 @@ export function NexoraAIProvider({ children }) {
     pendingFiles, showHistory, setShowHistory,
     openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
-    send, stop,
+    send, stop, respondTo,
     clearError: () => setError(null),
   }), [
     isOpen, open, close, toggle, hasSeenIntro, dismissIntro,
     conversations, conversationId, messages, isLoadingThread, isStreaming,
     error, pendingFiles, showHistory, openThread, startNewConversation,
-    archive, rename, attachFiles, removePendingFile, send, stop,
+    archive, rename, attachFiles, removePendingFile, send, stop, respondTo,
   ]);
 
   return <NexoraAIContext.Provider value={value}>{children}</NexoraAIContext.Provider>;

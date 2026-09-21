@@ -27,7 +27,7 @@ import TypingIndicator from './TypingIndicator';
 
 const AT_BOTTOM_SLACK_PX = 80;
 
-const MessageList = ({ messages, isStreaming }) => {
+const MessageList = ({ messages, isStreaming, onRespond }) => {
   const containerRef = useRef(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
 
@@ -72,7 +72,12 @@ const MessageList = ({ messages, isStreaming }) => {
   return (
     <div className="nexora-ai-messages" ref={containerRef} onScroll={handleScroll}>
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} />
+        <MessageBubble
+          key={message.id}
+          message={message}
+          onRespond={onRespond}
+          busy={isStreaming}
+        />
       ))}
       {awaitingFirstToken && <TypingIndicator />}
       <div className="nexora-ai-messages-end" />
