@@ -154,15 +154,6 @@ export const companyApi = {
         return await handleApiError(response);
     },
 
-    delete: async (id) => {
-        const url = `${API_BASE_URL}/api/business_company/company/${id}/delete/`;
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: getJsonHeaders(),
-        });
-        return await handleApiError(response);
-    },
-
     getHistory: async (id) => {
         const url = `${API_BASE_URL}/api/business_company/company/${id}/history/`;
         const response = await fetch(url, { headers: getJsonHeaders() });

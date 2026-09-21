@@ -30,7 +30,7 @@ export default function CompanyManagementPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+        'view', 'create', 'update', 'audit-view', 'audit-view-model'
     ]);
 
     // 2. Utils Metadata Fetching
@@ -151,24 +151,19 @@ export default function CompanyManagementPage() {
         }
     };
 
-    // 6. Record Actions (View Navigation, Delete, Record History, Model History)
+    // 6. Record Actions (View Navigation, Record History, Model History)
     const recordActions = useRecordActions({
         modelName: 'Company',
         basePath: '/business-company/company',
-        deleteApiFn: companyApi.delete,
         historyApiFn: companyApi.getHistory,
         modelHistoryApiFn: companyApi.getModelHistory,
         recordLabel: (row) => row?.name || 'Company',
-        onDeleteSuccess: () => {
-            fetchCompanies('global', pageNo, pageSize, activeFilters);
-        },
     });
 
     // 7. Table Configuration
     const { columns, actions } = useCompanyTableConfig({
         can,
         onView: recordActions.handleView,
-        onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
     });
 

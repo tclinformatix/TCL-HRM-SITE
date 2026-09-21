@@ -7,7 +7,6 @@ import { getCountryName } from '../utils/companyApi';
 export const useCompanyTableConfig = ({
     can = {},
     onView,
-    onDelete,
     onHistory,
 } = {}) => {
     // 1. Column Definitions: { key, label, render, headerClassName, className, align, underlineOnHover }

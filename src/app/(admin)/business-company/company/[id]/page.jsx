@@ -175,7 +175,7 @@ export default function CompanyDetailsPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'update', 'delete', 'audit-view',
+        'view', 'update', 'audit-view',
     ]);
 
     // 2. States & Modals
@@ -256,13 +256,9 @@ export default function CompanyDetailsPage() {
     const recordActions = useRecordActions({
         modelName: 'Company',
         basePath: '/business-company/company',
-        deleteApiFn: companyApi.delete,
         historyApiFn: companyApi.getHistory,
         modelHistoryApiFn: companyApi.getModelHistory,
         recordLabel: (row) => row?.name || 'Company',
-        onDeleteSuccess: () => {
-            router.push('/business-company/company');
-        },
     });
 
     const sisterColumns = useMemo(
@@ -344,13 +340,12 @@ export default function CompanyDetailsPage() {
                 record={details}
                 can={can}
                 canUpdate={can.update}
-                canDelete={can.delete}
+                canDelete={false}
+                showDelete={false}
                 api={companyApi}
                 modelName="Company"
                 setIsEditing={editModal.show}
                 fallbackUrl="/business-company/company"
-                showDelete={can.delete}
-                onDeleteSuccess={() => router.push('/business-company/company')}
                 historyFetchData={() => companyApi.getHistory(companyId)}
             />
 
