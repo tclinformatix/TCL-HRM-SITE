@@ -28,7 +28,7 @@ export const useCompanyTableConfig = ({
                             <span className="fw-semibold text-dark fs-13">
                                 {companyName}
                             </span>
-                            {shortName && (
+                            {/* {shortName && (
                                 <Badge bg="light" className="text-secondary border font-monospace fs-10 fw-normal">
                                     {shortName}
                                 </Badge>
@@ -37,7 +37,7 @@ export const useCompanyTableConfig = ({
                                 <Badge bg="primary" className="badge-soft-primary fs-10 fw-normal">
                                     Parent
                                 </Badge>
-                            )}
+                            )} */}
                         </div>
                     );
                 },
