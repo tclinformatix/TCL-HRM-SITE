@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import formatDateText from '@/utils/formatDateText';
 
 export const useCompanyDepartmentTypeTableConfig = ({
@@ -17,17 +16,9 @@ export const useCompanyDepartmentTypeTableConfig = ({
                 headerClassName: 'text-start',
                 className: 'text-start',
                 render: (value, row) => (
-                    <div className="d-flex align-items-center gap-2">
-                        <div
-                            className="avatar-xs bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center text-primary flex-shrink-0"
-                            style={{ width: 28, height: 28 }}
-                        >
-                            <IconifyIcon icon="solar:folder-with-files-broken" className="fs-16" />
-                        </div>
-                        <span className="fw-semibold text-dark fs-13">
-                            {value || row?.department_type || '—'}
-                        </span>
-                    </div>
+                    <span className="fw-semibold text-dark fs-13">
+                        {value || row?.department_type || '—'}
+                    </span>
                 ),
             },
             {
