@@ -10,6 +10,16 @@ import BrandAssetUploadGrid from '../components/BrandAssetUploadGrid';
 
 const COUNTRY_OPTIONS = getCountryOptions();
 
+const isValidUrl = (url) => {
+    if (!url) return true;
+    try {
+        const parsed = new URL(url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
+        return Boolean(parsed.hostname);
+    } catch {
+        return false;
+    }
+};
+
 const EditCompanyGroupModal = ({
     show,
     onHide,
@@ -17,6 +27,8 @@ const EditCompanyGroupModal = ({
     record,
     submitting = false,
 }) => {
+    const [errors, setErrors] = useState({});
+
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -41,6 +53,7 @@ const EditCompanyGroupModal = ({
 
     useEffect(() => {
         if (show && record) {
+            setErrors({});
             setFormData({
                 name: record.name || '',
                 description: record.description || '',
@@ -77,6 +90,13 @@ const EditCompanyGroupModal = ({
             ...prev,
             [key]: value,
         }));
+        if (errors[key]) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                delete next[key];
+                return next;
+            });
+        }
     };
 
     const handleCountryChange = (countryCode) => {
@@ -102,9 +122,21 @@ const EditCompanyGroupModal = ({
         setPreviews((prev) => ({ ...prev, [field]: '' }));
     };
 
+    const validate = () => {
+        const newErrors = {};
+        if (!formData.name?.trim()) {
+            newErrors.name = 'Company Group Name is required.';
+        }
+        if (formData.website?.trim() && !isValidUrl(formData.website.trim())) {
+            newErrors.website = 'Please enter a valid website URL.';
+        }
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.name.trim()) return;
+        if (!validate() || !record?.id) return;
 
         onSubmit(record?.id, formData);
     };
@@ -118,7 +150,6 @@ const EditCompanyGroupModal = ({
             onSubmit={handleSubmit}
             submitLabel="Save Changes"
             submitting={submitting}
-            submitDisabled={!formData.name.trim()}
         >
             <Row className="g-3">
                 {/* General Information */}
@@ -132,8 +163,13 @@ const EditCompanyGroupModal = ({
                             value={formData.name}
                             onChange={(e) => handleChange('name', e.target.value)}
                             placeholder="e.g. TCL Group, Apex Holdings"
-                            required
+                            isInvalid={Boolean(errors.name)}
                         />
+                        {errors.name && (
+                            <Form.Control.Feedback type="invalid">
+                                {errors.name}
+                            </Form.Control.Feedback>
+                        )}
                     </Form.Group>
                 </Col>
 
@@ -141,11 +177,17 @@ const EditCompanyGroupModal = ({
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">Website</Form.Label>
                         <Form.Control
-                            type="url"
+                            type="text"
                             value={formData.website}
                             onChange={(e) => handleChange('website', e.target.value)}
                             placeholder="https://example.com"
+                            isInvalid={Boolean(errors.website)}
                         />
+                        {errors.website && (
+                            <Form.Control.Feedback type="invalid">
+                                {errors.website}
+                            </Form.Control.Feedback>
+                        )}
                     </Form.Group>
                 </Col>
 

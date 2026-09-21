@@ -11,6 +11,21 @@ import CompanyBrandAssetGrid from '../components/CompanyBrandAssetGrid';
 
 const COUNTRY_OPTIONS = getCountryOptions();
 
+const isValidUrl = (url) => {
+    if (!url) return true;
+    try {
+        const parsed = new URL(url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
+        return Boolean(parsed.hostname);
+    } catch {
+        return false;
+    }
+};
+
+const isValidEmail = (email) => {
+    if (!email) return true;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
 const CreateCompanyModal = ({
     show,
     onHide,
@@ -22,6 +37,7 @@ const CreateCompanyModal = ({
     submitting = false,
 }) => {
     const [activeTab, setActiveTab] = useState('general');
+    const [errors, setErrors] = useState({});
 
     const [formData, setFormData] = useState({
         name: '',
@@ -76,6 +92,7 @@ const CreateCompanyModal = ({
     useEffect(() => {
         if (show) {
             setActiveTab('general');
+            setErrors({});
             setFormData({
                 name: '',
                 legal_name: '',
@@ -137,6 +154,13 @@ const CreateCompanyModal = ({
             ...prev,
             [key]: value,
         }));
+        if (errors[key]) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                delete next[key];
+                return next;
+            });
+        }
     };
 
     const handleCountryChange = (countryCode) => {
@@ -146,6 +170,13 @@ const CreateCompanyModal = ({
             city: '',
         }));
         setManualCityMode(false);
+        if (errors.country) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                delete next.country;
+                return next;
+            });
+        }
     };
 
     const handleIndustryToggle = (industryId) => {
@@ -174,9 +205,42 @@ const CreateCompanyModal = ({
         setPreviews((prev) => ({ ...prev, [field]: '' }));
     };
 
+    const validate = () => {
+        const newErrors = {};
+
+        // General validation
+        if (!formData.name?.trim()) {
+            newErrors.name = 'Company Name is required.';
+        }
+        if (!formData.company_type) {
+            newErrors.company_type = 'Company Type is required.';
+        }
+
+        // Contact & Location validation
+        if (formData.email?.trim() && !isValidEmail(formData.email.trim())) {
+            newErrors.email = 'Please enter a valid email address.';
+        }
+        if (formData.website?.trim() && !isValidUrl(formData.website.trim())) {
+            newErrors.website = 'Please enter a valid website URL.';
+        }
+
+        setErrors(newErrors);
+
+        if (Object.keys(newErrors).length > 0) {
+            if (newErrors.name || newErrors.company_type) {
+                setActiveTab('general');
+            } else if (newErrors.email || newErrors.website) {
+                setActiveTab('contact');
+            }
+            return false;
+        }
+
+        return true;
+    };
+
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.name.trim()) return;
+        if (!validate()) return;
 
         onSubmit(formData);
     };
@@ -190,7 +254,6 @@ const CreateCompanyModal = ({
             onSubmit={handleSubmit}
             submitLabel="Create Company"
             submitting={submitting}
-            submitDisabled={!formData.name.trim()}
         >
             <Tabs
                 activeKey={activeTab}
@@ -210,8 +273,13 @@ const CreateCompanyModal = ({
                                     value={formData.name}
                                     onChange={(e) => handleChange('name', e.target.value)}
                                     placeholder="e.g. Tanvir Constructions Limited"
-                                    required
+                                    isInvalid={Boolean(errors.name)}
                                 />
+                                {errors.name && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {errors.name}
+                                    </Form.Control.Feedback>
+                                )}
                             </Form.Group>
                         </Col>
 
@@ -270,7 +338,12 @@ const CreateCompanyModal = ({
                                 value={formData.company_type}
                                 onChange={(e) => handleChange('company_type', e.target.value)}
                                 placeholder="Select Company Type"
+                                required={true}
+                                isInvalid={Boolean(errors.company_type)}
                             />
+                            {errors.company_type && (
+                                <div className="text-danger fs-11 mt-1">{errors.company_type}</div>
+                            )}
                         </Col>
 
                         <Col md={4}>
@@ -385,7 +458,13 @@ const CreateCompanyModal = ({
                                     value={formData.email}
                                     onChange={(e) => handleChange('email', e.target.value)}
                                     placeholder="info@example.com"
+                                    isInvalid={Boolean(errors.email)}
                                 />
+                                {errors.email && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {errors.email}
+                                    </Form.Control.Feedback>
+                                )}
                             </Form.Group>
                         </Col>
 
@@ -405,11 +484,17 @@ const CreateCompanyModal = ({
                             <Form.Group>
                                 <Form.Label className="fs-12 fw-semibold text-dark">Official Website</Form.Label>
                                 <Form.Control
-                                    type="url"
+                                    type="text"
                                     value={formData.website}
                                     onChange={(e) => handleChange('website', e.target.value)}
                                     placeholder="https://example.com"
+                                    isInvalid={Boolean(errors.website)}
                                 />
+                                {errors.website && (
+                                    <Form.Control.Feedback type="invalid">
+                                        {errors.website}
+                                    </Form.Control.Feedback>
+                                )}
                             </Form.Group>
                         </Col>
 

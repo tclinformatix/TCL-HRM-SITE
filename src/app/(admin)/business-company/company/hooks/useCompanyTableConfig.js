@@ -81,18 +81,6 @@ export const useCompanyTableConfig = ({
                 },
             },
             {
-                key: 'status',
-                label: 'Status',
-                headerClassName: 'text-center',
-                className: 'text-center',
-                render: (value, row) => (
-                    <StatusBadge
-                        value={value || row?.status}
-                        status_display={row?.status_display}
-                    />
-                ),
-            },
-            {
                 key: 'created_at',
                 label: 'Created At',
                 headerClassName: 'text-start',
@@ -105,6 +93,18 @@ export const useCompanyTableConfig = ({
                         </span>
                     );
                 },
+            },
+            {
+                key: 'status',
+                label: 'Status',
+                headerClassName: 'text-center',
+                className: 'text-center',
+                render: (value, row) => (
+                    <StatusBadge
+                        value={value || row?.status}
+                        status_display={row?.status_display}
+                    />
+                ),
             },
         ],
         []

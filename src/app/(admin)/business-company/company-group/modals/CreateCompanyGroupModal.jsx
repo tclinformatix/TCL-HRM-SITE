@@ -10,12 +10,24 @@ import BrandAssetUploadGrid from '../components/BrandAssetUploadGrid';
 
 const COUNTRY_OPTIONS = getCountryOptions();
 
+const isValidUrl = (url) => {
+    if (!url) return true;
+    try {
+        const parsed = new URL(url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
+        return Boolean(parsed.hostname);
+    } catch {
+        return false;
+    }
+};
+
 const CreateCompanyGroupModal = ({
     show,
     onHide,
     onSubmit,
     submitting = false,
 }) => {
+    const [errors, setErrors] = useState({});
+
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -40,6 +52,7 @@ const CreateCompanyGroupModal = ({
 
     useEffect(() => {
         if (show) {
+            setErrors({});
             setFormData({
                 name: '',
                 description: '',
@@ -76,6 +89,13 @@ const CreateCompanyGroupModal = ({
             ...prev,
             [key]: value,
         }));
+        if (errors[key]) {
+            setErrors((prev) => {
+                const next = { ...prev };
+                delete next[key];
+                return next;
+            });
+        }
     };
 
     const handleCountryChange = (countryCode) => {
@@ -101,9 +121,21 @@ const CreateCompanyGroupModal = ({
         setPreviews((prev) => ({ ...prev, [field]: '' }));
     };
 
+    const validate = () => {
+        const newErrors = {};
+        if (!formData.name?.trim()) {
+            newErrors.name = 'Company Group Name is required.';
+        }
+        if (formData.website?.trim() && !isValidUrl(formData.website.trim())) {
+            newErrors.website = 'Please enter a valid website URL.';
+        }
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.name.trim()) return;
+        if (!validate()) return;
 
         onSubmit(formData);
     };
@@ -117,7 +149,6 @@ const CreateCompanyGroupModal = ({
             onSubmit={handleSubmit}
             submitLabel="Create Company Group"
             submitting={submitting}
-            submitDisabled={!formData.name.trim()}
         >
             <Row className="g-3">
                 {/* General Information */}
@@ -131,8 +162,13 @@ const CreateCompanyGroupModal = ({
                             value={formData.name}
                             onChange={(e) => handleChange('name', e.target.value)}
                             placeholder="e.g. TCL Group, Apex Holdings"
-                            required
+                            isInvalid={Boolean(errors.name)}
                         />
+                        {errors.name && (
+                            <Form.Control.Feedback type="invalid">
+                                {errors.name}
+                            </Form.Control.Feedback>
+                        )}
                     </Form.Group>
                 </Col>
 
@@ -140,11 +176,17 @@ const CreateCompanyGroupModal = ({
                     <Form.Group>
                         <Form.Label className="fs-12 fw-semibold text-dark">Website</Form.Label>
                         <Form.Control
-                            type="url"
+                            type="text"
                             value={formData.website}
                             onChange={(e) => handleChange('website', e.target.value)}
                             placeholder="https://example.com"
+                            isInvalid={Boolean(errors.website)}
                         />
+                        {errors.website && (
+                            <Form.Control.Feedback type="invalid">
+                                {errors.website}
+                            </Form.Control.Feedback>
+                        )}
                     </Form.Group>
                 </Col>
 
