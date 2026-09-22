@@ -34,12 +34,56 @@ import ConversationHistory from './components/ConversationHistory';
 import IntroSplash from './components/IntroSplash';
 import MessageList from './components/MessageList';
 
+/**
+ * "You can try again in 24s", ticking down.
+ *
+ * The number is the point. Both ceilings in front of the assistant -- this
+ * person's own send rate, and the model provider's quota -- refuse with a
+ * concrete wait, and the two are wildly different lengths: seconds for the
+ * first, sometimes most of a day for the second. Collapsing both into "try
+ * again later" leaves somebody either giving up on a wait they could have sat
+ * through, or refreshing for hours at something that will not clear today.
+ *
+ * Renders nothing once the wait is over, so the banner stops contradicting a
+ * composer that has just come back to life.
+ */
+const RetryCountdown = ({ until }) => {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!until) return undefined;
+    // A second is the resolution the text is written at; anything finer
+    // re-renders for no visible change.
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+
+  if (!until) return null;
+  const left = Math.ceil((until - now) / 1000);
+  if (left <= 0) return null;
+
+  return (
+    <span className="nexora-ai-error-wait">
+      {' '}You can try again in {formatWait(left)}.
+    </span>
+  );
+};
+
+/** Seconds as something worth reading: `45s`, `3m 05s`, `2h 10m`. */
+function formatWait(seconds) {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) {
+    return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
+  }
+  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
 const NexoraAIPanel = () => {
   const {
     isOpen, close,
     hasSeenIntro, dismissIntro,
     conversations, conversationId, messages,
-    isLoadingThread, isStreaming, error, clearError,
+    isLoadingThread, isStreaming, error, retryAt, clearError,
     pendingFiles, showHistory, setShowHistory,
     openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
@@ -208,7 +252,10 @@ const NexoraAIPanel = () => {
           {error && (
             <div className="nexora-ai-error" role="alert">
               <IconifyIcon icon="ri:error-warning-line" className="fs-16" />
-              <span>{error}</span>
+              <span>
+                {error}
+                <RetryCountdown until={retryAt} />
+              </span>
               <button
                 type="button"
                 className="nexora-ai-icon-button"
@@ -230,6 +277,7 @@ const NexoraAIPanel = () => {
           onRemoveFile={removePendingFile}
           files={pendingFiles}
           isStreaming={isStreaming}
+          waiting={!!retryAt && retryAt > Date.now()}
         />
       </aside>
     </>

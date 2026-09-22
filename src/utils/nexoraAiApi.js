@@ -135,13 +135,19 @@ export async function streamMessage(
 
   if (!response.ok || !response.body) {
     let detail = `The assistant could not be reached (${response.status})`;
+    let retryAfter = null;
     try {
-      detail = (await response.json()).error || detail;
+      const body = await response.json();
+      detail = body.error || body.detail || detail;
+      retryAfter = body.retry_after ?? null;
     } catch {
       /* ignore */
     }
     const error = new Error(detail);
     error.status = response.status;
+    // Seconds until this is worth trying again. The body carries it when the
+    // service wrote the refusal; the header carries it when DRF did.
+    error.retryAfter = retryAfter ?? readRetryAfter(response);
     throw error;
   }
 
@@ -258,4 +264,19 @@ function parseFrame(frame) {
   } catch {
     return null;
   }
+}
+
+
+/**
+ * `Retry-After`, in seconds, or null.
+ *
+ * Both throttles in front of the assistant set it -- this service's own, on
+ * the streaming endpoint, and DRF's on the REST ones -- so a caller does not
+ * need to know which one refused it.
+ */
+function readRetryAfter(response) {
+  const raw = response.headers?.get?.('Retry-After');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
 }

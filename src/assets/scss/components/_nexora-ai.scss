@@ -1193,6 +1193,13 @@ html
   }
 }
 
+// The countdown beside a rate-limit message. Quieter than the error text it
+// follows -- the error says what happened, this says when it stops.
+.nexora-ai-error-wait {
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
 .nexora-ai-card-settled {
   display: flex;
   align-items: center;

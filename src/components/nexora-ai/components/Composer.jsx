@@ -41,7 +41,7 @@ const formatSize = (bytes) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, files, isStreaming }) => {
+const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, files, isStreaming, waiting }) => {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -79,7 +79,13 @@ const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, fil
   };
 
   const uploading = files.some((file) => file.uploading);
-  const canSend = !isStreaming && !uploading && (value.trim() || files.some((f) => f.id));
+  // `waiting` is a ceiling that has already refused us -- this person's send
+  // rate, or the provider's quota -- and it holds until the countdown in the
+  // banner runs out. Shutting the button is the honest thing: the request
+  // would be refused, and a user who sees it fail twice concludes the
+  // assistant is broken rather than busy.
+  const canSend = !isStreaming && !waiting && !uploading
+    && (value.trim() || files.some((f) => f.id));
 
   return (
     <div
@@ -152,7 +158,7 @@ const Composer = ({ value, onChange, onSend, onStop, onAttach, onRemoveFile, fil
           className="nexora-ai-textarea"
           rows={1}
           value={value}
-          placeholder="Ask Nexora AI anything…"
+          placeholder={waiting ? 'Waiting for the assistant to free up…' : 'Ask Nexora AI anything…'}
           // So a touch keyboard's return key says "send" rather than
           // "return" -- it is what this one does, and on a phone that label
           // is the only hint there is.

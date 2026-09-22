@@ -41,6 +41,18 @@ export function NexoraAIProvider({ children }) {
   const [isLoadingThread, setIsLoadingThread] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState(null);
+  // When the assistant will accept another message, as an epoch millisecond,
+  // or null. Set from whichever ceiling refused us -- this service's own
+  // per-person throttle, or the model provider's. The panel counts down from
+  // it and the composer stays shut until it passes, because a send that is
+  // certain to be refused is worse than a disabled button: it costs a
+  // round trip and teaches the user the assistant is simply broken.
+  const [retryAt, setRetryAt] = useState(null);
+
+  const holdOff = useCallback((seconds) => {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    setRetryAt(Date.now() + seconds * 1000);
+  }, []);
 
   const [pendingFiles, setPendingFiles] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -368,6 +380,7 @@ export function NexoraAIProvider({ children }) {
 
     if (event === 'error') {
       setError(data.message);
+      holdOff(data.retry_after);
       setMessages((current) =>
         current.map((message) =>
           message.id === ctx.assistantId()
@@ -383,6 +396,9 @@ export function NexoraAIProvider({ children }) {
     const ready = pendingFiles.filter((file) => !file.uploading && file.id);
     if (!content && !ready.length) return;
     if (isStreaming) return;
+    // Still inside a window something already refused. Nothing is sent: the
+    // banner is already telling them when they can.
+    if (retryAt && Date.now() < retryAt) return;
 
     let targetId = conversationId;
     if (!targetId) targetId = await startNewConversation();
@@ -390,6 +406,7 @@ export function NexoraAIProvider({ children }) {
 
     setError(null);
     setPendingFiles([]);
+    setRetryAt(null);
 
     // The user's own bubble appears at once. Its id is provisional until the
     // server's `user_message` frame arrives with the real one.
@@ -434,6 +451,9 @@ export function NexoraAIProvider({ children }) {
         );
       } else {
         setError(err.message);
+        // A refusal that never reached the model: our own per-person throttle,
+        // or the provider's, answered before the stream began.
+        holdOff(err.retryAfter);
       }
     } finally {
       abortRef.current = null;
@@ -443,7 +463,8 @@ export function NexoraAIProvider({ children }) {
         .then((page) => setConversations(page.results || []))
         .catch(() => {});
     }
-  }, [conversationId, isStreaming, pendingFiles, startNewConversation, handleStreamEvent]);
+  }, [conversationId, isStreaming, pendingFiles, retryAt, startNewConversation,
+      handleStreamEvent, holdOff]);
 
   /**
    * Answer a card.
@@ -493,6 +514,7 @@ export function NexoraAIProvider({ children }) {
     } catch (err) {
       if (err.name !== 'AbortError') {
         setError(err.message);
+        holdOff(err.retryAfter);
         // Reopened, because the request never landed -- the action did not
         // happen and the user should be able to try again. A card left closed
         // here would strand them with no way to finish what they started.
@@ -521,16 +543,16 @@ export function NexoraAIProvider({ children }) {
     isOpen, open, close, toggle,
     hasSeenIntro, dismissIntro,
     conversations, conversationId, messages,
-    isLoadingThread, isStreaming, error,
+    isLoadingThread, isStreaming, error, retryAt,
     pendingFiles, showHistory, setShowHistory,
     openThread, startNewConversation, archive, rename,
     attachFiles, removePendingFile,
     send, stop, respondTo,
-    clearError: () => setError(null),
+    clearError: () => { setError(null); setRetryAt(null); },
   }), [
     isOpen, open, close, toggle, hasSeenIntro, dismissIntro,
     conversations, conversationId, messages, isLoadingThread, isStreaming,
-    error, pendingFiles, showHistory, openThread, startNewConversation,
+    error, retryAt, pendingFiles, showHistory, openThread, startNewConversation,
     archive, rename, attachFiles, removePendingFile, send, stop, respondTo,
   ]);
 
