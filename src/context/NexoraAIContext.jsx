@@ -298,10 +298,11 @@ export function NexoraAIProvider({ children }) {
     }
 
     if (event === 'interaction') {
-      // A card arrives mid-turn, before the sentence introducing it has
-      // finished streaming. Attached to the assistant bubble rather than kept
-      // separately, so it scrolls, wraps and reloads with the reply it belongs
-      // to -- and so a reopened thread renders from the same shape.
+      // A card arrives once the sentence introducing it has finished
+      // streaming -- the server holds it back for that, so the reader has the
+      // question before the buttons. Attached to the assistant bubble rather
+      // than kept separately, so it scrolls, wraps and reloads with the reply
+      // it belongs to -- and so a reopened thread renders from the same shape.
       setMessages((current) =>
         current.map((message) =>
           message.id === ctx.assistantId()

@@ -495,21 +495,6 @@ $nexora-ai-dock-breakpoint: 1440px;
   border-bottom-right-radius: 4px;
 }
 
-.nexora-ai-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1em;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  background: currentColor;
-  animation: nexora-ai-blink 1s step-end infinite;
-}
-
-@keyframes nexora-ai-blink {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0; }
-}
-
 .nexora-ai-turn-note {
   display: flex;
   align-items: center;

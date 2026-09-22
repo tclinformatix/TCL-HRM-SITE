@@ -34,7 +34,6 @@ const formatSize = (bytes) => {
 
 const MessageBubble = ({ message, onRespond, busy }) => {
   const isUser = message.role === 'user';
-  const isStreaming = message.status === 'streaming';
   const failed = message.status === 'failed';
   const cancelled = message.status === 'cancelled';
 
@@ -50,18 +49,19 @@ const MessageBubble = ({ message, onRespond, busy }) => {
         {/* No bubble at all when there is nothing in it. A turn that failed
             before producing a word used to render an empty rounded box above
             the explanation of why -- which reads as the assistant having
-            replied with silence, rather than as the request having failed. */}
-        {(message.content || isStreaming || !!message.attachments?.length) && (
+            replied with silence, rather than as the request having failed.
+            A turn that has not produced its first token yet is the same shape,
+            and the dots in `TypingIndicator` are already saying so. */}
+        {(message.content || !!message.attachments?.length) && (
         <div className={`nexora-ai-bubble ${failed ? 'is-failed' : ''}`}>
-          {message.content ? (
-            <div className="nexora-ai-bubble-text">
-              {message.content}
-              {/* The caret is part of the text flow so it sits after the last
-                  character rather than floating at the end of the line. */}
-              {isStreaming && <span className="nexora-ai-caret" aria-hidden="true" />}
-            </div>
-          ) : (
-            isStreaming && <span className="nexora-ai-caret" aria-hidden="true" />
+          {/* One waiting animation, not two. There used to be a blinking caret
+              here as well as the dots below the transcript, and before the
+              first token both ran at once -- a cursor pulsing inside an empty
+              bubble directly above three pulsing dots. The dots won because
+              they sit outside the bubble, so nothing has to be drawn for a
+              turn that has said nothing yet. */}
+          {!!message.content && (
+            <div className="nexora-ai-bubble-text">{message.content}</div>
           )}
 
           {!!message.attachments?.length && (
