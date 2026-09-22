@@ -14,7 +14,7 @@ const getJsonHeaders = () => {
 const handleApiError = async (response) => {
     if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || 'API request failed';
+        const message = error.error || error.detail || error.message || 'API request failed';
         const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/);
         const err = new Error(
             nonFieldMatch
@@ -98,6 +98,37 @@ export const companyDepartmentApi = {
 
     create: async (data) => {
         const url = `${API_BASE_URL}/api/business_company/company-department/create/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+            body: JSON.stringify(data),
+        });
+        return await handleApiError(response);
+    },
+
+    bulkCreate: async (departments) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/bulk-create/`;
+        const payload = Array.isArray(departments) ? { departments } : departments;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+            body: JSON.stringify(payload),
+        });
+        return await handleApiError(response);
+    },
+
+    assignEmployee: async (data) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/assign-employee/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+            body: JSON.stringify(data),
+        });
+        return await handleApiError(response);
+    },
+
+    bulkAssignEmployees: async (data) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/bulk-assign/`;
         const response = await fetch(url, {
             method: 'POST',
             headers: getJsonHeaders(),

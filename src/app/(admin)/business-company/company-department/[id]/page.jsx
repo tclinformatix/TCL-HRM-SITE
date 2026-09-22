@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Badge, Col, Row } from 'react-bootstrap';
 import { useParams, useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -16,6 +16,8 @@ import { showToast } from '@/utils/toast';
 
 import { companyDepartmentApi } from '../utils/companyDepartmentApi';
 import EditCompanyDepartmentModal from '../modals/EditCompanyDepartmentModal';
+import AssignEmployeeModal from '../modals/AssignEmployeeModal';
+import BulkAssignEmployeesModal from '../modals/BulkAssignEmployeesModal';
 
 const FEATURE_NAME = 'company-department';
 
@@ -26,7 +28,7 @@ export default function CompanyDepartmentDetailsPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'update', 'delete', 'audit-view',
+        'view', 'update', 'delete', 'assign', 'audit-view',
     ]);
 
     // 2. States & Modals
@@ -34,8 +36,10 @@ export default function CompanyDepartmentDetailsPage() {
     const [pageLoading, setPageLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const editModal = useModal();
+    const assignModal = useModal();
+    const bulkAssignModal = useModal();
 
-    // 3. Dropdown Utils for Edit Modal
+    // 3. Dropdown Utils for Edit & Assignment Modals
     const [companies, setCompanies] = useState([]);
 
     const loadDetails = useCallback(async () => {
@@ -77,6 +81,34 @@ export default function CompanyDepartmentDetailsPage() {
         }
     };
 
+    const handleAssignEmployee = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.assignEmployee(payload);
+            showToast(res?.message || 'Employee assigned to department successfully.', 'success');
+            assignModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to assign employee.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleBulkAssignEmployees = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.bulkAssignEmployees(payload);
+            showToast(res?.message || 'Employees assigned to department successfully.', 'success');
+            bulkAssignModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk assign employees.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const recordActions = useRecordActions({
         modelName: 'Company Department',
         basePath: '/business-company/company-department',
@@ -88,6 +120,24 @@ export default function CompanyDepartmentDetailsPage() {
             router.push('/business-company/company-department');
         },
     });
+
+    const extraActions = useMemo(() => {
+        if (!can.assign) return [];
+        return [
+            {
+                key: 'assign-employee',
+                label: 'Assign Employee',
+                icon: 'solar:user-plus-broken',
+                onClick: assignModal.show,
+            },
+            {
+                key: 'bulk-assign-employees',
+                label: 'Bulk Assign Employees',
+                icon: 'solar:users-group-two-rounded-broken',
+                onClick: bulkAssignModal.show,
+            },
+        ];
+    }, [can.assign, assignModal.show, bulkAssignModal.show]);
 
     if (permissionsLoading || pageLoading || !details) {
         return (
@@ -119,6 +169,7 @@ export default function CompanyDepartmentDetailsPage() {
                 showDelete={can.delete}
                 onDeleteSuccess={() => router.push('/business-company/company-department')}
                 historyFetchData={() => companyDepartmentApi.getHistory(departmentId)}
+                extraActions={extraActions}
             />
 
             <Row className="g-3">
@@ -189,6 +240,28 @@ export default function CompanyDepartmentDetailsPage() {
                 onSubmit={handleUpdate}
                 record={details}
                 companies={companies}
+                submitting={submitting}
+            />
+
+            {/* Assign Employee Modal */}
+            <AssignEmployeeModal
+                show={assignModal.open}
+                onHide={assignModal.hide}
+                onSubmit={handleAssignEmployee}
+                targetDepartment={details}
+                companies={companies}
+                preselectedCompany={details?.company}
+                submitting={submitting}
+            />
+
+            {/* Bulk Assign Employees Modal */}
+            <BulkAssignEmployeesModal
+                show={bulkAssignModal.open}
+                onHide={bulkAssignModal.hide}
+                onSubmit={handleBulkAssignEmployees}
+                targetDepartment={details}
+                companies={companies}
+                preselectedCompany={details?.company}
                 submitting={submitting}
             />
 

@@ -21,6 +21,9 @@ import { companyDepartmentApi } from './utils/companyDepartmentApi';
 import CompanyDepartmentFilters from './components/CompanyDepartmentFilters';
 import { useCompanyDepartmentTableConfig } from './hooks/useCompanyDepartmentTableConfig';
 import CreateCompanyDepartmentModal from './modals/CreateCompanyDepartmentModal';
+import BulkCreateDepartmentModal from './modals/BulkCreateDepartmentModal';
+import AssignEmployeeModal from './modals/AssignEmployeeModal';
+import BulkAssignEmployeesModal from './modals/BulkAssignEmployeesModal';
 
 const FEATURE_NAME = 'company-department';
 
@@ -31,7 +34,7 @@ export default function CompanyDepartmentManagementPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+        'view', 'create', 'update', 'delete', 'assign', 'audit-view', 'audit-view-model'
     ]);
 
     // 2. Global Company Filter
@@ -135,6 +138,10 @@ export default function CompanyDepartmentManagementPage() {
 
     // 6. Modals & Actions Setup
     const createModal = useModal();
+    const bulkCreateModal = useModal();
+    const assignModal = useModal();
+    const bulkAssignModal = useModal();
+    const [selectedDepartmentForAction, setSelectedDepartmentForAction] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     const handleCreateDepartment = async (payload) => {
@@ -155,7 +162,52 @@ export default function CompanyDepartmentManagementPage() {
         }
     };
 
-    // 7. Record Actions Orchestration (View, Audit History, Delete Confirmation, Model History)
+    const handleBulkCreateDepartments = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.bulkCreate(payload);
+            const count = Array.isArray(res) ? res.length : (res?.created?.length || 'Multiple');
+            showToast(`${count} department(s) created successfully.`, 'success');
+            bulkCreateModal.hide();
+            fetchDepartments(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk create departments.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleAssignEmployee = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.assignEmployee(payload);
+            showToast(res?.message || 'Employee assigned to department successfully.', 'success');
+            assignModal.hide();
+            setSelectedDepartmentForAction(null);
+            fetchDepartments(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to assign employee.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleBulkAssignEmployees = async (payload) => {
+        setSubmitting(true);
+        try {
+            const res = await companyDepartmentApi.bulkAssignEmployees(payload);
+            showToast(res?.message || 'Employees assigned to department successfully.', 'success');
+            bulkAssignModal.hide();
+            setSelectedDepartmentForAction(null);
+            fetchDepartments(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to bulk assign employees.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // 7. Record Actions Orchestration
     const recordActions = useRecordActions({
         modelName: 'Company Department',
         basePath: '/business-company/company-department',
@@ -169,11 +221,19 @@ export default function CompanyDepartmentManagementPage() {
         },
     });
 
-    // 8. Table Configuration (View & Audit History actions)
+    // 8. Table Configuration
     const { columns, actions } = useCompanyDepartmentTableConfig({
         can,
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
+        onAssignEmployee: (row) => {
+            setSelectedDepartmentForAction(row);
+            assignModal.show();
+        },
+        onBulkAssignEmployees: (row) => {
+            setSelectedDepartmentForAction(row);
+            bulkAssignModal.show();
+        },
     });
 
     const handleFilterChange = (key, value) => {
@@ -208,6 +268,12 @@ export default function CompanyDepartmentManagementPage() {
                             departmentTypeOptions={utilsData.departmentTypes}
                             canCreate={can.create}
                             onCreateClick={createModal.show}
+                            onBulkCreateClick={bulkCreateModal.show}
+                            canAssign={can.assign}
+                            onBulkAssignClick={() => {
+                                setSelectedDepartmentForAction(null);
+                                bulkAssignModal.show();
+                            }}
                             canAuditViewModel={can.auditViewModel}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={utilsLoading || initLoading}
@@ -241,11 +307,51 @@ export default function CompanyDepartmentManagementPage() {
                     </Col>
                 </Row>
 
-                {/* Create Modal */}
+                {/* Single Create Modal */}
                 <CreateCompanyDepartmentModal
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreateDepartment}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                />
+
+                {/* Bulk Create Modal */}
+                <BulkCreateDepartmentModal
+                    show={bulkCreateModal.open}
+                    onHide={bulkCreateModal.hide}
+                    onSubmit={handleBulkCreateDepartments}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                />
+
+                {/* Single Assign Employee Modal */}
+                <AssignEmployeeModal
+                    show={assignModal.open}
+                    onHide={() => {
+                        assignModal.hide();
+                        setSelectedDepartmentForAction(null);
+                    }}
+                    onSubmit={handleAssignEmployee}
+                    targetDepartment={selectedDepartmentForAction}
+                    departments={departments}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                />
+
+                {/* Bulk Assign Employees Modal */}
+                <BulkAssignEmployeesModal
+                    show={bulkAssignModal.open}
+                    onHide={() => {
+                        bulkAssignModal.hide();
+                        setSelectedDepartmentForAction(null);
+                    }}
+                    onSubmit={handleBulkAssignEmployees}
+                    targetDepartment={selectedDepartmentForAction}
+                    departments={departments}
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}

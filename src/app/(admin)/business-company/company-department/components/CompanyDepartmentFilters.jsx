@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import AppButton from '@/components/ui/AppButton';
 
 const CompanyDepartmentFilters = ({
     companyOptions = [],
@@ -18,6 +19,9 @@ const CompanyDepartmentFilters = ({
     departmentTypeOptions = [],
     canCreate = false,
     onCreateClick = () => {},
+    onBulkCreateClick = () => {},
+    canAssign = false,
+    onBulkAssignClick = () => {},
     canAuditViewModel = false,
     onOpenHistory = () => {},
     utilsLoading = false,
@@ -112,7 +116,30 @@ const CompanyDepartmentFilters = ({
                         resetDisabled={activeFilterCount === 0}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        {canCreate && (
+                            <AppButton
+                                variant="outline-primary"
+                                size="sm"
+                                onClick={onBulkCreateClick}
+                                disabled={utilsLoading || !company}
+                                icon="solar:documents-minimalistic-broken"
+                            >
+                                Bulk Create
+                            </AppButton>
+                        )}
+                        {canAssign && (
+                            <AppButton
+                                variant="outline-info"
+                                size="sm"
+                                onClick={onBulkAssignClick}
+                                disabled={utilsLoading || !company}
+                                icon="solar:users-group-two-rounded-broken"
+                            >
+                                Bulk Assign
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>
