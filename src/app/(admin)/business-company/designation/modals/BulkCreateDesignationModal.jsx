@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Form, Button, Card } from 'react-bootstrap';
+import { Row, Col, Form, Table } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import AppButton from '@/components/ui/AppButton';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { showToast } from '@/utils/toast';
 
 const DEFAULT_ROW = () => ({
     id: Math.random().toString(36).substring(2, 11),
@@ -35,10 +37,6 @@ const BulkCreateDesignationModal = ({
             setErrors({});
         }
     }, [show, preselectedCompany, companies]);
-
-    const handleCompanyChange = (newCompanyId) => {
-        setSelectedCompany(newCompanyId);
-    };
 
     const handleAddRow = () => {
         setRows((prev) => [...prev, DEFAULT_ROW()]);
@@ -82,12 +80,12 @@ const BulkCreateDesignationModal = ({
         rows.forEach((r, idx) => {
             const rowErr = {};
             if (!r.title?.trim()) {
-                rowErr.title = `Designation #${idx + 1}: Title is required.`;
+                rowErr.title = `Title is required`;
                 isValid = false;
             }
             const weightNum = Number(r.designation_weight);
             if (r.designation_weight === '' || isNaN(weightNum) || weightNum < 0) {
-                rowErr.designation_weight = `Designation #${idx + 1}: Weight must be a non-negative number.`;
+                rowErr.designation_weight = `Must be >= 0`;
                 isValid = false;
             }
 
@@ -102,7 +100,10 @@ const BulkCreateDesignationModal = ({
 
     const handleSubmit = (e) => {
         if (e?.preventDefault) e.preventDefault();
-        if (!validate()) return;
+        if (!validate()) {
+            showToast('Please resolve the validation errors before submitting.', 'warning');
+            return;
+        }
 
         const designations = rows.map((r) => ({
             company: Number(selectedCompany),
@@ -116,167 +117,151 @@ const BulkCreateDesignationModal = ({
         onSubmit({ designations });
     };
 
-    const hasAnyInvalidRow = rows.some((r) => !r.title?.trim());
-
     return (
         <AppModal
             show={show}
             onHide={onHide}
-            title="Bulk Create Designations"
             size="xl"
-            onSubmit={handleSubmit}
-            submitLabel={`Create ${rows.length} Designation${rows.length > 1 ? 's' : ''}`}
-            submitting={submitting}
-            submitDisabled={hasAnyInvalidRow || !selectedCompany}
+            centered
+            title="Bulk Create Designations (Manual Batch)"
         >
-            <div className="d-flex flex-column gap-3">
-                {/* Header Controls */}
-                <Row className="align-items-center g-2 bg-light-subtle p-2 rounded border">
-                    <Col md={5}>
+            <Form onSubmit={handleSubmit}>
+                <Row className="g-3 mb-3 align-items-center">
+                    <Col xs={12} md={6}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}
-                            onChange={(e) => handleCompanyChange(e.target.value)}
+                            onChange={(e) => setSelectedCompany(e.target.value)}
                             label="Company"
                             required={true}
                             disabled={submitting}
                         />
                         {errors.company && (
-                            <small className="text-danger d-block mt-1">{errors.company}</small>
+                            <div className="text-danger fs-12 mt-1">{errors.company}</div>
                         )}
                     </Col>
-                    <Col md={7} className="d-flex justify-content-end align-items-center gap-2 pt-3">
-                        <Button
+                    <Col xs={12} md={6} className="text-md-end">
+                        <AppButton
                             variant="outline-primary"
                             size="sm"
                             onClick={handleAddRow}
                             disabled={submitting}
-                            className="d-flex align-items-center gap-1"
+                            icon="solar:add-circle-broken"
                         >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                            Add Another Row
-                        </Button>
-                        <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            onClick={() => setRows([DEFAULT_ROW(), DEFAULT_ROW()])}
-                            disabled={submitting}
-                            className="d-flex align-items-center gap-1"
-                        >
-                            <IconifyIcon icon="solar:restart-broken" className="fs-16" />
-                            Reset Rows
-                        </Button>
+                            Add Designation Row
+                        </AppButton>
                     </Col>
                 </Row>
 
-                {/* Rows Form List */}
-                <div className="d-flex flex-column gap-3" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-                    {rows.map((row, index) => {
-                        const rowErr = errors[row.id] || {};
-                        return (
-                            <Card key={row.id} className="border shadow-none mb-0">
-                                <Card.Header className="bg-light py-2 px-3 d-flex justify-content-between align-items-center">
-                                    <div className="d-flex align-items-center gap-2">
-                                        <span className="badge bg-primary fs-11">#{index + 1}</span>
-                                        <span className="fw-semibold fs-13 text-dark">
-                                            {row.title || 'New Designation'}
-                                        </span>
-                                    </div>
-                                    {rows.length > 1 && (
-                                        <Button
-                                            variant="soft-danger"
-                                            size="sm"
-                                            onClick={() => handleRemoveRow(row.id)}
-                                            disabled={submitting}
-                                            className="p-1 line-height-1"
-                                            title="Remove Row"
-                                        >
-                                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-16 text-danger" />
-                                        </Button>
-                                    )}
-                                </Card.Header>
-                                <Card.Body className="p-3">
-                                    <Row className="g-3 align-items-start">
-                                        {/* Title */}
-                                        <Col md={4}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">
-                                                    Designation Title <span className="text-danger">*</span>
-                                                </Form.Label>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="e.g. Lead Database Engineer"
-                                                    value={row.title}
-                                                    onChange={(e) => handleRowChange(row.id, 'title', e.target.value)}
-                                                    isInvalid={!!rowErr.title}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-
-                                        {/* Weight */}
-                                        <Col md={2}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">Weight</Form.Label>
-                                                <Form.Control
-                                                    type="number"
-                                                    min={0}
-                                                    placeholder="0"
-                                                    value={row.designation_weight}
-                                                    onChange={(e) => handleRowChange(row.id, 'designation_weight', e.target.value)}
-                                                    isInvalid={!!rowErr.designation_weight}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-
-                                        {/* Management & Executive Switches */}
-                                        <Col md={3}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">Roles</Form.Label>
-                                                <div className="d-flex align-items-center gap-3" style={{ minHeight: '37.5px' }}>
-                                                    <Form.Check
-                                                        type="switch"
-                                                        id={`bulk-mgmt-${row.id}`}
-                                                        label="Management"
-                                                        className="mb-0 fs-13"
-                                                        checked={row.is_management}
-                                                        onChange={(e) => handleRowChange(row.id, 'is_management', e.target.checked)}
-                                                        disabled={submitting}
-                                                    />
-                                                    <Form.Check
-                                                        type="switch"
-                                                        id={`bulk-exec-${row.id}`}
-                                                        label="Executive"
-                                                        className="mb-0 fs-13"
-                                                        checked={row.is_executive}
-                                                        onChange={(e) => handleRowChange(row.id, 'is_executive', e.target.checked)}
-                                                        disabled={submitting}
-                                                    />
-                                                </div>
-                                            </Form.Group>
-                                        </Col>
-
-                                        {/* Description */}
-                                        <Col md={3}>
-                                            <Form.Group className="d-flex flex-column">
-                                                <Form.Label className="fw-semibold fs-13 mb-1">Description / Notes</Form.Label>
-                                                <Form.Control
-                                                    type="text"
-                                                    placeholder="Brief responsibilities..."
-                                                    value={row.description}
-                                                    onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}
-                                                    disabled={submitting}
-                                                />
-                                            </Form.Group>
-                                        </Col>
-                                    </Row>
-                                </Card.Body>
-                            </Card>
-                        );
-                    })}
+                <div className="table-responsive border rounded-3 mb-3" style={{ maxHeight: 380, overflowY: 'auto' }}>
+                    <Table size="sm" bordered hover className="mb-0 fs-12 align-middle">
+                        <thead className="table-light sticky-top">
+                            <tr>
+                                <th style={{ width: 40 }} className="text-center">#</th>
+                                <th style={{ minWidth: 200 }}>Designation Title *</th>
+                                <th style={{ width: 110 }}>Weight</th>
+                                <th style={{ width: 110 }} className="text-center">Management</th>
+                                <th style={{ width: 110 }} className="text-center">Executive</th>
+                                <th style={{ minWidth: 220 }}>Description</th>
+                                <th style={{ width: 50 }} className="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row, idx) => {
+                                const rowErr = errors[row.id] || {};
+                                return (
+                                    <tr key={row.id}>
+                                        <td className="text-center fw-semibold text-muted">
+                                            {idx + 1}
+                                        </td>
+                                        <td>
+                                            <Form.Control
+                                                size="sm"
+                                                type="text"
+                                                placeholder="e.g. Lead Software Engineer"
+                                                value={row.title}
+                                                onChange={(e) => handleRowChange(row.id, 'title', e.target.value)}
+                                                isInvalid={Boolean(rowErr.title)}
+                                                disabled={submitting}
+                                            />
+                                            {rowErr.title && (
+                                                <Form.Control.Feedback type="invalid" className="fs-11">
+                                                    {rowErr.title}
+                                                </Form.Control.Feedback>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <Form.Control
+                                                size="sm"
+                                                type="number"
+                                                min="0"
+                                                value={row.designation_weight}
+                                                onChange={(e) => handleRowChange(row.id, 'designation_weight', e.target.value)}
+                                                isInvalid={Boolean(rowErr.designation_weight)}
+                                                disabled={submitting}
+                                            />
+                                        </td>
+                                        <td className="text-center">
+                                            <Form.Check
+                                                type="switch"
+                                                id={`mgmt-switch-${row.id}`}
+                                                checked={row.is_management}
+                                                onChange={(e) => handleRowChange(row.id, 'is_management', e.target.checked)}
+                                                disabled={submitting}
+                                            />
+                                        </td>
+                                        <td className="text-center">
+                                            <Form.Check
+                                                type="switch"
+                                                id={`exec-switch-${row.id}`}
+                                                checked={row.is_executive}
+                                                onChange={(e) => handleRowChange(row.id, 'is_executive', e.target.checked)}
+                                                disabled={submitting}
+                                            />
+                                        </td>
+                                        <td>
+                                            <Form.Control
+                                                size="sm"
+                                                type="text"
+                                                placeholder="Role summary / responsibilities"
+                                                value={row.description}
+                                                onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}
+                                                disabled={submitting}
+                                            />
+                                        </td>
+                                        <td className="text-center">
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-link text-danger p-0"
+                                                onClick={() => handleRemoveRow(row.id)}
+                                                disabled={rows.length <= 1 || submitting}
+                                                title="Remove Row"
+                                            >
+                                                <IconifyIcon icon="solar:trash-bin-trash-broken" className="fs-18" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </Table>
                 </div>
-            </div>
+
+                <div className="d-flex align-items-center justify-content-between pt-2 border-top">
+                    <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting}>
+                        Cancel
+                    </AppButton>
+                    <AppButton
+                        variant="primary"
+                        size="sm"
+                        type="submit"
+                        disabled={submitting || !selectedCompany}
+                        icon={submitting ? undefined : 'solar:documents-minimalistic-broken'}
+                    >
+                        {submitting ? 'Creating Designations...' : `Create ${rows.length} Designation${rows.length === 1 ? '' : 's'}`}
+                    </AppButton>
+                </div>
+            </Form>
         </AppModal>
     );
 };

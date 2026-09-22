@@ -17,11 +17,13 @@ import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
 // Module-Specific API, Components, Modals, and Table Config
-import { companyDesignationApi } from './utils/companyDesignationApi';
+import { companyDesignationApi, designationBulkApi } from './utils/companyDesignationApi';
 import CompanyDesignationFilters from './components/CompanyDesignationFilters';
 import { useCompanyDesignationTableConfig } from './hooks/useCompanyDesignationTableConfig';
 import CreateCompanyDesignationModal from './modals/CreateCompanyDesignationModal';
 import BulkCreateDesignationModal from './modals/BulkCreateDesignationModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import AssignEmployeeModal from './modals/AssignEmployeeModal';
 import BulkAssignEmployeesModal from './modals/BulkAssignEmployeesModal';
 
@@ -34,7 +36,8 @@ export default function CompanyDesignationManagementPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'assign', 'audit-view', 'audit-view-model'
+        'view', 'create', 'update', 'delete', 'assign', 'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
     ]);
 
     // 2. Global Company Filter
@@ -129,6 +132,8 @@ export default function CompanyDesignationManagementPage() {
     // 6. Modals & Actions Setup
     const createModal = useModal();
     const bulkCreateModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const assignModal = useModal();
     const bulkAssignModal = useModal();
     const [selectedDesignationForAction, setSelectedDesignationForAction] = useState(null);
@@ -255,6 +260,9 @@ export default function CompanyDesignationManagementPage() {
                             canCreate={can.create}
                             onCreateClick={createModal.show}
                             onBulkCreateClick={bulkCreateModal.show}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                             canAssign={can.assign}
                             onBulkAssignClick={() => {
                                 setSelectedDesignationForAction(null);
@@ -303,7 +311,7 @@ export default function CompanyDesignationManagementPage() {
                     submitting={submitting}
                 />
 
-                {/* Bulk Create Modal */}
+                {/* Bulk Create (Manual Batch Form) */}
                 <BulkCreateDesignationModal
                     show={bulkCreateModal.open}
                     onHide={bulkCreateModal.hide}
@@ -311,6 +319,26 @@ export default function CompanyDesignationManagementPage() {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                {/* Global Bulk Upload Modal (Excel / CSV / JSON) */}
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={designationBulkApi}
+                    company={company}
+                    can={can}
+                    title="Bulk Upload Designations"
+                    onCompleted={() => fetchDesignations(company, pageNo, pageSize, activeFilters)}
+                />
+
+                {/* Bulk Upload History Modal */}
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={designationBulkApi}
+                    company={company}
+                    title="Designation Bulk Upload History"
                 />
 
                 {/* Single Assign Employee Modal */}
