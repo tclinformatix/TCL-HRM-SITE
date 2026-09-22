@@ -1,0 +1,199 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Badge, Col, Row } from 'react-bootstrap';
+import { useParams, useRouter } from 'next/navigation';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { useModal } from '@/hooks/useModalView';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import formatDateText from '@/utils/formatDateText';
+import { showToast } from '@/utils/toast';
+
+import { companyDepartmentApi } from '../utils/companyDepartmentApi';
+import EditCompanyDepartmentModal from '../modals/EditCompanyDepartmentModal';
+
+const FEATURE_NAME = 'company-department';
+
+export default function CompanyDepartmentDetailsPage() {
+    const params = useParams();
+    const router = useRouter();
+    const departmentId = params?.id;
+
+    // 1. RBAC Permissions
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view', 'update', 'delete', 'audit-view',
+    ]);
+
+    // 2. States & Modals
+    const [details, setDetails] = useState(null);
+    const [pageLoading, setPageLoading] = useState(true);
+    const [submitting, setSubmitting] = useState(false);
+    const editModal = useModal();
+
+    // 3. Dropdown Utils for Edit Modal
+    const [companies, setCompanies] = useState([]);
+
+    const loadDetails = useCallback(async () => {
+        if (!departmentId) return;
+        setPageLoading(true);
+        try {
+            const data = await companyDepartmentApi.getById(departmentId);
+            setDetails(data);
+        } catch (err) {
+            showToast(err.message || 'Failed to load department details.', 'danger');
+        } finally {
+            setPageLoading(false);
+        }
+    }, [departmentId]);
+
+    const loadUtils = useCallback(async () => {
+        try {
+            const staticRes = await companyDepartmentApi.getUtils({ static: 'true' }).catch(() => ({}));
+            setCompanies(staticRes?.companies || []);
+        } catch (_) {}
+    }, []);
+
+    useEffect(() => {
+        loadDetails();
+        loadUtils();
+    }, [loadDetails, loadUtils]);
+
+    const handleUpdate = async (id, payload) => {
+        setSubmitting(true);
+        try {
+            await companyDepartmentApi.update(id, payload);
+            showToast('Department updated successfully.', 'success');
+            editModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to update department.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const recordActions = useRecordActions({
+        modelName: 'Company Department',
+        basePath: '/business-company/company-department',
+        deleteApiFn: companyDepartmentApi.delete,
+        historyApiFn: companyDepartmentApi.getHistory,
+        modelHistoryApiFn: companyDepartmentApi.getModelHistory,
+        recordLabel: (row) => row?.name || 'Company Department',
+        onDeleteSuccess: () => {
+            router.push('/business-company/company-department');
+        },
+    });
+
+    if (permissionsLoading || pageLoading || !details) {
+        return (
+            <LoadingComponent
+                subName="Business & Company"
+                title="Company Department Details"
+                message="Loading department details..."
+            />
+        );
+    }
+
+    const typeNames = Array.isArray(details?.department_type_names)
+        ? details.department_type_names
+        : [];
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <PageTitle title="Company Department Details" />
+
+            <DetailsPageHeader
+                record={details}
+                can={can}
+                canUpdate={can.update}
+                canDelete={can.delete}
+                api={companyDepartmentApi}
+                modelName="Company Department"
+                setIsEditing={editModal.show}
+                fallbackUrl="/business-company/company-department"
+                showDelete={can.delete}
+                onDeleteSuccess={() => router.push('/business-company/company-department')}
+                historyFetchData={() => companyDepartmentApi.getHistory(departmentId)}
+            />
+
+            <Row className="g-3">
+                {/* 1. Department Overview Card */}
+                <Col xl={12}>
+                    <DetailsCard title="Department Overview">
+                        <DetailsField label="Department Name" value={details?.name} />
+                        <DetailsField label="Department Code" value={details?.department_code || '—'} fontMonospace />
+                        <DetailsField
+                            label="Department ID Prefix"
+                            value={details?.department_id_prefix !== undefined && details?.department_id_prefix !== null ? String(details.department_id_prefix) : '—'}
+                            fontMonospace
+                        />
+                        <DetailsField label="Affiliated Company" value={details?.company_name || '—'} />
+                        <DetailsField label="Location" value={details?.location_name || '—'} />
+                        <DetailsField label="Parent Department" value={details?.parent_department_name || '—'} />
+                        <DetailsField label="Department Types">
+                            {typeNames.length > 0 ? (
+                                <div className="d-flex flex-wrap gap-1">
+                                    {typeNames.map((typeName, idx) => (
+                                        <Badge key={idx} bg="info" className="badge-soft-info fs-11 fw-normal px-2 py-0.5">
+                                            {typeName}
+                                        </Badge>
+                                    ))}
+                                </div>
+                            ) : (
+                                '—'
+                            )}
+                        </DetailsField>
+                    </DetailsCard>
+                </Col>
+
+                {/* 2. Description & Responsibilities Card */}
+                <Col xl={12}>
+                    <DetailsCard title="Description & Responsibilities">
+                        <DetailsField
+                            label="Description"
+                            xl={12}
+                            lg={12}
+                            md={12}
+                            sm={12}
+                            value={details?.description || '—'}
+                        />
+                    </DetailsCard>
+                </Col>
+
+                {/* 3. System & Audit Information Card */}
+                <Col xl={12}>
+                    <DetailsCard title="System & Audit Information">
+                        <DetailsField
+                            label="Created At"
+                            value={details?.created_at ? formatDateText(details.created_at) : '—'}
+                            fontMonospace
+                        />
+                        <DetailsField
+                            label="Last Updated"
+                            value={details?.updated_at ? formatDateText(details.updated_at) : '—'}
+                            fontMonospace
+                        />
+                    </DetailsCard>
+                </Col>
+            </Row>
+
+            {/* Edit Modal */}
+            <EditCompanyDepartmentModal
+                show={editModal.open}
+                onHide={editModal.hide}
+                onSubmit={handleUpdate}
+                record={details}
+                companies={companies}
+                submitting={submitting}
+            />
+
+            {/* Global Action Modals (Delete Confirm / Record History / Model History) */}
+            <ModuleActionModals recordActions={recordActions} />
+        </PageAccessGuard>
+    );
+}
