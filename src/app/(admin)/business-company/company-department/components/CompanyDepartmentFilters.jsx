@@ -7,6 +7,7 @@ import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import AppButton from '@/components/ui/AppButton';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const CompanyDepartmentFilters = ({
     companyOptions = [],
@@ -20,6 +21,9 @@ const CompanyDepartmentFilters = ({
     canCreate = false,
     onCreateClick = () => {},
     onBulkCreateClick = () => {},
+    can = {},
+    onBulkUpload,
+    onBulkHistory,
     canAssign = false,
     onBulkAssignClick = () => {},
     canAuditViewModel = false,
@@ -128,6 +132,12 @@ const CompanyDepartmentFilters = ({
                                 Bulk Create
                             </AppButton>
                         )}
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload || onBulkCreateClick}
+                            onHistory={onBulkHistory}
+                            disabled={utilsLoading || !company}
+                        />
                         {canAssign && (
                             <AppButton
                                 variant="outline-info"

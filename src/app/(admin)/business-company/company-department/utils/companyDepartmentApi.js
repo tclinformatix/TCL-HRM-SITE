@@ -1,5 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
+import { downloadBlobResponse, saveBlob } from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -8,6 +10,13 @@ const getJsonHeaders = () => {
     return {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
+    };
+};
+
+const getAuthOnlyHeaders = () => {
+    const token = secureTokenManager.getToken('access_token');
+    return {
+        Authorization: `Bearer ${token}`,
     };
 };
 
@@ -167,6 +176,111 @@ export const companyDepartmentApi = {
         const response = await fetch(url, { headers: getJsonHeaders() });
         return await handleApiError(response);
     },
+
+    // ── Bulk Upload Helper Endpoints ──
+    downloadTemplate: async (companyId, format = 'xlsx') => {
+        const endpointMap = {
+            xlsx: 'template/excel',
+            excel: 'template/excel',
+            csv: 'template/csv',
+            json: 'template/json',
+        };
+        const segment = endpointMap[format] || 'template/excel';
+        const url = `${API_BASE_URL}/api/business_company/company-department/${segment}/?company_id=${companyId}`;
+
+        if (format === 'json') {
+            const response = await fetch(url, { headers: getJsonHeaders() });
+            const data = await handleApiError(response);
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            saveBlob(blob, 'Department_Template.json');
+            return 'Department_Template.json';
+        }
+
+        const response = await fetch(url, { headers: getAuthOnlyHeaders() });
+        const fallbackName = format === 'csv' ? 'Department_Template.zip' : 'Department_Template.xlsx';
+        return downloadBlobResponse(response, fallbackName);
+    },
+
+    uploadBulkFile: async (companyId, file, format = 'xlsx', strictMode = false) => {
+        const endpointMap = {
+            xlsx: 'upload/excel',
+            excel: 'upload/excel',
+            csv: 'upload/csv',
+            json: 'upload/json',
+        };
+        const segment = endpointMap[format] || 'upload/excel';
+        const url = `${API_BASE_URL}/api/business_company/company-department/${segment}/`;
+
+        const formData = new FormData();
+        formData.append('company_id', companyId);
+        formData.append('file', file);
+        if (strictMode) formData.append('strict_mode', 'true');
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getAuthOnlyHeaders(),
+            body: formData,
+        });
+        return await handleApiError(response);
+    },
+
+    getJobStatus: async (jobId) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/${jobId}/status/`;
+        const response = await fetch(url, { headers: getJsonHeaders() });
+        return await handleApiError(response);
+    },
+
+    getJobRows: async (jobId, { page = 1, pageSize = 25, search = '', state = 'all' } = {}) => {
+        const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+        if (search) params.append('search', search);
+        if (state && state !== 'all') params.append('state', state);
+
+        const url = `${API_BASE_URL}/api/business_company/company-department/${jobId}/rows/?${params.toString()}`;
+        const response = await fetch(url, { headers: getJsonHeaders() });
+        return await handleApiError(response);
+    },
+
+    downloadErrorReport: async (jobId, format = 'xlsx') => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/${jobId}/error-report/?format=${format}`;
+        const response = await fetch(url, { headers: getAuthOnlyHeaders() });
+        return downloadBlobResponse(response, 'Department_Bulk_Errors.xlsx');
+    },
+
+    commitJob: async (jobId, skipInvalid = true) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/${jobId}/commit/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+            body: JSON.stringify({ skip_invalid: skipInvalid }),
+        });
+        return await handleApiError(response);
+    },
+
+    cancelJob: async (jobId) => {
+        const url = `${API_BASE_URL}/api/business_company/company-department/${jobId}/cancel/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getJsonHeaders(),
+        });
+        return await handleApiError(response);
+    },
+
+    getJobHistory: async (companyId, { page = 1, pageSize = 20 } = {}) => {
+        const params = new URLSearchParams({
+            company_id: String(companyId),
+            page: String(page),
+            page_size: String(pageSize),
+        });
+        const url = `${API_BASE_URL}/api/business_company/company-department/history/?${params.toString()}`;
+        const response = await fetch(url, { headers: getJsonHeaders() });
+        return await handleApiError(response);
+    },
 };
+
+/**
+ * Standard bulk upload client instance for Department (pointing to HRM API).
+ */
+export const departmentBulkApi = createBulkApi('/api/business_company/company-department', BaseURL);
 
 export default companyDepartmentApi;

@@ -16,12 +16,14 @@ import useDebounceSearchSync from '@/hooks/useDebounceSearchSync';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
 
-// Module-Specific API, Components, Modals, and Table Config
-import { companyDepartmentApi } from './utils/companyDepartmentApi';
+// Module API & Bulk Client
+import { companyDepartmentApi, departmentBulkApi } from './utils/companyDepartmentApi';
 import CompanyDepartmentFilters from './components/CompanyDepartmentFilters';
 import { useCompanyDepartmentTableConfig } from './hooks/useCompanyDepartmentTableConfig';
 import CreateCompanyDepartmentModal from './modals/CreateCompanyDepartmentModal';
 import BulkCreateDepartmentModal from './modals/BulkCreateDepartmentModal';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 import AssignEmployeeModal from './modals/AssignEmployeeModal';
 import BulkAssignEmployeesModal from './modals/BulkAssignEmployeesModal';
 
@@ -34,7 +36,8 @@ export default function CompanyDepartmentManagementPage() {
 
     // 1. RBAC Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
-        'view', 'create', 'update', 'delete', 'assign', 'audit-view', 'audit-view-model'
+        'view', 'create', 'update', 'delete', 'assign', 'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
     ]);
 
     // 2. Global Company Filter
@@ -139,6 +142,8 @@ export default function CompanyDepartmentManagementPage() {
     // 6. Modals & Actions Setup
     const createModal = useModal();
     const bulkCreateModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const assignModal = useModal();
     const bulkAssignModal = useModal();
     const [selectedDepartmentForAction, setSelectedDepartmentForAction] = useState(null);
@@ -261,6 +266,9 @@ export default function CompanyDepartmentManagementPage() {
                             canCreate={can.create}
                             onCreateClick={createModal.show}
                             onBulkCreateClick={bulkCreateModal.show}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                             canAssign={can.assign}
                             onBulkAssignClick={() => {
                                 setSelectedDepartmentForAction(null);
@@ -309,7 +317,7 @@ export default function CompanyDepartmentManagementPage() {
                     submitting={submitting}
                 />
 
-                {/* Bulk Create Modal */}
+                {/* Bulk Create (Manual Batch Entry Form) */}
                 <BulkCreateDepartmentModal
                     show={bulkCreateModal.open}
                     onHide={bulkCreateModal.hide}
@@ -317,6 +325,26 @@ export default function CompanyDepartmentManagementPage() {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                {/* Bulk Upload Modal (Excel / CSV / JSON) */}
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={departmentBulkApi}
+                    company={company}
+                    can={can}
+                    title="Bulk Upload Departments"
+                    onCompleted={() => fetchDepartments(company, pageNo, pageSize, activeFilters)}
+                />
+
+                {/* Bulk Upload History Modal */}
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={departmentBulkApi}
+                    company={company}
+                    title="Department Bulk Upload History"
                 />
 
                 {/* Single Assign Employee Modal */}
