@@ -226,14 +226,6 @@ export default function CompanyDepartmentManagementPage() {
         can,
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
-        onAssignEmployee: (row) => {
-            setSelectedDepartmentForAction(row);
-            assignModal.show();
-        },
-        onBulkAssignEmployees: (row) => {
-            setSelectedDepartmentForAction(row);
-            bulkAssignModal.show();
-        },
     });
 
     const handleFilterChange = (key, value) => {

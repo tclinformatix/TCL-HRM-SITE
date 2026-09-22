@@ -6,8 +6,6 @@ export const useCompanyDepartmentTableConfig = ({
     can = {},
     onView,
     onHistory,
-    onAssignEmployee,
-    onBulkAssignEmployees,
 } = {}) => {
     const columns = useMemo(
         () => [
@@ -132,22 +130,6 @@ export const useCompanyDepartmentTableConfig = ({
                 onClick: (row) => onView?.(row),
             },
             {
-                key: 'assign',
-                label: 'Assign Employee',
-                icon: 'solar:user-plus-broken',
-                variant: 'soft-primary',
-                visible: can.assign !== false,
-                onClick: (row) => onAssignEmployee?.(row),
-            },
-            {
-                key: 'bulkAssign',
-                label: 'Bulk Assign Employees',
-                icon: 'solar:users-group-two-rounded-broken',
-                variant: 'soft-success',
-                visible: can.assign !== false,
-                onClick: (row) => onBulkAssignEmployees?.(row),
-            },
-            {
                 key: 'history',
                 label: 'Record Audit History',
                 icon: 'solar:history-broken',
@@ -156,7 +138,7 @@ export const useCompanyDepartmentTableConfig = ({
                 onClick: (row) => onHistory?.(row),
             },
         ],
-        [can, onView, onHistory, onAssignEmployee, onBulkAssignEmployees]
+        [can, onView, onHistory]
     );
 
     return { columns, actions };

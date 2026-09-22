@@ -89,7 +89,9 @@ const AssignEmployeeModal = ({
 
     const handleCompanyChange = (newCompanyId) => {
         setSelectedCompany(newCompanyId);
-        setSelectedDepartment('');
+        if (!targetDepartment) {
+            setSelectedDepartment('');
+        }
         setSelectedEmployee('');
         setSelectedDesignation('');
         loadLookups(newCompanyId);
@@ -148,7 +150,7 @@ const AssignEmployeeModal = ({
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Target Company */}
-                    <Col md={6}>
+                    <Col md={targetDepartment ? 12 : 6}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}
@@ -162,31 +164,33 @@ const AssignEmployeeModal = ({
                         )}
                     </Col>
 
-                    {/* Target Department */}
-                    <Col md={6}>
-                        <UniversalSearchableDropdown
-                            label="Target Department"
-                            options={departmentOptions}
-                            value={selectedDepartment}
-                            onChange={(e) => {
-                                setSelectedDepartment(e.target.value);
-                                if (errors.department) {
-                                    setErrors((prev) => {
-                                        const next = { ...prev };
-                                        delete next.department;
-                                        return next;
-                                    });
-                                }
-                            }}
-                            placeholder="Select Target Department"
-                            showIcon={false}
-                            required={true}
-                            disabled={submitting || !selectedCompany || Boolean(targetDepartment?.id)}
-                        />
-                        {errors.department && (
-                            <small className="text-danger d-block mt-1">{errors.department}</small>
-                        )}
-                    </Col>
+                    {/* Target Department - hidden when passed internally */}
+                    {!targetDepartment && (
+                        <Col md={6}>
+                            <UniversalSearchableDropdown
+                                label="Target Department"
+                                options={departmentOptions}
+                                value={selectedDepartment}
+                                onChange={(e) => {
+                                    setSelectedDepartment(e.target.value);
+                                    if (errors.department) {
+                                        setErrors((prev) => {
+                                            const next = { ...prev };
+                                            delete next.department;
+                                            return next;
+                                        });
+                                    }
+                                }}
+                                placeholder="Select Target Department"
+                                showIcon={false}
+                                required={true}
+                                disabled={submitting || !selectedCompany || Boolean(targetDepartment?.id)}
+                            />
+                            {errors.department && (
+                                <small className="text-danger d-block mt-1">{errors.department}</small>
+                            )}
+                        </Col>
+                    )}
 
                     {/* Employee Selector */}
                     <Col md={6}>

@@ -110,7 +110,9 @@ const BulkAssignEmployeesModal = ({
 
     const handleCompanyChange = (newCompanyId) => {
         setSelectedCompany(newCompanyId);
-        setSelectedDepartment('');
+        if (!targetDepartment) {
+            setSelectedDepartment('');
+        }
         setSelectedDesignation('');
         setSelectedEmployeeIds([]);
         setEmployeesSearchTerm('');
@@ -232,7 +234,7 @@ const BulkAssignEmployeesModal = ({
             <Form onSubmit={handleSubmit}>
                 <Row className="g-3">
                     {/* Target Company */}
-                    <Col md={4}>
+                    <Col md={targetDepartment ? 6 : 4}>
                         <CompanyFilter
                             options={companies}
                             value={selectedCompany}
@@ -246,34 +248,36 @@ const BulkAssignEmployeesModal = ({
                         )}
                     </Col>
 
-                    {/* Target Department */}
-                    <Col md={4}>
-                        <UniversalSearchableDropdown
-                            label="Target Department"
-                            options={departmentOptions}
-                            value={selectedDepartment}
-                            onChange={(e) => {
-                                setSelectedDepartment(e.target.value);
-                                if (errors.department) {
-                                    setErrors((prev) => {
-                                        const next = { ...prev };
-                                        delete next.department;
-                                        return next;
-                                    });
-                                }
-                            }}
-                            placeholder="Select Target Department"
-                            showIcon={false}
-                            required={true}
-                            disabled={submitting || !selectedCompany || Boolean(targetDepartment?.id)}
-                        />
-                        {errors.department && (
-                            <small className="text-danger d-block mt-1">{errors.department}</small>
-                        )}
-                    </Col>
+                    {/* Target Department - hidden when passed internally */}
+                    {!targetDepartment && (
+                        <Col md={4}>
+                            <UniversalSearchableDropdown
+                                label="Target Department"
+                                options={departmentOptions}
+                                value={selectedDepartment}
+                                onChange={(e) => {
+                                    setSelectedDepartment(e.target.value);
+                                    if (errors.department) {
+                                        setErrors((prev) => {
+                                            const next = { ...prev };
+                                            delete next.department;
+                                            return next;
+                                        });
+                                    }
+                                }}
+                                placeholder="Select Target Department"
+                                showIcon={false}
+                                required={true}
+                                disabled={submitting || !selectedCompany || Boolean(targetDepartment?.id)}
+                            />
+                            {errors.department && (
+                                <small className="text-danger d-block mt-1">{errors.department}</small>
+                            )}
+                        </Col>
+                    )}
 
                     {/* New Designation (Optional) */}
-                    <Col md={4}>
+                    <Col md={targetDepartment ? 6 : 4}>
                         <UniversalSearchableDropdown
                             label="New Designation (Optional)"
                             options={designationsList}
