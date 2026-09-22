@@ -1200,6 +1200,13 @@ html
   margin: 0;
   font-size: 0.75rem;
   color: var(--bs-secondary-color, #6c757d);
+
+  // A write the far side refused. Coloured rather than merely worded, because
+  // the line it replaces was a grey tick reading "Confirmed." and somebody
+  // skimming the thread reads the tick, not the sentence.
+  &.is-error {
+    color: var(--bs-danger, #dc3545);
+  }
 }
 
 // What the lookup returned, beside what the assistant said about it. Quieter

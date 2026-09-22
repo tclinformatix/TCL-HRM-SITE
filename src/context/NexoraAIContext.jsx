@@ -317,7 +317,14 @@ export function NexoraAIProvider({ children }) {
             ...message,
             interactions: cards.map((card) =>
               card.id === data.interaction_id
-                ? { ...card, status: data.status, is_open: false }
+                ? {
+                    ...card,
+                    status: data.status,
+                    // Whether it actually happened. `status` says only that
+                    // the card was answered, which a refused write is too.
+                    outcome: data.outcome || card.outcome,
+                    is_open: false,
+                  }
                 : card,
             ),
           };

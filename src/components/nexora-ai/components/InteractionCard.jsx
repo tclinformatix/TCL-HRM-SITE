@@ -58,6 +58,10 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
   const [touched, setTouched] = useState(false);
 
   const sending = card?.status === 'sending';
+  // Answered is not the same as done. A write HRM refused settles as answered
+  // exactly like one that succeeded, so the tick and the word "Confirmed."
+  // used to appear over a leave request that was never created.
+  const failed = card?.outcome === 'failed';
   // In flight is not settled. The card is closed the moment it is clicked --
   // a confirmation button that stays live during the write is one somebody
   // presses twice -- but closed is not done, and rendering it as done would
@@ -217,8 +221,8 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
       {!!payload.references?.length && <ReferenceChips items={payload.references} />}
 
       {settled ? (
-        <p className="nexora-ai-card-settled">
-          <IconifyIcon icon="ri:check-line" className="fs-14" />
+        <p className={`nexora-ai-card-settled ${failed ? 'is-error' : ''}`}>
+          <IconifyIcon icon={failed ? 'ri:close-line' : 'ri:check-line'} className="fs-14" />
           <span>{settledLabel(card)}</span>
         </p>
       ) : (
@@ -260,6 +264,21 @@ const InteractionCard = ({ card, disabled, onRespond }) => {
  * what somebody scrolling back is trying to work out.
  */
 function settledLabel(card) {
+  // `outcome` first, because it is the only field that distinguishes a write
+  // that went through from one that did not -- both settle as `answered`.
+  switch (card.outcome) {
+    case 'failed':
+      return 'This did not go through — nothing was changed.';
+    case 'answered':
+      // The card was answered and the flow moved on to the next question.
+      // Nothing ran, so "Confirmed." would be claiming an action.
+      return 'Answered.';
+    case 'done':
+      return 'Confirmed.';
+    default:
+      break;
+  }
+
   switch (card.status) {
     // Not reachable while `settled` excludes it, and handled anyway: the cost
     // of being wrong here is the panel telling somebody their leave is booked
