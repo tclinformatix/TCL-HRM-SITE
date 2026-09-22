@@ -379,7 +379,14 @@ export function NexoraAIProvider({ children }) {
     }
 
     if (event === 'error') {
-      setError(data.message);
+      // The banner is for a failure with nowhere else to go. When there is an
+      // assistant turn to pin it to, the note under that turn says it once, in
+      // the place it happened, and survives scrolling -- three renderings of
+      // one error (empty bubble, note, banner) was the panel shouting.
+      //
+      // A wait is the exception: the countdown and the shut composer belong
+      // together at the bottom of the panel, not halfway up the thread.
+      if (!ctx.assistantId() || data.retry_after) setError(data.message);
       holdOff(data.retry_after);
       setMessages((current) =>
         current.map((message) =>

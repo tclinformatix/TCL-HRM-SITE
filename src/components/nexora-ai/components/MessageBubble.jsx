@@ -47,6 +47,11 @@ const MessageBubble = ({ message, onRespond, busy }) => {
       )}
 
       <div className="nexora-ai-bubble-wrap">
+        {/* No bubble at all when there is nothing in it. A turn that failed
+            before producing a word used to render an empty rounded box above
+            the explanation of why -- which reads as the assistant having
+            replied with silence, rather than as the request having failed. */}
+        {(message.content || isStreaming || !!message.attachments?.length) && (
         <div className={`nexora-ai-bubble ${failed ? 'is-failed' : ''}`}>
           {message.content ? (
             <div className="nexora-ai-bubble-text">
@@ -71,6 +76,7 @@ const MessageBubble = ({ message, onRespond, busy }) => {
             </div>
           )}
         </div>
+        )}
 
         {/* Before the cards and the links: this is the answer, and those are
             what to do about it. */}
