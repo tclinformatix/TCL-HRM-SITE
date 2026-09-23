@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerify, onView, loadingViewId, can, staticUtils }) => {
@@ -49,13 +49,13 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
       key: 'rate_snapshot',
       label: 'Rate',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'measured_value',
       label: 'Value',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'status',

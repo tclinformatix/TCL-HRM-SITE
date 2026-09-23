@@ -126,3 +126,16 @@ $value in $theme-colors {
 .min-w-0 {
     min-width: 0 !important;
 }
+
+// Planning KPI strip
+//
+// One card, N metrics, dividers instead of gaps. The hover tint lives here
+// rather than in React state because a strip is six cells and six pieces of
+// hover state per header is noise for a 1-line effect.
+.kpi-strip-cell {
+    transition: background-color 0.15s ease-in-out;
+
+    &:hover {
+        background-color: rgba(var(--bs-primary-rgb), 0.04);
+    }
+}

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 const n = (v) => Number(v) || 0
@@ -40,7 +40,7 @@ export const usePackagesTableConfig = ({
       key: 'package_value',
       label: 'Value',
       align: 'end',
-      render: (v) => <span className="font-monospace fw-semibold">{formatAmount(n(v))}</span>,
+      render: (v) => <span className="font-monospace fw-semibold">{formatMoney(n(v))}</span>,
     },
     {
       key: 'is_back_to_back',

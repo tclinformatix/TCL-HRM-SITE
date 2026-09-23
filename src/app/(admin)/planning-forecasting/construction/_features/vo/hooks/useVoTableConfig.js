@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 const n = (v) => Number(v) || 0
@@ -50,7 +50,7 @@ export const useVoTableConfig = ({
         const val = n(v)
         return (
           <span className={val < 0 ? 'text-danger font-monospace' : 'text-success font-monospace'}>
-            {formatAmount(val)}
+            {formatMoney(val)}
           </span>
         )
       },

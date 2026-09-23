@@ -50,10 +50,14 @@ const SUB_TABS = [
   },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const StructurePage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [activeTab, setActiveTab] = useTabState('tab', 'hierarchy')
+  const [activeTab, setActiveTab] = useTabState('tab', 'hierarchy', { validTabs: SUB_TABS_KEYS })
 
   // Page permissions check
   const { loading: permissionsLoading } = useModulePermissions('planning-portfolio', ['view'])

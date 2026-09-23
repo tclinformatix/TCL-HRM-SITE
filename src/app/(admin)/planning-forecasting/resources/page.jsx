@@ -27,10 +27,14 @@ const SUB_TABS = [
   { eventKey: 'optimiser', label: 'Optimiser', icon: 'solar:magic-stick-3-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const ResourcePoolPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const [activeTab, setActiveTab] = useTabState('tab', 'resources')
+  const [activeTab, setActiveTab] = useTabState('tab', 'resources', { validTabs: SUB_TABS_KEYS })
   const can = { view: true, create: true, update: true, delete: true } // TEMP (design review)
 
   const dropdownConfig = useMemo(

@@ -20,7 +20,7 @@ import { recommendationApi } from '../utils/resourceApi'
 
 /** Optimiser — resource recommendations (generate / accept / dismiss). */
 const OptimiserTab = ({ companyId, can }) => {
-  const { can: moduleCan } = useModulePermissions('resource-optimiser')
+  const { can: moduleCan } = useModulePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   // 1. Fetch Lookups (Utils) using useModuleUtils
@@ -42,7 +42,7 @@ const OptimiserTab = ({ companyId, can }) => {
   )
 
   const statusOptions = useOpt(statusMap)
-  const taskOptions = useOpt(scheduleTasks, 'id', 'schedule__title')
+  const taskOptions = useOpt(scheduleTasks, 'id', 'label')
 
   // 2. Sync Filters with URL using useModuleFilters
   const {
@@ -97,16 +97,28 @@ const OptimiserTab = ({ companyId, can }) => {
   }, [load])
 
   const generate = () => {
+    // Generate for the task the filter is already pointing at. The API takes a
+    // `task` (and derives the window from its planned dates), but this only
+    // ever sent the company -- so every recommendation came back with a null
+    // task and null skill, and the Task and Required Skill columns the table is
+    // built around were permanently "—". With "All Tasks" selected it still
+    // ranks the whole pool, which is the API's other supported mode.
+    const scopedTask = activeFilters.task || undefined
+    const scopeLabel = scopedTask
+      ? (taskOptions.find((o) => o.value === scopedTask)?.label || 'the selected task')
+      : null
     triggerConfirm({
       actionName: 'Generate',
       variant: 'primary',
       icon: 'solar:refresh-broken',
-      message: 'Are you sure you want to generate new resource recommendations for this company?',
+      message: scopeLabel
+        ? `Are you sure you want to generate new resource recommendations for "${scopeLabel}"?`
+        : 'Are you sure you want to generate new resource recommendations for this company? Pick a task in the filters above to score candidates against that task instead.',
       onConfirm: async () => {
         setSubmitting(true)
         setGenerating(true)
         try {
-          await recommendationApi.generate(companyId, { company_id: companyId })
+          await recommendationApi.generate(companyId, { company_id: companyId, task: scopedTask })
           showToast('Recommendations generated.', 'success')
           load()
         } catch (err) {

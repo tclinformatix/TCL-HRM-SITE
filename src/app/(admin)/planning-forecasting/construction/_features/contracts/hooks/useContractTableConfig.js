@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useContractTableConfig = ({ onViewDetails, onDelete, onHistory, staticUtils }) => {
@@ -26,7 +26,7 @@ export const useContractTableConfig = ({ onViewDetails, onDelete, onHistory, sta
       key: 'contract_value',
       label: 'Value',
       align: 'end',
-      render: (v, r) => (v != null ? `${formatAmount(v)} ${r.currency_code || ''}` : '—'),
+      render: (v, r) => (v != null ? `${formatMoney(v)} ${r.currency_code || ''}` : '—'),
     },
     {
       key: 'status',

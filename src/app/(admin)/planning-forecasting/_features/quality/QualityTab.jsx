@@ -11,7 +11,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import KanbanBoard from '@/components/planning/KanbanBoard'
 import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
@@ -47,7 +47,7 @@ const SUB_TABS = [
   { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
 ]
 const QualityTab = ({ projectCode, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
+  const { loading: permissionsLoading, can } = useModulePermissions('quality-planning', [
     'view',
     'create',
     'update',
@@ -85,14 +85,14 @@ const DefectsView = ({ companyId, projectCode, can }) => {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await defectApi.list(companyId)
+      const d = await defectApi.list(companyId, { project: projectCode })
       setRows(d?.results || [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId])
+  }, [companyId, projectCode])
 
   useEffect(() => {
     load()
@@ -376,7 +376,7 @@ const NcrsView = ({ companyId, can }) => {
       <div className="d-flex justify-content-end mb-2">{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New NCR</AppButton>}</div>
       {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No non-conformance reports.</InfoAlert> : (
         <Table responsive bordered hover className="align-middle mb-0"><thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>Ref</th><th>Severity</th><th>Disposition</th><th>Status</th><th>CoNC</th><th className="text-end">Actions</th></tr></thead><tbody>
-        {rows.map((n) => (<tr key={n.id}><td className="font-monospace small">{n.ncr_ref}</td><td><Badge bg={sevColor(n.severity)} className="text-capitalize">{n.severity}</Badge></td><td className="text-capitalize">{(n.disposition || '').replace(/_/g, ' ') || '—'}</td><td><StatusBadge value={n.status} /></td><td>{n.cost_of_nonconformance != null ? formatAmount(n.cost_of_nonconformance) : '—'}</td><td className="text-end text-nowrap">{can.update && n.status !== 'closed' && <AppButton variant="soft-info" size="sm" icon="solar:clipboard-check-broken" title="Disposition" onClick={() => { setSelected(n); dispoModal.show() }} />}{can.update && n.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => act(() => ncrApi.close(n.id), 'NCR closed.')} />}</td></tr>))}
+        {rows.map((n) => (<tr key={n.id}><td className="font-monospace small">{n.ncr_ref}</td><td><Badge bg={sevColor(n.severity)} className="text-capitalize">{n.severity}</Badge></td><td className="text-capitalize">{(n.disposition || '').replace(/_/g, ' ') || '—'}</td><td><StatusBadge value={n.status} /></td><td>{n.cost_of_nonconformance != null ? formatMoney(n.cost_of_nonconformance) : '—'}</td><td className="text-end text-nowrap">{can.update && n.status !== 'closed' && <AppButton variant="soft-info" size="sm" icon="solar:clipboard-check-broken" title="Disposition" onClick={() => { setSelected(n); dispoModal.show() }} />}{can.update && n.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => act(() => ncrApi.close(n.id), 'NCR closed.')} />}</td></tr>))}
         </tbody></Table>
       )}
       <NcrModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSuccess={load} />
@@ -402,9 +402,9 @@ const NcrModal = ({ show, onHide, companyId, onSuccess }) => {
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New NCR</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><UniversalSearchableDropdown options={NCR_SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
-          <div className="mb-3"><Form.Label>Description <span className="text-danger">*</span></Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} autoFocus /></div>
-          <div><Form.Label>Non-conformity detail</Form.Label><Form.Control as="textarea" rows={2} value={form.nonconformity_detail} onChange={(e) => set('nonconformity_detail', e.target.value)} /></div>
+          <div className="mb-3"><UniversalSearchableDropdown options={NCR_SEVERITY} value={form.severity ?? ''} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+          <div className="mb-3"><Form.Label>Description <span className="text-danger">*</span></Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} autoFocus /></div>
+          <div><Form.Label>Non-conformity detail</Form.Label><Form.Control as="textarea" rows={2} value={form.nonconformity_detail ?? ''} onChange={(e) => set('nonconformity_detail', e.target.value)} /></div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Raise'}</Button></Modal.Footer>
       </Form>
@@ -464,7 +464,7 @@ const KpisView = ({ companyId, projectCode, can }) => {
       {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : (
         <>
           {concTotal != null && (
-            <Row className="g-3 mb-3"><Col md={4}><KpiStat label="Cost of Non-conformance" value={formatAmount(concTotal)} icon="solar:bill-cross-broken" variant="danger" /></Col></Row>
+            <Row className="g-3 mb-3"><Col md={4}><KpiStat label="Cost of Non-conformance" value={formatMoney(concTotal)} icon="solar:bill-cross-broken" variant="danger" /></Col></Row>
           )}
           {rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No KPIs yet. Click Compute to generate the current snapshot.</InfoAlert> : (
             <Table responsive bordered hover className="align-middle mb-0"><thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>KPI</th><th className="text-end">Value</th><th>As of</th></tr></thead><tbody>

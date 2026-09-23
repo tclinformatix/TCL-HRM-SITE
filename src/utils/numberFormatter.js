@@ -20,6 +20,16 @@ export const formatNumber = (value, options = {}) => {
 
 export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
+// Money, not quantity.
+//
+// `formatAmount` is the ERP's 3-decimal format, which is right for quantities
+// (inventory issues part-units) and wrong for currency: a contract renders as
+// "133,338,106.040 BDT", where the third decimal is a thousandth of a taka and
+// exists only because the column shares a helper with stock counts. This is the
+// same function at 2 places, so the two uses can diverge without a sweep
+// through 500-odd call sites.
+export const formatMoney = (value) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export const formatCurrency = (amount) => {
   if (amount === undefined || amount === null || amount === '') return '৳0.00'
   const val = Math.max(0, parseFloat(amount));

@@ -89,9 +89,9 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
             style={{ 
               fontSize: '10px', 
               fontWeight: '500',
-              backgroundColor: isOverdue ? 'rgba(239, 68, 68, 0.08)' : '#f1f5f9',
-              color: isOverdue ? '#ef4444' : '#475569',
-              border: isOverdue ? '1px solid rgba(239, 68, 68, 0.15)' : '1px solid #e2e8f0'
+              backgroundColor: isOverdue ? 'rgba(239, 68, 68, 0.08)' : 'var(--bs-tertiary-bg)',
+              color: isOverdue ? '#ef4444' : 'var(--bs-secondary-color)',
+              border: isOverdue ? '1px solid rgba(239, 68, 68, 0.15)' : '1px solid var(--bs-border-color)'
             }}
           >
             <Icon icon={isOverdue ? "solar:alarm-play-broken" : "solar:calendar-date-broken"} width="12" className={isOverdue ? "text-danger" : "text-secondary"} />
@@ -104,9 +104,9 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
             style={{ 
               fontSize: '10px', 
               fontWeight: '500',
-              backgroundColor: '#f1f5f9',
-              color: '#475569',
-              border: '1px solid #e2e8f0'
+              backgroundColor: 'var(--bs-tertiary-bg)',
+              color: 'var(--bs-secondary-color)',
+              border: '1px solid var(--bs-border-color)'
             }}
           >
             {defect.defect_type.replace(/_/g, ' ')}
@@ -182,9 +182,9 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
             style={{
               width: '28px',
               height: '28px',
-              backgroundColor: '#f1f5f9',
-              color: '#475569',
-              border: '1px solid #cbd5e1',
+              backgroundColor: 'var(--bs-tertiary-bg)',
+              color: 'var(--bs-secondary-color)',
+              border: '1px solid var(--bs-border-color)',
               fontSize: '10px',
               letterSpacing: '0.5px',
               flexShrink: 0,

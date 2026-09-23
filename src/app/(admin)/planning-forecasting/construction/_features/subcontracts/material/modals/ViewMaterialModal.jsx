@@ -7,11 +7,11 @@ import ModalFooter from '@/components/ui/ModalFooter'
 import { materialToScApi } from '../../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import useModulePermissions from '@/hooks/useModulePermissions'
 
 export default function ViewMaterialModal({ show, onHide, materialId }) {
-  const { loading: permissionsLoading } = useModulePermissions('construction-subcontracts')
+  const { loading: permissionsLoading } = useModulePermissions('construction-contract')
 
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -137,13 +137,13 @@ export default function ViewMaterialModal({ show, onHide, materialId }) {
                 />
                 <DetailsField
                   label="Recovered Value"
-                  value={detail.recovered_value != null ? formatAmount(detail.recovered_value) : '—'}
+                  value={detail.recovered_value != null ? formatMoney(detail.recovered_value) : '—'}
                   fontMonospace
                   className="text-success"
                 />
                 <DetailsField
                   label="Outstanding Recovery"
-                  value={detail.outstanding_recovery != null ? formatAmount(detail.outstanding_recovery) : '—'}
+                  value={detail.outstanding_recovery != null ? formatMoney(detail.outstanding_recovery) : '—'}
                   fontMonospace
                   className="fw-semibold text-warning"
                 />

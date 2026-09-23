@@ -19,7 +19,7 @@ import { wipApi } from '../../../utils/wipApi'
 
 const ReliefTab = ({ project, projectOptions, companyId }) => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('wip-relief')
+  const { loading: permissionsLoading, can } = useModulePermissions('wip')
 
   const {
     fields,

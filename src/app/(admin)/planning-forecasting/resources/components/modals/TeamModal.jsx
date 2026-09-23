@@ -73,17 +73,17 @@ export default function TeamModal({
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+              <Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
               <Form.Label>Code</Form.Label>
-              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
+              <Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" />
             </Col>
             <Col md={6}>
               <Form.Label>Lead</Form.Label>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.lead}
+                value={form.lead ?? ''}
                 onChange={(e) => set('lead', e.target.value)}
                 placeholder="Select lead employee..."
                 showIcon={false}
@@ -93,7 +93,7 @@ export default function TeamModal({
               <Form.Label>Department</Form.Label>
               <UniversalSearchableDropdown
                 options={departmentOptions}
-                value={form.department_ref}
+                value={form.department_ref ?? ''}
                 onChange={(e) => set('department_ref', e.target.value)}
                 placeholder="Select department..."
                 showIcon={false}

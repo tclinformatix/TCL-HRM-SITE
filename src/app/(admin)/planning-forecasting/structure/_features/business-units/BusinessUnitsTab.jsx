@@ -17,7 +17,7 @@ import { useBusinessUnitsTableConfig } from './hooks/useBusinessUnitsTableConfig
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function BusinessUnitsTab({ companyId }) {
-  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-business-units')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-portfolio')
 
   const {
     page,

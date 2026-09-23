@@ -5,7 +5,7 @@ import AiInsightsHubView from '../_features/ai-insights/AiInsightsHubView'
 
 export default function ProjectAiInsightsHubPage() {
   return (
-    <PageAccessGuard featureName="project-ai-insights" requiredAction="view">
+    <PageAccessGuard featureName='pf-ai' requiredAction="view">
       <AiInsightsHubView />
     </PageAccessGuard>
   )

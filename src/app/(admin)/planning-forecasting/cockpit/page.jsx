@@ -5,6 +5,7 @@ import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import Button from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 
 import KpiStat from '@/components/planning/KpiStat'
@@ -134,12 +135,22 @@ const CockpitPage = () => {
         setTier4(true)
         setPortfolios(
           t4.portfolios.map((p) => ({
+            // Carry the whole row: the card renders code/status/owner and the
+            // headline KPIs, and dropping them here made every card read
+            // "Status: — / Unassigned" no matter what the data said.
             portfolio: {
               id: p.portfolio_id,
               name: p.name,
+              code: p.code,
+              status: p.status,
+              owner_name: p.owner_name,
             },
             health: p.health,
             rag: p.rag,
+            headline: p.headline,
+            projectCount: p.project_count,
+            programCount: p.program_count,
+            asOfDate: p.as_of_date,
           }))
         )
         return
@@ -238,14 +249,16 @@ const CockpitPage = () => {
           <div className="p-3 mb-3 rounded-2 border border-info-subtle bg-info-subtle bg-opacity-20 d-flex align-items-center gap-3 shadow-none">
             <IconifyIcon icon="solar:info-square-bold-duotone" className="text-info fs-18 flex-shrink-0" />
             <div className="flex-grow-1 fs-13 text-muted">
-              Showing <strong className="text-dark fw-semibold">structure-only health</strong> (portfolio RAG rollups). Full KPI bundle lights up once the Tier 4 engine ships.
+              Showing <strong className="text-dark fw-semibold">structure-only health</strong>. Schedule and cost
+              indices appear once a project in this portfolio has a baseline and an approved budget —
+              open a project and run <strong className="text-dark fw-semibold">Refresh</strong> to compute them.
             </div>
           </div>
         )}
 
         {/* Top KPI Metrics Cards */}
-        <Row className="g-3 mb-4">
-          <Col xs={12} sm={6} lg={3}>
+        <Row className="g-2 mb-3">
+          <Col xs={6} md={3}>
             <KpiStat
               label="Portfolios"
               value={kpis.portfolioCount}
@@ -254,7 +267,7 @@ const CockpitPage = () => {
               variant="primary"
             />
           </Col>
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={6} md={3}>
             <KpiStat
               label="Projects"
               value={kpis.projectCount}
@@ -263,7 +276,7 @@ const CockpitPage = () => {
               variant="info"
             />
           </Col>
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={6} md={3}>
             <KpiStat
               label="On Track"
               value={kpis.onTrack}
@@ -272,7 +285,7 @@ const CockpitPage = () => {
               variant="success"
             />
           </Col>
-          <Col xs={12} sm={6} lg={3}>
+          <Col xs={6} md={3}>
             <KpiStat
               label="At Risk / Off"
               value={kpis.atRisk}
@@ -287,12 +300,35 @@ const CockpitPage = () => {
         <Row className="g-3">
           {/* Left Column: Portfolios Overview */}
           <Col lg={8}>
-            <div className="d-flex align-items-center justify-content-between mb-3 mt-1">
+            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
               <div className="d-flex align-items-center gap-2">
                 <h6 className="fw-bold text-dark mb-0 fs-15">Portfolios Overview</h6>
                 <span className="badge bg-secondary-subtle text-secondary border rounded-pill fs-11 px-2 py-0.5">
                   {portfolios.length}
                 </span>
+              </div>
+              {/* The grid/list switch belongs next to the list it switches. */}
+              <div className="btn-group btn-group-sm border rounded" role="group" aria-label="View mode">
+                <Button
+                  variant={viewMode === 'grid' ? 'primary' : 'light'}
+                  className="px-2 d-inline-flex align-items-center gap-1"
+                  onClick={() => setViewMode('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  title="Grid view"
+                  style={{ height: 28 }}>
+                  <IconifyIcon icon="solar:widget-2-linear" className="fs-13" />
+                  <span className="fs-12">Grid</span>
+                </Button>
+                <Button
+                  variant={viewMode === 'list' ? 'primary' : 'light'}
+                  className="px-2 d-inline-flex align-items-center gap-1"
+                  onClick={() => setViewMode('list')}
+                  aria-pressed={viewMode === 'list'}
+                  title="List view"
+                  style={{ height: 28 }}>
+                  <IconifyIcon icon="solar:list-linear" className="fs-13" />
+                  <span className="fs-12">List</span>
+                </Button>
               </div>
             </div>
 
@@ -332,8 +368,10 @@ const CockpitPage = () => {
             ) : viewMode === 'grid' ? (
               <Row className="g-3">
                 {portfolios.map((item) => (
-                  <Col md={6} key={item.portfolio.id}>
-                    <PortfolioCard portfolioItem={item} viewMode="grid" />
+                  // One portfolio gets the full column instead of leaving an
+                  // empty half; two or more tile 2-up from md.
+                  <Col md={portfolios.length === 1 ? 12 : 6} key={item.portfolio.id}>
+                    <PortfolioCard portfolioItem={item} viewMode="grid" stretch={portfolios.length > 1} />
                   </Col>
                 ))}
               </Row>
@@ -348,7 +386,7 @@ const CockpitPage = () => {
 
           {/* Right Column: AI Insights, Approvals, Quick Links */}
           <Col lg={4}>
-            <div className="d-flex align-items-center justify-content-between mb-3 mt-1">
+            <div className="d-flex align-items-center justify-content-between mb-2">
               <h6 className="fw-bold text-dark mb-0 fs-15">Insights &amp; Actions</h6>
             </div>
 
@@ -365,10 +403,13 @@ const CockpitPage = () => {
             {/* My Approvals Widget */}
             <CockpitApprovals />
 
-            {/* Quick Links Widget */}
-            <CockpitQuickLinks />
           </Col>
         </Row>
+
+        {/* Planning suite navigation reads as a full-width launcher rather than
+            a tall tail on the right column — which was what stretched the
+            portfolio column to match it and left a band of empty space. */}
+        <CockpitQuickLinks />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

@@ -52,14 +52,14 @@ export default function EditBudgetModal({ show, onHide, budget, budgetClassOptio
         <Modal.Body>
           <div className="mb-3">
             <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
+            <Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus />
           </div>
           <div className="mb-3">
-            <UniversalSearchableDropdown options={budgetClassOptions} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption />
+            <UniversalSearchableDropdown options={budgetClassOptions} value={form.budget_class ?? ''} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption />
           </div>
           <div>
             <Form.Label>Description</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+            <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
           </div>
         </Modal.Body>
         <ModalFooter

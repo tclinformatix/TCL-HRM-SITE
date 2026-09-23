@@ -5,9 +5,12 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import TableView from '@/components/table/TableView'
 import { useMilestonesTableConfig } from '../hooks/useMilestonesTableConfig'
+import MilestoneTimeline from './MilestoneTimeline'
 
 const MilestonesTab = ({
   can,
+  schedule,
+  projectCode,
   setEditingMilestone,
   milestoneModal,
   milestones = [],
@@ -53,6 +56,8 @@ const MilestonesTab = ({
           />
         </div>
       </div>
+      <MilestoneTimeline milestones={milestones} schedule={schedule} projectCode={projectCode} />
+
       <TableView
         data={milestones}
         columns={columns}

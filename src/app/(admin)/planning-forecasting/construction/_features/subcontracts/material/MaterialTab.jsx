@@ -19,7 +19,7 @@ import EditMaterialModal from './modals/EditMaterialModal'
 import ViewMaterialModal from './modals/ViewMaterialModal'
 
 const MaterialTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-material')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
 
   const {
     fields,

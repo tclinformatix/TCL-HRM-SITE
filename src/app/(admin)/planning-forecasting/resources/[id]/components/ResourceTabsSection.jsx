@@ -13,8 +13,12 @@ const SUB_TABS = [
   { eventKey: 'availability', label: 'Availability', icon: 'solar:calendar-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 export default function ResourceTabsSection({ resource, can }) {
-  const [activeTab, setActiveTab] = useTabState('tab', 'skills')
+  const [activeTab, setActiveTab] = useTabState('tab', 'skills', { validTabs: SUB_TABS_KEYS })
 
   if (!resource) return null
 

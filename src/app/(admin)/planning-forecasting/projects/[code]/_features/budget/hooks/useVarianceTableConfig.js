@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useVarianceTableConfig = () => {
   const getRowLabel = (v) => {
@@ -27,19 +27,19 @@ export const useVarianceTableConfig = () => {
         key: 'planned_base',
         label: 'Planned',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'committed_base',
         label: 'Committed',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'actual_base',
         label: 'Actual',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'variance_base',
@@ -47,7 +47,7 @@ export const useVarianceTableConfig = () => {
         align: 'end',
         render: (val) => (
           <span className={`fw-semibold ${Number(val) < 0 ? 'text-danger' : 'text-success'}`}>
-            {formatAmount(val || 0)}
+            {formatMoney(val || 0)}
           </span>
         ),
       },

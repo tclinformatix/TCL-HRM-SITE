@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
@@ -35,13 +35,13 @@ export const useIpcTableConfig = ({
       key: 'gross_work_value',
       label: 'Gross Work Value',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'net_certified_amount',
       label: 'Net Certified Amount',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'status',

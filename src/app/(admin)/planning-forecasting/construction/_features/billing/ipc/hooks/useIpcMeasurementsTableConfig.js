@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 
 export const useIpcMeasurementsTableConfig = () => {
   const columns = useMemo(() => [
@@ -23,7 +23,7 @@ export const useIpcMeasurementsTableConfig = () => {
       key: 'billed_value',
       label: 'Billed Value',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
   ], [])
 

@@ -77,37 +77,11 @@ const CockpitFilters = ({
         </Col>
       </Row>
 
-      {/* Filter Actions */}
-      <Row className="mt-3 pt-1">
-        <Col xs={12} className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-          {/* Left: View Mode Toggle */}
-          <div className="d-flex align-items-center gap-2">
-            <span className="text-muted fs-12 fw-medium">View Mode:</span>
-            <div className="btn-group btn-group-sm border rounded" role="group">
-              <Button
-                variant={viewMode === 'grid' ? 'primary' : 'light'}
-                className="px-2.5"
-                onClick={() => onViewModeChange('grid')}
-                title="Grid View"
-                style={{ height: 32 }}
-              >
-                <IconifyIcon icon="solar:widget-2-linear" className="fs-14 me-1" />
-                Grid
-              </Button>
-              <Button
-                variant={viewMode === 'list' ? 'primary' : 'light'}
-                className="px-2.5"
-                onClick={() => onViewModeChange('list')}
-                title="List View"
-                style={{ height: 32 }}
-              >
-                <IconifyIcon icon="solar:list-linear" className="fs-14 me-1" />
-                List
-              </Button>
-            </div>
-          </div>
-
-          {/* Right: Actions (Reset & Refresh) */}
+      {/* Filter Actions — the grid/list switch now lives beside the list it
+          switches (see the Portfolios Overview heading), so this row carries
+          only the filter verbs instead of wrapping onto a second line. */}
+      <Row className="mt-2">
+        <Col xs={12} className="d-flex align-items-center justify-content-end flex-wrap gap-2">
           <FilterActionButtons
             className="d-flex align-items-center gap-2 p-0 m-0"
             showReset={true}
@@ -133,6 +107,7 @@ const CockpitFilters = ({
           </FilterActionButtons>
         </Col>
       </Row>
+
     </FilterContainer>
   )
 }

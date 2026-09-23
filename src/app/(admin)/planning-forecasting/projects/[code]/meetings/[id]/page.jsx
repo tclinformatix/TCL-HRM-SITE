@@ -67,7 +67,7 @@ export default function MeetingDetailPage() {
     }
   }, [modelHistoryModal, recordHistoryModal])
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
+  const { loading: permissionsLoading, can } = useModulePermissions('stakeholder-management', [
     'view',
     'create',
     'update',
@@ -130,7 +130,7 @@ export default function MeetingDetailPage() {
   }, [projectCode])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&subTab=meetings`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&sub_tab=meetings`)
   }
 
   // Lookup human-readable values
@@ -210,7 +210,7 @@ export default function MeetingDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-stakeholder" requiredAction="view">
+    <PageAccessGuard featureName='stakeholder-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"

@@ -17,16 +17,16 @@ import PostReceiptModal from './modals/PostReceiptModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { ipcApi } from '../../../utils/constructionApi'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 const IpcTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('billing-ipc', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing', [
     'view',
     'create',
     'update',
     'delete',
     'post',
-    'submit',
+    'certify',
     'audit-view',
     'audit-view-model',
   ])
@@ -224,7 +224,7 @@ export const Amount = ({ label, value, sign = '', bold = false }) => {
       <span className="text-muted small">{label}</span>
       <span className="font-monospace">
         {sign && `${sign}`}
-        {value != null ? formatAmount(value) : '—'}
+        {value != null ? formatMoney(value) : '—'}
       </span>
     </div>
   )

@@ -94,6 +94,13 @@ const StructureModal = ({
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!name.trim()) return showToast('Name is required.', 'danger')
+    // Portfolio.owner and Program.manager are both non-null FKs, so submitting
+    // without one 400s on the serializer. Say so here rather than letting the
+    // request fail on a field the form presented as optional.
+    if (!manager) {
+      return showToast(
+        isPortfolio ? 'Portfolio Manager is required.' : 'Program Manager is required.', 'danger')
+    }
     setSubmitting(true)
 
     try {
@@ -101,7 +108,7 @@ const StructureModal = ({
       if (isPortfolio) {
         const body = {
           name: name.trim(),
-          owner: manager || null,
+          owner: manager,
           status,
           start_date: startDate || null,
           end_date: endDate || null,
@@ -118,7 +125,7 @@ const StructureModal = ({
           portfolio: portfolio || null,
           status,
           strategic_intent: strategicIntent,
-          manager: manager || null,
+          manager: manager,
         }
         if (isEdit) {
           res = await programApi.update(record.id, body)
@@ -166,6 +173,7 @@ const StructureModal = ({
               placeholder={isPortfolio ? "Select portfolio manager..." : "Select program manager..."}
               emptyPlaceholder="Type to search employees..."
               label={isPortfolio ? "Portfolio Manager" : "Program Manager"}
+              required
               showIcon={false}
               fetchOptions={fetchEmployees}
               initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}

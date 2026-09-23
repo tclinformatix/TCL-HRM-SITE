@@ -23,6 +23,7 @@ import { calendarApi } from '../utils/calendarApi'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { WEEKDAYS, computeHours } from '../utils/calendarUtils'
 import CalendarTabsSection from '../components/CalendarTabsSection'
+import { CALENDAR_TAB_KEYS } from '../components/CalendarTabsSection'
 
 const groupDatesByMonth = (dates = []) => {
   const groups = {}
@@ -67,7 +68,7 @@ const CalendarDetailPage = () => {
     }
   )
 
-  const [activeTab, setActiveTab] = useTabState('tab', 'weekly')
+  const [activeTab, setActiveTab] = useTabState('tab', 'weekly', { validTabs: CALENDAR_TAB_KEYS })
   const [calendar, setCalendar] = useState(null)
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)

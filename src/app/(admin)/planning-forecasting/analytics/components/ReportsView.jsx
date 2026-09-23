@@ -67,6 +67,10 @@ const ResultTable = ({ result }) => {
   )
 }
 
+// The order report parameters are asked for, regardless of how jsonb hands them back.
+// Anything not listed follows, alphabetically.
+const PARAM_ORDER = ['scope_ref', 'project', 'as_of', 'report_date', 'date_from', 'date_to', 'period']
+
 const ReportsView = ({ companyId }) => {
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
@@ -144,10 +148,16 @@ const ReportsView = ({ companyId }) => {
       const res = await fetch(reportApi.exportUrl(id, fmt), { headers: getHeaders() })
       if (!res.ok) throw new Error('Export failed')
       const blob = await res.blob()
+      // The server already names the file `<code>_<scope>_<date>.<fmt>`; a
+      // download called `report_<uuid>` tells the person who opens their
+      // Downloads folder nothing at all.
+      const disposition = res.headers.get('Content-Disposition') || ''
+      const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+      const serverName = match ? decodeURIComponent(match[1].trim()) : null
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `report_${id}.${fmt}`
+      a.download = serverName || `report_${id}.${fmt}`
       document.body.appendChild(a)
       a.click()
       a.remove()
@@ -164,7 +174,20 @@ const ReportsView = ({ companyId }) => {
   }, [catalogue])
 
   const setParam = (k, v) => setParams((p) => ({ ...p, [k]: v }))
-  const schemaFields = useMemo(() => Object.entries(schema?.params_schema || {}), [schema])
+  // params_schema is a jsonb column, and Postgres stores jsonb keys sorted by length
+  // then bytewise — not in the order the provider declared them. Left alone that puts
+  // "date_to" (7 chars) above "date_from" (9), so every date-range report asked for
+  // To before From. Order the form ourselves: scope first, then the window in reading
+  // order, then everything else alphabetically.
+  const schemaFields = useMemo(() => {
+    const rank = (name) => {
+      const i = PARAM_ORDER.indexOf(name)
+      return i === -1 ? PARAM_ORDER.length : i
+    }
+    return Object.entries(schema?.params_schema || {}).sort(
+      ([a], [b]) => rank(a) - rank(b) || a.localeCompare(b),
+    )
+  }, [schema])
   const done = snapshot?.status === 'done'
   const formats = selected?.output_formats || ['json', 'csv']
 

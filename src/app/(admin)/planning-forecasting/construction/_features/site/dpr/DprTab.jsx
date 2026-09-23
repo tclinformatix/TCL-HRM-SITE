@@ -19,7 +19,7 @@ import { dprApi } from '../utils/siteApi'
 
 const DprTab = ({ companyId }) => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('site-daily-progress')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
 
   const {
     fields,

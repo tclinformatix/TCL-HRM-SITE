@@ -32,13 +32,16 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
   const submit = async (e) => {
     e.preventDefault()
     if (!form.name?.trim()) return showToast('Name is required.', 'danger')
+    // Milestone.target_date is NOT NULL -- a milestone with no date is not a
+    // milestone, and the server rejects it with a field error nobody can act on.
+    if (!form.target_date) return showToast('Target date is required.', 'danger')
     setSubmitting(true)
     try {
       const body = {
         name: form.name.trim(),
         milestone_type: form.milestone_type,
         task: form.task || null,
-        target_date: form.target_date || null,
+        target_date: form.target_date,
         is_contractual: !!form.is_contractual,
         requires_sign_off: !!form.requires_sign_off,
         penalty_clause: form.penalty_clause,
@@ -73,7 +76,7 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={milestoneTypeOptions}
-                value={form.milestone_type}
+                value={form.milestone_type ?? ''}
                 label="Type"
                 onChange={(e) => set('milestone_type', e.target.value)}
                 showIcon={false}
@@ -83,7 +86,7 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
             <Col md={6}>
               <UniversalSearchableDropdown
                 options={taskOptions}
-                value={form.task}
+                value={form.task ?? ''}
                 label="Linked Task"
                 onChange={(e) => set('task', e.target.value)}
                 placeholder="Optional"
@@ -91,7 +94,7 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
               />
             </Col>
             <Col md={6}>
-              <Form.Label>Target Date</Form.Label>
+              <Form.Label>Target Date <span className="text-danger">*</span></Form.Label>
               <UniversalDatePicker type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
             </Col>
           </Row>

@@ -13,7 +13,7 @@ import CardTabs from '@/components/ui/CardTabs'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -42,7 +42,7 @@ const SUB_TABS = [
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
 const RiskTab = ({ projectCode, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
     'view',
     'create',
     'update',
@@ -145,15 +145,15 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
-            <Col md={4}><UniversalSearchableDropdown options={RISK_TYPE} value={form.risk_type} label="Type" onChange={(e) => set('risk_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.probability_level} label="Probability" onChange={(e) => set('probability_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.impact_level} label="Impact" onChange={(e) => set('impact_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={STRATEGY} value={form.response_strategy} label="Response Strategy" onChange={(e) => set('response_strategy', e.target.value)} placeholder="None" showIcon={false} /></Col>
-            <Col md={4}><UniversalSearchableDropdown options={RISK_STATUS} value={form.status} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={4}><Form.Label>Schedule Impact (d)</Form.Label><Form.Control type="number" value={form.schedule_impact_days} onChange={(e) => set('schedule_impact_days', e.target.value)} /></Col>
-            <Col md={4}><Form.Label>Cost Impact</Form.Label><Form.Control type="number" value={form.cost_impact_amount} onChange={(e) => set('cost_impact_amount', e.target.value)} /></Col>
+            <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
+            <Col md={4}><UniversalSearchableDropdown options={RISK_TYPE} value={form.risk_type ?? ''} label="Type" onChange={(e) => set('risk_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.probability_level ?? ''} label="Probability" onChange={(e) => set('probability_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.impact_level ?? ''} label="Impact" onChange={(e) => set('impact_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={STRATEGY} value={form.response_strategy ?? ''} label="Response Strategy" onChange={(e) => set('response_strategy', e.target.value)} placeholder="None" showIcon={false} /></Col>
+            <Col md={4}><UniversalSearchableDropdown options={RISK_STATUS} value={form.status ?? ''} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={4}><Form.Label>Schedule Impact (d)</Form.Label><Form.Control type="number" value={form.schedule_impact_days ?? ''} onChange={(e) => set('schedule_impact_days', e.target.value)} /></Col>
+            <Col md={4}><Form.Label>Cost Impact</Form.Label><Form.Control type="number" value={form.cost_impact_amount ?? ''} onChange={(e) => set('cost_impact_amount', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}</Button></Modal.Footer>
@@ -599,7 +599,7 @@ const MatrixView = ({ projectCode, companyId }) => {
             <h6 className="fw-semibold d-flex align-items-center gap-2"><IconifyIcon icon="solar:bolt-broken" className="text-warning" />Exposure</h6>
             <Card className="border"><CardBody className="py-2">
               <div className="d-flex justify-content-between"><span className="text-muted small">Total schedule exposure</span><span className="fw-semibold">{exposure?.total_schedule_days ?? exposure?.total_exposure_days ?? '—'} d</span></div>
-              <div className="d-flex justify-content-between"><span className="text-muted small">Total cost exposure</span><span className="fw-semibold">{exposure?.total_cost != null ? formatAmount(exposure.total_cost) : (exposure?.total_cost_exposure != null ? formatAmount(exposure.total_cost_exposure) : '—')}</span></div>
+              <div className="d-flex justify-content-between"><span className="text-muted small">Total cost exposure</span><span className="fw-semibold">{exposure?.total_cost != null ? formatMoney(exposure.total_cost) : (exposure?.total_cost_exposure != null ? formatMoney(exposure.total_cost_exposure) : '—')}</span></div>
               <div className="d-flex justify-content-between"><span className="text-muted small">Open risks</span><span className="fw-semibold">{exposure?.open_count ?? risks.filter((r) => r.status !== 'closed').length}</span></div>
             </CardBody></Card>
             {Array.isArray(exposure?.top_risks) && exposure.top_risks.length > 0 && (
@@ -658,11 +658,11 @@ const IssueModal = ({ show, onHide, projectCode, companyId, record, onSuccess })
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">{isEdit ? 'Edit Issue' : 'New Issue'}</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
+          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
           <Row className="g-3">
-            <Col md={6}><UniversalSearchableDropdown options={SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><Form.Label>Due Date</Form.Label><UniversalDatePicker type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} /></Col>
-            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={SEVERITY} value={form.severity ?? ''} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><Form.Label>Due Date</Form.Label><UniversalDatePicker type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} /></Col>
+            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}</Button></Modal.Footer>
@@ -718,15 +718,15 @@ const ScopedLogModal = ({ show, onHide, kind, projectCode, companyId, onSuccess 
         <Modal.Body>
           {isAssumption ? (
             <>
-              <div className="mb-3"><Form.Label>Statement</Form.Label><Form.Control as="textarea" rows={2} value={form.statement} onChange={(e) => set('statement', e.target.value)} autoFocus /></div>
-              <div className="mb-3"><Form.Label>Validity</Form.Label><Form.Select value={form.validity} onChange={(e) => set('validity', e.target.value)}><option value="pending">Pending</option><option value="valid">Valid</option><option value="invalid">Invalid</option></Form.Select></div>
-              <div><Form.Label>Impact if false</Form.Label><Form.Control as="textarea" rows={2} value={form.impact_if_false} onChange={(e) => set('impact_if_false', e.target.value)} /></div>
+              <div className="mb-3"><Form.Label>Statement</Form.Label><Form.Control as="textarea" rows={2} value={form.statement ?? ''} onChange={(e) => set('statement', e.target.value)} autoFocus /></div>
+              <div className="mb-3"><Form.Label>Validity</Form.Label><Form.Select value={form.validity ?? ''} onChange={(e) => set('validity', e.target.value)}><option value="pending">Pending</option><option value="valid">Valid</option><option value="invalid">Invalid</option></Form.Select></div>
+              <div><Form.Label>Impact if false</Form.Label><Form.Control as="textarea" rows={2} value={form.impact_if_false ?? ''} onChange={(e) => set('impact_if_false', e.target.value)} /></div>
             </>
           ) : (
             <>
-              <div className="mb-3"><Form.Label>Type</Form.Label><Form.Select value={form.constraint_type} onChange={(e) => set('constraint_type', e.target.value)}><option value="time">Time</option><option value="cost">Cost</option><option value="scope">Scope</option><option value="quality">Quality</option><option value="resource">Resource</option></Form.Select></div>
-              <div className="mb-3"><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} autoFocus /></div>
-              <div><UniversalSearchableDropdown options={SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+              <div className="mb-3"><Form.Label>Type</Form.Label><Form.Select value={form.constraint_type ?? ''} onChange={(e) => set('constraint_type', e.target.value)}><option value="time">Time</option><option value="cost">Cost</option><option value="scope">Scope</option><option value="quality">Quality</option><option value="resource">Resource</option></Form.Select></div>
+              <div className="mb-3"><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} autoFocus /></div>
+              <div><UniversalSearchableDropdown options={SEVERITY} value={form.severity ?? ''} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
             </>
           )}
         </Modal.Body>
@@ -780,10 +780,10 @@ const LessonModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Capture Lesson</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
-          <div className="mb-3"><Form.Label>What happened</Form.Label><Form.Control as="textarea" rows={2} value={form.what_happened} onChange={(e) => set('what_happened', e.target.value)} /></div>
-          <div className="mb-3"><Form.Label>What to improve</Form.Label><Form.Control as="textarea" rows={2} value={form.what_to_improve} onChange={(e) => set('what_to_improve', e.target.value)} /></div>
-          <div><Form.Label>Recommendation</Form.Label><Form.Control as="textarea" rows={2} value={form.recommendation} onChange={(e) => set('recommendation', e.target.value)} /></div>
+          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
+          <div className="mb-3"><Form.Label>What happened</Form.Label><Form.Control as="textarea" rows={2} value={form.what_happened ?? ''} onChange={(e) => set('what_happened', e.target.value)} /></div>
+          <div className="mb-3"><Form.Label>What to improve</Form.Label><Form.Control as="textarea" rows={2} value={form.what_to_improve ?? ''} onChange={(e) => set('what_to_improve', e.target.value)} /></div>
+          <div><Form.Label>Recommendation</Form.Label><Form.Control as="textarea" rows={2} value={form.recommendation ?? ''} onChange={(e) => set('recommendation', e.target.value)} /></div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Save'}</Button></Modal.Footer>
       </Form>

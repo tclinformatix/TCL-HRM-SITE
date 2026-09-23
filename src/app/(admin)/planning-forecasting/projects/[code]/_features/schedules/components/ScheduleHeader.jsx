@@ -9,6 +9,47 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import formatDate from '@/utils/formatDate'
 
+/**
+ * Progress against the calendar, not progress on its own.
+ *
+ * "47% complete" is only meaningful next to how much of the planned window has
+ * gone: the tick marks today's position between planning start and end, so a
+ * fill short of the tick reads as behind at a glance, and past it as ahead.
+ */
+function ProgressVsElapsed({ schedule }) {
+  const pct = Math.max(0, Math.min(100, Number(schedule.overall_progress) || 0))
+  const start = schedule.planning_start_date ? new Date(schedule.planning_start_date) : null
+  const end = schedule.planning_end_date ? new Date(schedule.planning_end_date) : null
+  const span = start && end ? end - start : 0
+  const elapsed = span > 0
+    ? Math.max(0, Math.min(100, ((Date.now() - start) / span) * 100))
+    : null
+  const behind = elapsed !== null && pct < elapsed - 2
+
+  return (
+    <span className="d-inline-flex align-items-center gap-2" style={{ minWidth: '180px' }}>
+      <span className="position-relative flex-grow-1" style={{ minWidth: '90px' }}>
+        {/* `.progress` is display:flex and the bar takes its height from that
+            stretch, so the bar needs its own height here. */}
+        <span className="progress" style={{ height: 6 }}>
+          <span className={`progress-bar bg-${behind ? 'warning' : 'info'}`}
+            style={{ width: `${pct}%`, height: '6px' }} />
+        </span>
+        {elapsed !== null && (
+          <span
+            className="position-absolute top-0 bg-dark"
+            title={`${Math.round(elapsed)}% of the planned window has elapsed`}
+            style={{ left: `${elapsed}%`, width: '2px', height: '6px', opacity: 0.55 }}
+          />
+        )}
+      </span>
+      <span className="text-muted small text-nowrap">
+        {pct}% done{elapsed !== null && ` · ${Math.round(elapsed)}% elapsed`}
+      </span>
+    </span>
+  )
+}
+
 export default function ScheduleHeader({
   loading,
   schedules = [],
@@ -97,7 +138,7 @@ export default function ScheduleHeader({
                     {schedule.planning_end_date ? formatDate(schedule.planning_end_date) : '—'}
                   </span>
                 )}
-                <span className="text-muted small">{schedule.overall_progress ?? 0}% complete</span>
+                <ProgressVsElapsed schedule={schedule} />
               </div>
               <div className="d-flex gap-1">
                 {!isLocked && can.update && (

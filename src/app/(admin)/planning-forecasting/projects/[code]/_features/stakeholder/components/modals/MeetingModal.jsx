@@ -101,12 +101,12 @@ const MeetingModal = ({
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
+              <Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={levelOptions}
-                value={form.level}
+                value={form.level ?? ''}
                 label="Level"
                 onChange={(e) => set('level', e.target.value)}
                 showIcon={false}
@@ -118,7 +118,7 @@ const MeetingModal = ({
               <Col md={6}>
                 <UniversalSearchableDropdown
                   options={portfolioOptions}
-                  value={form.portfolio}
+                  value={form.portfolio ?? ''}
                   label="Portfolio *"
                   placeholder="Select Portfolio"
                   onChange={(e) => set('portfolio', e.target.value)}
@@ -131,7 +131,7 @@ const MeetingModal = ({
               <Col md={6}>
                 <UniversalSearchableDropdown
                   options={programOptions}
-                  value={form.program}
+                  value={form.program ?? ''}
                   label="Program *"
                   placeholder="Select Program"
                   onChange={(e) => set('program', e.target.value)}
@@ -143,7 +143,7 @@ const MeetingModal = ({
             <Col md={(form.level === 'portfolio' || form.level === 'program') ? 6 : 12}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.organizer}
+                value={form.organizer ?? ''}
                 label="Organizer"
                 placeholder="Select Organizer"
                 onChange={(e) => set('organizer', e.target.value)}
@@ -154,7 +154,7 @@ const MeetingModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={meetingTypeOptions}
-                value={form.meeting_type}
+                value={form.meeting_type ?? ''}
                 label="Type"
                 onChange={(e) => set('meeting_type', e.target.value)}
                 showIcon={false}
@@ -164,7 +164,7 @@ const MeetingModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={meetingStatusOptions}
-                value={form.status}
+                value={form.status ?? ''}
                 label="Status"
                 onChange={(e) => set('status', e.target.value)}
                 showIcon={false}
@@ -173,30 +173,30 @@ const MeetingModal = ({
             </Col>
             <Col md={4}>
               <Form.Label>Duration (min)</Form.Label>
-              <Form.Control type="number" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
+              <Form.Control type="number" value={form.duration_min ?? ''} onChange={(e) => set('duration_min', e.target.value)} />
             </Col>
 
             <Col md={6}>
               <Form.Label>Scheduled at</Form.Label>
-              <UniversalDatePicker type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />
+              <UniversalDatePicker type="datetime-local" value={form.scheduled_at ?? ''} onChange={(e) => set('scheduled_at', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Location</Form.Label>
-              <Form.Control value={form.location} onChange={(e) => set('location', e.target.value)} />
+              <Form.Control value={form.location ?? ''} onChange={(e) => set('location', e.target.value)} />
             </Col>
 
             <Col md={12}>
               <Form.Label>Link</Form.Label>
-              <Form.Control value={form.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" />
+              <Form.Control value={form.link ?? ''} onChange={(e) => set('link', e.target.value)} placeholder="https://" />
             </Col>
 
             <Col md={12}>
               <Form.Label>Agenda</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.agenda} onChange={(e) => set('agenda', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.agenda ?? ''} onChange={(e) => set('agenda', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Minutes</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.minutes} onChange={(e) => set('minutes', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.minutes ?? ''} onChange={(e) => set('minutes', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

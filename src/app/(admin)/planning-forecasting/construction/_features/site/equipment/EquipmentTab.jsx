@@ -19,7 +19,7 @@ import ViewEquipmentModal from './modals/ViewEquipmentModal'
 import { equipmentLogApi } from '../utils/siteApi'
 
 const EquipmentTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('site-equipment')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
 
   const {
     fields,
