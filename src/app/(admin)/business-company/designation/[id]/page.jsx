@@ -176,10 +176,10 @@ export default function CompanyDesignationDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Company Designation Details" />
-
             <DetailsPageHeader
                 record={details}
+                title={details?.title || 'Company Designation'}
+                subTitle={`Company: ${details?.company_name || '—'}${details?.designation_code ? ` | Code: ${details.designation_code}` : ''}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}

@@ -290,10 +290,10 @@ export default function CompanyGroupDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Company Group Details" />
-
             <DetailsPageHeader
                 record={details}
+                title={details?.name || 'Company Group'}
+                subTitle={`Group Code: ${details?.code || '—'}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}

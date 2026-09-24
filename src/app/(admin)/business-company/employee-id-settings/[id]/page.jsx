@@ -249,10 +249,10 @@ export default function EmployeeIdSettingsDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Employee ID Settings" />
-
             <DetailsPageHeader
                 record={details}
+                title={details?.company_name || 'Employee ID Settings'}
+                subTitle={`Rule: ${details?.id_format || '—'}${details?.company_prefix ? ` | Prefix: ${details.company_prefix}` : ''}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}

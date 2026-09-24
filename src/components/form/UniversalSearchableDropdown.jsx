@@ -789,7 +789,7 @@ const UniversalSearchableDropdown = ({
       {/* Control */}
       <div
         ref={controlRef}
-        className={`form-control w-100 d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-body-secondary text-muted opacity-75' : ''}`}
+        className={`form-control w-100 d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
         style={{
           minWidth: 0,
           cursor: disabled ? 'not-allowed' : 'pointer',

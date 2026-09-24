@@ -122,10 +122,10 @@ export default function CompanyLocationDetailsPage() {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <PageTitle title="Company Location Details" />
-
             <DetailsPageHeader
                 record={details}
+                title={details?.name || 'Company Location'}
+                subTitle={`Company: ${details?.company_name || '—'}${details?.location_code ? ` | Code: ${details.location_code}` : ''}`}
                 can={can}
                 canUpdate={can.update}
                 canDelete={can.delete}
