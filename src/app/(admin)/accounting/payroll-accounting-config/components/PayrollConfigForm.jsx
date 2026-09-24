@@ -36,8 +36,17 @@ const FIELD_GROUPS = [
                 required: true,
                 help: 'The salary accrual is posted here.',
             }),
-            f('disbursement_journal', 'Disbursement Journal', 'journals', {
-                help: 'Payments. Falls back to a BANK journal, then the payroll journal.',
+            f('disbursement_journal', 'Default Disbursement Journal', 'journals', {
+                help: 'Used for loan and advance payouts, and when a salary payment type has no voucher selected.',
+            }),
+            f('bank_payment_journal', 'Bank Payment Voucher', 'journals', {
+                help: 'Salary paid by bank transfer. Falls back to the default disbursement journal.',
+            }),
+            f('cash_payment_journal', 'Cash Payment Voucher', 'journals', {
+                help: 'Salary paid in cash. Falls back to the default disbursement journal.',
+            }),
+            f('cheque_payment_journal', 'Cheque Payment Voucher', 'journals', {
+                help: 'Salary paid by cheque. Falls back to the default disbursement journal.',
             }),
         ],
     },
