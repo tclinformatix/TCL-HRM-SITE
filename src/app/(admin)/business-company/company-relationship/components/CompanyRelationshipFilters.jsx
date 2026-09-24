@@ -6,6 +6,7 @@ import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { RELATIONSHIP_TYPES } from '../utils/companyRelationshipApi';
 
 const STATUS_OPTIONS = [
@@ -63,6 +64,42 @@ const CompanyRelationshipFilters = ({
 
     const handleRemoveFilter = (key) => onFilterChange(key, '');
 
+    const viewSwitcherPill = (
+        <div
+            className="d-inline-flex align-items-center p-0.5 bg-body-tertiary border rounded-pill me-auto"
+            style={{ padding: '2px', height: '34px' }}
+            role="group"
+            aria-label="View Mode Switcher"
+        >
+            <button
+                type="button"
+                className={`btn btn-sm rounded-pill d-flex align-items-center gap-1.5 px-3 border-0 transition-all ${
+                    viewMode === 'table'
+                        ? 'btn-primary shadow-sm text-white fw-semibold'
+                        : 'btn-link text-body text-decoration-none'
+                }`}
+                style={{ height: '28px', fontSize: '12px' }}
+                onClick={() => onViewModeChange('table')}
+            >
+                <IconifyIcon icon="solar:list-check-bold" className="fs-14" />
+                <span>Table View</span>
+            </button>
+            <button
+                type="button"
+                className={`btn btn-sm rounded-pill d-flex align-items-center gap-1.5 px-3 border-0 transition-all ${
+                    viewMode === 'hierarchy'
+                        ? 'btn-primary shadow-sm text-white fw-semibold'
+                        : 'btn-link text-body text-decoration-none'
+                }`}
+                style={{ height: '28px', fontSize: '12px' }}
+                onClick={() => onViewModeChange('hierarchy')}
+            >
+                <IconifyIcon icon="solar:diagram-up-bold" className="fs-14" />
+                <span>Hierarchy Tree</span>
+            </button>
+        </div>
+    );
+
     return (
         <FilterContainer
             activeFilterCount={activeFilterCount}
@@ -71,7 +108,7 @@ const CompanyRelationshipFilters = ({
         >
             <Row className="g-2 align-items-stretch">
                 {/* Global Company Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex">
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -83,7 +120,7 @@ const CompanyRelationshipFilters = ({
                 </Col>
 
                 {/* Relationship Type Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Relationship Type"
@@ -97,7 +134,7 @@ const CompanyRelationshipFilters = ({
                 </Col>
 
                 {/* Status Filter */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+                <Col xs={12} sm={6} md={4} className="d-flex">
                     <UniversalSearchableDropdown
                         className="h-100 w-100 d-flex flex-column"
                         label="Validity Status"
@@ -109,38 +146,13 @@ const CompanyRelationshipFilters = ({
                         disabled={utilsLoading}
                     />
                 </Col>
-
-                {/* View Switcher Controls */}
-                <Col xs={12} sm={6} md={4} lg={3} className="d-flex flex-column justify-content-end">
-                    <div className="btn-group w-100" role="group" aria-label="View Switcher">
-                        <button
-                            type="button"
-                            className={`btn btn-sm d-flex align-items-center justify-content-center gap-1.5 ${
-                                viewMode === 'table' ? 'btn-primary' : 'btn-outline-secondary'
-                            }`}
-                            onClick={() => onViewModeChange('table')}
-                        >
-                            <i className="ri-table-line fs-14"></i>
-                            <span>Table View</span>
-                        </button>
-                        <button
-                            type="button"
-                            className={`btn btn-sm d-flex align-items-center justify-content-center gap-1.5 ${
-                                viewMode === 'hierarchy' ? 'btn-primary' : 'btn-outline-secondary'
-                            }`}
-                            onClick={() => onViewModeChange('hierarchy')}
-                        >
-                            <i className="ri-node-tree fs-14"></i>
-                            <span>Hierarchy Tree</span>
-                        </button>
-                    </div>
-                </Col>
             </Row>
 
             {/* Action Buttons Row */}
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        preActions={viewSwitcherPill}
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Relationship"
