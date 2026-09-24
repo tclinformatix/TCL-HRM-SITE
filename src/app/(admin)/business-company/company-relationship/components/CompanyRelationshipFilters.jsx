@@ -26,6 +26,8 @@ const CompanyRelationshipFilters = ({
     canAuditViewModel = false,
     onOpenHistory = () => {},
     utilsLoading = false,
+    viewMode = 'table',
+    onViewModeChange = () => {},
 }) => {
     const activeFilterCount = useMemo(() => {
         return Object.entries(filters).filter(
@@ -107,6 +109,32 @@ const CompanyRelationshipFilters = ({
                         disabled={utilsLoading}
                     />
                 </Col>
+
+                {/* View Switcher Controls */}
+                <Col xs={12} sm={6} md={4} lg={3} className="d-flex flex-column justify-content-end">
+                    <div className="btn-group w-100" role="group" aria-label="View Switcher">
+                        <button
+                            type="button"
+                            className={`btn btn-sm d-flex align-items-center justify-content-center gap-1.5 ${
+                                viewMode === 'table' ? 'btn-primary' : 'btn-outline-secondary'
+                            }`}
+                            onClick={() => onViewModeChange('table')}
+                        >
+                            <i className="ri-table-line fs-14"></i>
+                            <span>Table View</span>
+                        </button>
+                        <button
+                            type="button"
+                            className={`btn btn-sm d-flex align-items-center justify-content-center gap-1.5 ${
+                                viewMode === 'hierarchy' ? 'btn-primary' : 'btn-outline-secondary'
+                            }`}
+                            onClick={() => onViewModeChange('hierarchy')}
+                        >
+                            <i className="ri-node-tree fs-14"></i>
+                            <span>Hierarchy Tree</span>
+                        </button>
+                    </div>
+                </Col>
             </Row>
 
             {/* Action Buttons Row */}
@@ -130,3 +158,4 @@ const CompanyRelationshipFilters = ({
 };
 
 export default CompanyRelationshipFilters;
+

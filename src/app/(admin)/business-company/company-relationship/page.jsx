@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast';
 // Module-Specific API, Components, Modals, and Table Config
 import { companyRelationshipApi, RELATIONSHIP_TYPES } from './utils/companyRelationshipApi';
 import CompanyRelationshipFilters from './components/CompanyRelationshipFilters';
+import CompanyRelationshipHierarchyTree from './components/CompanyRelationshipHierarchyTree';
 import { useCompanyRelationshipTableConfig } from './hooks/useCompanyRelationshipTableConfig';
 import CreateCompanyRelationshipModal from './modals/CreateCompanyRelationshipModal';
 import EditCompanyRelationshipModal from './modals/EditCompanyRelationshipModal';
@@ -48,6 +49,7 @@ export default function CompanyRelationshipManagementPage() {
     // 3. Static Utils Metadata (Relationship Types)
     const [utilsLoading, setUtilsLoading] = useState(true);
     const [typeChoices, setTypeChoices] = useState(RELATIONSHIP_TYPES);
+    const [viewMode, setViewMode] = useState('table'); // 'table' | 'hierarchy'
 
     const loadUtils = useCallback(async () => {
         setUtilsLoading(true);
@@ -164,6 +166,11 @@ export default function CompanyRelationshipManagementPage() {
     const { columns, actions } = useCompanyRelationshipTableConfig({
         can,
         onView: recordActions.handleView,
+        onEdit: (row) => {
+            setActiveRecord(row);
+            editModal.show();
+        },
+        onDelete: recordActions.handleDelete,
         onHistory: recordActions.recordHistoryModal.show,
     });
 
@@ -201,33 +208,43 @@ export default function CompanyRelationshipManagementPage() {
                             canAuditViewModel={can.auditViewModel}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={utilsLoading || initLoading}
+                            viewMode={viewMode}
+                            onViewModeChange={setViewMode}
                         />
 
-                        <SmartTableSection
-                            title="Inter-Company Relationships"
-                            titleIcon="solar:link-bold-duotone"
-                            data={relationships}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            searchPlaceholder="Search by company name, relationship type, or terms..."
-                            pagination={pagination}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) =>
-                                patchUrl({
-                                    page_size: String(size),
-                                    page: '1',
-                                })
-                            }
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
-                            company={company}
-                            onRowClick={recordActions.handleView}
-                            rowClassName="entity-list-row cursor-pointer"
-                            emptyText="No company relationships found."
-                        />
+                        {viewMode === 'table' ? (
+                            <SmartTableSection
+                                title="Inter-Company Relationships"
+                                titleIcon="solar:link-bold-duotone"
+                                data={relationships}
+                                columns={columns}
+                                actions={actions}
+                                can={can}
+                                searchPlaceholder="Search by company name, relationship type, or terms..."
+                                pagination={pagination}
+                                tableLoading={tableLoading}
+                                searchText={searchText}
+                                onSearchChange={setSearchText}
+                                pageSize={pageSize}
+                                onPageSizeChange={(size) =>
+                                    patchUrl({
+                                        page_size: String(size),
+                                        page: '1',
+                                    })
+                                }
+                                onPageChange={(p) => patchUrl({ page: String(p) })}
+                                company={company}
+                                onRowClick={recordActions.handleView}
+                                rowClassName="entity-list-row cursor-pointer"
+                                emptyText="No company relationships found."
+                            />
+                        ) : (
+                            <CompanyRelationshipHierarchyTree
+                                companyId={company}
+                                companies={companies}
+                                onSelectCompany={handleCompanyChange}
+                            />
+                        )}
                     </Col>
                 </Row>
 
