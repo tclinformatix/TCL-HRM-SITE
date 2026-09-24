@@ -19,7 +19,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import formatDateText from '@/utils/formatDateText';
 import { showToast } from '@/utils/toast';
 
-import { employeeIdSettingsApi } from '../utils/employeeIdSettingsApi';
+import { employeeIdSettingsApi, extractUtilsDropdownOptions } from '../utils/employeeIdSettingsApi';
 import EditEmployeeIdSettingsModal from '../modals/EditEmployeeIdSettingsModal';
 import PreviewEmployeeIdModal from '../modals/PreviewEmployeeIdModal';
 import GenerateEmployeeIdModal from '../modals/GenerateEmployeeIdModal';
@@ -78,14 +78,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                     department: 'true',
                 }).catch(() => ({}));
 
-                const locList = (utilsRes?.locations || []).map((l) => ({
-                    value: String(l.id),
-                    label: `${l.name} ${l.location_id_prefix ? `[${l.location_id_prefix}]` : ''}`,
-                }));
-                const deptList = (utilsRes?.departments || []).map((d) => ({
-                    value: String(d.id),
-                    label: `${d.name} ${d.department_id_prefix ? `[${d.department_id_prefix}]` : ''}`,
-                }));
+                const { locations: locList, departments: deptList } = extractUtilsDropdownOptions(utilsRes);
 
                 setSandboxLocations(locList);
                 setSandboxDepartments(deptList);
@@ -355,10 +348,10 @@ export default function EmployeeIdSettingsDetailsPage() {
                 {/* 2. Embedded Live Generator & Interactive Sandbox */}
                 <Col xl={12}>
                     <Card className="border shadow-none">
-                        <Card.Header className="bg-light border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:magic-stick-3-bold-duotone" className="text-primary fs-18" />
-                                <span className="fw-semibold text-dark fs-14">Live Interactive Sandbox & Generator</span>
+                                <span className="fw-semibold text-body-emphasis fs-14">Live Interactive Sandbox & Generator</span>
                             </div>
                             <span className="text-muted fs-12">
                                 Test preview or generate next sequential ID for any branch
@@ -424,7 +417,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                             <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
                                             <div>
                                                 <span className="text-success fw-bold fs-12 text-uppercase d-block">Employee ID Generated & Assigned:</span>
-                                                <span className="fs-22 fw-bolder font-monospace text-dark tracking-wide">
+                                                <span className="fs-22 fw-bolder font-monospace text-success tracking-wide">
                                                     {sandboxGenerated.employee_id}
                                                 </span>
                                             </div>
@@ -472,10 +465,10 @@ export default function EmployeeIdSettingsDetailsPage() {
                 {details?.combinations_preview && details.combinations_preview.length > 0 && (
                     <Col xl={12}>
                         <Card className="border shadow-none">
-                            <Card.Header className="bg-light border-bottom d-flex align-items-center justify-content-between">
+                            <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between">
                                 <div className="d-flex align-items-center gap-2">
                                     <IconifyIcon icon="solar:map-point-wave-bold-duotone" className="text-primary fs-18" />
-                                    <span className="fw-semibold text-dark fs-14">Branch Combinations Preview</span>
+                                    <span className="fw-semibold text-body-emphasis fs-14">Branch Combinations Preview</span>
                                 </div>
                                 <Badge bg="secondary-subtle" className="text-secondary fs-11">
                                     {details.combinations_preview.length} Branches Sampled
@@ -494,7 +487,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                     <tbody>
                                         {details.combinations_preview.map((comb, idx) => (
                                             <tr key={idx}>
-                                                <td className="fw-semibold text-dark">{comb.location_name}</td>
+                                                <td className="fw-semibold text-body-emphasis">{comb.location_name}</td>
                                                 <td>
                                                     <Badge bg="info-subtle" className="text-info border border-info-subtle font-monospace fs-11">
                                                         {comb.location_prefix || '—'}
@@ -523,10 +516,10 @@ export default function EmployeeIdSettingsDetailsPage() {
                 {/* 4. Diagnostics & Synchronization Operations */}
                 <Col xl={12}>
                     <Card className="border shadow-none">
-                        <Card.Header className="bg-light border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <Card.Header className="bg-body-tertiary border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div className="d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:shield-check-bold-duotone" className="text-primary fs-18" />
-                                <span className="fw-semibold text-dark fs-14">Diagnostics & Synchronization Operations</span>
+                                <span className="fw-semibold text-body-emphasis fs-14">Diagnostics & Synchronization Operations</span>
                             </div>
                             <div className="d-flex gap-2">
                                 <AppButton

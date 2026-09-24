@@ -115,7 +115,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                     const paddingDisplay = row?.padding_type_display || (row?.padding_type === '0' ? 'Zero Padding' : 'No Padding');
                     return (
                         <div className="d-flex flex-column" style={{ minWidth: '150px' }}>
-                            <span className="fs-12 fw-medium text-dark">
+                            <span className="fs-12 fw-medium text-body-emphasis">
                                 {length} digits
                             </span>
                             <span className="text-muted fs-11">
@@ -134,7 +134,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                 render: (value, row) => {
                     const startNum = value ?? row?.starting_number ?? 1;
                     return (
-                        <Badge bg="dark-subtle" className="text-dark border font-monospace fs-11 px-2 py-0.5">
+                        <Badge bg="secondary-subtle" className="text-body border font-monospace fs-11 px-2 py-0.5">
                             #{startNum}
                         </Badge>
                     );
@@ -200,6 +200,14 @@ export const useEmployeeIdSettingsTableConfig = ({
                 onClick: (row) => onView?.(row),
             },
             {
+                key: 'analyze',
+                label: 'Analyze Sequence',
+                icon: 'solar:chart-square-broken',
+                variant: 'soft-warning',
+                visible: can.analysis !== false || can.view !== false,
+                onClick: (row) => onAnalyze?.(row),
+            },
+            {
                 key: 'preview',
                 label: 'Test Preview',
                 icon: 'solar:eye-scan-broken',
@@ -214,14 +222,6 @@ export const useEmployeeIdSettingsTableConfig = ({
                 variant: 'soft-success',
                 visible: can.generate !== false,
                 onClick: (row) => onGenerate?.(row),
-            },
-            {
-                key: 'analyze',
-                label: 'Analyze Sequences',
-                icon: 'solar:chart-square-broken',
-                variant: 'soft-warning',
-                visible: can.analysis !== false || can.view !== false,
-                onClick: (row) => onAnalyze?.(row),
             },
             {
                 key: 'history',

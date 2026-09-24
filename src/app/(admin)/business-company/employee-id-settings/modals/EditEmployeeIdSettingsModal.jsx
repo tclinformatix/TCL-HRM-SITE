@@ -198,10 +198,10 @@ const EditEmployeeIdSettingsModal = ({
             <Row className="g-3">
                 {/* 1. Company Info */}
                 <Col md={12}>
-                    <div className="p-2.5 rounded bg-light border d-flex align-items-center justify-content-between">
+                    <div className="p-2.5 rounded bg-body-tertiary border d-flex align-items-center justify-content-between">
                         <div>
                             <span className="text-muted fs-11 d-block">Company</span>
-                            <span className="fw-semibold text-dark fs-14">
+                            <span className="fw-semibold text-body-emphasis fs-14">
                                 {record?.company_name || '—'}
                             </span>
                         </div>
@@ -285,10 +285,10 @@ const EditEmployeeIdSettingsModal = ({
 
                 {/* 3. Prefix Segments Selection */}
                 <Col md={12}>
-                    <Form.Label className="fs-13 fw-semibold text-dark mb-1">
+                    <Form.Label className="fs-13 fw-semibold text-body-emphasis mb-1">
                         Prefix Segments to Include
                     </Form.Label>
-                    <div className="d-flex flex-wrap gap-4 p-3 rounded-3 bg-light border">
+                    <div className="d-flex flex-wrap gap-4 p-3 rounded-3 bg-body-tertiary border">
                         <Form.Check
                             type="checkbox"
                             id="edit_use_company_prefix"
@@ -416,7 +416,7 @@ const EditEmployeeIdSettingsModal = ({
 
                 {/* 6. Behavior Toggles */}
                 <Col md={12}>
-                    <div className="p-3.5 rounded-3 bg-light border d-flex flex-column gap-3">
+                    <div className="p-3.5 rounded-3 bg-body-tertiary border d-flex flex-column gap-3">
                         <Form.Check
                             type="switch"
                             id="edit_analyze_existing_ids"
@@ -439,7 +439,7 @@ const EditEmployeeIdSettingsModal = ({
                             label="Is Active"
                             checked={formData.is_active}
                             onChange={(e) => handleChange('is_active', e.target.checked)}
-                            className="fs-13 fw-semibold text-dark"
+                            className="fs-13 fw-semibold text-body-emphasis"
                         />
                     </div>
                 </Col>

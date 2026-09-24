@@ -41,14 +41,24 @@ const AnalyzeEmployeeIdModal = ({
 
             setAnalysisData(analysisRes);
 
-            const locList = (utilsRes?.locations || []).map((l) => ({
+            const rawLocations = Array.isArray(utilsRes?.locations)
+                ? utilsRes.locations
+                : (utilsRes?.locations?.results || utilsRes?.data?.locations?.results || []);
+
+            const rawDepartments = Array.isArray(utilsRes?.departments)
+                ? utilsRes.departments
+                : (utilsRes?.departments?.results || utilsRes?.data?.departments?.results || []);
+
+            const locList = rawLocations.map((l) => ({
                 value: String(l.id),
-                label: `${l.name} ${l.location_id_prefix ? `[${l.location_id_prefix}]` : ''}`,
+                label: `${l.name || l.location_name || ''} ${l.location_id_prefix || l.location_code ? `[${l.location_id_prefix || l.location_code}]` : ''}`,
             }));
-            const deptList = (utilsRes?.departments || []).map((d) => ({
+
+            const deptList = rawDepartments.map((d) => ({
                 value: String(d.id),
-                label: `${d.name} ${d.department_id_prefix ? `[${d.department_id_prefix}]` : ''}`,
+                label: `${d.name || d.department_name || ''} ${d.department_id_prefix || d.department_code ? `[${d.department_id_prefix || d.department_code}]` : ''}`,
             }));
+
             setLocations(locList);
             setDepartments(deptList);
             if (locList.length > 0) setSpecificLocId(locList[0].value);
@@ -78,7 +88,7 @@ const AnalyzeEmployeeIdModal = ({
                 location_id: specificLocId,
                 department_id: specificDeptId || undefined,
             });
-            setSpecificResult(res?.analysis || res);
+            setSpecificResult(res?.analysis || res?.data || res);
         } catch (err) {
             showToast(err.message || 'Failed to analyze specific combination.', 'danger');
         } finally {
@@ -122,10 +132,10 @@ const AnalyzeEmployeeIdModal = ({
             <Row className="g-3">
                 {/* 1. Header Context & KPI Tiles */}
                 <Col md={12}>
-                    <div className="p-2.5 rounded bg-light border d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <div className="p-2 rounded bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                         <div>
                             <span className="text-muted fs-11 d-block">Company Analyzed</span>
-                            <span className="fw-semibold text-dark fs-14">
+                            <span className="fw-semibold text-body-emphasis fs-14">
                                 {setting?.company_name || analysisData?.company_name || '—'}
                             </span>
                         </div>
@@ -138,11 +148,11 @@ const AnalyzeEmployeeIdModal = ({
                         <Col sm={4}>
                             <div className="p-2.5 rounded border bg-body d-flex align-items-center gap-3">
                                 <div className="avatar-sm rounded bg-primary-subtle text-primary d-flex align-items-center justify-content-center">
-                                    <IconifyIcon icon="solar:branchING-paths-down-broken" className="fs-20" />
+                                    <IconifyIcon icon="solar:branching-paths-down-broken" className="fs-20" />
                                 </div>
                                 <div>
                                     <span className="text-muted fs-11 d-block">Active Combinations</span>
-                                    <span className="fs-18 fw-bold text-dark">{statsSummary.totalCombos}</span>
+                                    <span className="fs-18 fw-bold text-body-emphasis">{statsSummary.totalCombos}</span>
                                 </div>
                             </div>
                         </Col>
@@ -174,8 +184,8 @@ const AnalyzeEmployeeIdModal = ({
                 {/* 2. Combinations Breakdown Table */}
                 <Col md={12}>
                     <div className="border rounded-3 overflow-hidden bg-body">
-                        <div className="p-2.5 border-bottom bg-light d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div className="fw-semibold text-dark fs-13 d-flex align-items-center gap-1.5">
+                        <div className="p-2.5 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-1.5">
                                 <IconifyIcon icon="solar:list-check-bold" className="text-primary fs-16" />
                                 Branch & Department Prefix Combinations ({filteredCombinations.length})
                             </div>
@@ -217,7 +227,7 @@ const AnalyzeEmployeeIdModal = ({
                                     ) : (
                                         filteredCombinations.map((row, idx) => (
                                             <tr key={idx}>
-                                                <td className="fw-semibold text-dark">{row.location || '—'}</td>
+                                                <td className="fw-semibold text-body-emphasis">{row.location || '—'}</td>
                                                 <td className="text-muted">{row.department || '—'}</td>
                                                 <td>
                                                     <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-11 px-2 py-0.5">
@@ -248,8 +258,8 @@ const AnalyzeEmployeeIdModal = ({
 
                 {/* 3. Deep Dive for Specific Combination */}
                 <Col md={12}>
-                    <div className="p-3 rounded-3 border bg-light">
-                        <div className="fw-semibold text-dark fs-13 mb-2 d-flex align-items-center gap-1.5">
+                    <div className="p-3 rounded-3 border bg-body-tertiary">
+                        <div className="fw-semibold text-body-emphasis fs-13 mb-2 d-flex align-items-center gap-1.5">
                             <IconifyIcon icon="solar:tuning-square-2-bold" className="text-primary fs-16" />
                             Deep Dive: Analyze Specific Branch Combination
                         </div>
@@ -289,25 +299,31 @@ const AnalyzeEmployeeIdModal = ({
                         </Row>
 
                         {specificResult && (
-                            <div className="mt-3 p-2.5 rounded bg-body border">
-                                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div className="mt-3 p-3 rounded bg-body border shadow-sm">
+                                <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
                                     <div>
-                                        <span className="text-muted fs-11 d-block">Expected Pattern Prefix:</span>
-                                        <span className="font-monospace fw-bold text-primary fs-13">
+                                        <span className="text-muted fs-11 d-block">Expected Pattern Prefix</span>
+                                        <span className="font-monospace fw-bold text-primary fs-14">
                                             {specificResult.expected_prefix || '—'}
                                         </span>
                                     </div>
-                                    <div className="d-flex gap-3">
-                                        <div>
-                                            <span className="text-muted fs-11 d-block">Highest Number:</span>
-                                            <span className="font-monospace fw-bold text-dark fs-13">
-                                                #{specificResult.max_number ?? 0}
+                                    <div className="d-flex flex-wrap align-items-center gap-3">
+                                        <div className="text-center px-2 border-end">
+                                            <span className="text-muted fs-11 d-block">Highest Sequence</span>
+                                            <span className="font-monospace fw-bold text-body-emphasis fs-14">
+                                                #{specificResult.max_number ?? specificResult.highest_sequence ?? 0}
                                             </span>
                                         </div>
-                                        <div>
-                                            <span className="text-muted fs-11 d-block">Matching Count:</span>
-                                            <span className="font-monospace fw-bold text-success fs-13">
-                                                {specificResult.matching_count ?? 0}
+                                        <div className="text-center px-2 border-end">
+                                            <span className="text-muted fs-11 d-block">Next Sequence</span>
+                                            <span className="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-12 px-2 py-0.5">
+                                                #{specificResult.next_number ?? specificResult.next_sequence ?? 1}
+                                            </span>
+                                        </div>
+                                        <div className="text-center px-2">
+                                            <span className="text-muted fs-11 d-block">Matching Profiles</span>
+                                            <span className="badge bg-success-subtle text-success border border-success-subtle font-monospace fs-12 px-2 py-0.5">
+                                                {specificResult.matching_count ?? 0} Employees
                                             </span>
                                         </div>
                                     </div>

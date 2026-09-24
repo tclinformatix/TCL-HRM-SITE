@@ -479,7 +479,7 @@ export const RowActionsDropdown = memo(({
     }
   }, [isOpen])
 
-  const getActionColors = (actionKey, isDanger) => {
+  const getActionColors = (actionKey, isDanger, action = {}) => {
     if (isDanger) {
       return {
         icon: '#ef4444',
@@ -488,6 +488,41 @@ export const RowActionsDropdown = memo(({
         textColor: isDark ? '#f87171' : '#ef4444',
       }
     }
+
+    const variant = String(action?.variant || '')
+    if (variant === 'soft-warning' || variant === 'warning') {
+      return {
+        icon: isDark ? '#fbbf24' : '#d97706',
+        badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
+        hoverBg: isDark ? 'rgba(251, 191, 36, 0.12)' : 'rgba(217, 119, 6, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (variant === 'soft-success' || variant === 'success') {
+      return {
+        icon: isDark ? '#34d399' : '#059669',
+        badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
+        hoverBg: isDark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(5, 150, 105, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (variant === 'soft-primary' || variant === 'primary') {
+      return {
+        icon: isDark ? '#818cf8' : '#4f46e5',
+        badgeBg: isDark ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.09)',
+        hoverBg: isDark ? 'rgba(129, 140, 248, 0.12)' : 'rgba(79, 70, 229, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+    if (variant === 'soft-info' || variant === 'info') {
+      return {
+        icon: isDark ? '#38bdf8' : '#0284c7',
+        badgeBg: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.09)',
+        hoverBg: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(2, 132, 199, 0.07)',
+        textColor: isDark ? '#f1f5f9' : '#0f172a',
+      }
+    }
+
     switch (actionKey) {
       case 'view':
       case 'acknowledge':
@@ -506,10 +541,11 @@ export const RowActionsDropdown = memo(({
       case 'download_pdf':
       case 'export':
       case 'exportPdf':
+      case 'preview':
         return {
-          icon: isDark ? '#a78bfa' : '#6366f1',
-          badgeBg: isDark ? 'rgba(167, 139, 250, 0.16)' : 'rgba(99, 102, 241, 0.09)',
-          hoverBg: isDark ? 'rgba(167, 139, 250, 0.12)' : 'rgba(99, 102, 241, 0.07)',
+          icon: isDark ? '#818cf8' : '#4f46e5',
+          badgeBg: isDark ? 'rgba(129, 140, 248, 0.16)' : 'rgba(79, 70, 229, 0.09)',
+          hoverBg: isDark ? 'rgba(129, 140, 248, 0.12)' : 'rgba(79, 70, 229, 0.07)',
           textColor: isDark ? '#f1f5f9' : '#0f172a',
         }
       case 'submit':
@@ -518,6 +554,7 @@ export const RowActionsDropdown = memo(({
       case 'resolve':
       case 'close':
       case 'exportExcel':
+      case 'generate':
         return {
           icon: isDark ? '#34d399' : '#059669',
           badgeBg: isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(5, 150, 105, 0.09)',
@@ -526,6 +563,7 @@ export const RowActionsDropdown = memo(({
         }
       case 'reopen':
       case 'revise':
+      case 'analyze':
         return {
           icon: isDark ? '#fbbf24' : '#d97706',
           badgeBg: isDark ? 'rgba(251, 191, 36, 0.16)' : 'rgba(217, 119, 6, 0.09)',
@@ -598,7 +636,7 @@ export const RowActionsDropdown = memo(({
       isLoading
 
     const isHovered = hoveredKey === key
-    const themeColors = getActionColors(action.key, isDanger)
+    const themeColors = getActionColors(action.key, isDanger, action)
 
     const itemBg = isHovered && !isDisabled && !isLoading ? themeColors.hoverBg : 'transparent'
     const itemColor = isHovered && !isDisabled && !isLoading

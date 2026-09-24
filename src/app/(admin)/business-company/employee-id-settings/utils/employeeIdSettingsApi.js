@@ -63,6 +63,35 @@ export const CASE_FORMAT_CHOICES = [
 ];
 
 /**
+ * Extracts and standardizes Location & Department options from utils response
+ */
+export const extractUtilsDropdownOptions = (res = {}) => {
+    const rawLocations = Array.isArray(res?.locations)
+        ? res.locations
+        : (res?.locations?.results || res?.data?.locations?.results || res?.data?.locations || []);
+
+    const rawDepartments = Array.isArray(res?.departments)
+        ? res.departments
+        : (res?.departments?.results || res?.data?.departments?.results || res?.data?.departments || []);
+
+    const locations = rawLocations.map((l) => ({
+        value: String(l.id),
+        label: `${l.name || l.location_name || ''} ${l.location_id_prefix || l.location_code ? `[${l.location_id_prefix || l.location_code}]` : ''}`.trim(),
+        name: l.name || l.location_name || '',
+        prefix: l.location_id_prefix || l.location_code || '',
+    }));
+
+    const departments = rawDepartments.map((d) => ({
+        value: String(d.id),
+        label: `${d.name || d.department_name || ''} ${d.department_id_prefix || d.department_code ? `[${d.department_id_prefix || d.department_code}]` : ''}`.trim(),
+        name: d.name || d.department_name || '',
+        prefix: d.department_id_prefix || d.department_code || '',
+    }));
+
+    return { locations, departments };
+};
+
+/**
  * Client-side Live Preview Generator Helper
  */
 export const simulateEmployeeIdPreview = (formData = {}, sampleData = {}) => {

@@ -289,10 +289,10 @@ const CreateEmployeeIdSettingsModal = ({
 
                 {/* 3. Prefix Segments Selection */}
                 <Col md={12}>
-                    <Form.Label className="fs-13 fw-semibold text-dark mb-1">
+                    <Form.Label className="fs-13 fw-semibold text-body-emphasis mb-1">
                         Prefix Segments to Include
                     </Form.Label>
-                    <div className="d-flex flex-wrap gap-4 p-3 rounded-3 bg-light border">
+                    <div className="d-flex flex-wrap gap-4 p-3 rounded-3 bg-body-tertiary border">
                         <Form.Check
                             type="checkbox"
                             id="create_use_company_prefix"
@@ -420,7 +420,7 @@ const CreateEmployeeIdSettingsModal = ({
 
                 {/* 6. Behavior Toggles */}
                 <Col md={12}>
-                    <div className="p-3.5 rounded-3 bg-light border d-flex flex-column gap-3">
+                    <div className="p-3.5 rounded-3 bg-body-tertiary border d-flex flex-column gap-3">
                         <Form.Check
                             type="switch"
                             id="create_analyze_existing_ids"
@@ -443,7 +443,7 @@ const CreateEmployeeIdSettingsModal = ({
                             label="Is Active"
                             checked={formData.is_active}
                             onChange={(e) => handleChange('is_active', e.target.checked)}
-                            className="fs-13 fw-semibold text-dark"
+                            className="fs-13 fw-semibold text-body-emphasis"
                         />
                     </div>
                 </Col>

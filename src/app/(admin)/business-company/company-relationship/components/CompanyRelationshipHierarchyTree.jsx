@@ -85,6 +85,7 @@ export default function CompanyRelationshipHierarchyTree({
                             value={String(activeCompanyId || '')}
                             onChange={(e) => handleNodeClick(e.target.value)}
                             showIcon={false}
+                            isClearable={false}
                         />
                         <AppButton
                             variant="outline-secondary"

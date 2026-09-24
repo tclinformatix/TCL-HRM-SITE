@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Row, Col, Alert, Badge } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import CopyButton from '@/components/ui/CopyButton';
 import AppButton from '@/components/ui/AppButton';
-import { employeeIdSettingsApi } from '../utils/employeeIdSettingsApi';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { employeeIdSettingsApi, extractUtilsDropdownOptions } from '../utils/employeeIdSettingsApi';
 import { showToast } from '@/utils/toast';
 
 const GenerateEmployeeIdModal = ({
@@ -35,14 +36,7 @@ const GenerateEmployeeIdModal = ({
                 location: 'true',
                 department: 'true',
             });
-            const locList = (res?.locations || []).map((l) => ({
-                value: String(l.id),
-                label: `${l.name} ${l.location_id_prefix ? `[${l.location_id_prefix}]` : ''}`,
-            }));
-            const deptList = (res?.departments || []).map((d) => ({
-                value: String(d.id),
-                label: `${d.name} ${d.department_id_prefix ? `[${d.department_id_prefix}]` : ''}`,
-            }));
+            const { locations: locList, departments: deptList } = extractUtilsDropdownOptions(res);
             setLocations(locList);
             setDepartments(deptList);
 
@@ -100,118 +94,142 @@ const GenerateEmployeeIdModal = ({
             showSubmit={false}
             cancelLabel="Close"
         >
-            <Row className="g-3">
-                {/* 1. Header Target Context */}
-                <Col md={12}>
-                    <div className="p-2.5 rounded bg-light border d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <div>
-                            <span className="text-muted fs-11 d-block">Company</span>
-                            <span className="fw-semibold text-dark fs-14">
-                                {setting?.company_name || '—'}
-                            </span>
-                        </div>
-                        <div className="d-flex align-items-center gap-2">
-                            {setting?.company_prefix && (
-                                <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-11 px-2.5 py-1">
-                                    Prefix: {setting.company_prefix}
-                                </Badge>
-                            )}
-                            <Badge bg="info-subtle" className="text-info border border-info-subtle font-monospace fs-11 px-2.5 py-1">
-                                Rule: {setting?.id_format || '—'}
-                            </Badge>
-                        </div>
+            <div className="d-flex flex-column gap-3">
+                {/* 1. Header Target Context Card */}
+                <div className="p-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-0.5">Company</span>
+                        <span className="fw-bold text-body-emphasis fs-14">
+                            {setting?.company_name || '—'}
+                        </span>
                     </div>
-                </Col>
+                    <div className="d-flex align-items-center gap-2">
+                        {setting?.company_prefix && (
+                            <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                                Prefix: {setting.company_prefix}
+                            </span>
+                        )}
+                        <span className="badge badge-soft-info border border-info border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                            Rule: {setting?.id_format || '—'}
+                        </span>
+                    </div>
+                </div>
 
                 {/* 2. Selection Controls */}
-                <Col md={6} sm={12}>
-                    <UniversalSearchableDropdown
-                        label="Location / Branch"
-                        options={locations}
-                        value={locationId}
-                        onChange={(e) => setLocationId(e.target.value)}
-                        placeholder={loadingUtils ? 'Loading locations...' : 'Select Location'}
-                        required={true}
-                        disabled={loadingUtils || locations.length === 0 || generating}
-                        showIcon={false}
-                    />
-                </Col>
+                <Row className="g-3">
+                    <Col md={6} sm={12}>
+                        <UniversalSearchableDropdown
+                            label="Location / Branch"
+                            options={locations}
+                            value={locationId}
+                            onChange={(e) => setLocationId(e.target.value)}
+                            placeholder={loadingUtils ? 'Loading locations...' : 'Select Location'}
+                            required={true}
+                            disabled={loadingUtils || locations.length === 0 || generating}
+                            showIcon={false}
+                        />
+                    </Col>
 
-                <Col md={6} sm={12}>
-                    <UniversalSearchableDropdown
-                        label="Department (Optional)"
-                        options={departments}
-                        value={departmentId}
-                        onChange={(e) => setDepartmentId(e.target.value)}
-                        placeholder={loadingUtils ? 'Loading departments...' : 'Select Department (Optional)'}
-                        disabled={loadingUtils || departments.length === 0 || generating}
-                        showIcon={false}
-                    />
-                </Col>
+                    <Col md={6} sm={12}>
+                        <UniversalSearchableDropdown
+                            label="Department (Optional)"
+                            options={departments}
+                            value={departmentId}
+                            onChange={(e) => setDepartmentId(e.target.value)}
+                            placeholder={loadingUtils ? 'Loading departments...' : 'Select Department (Optional)'}
+                            disabled={loadingUtils || departments.length === 0 || generating}
+                            showIcon={false}
+                        />
+                    </Col>
+                </Row>
 
-                <Col md={12} className="d-flex justify-content-end">
+                {/* 3. Action Button */}
+                <div className="d-flex justify-content-end">
                     <AppButton
                         variant="success"
+                        size="sm"
                         onClick={handleGenerate}
                         loading={generating}
                         disabled={!locationId || generating || loadingUtils}
                         icon="solar:magic-stick-3-bold"
+                        className="px-3"
                     >
                         Generate Employee ID
                     </AppButton>
-                </Col>
+                </div>
 
-                {/* 3. Success Output Banner */}
+                {/* 4. Polished Professional Result Section */}
                 {generatedResult && (
-                    <Col md={12}>
-                        <div
-                            className="p-3.5 rounded-3 border border-success"
-                            style={{
-                                background: 'linear-gradient(135deg, rgba(var(--bs-success-rgb), 0.08), rgba(var(--bs-success-rgb), 0.02))',
-                            }}
-                        >
-                            <div className="d-flex align-items-center justify-content-between mb-2">
-                                <div className="d-flex align-items-center gap-1.5 text-success fw-bold fs-13 text-uppercase tracking-wider">
-                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-18 text-success" />
-                                    Employee ID Generated Successfully
+                    <div className="border rounded-3 p-3 bg-body-tertiary mt-1">
+                        {/* Status Header */}
+                        <div className="d-flex align-items-center justify-content-between mb-3">
+                            <div className="d-flex align-items-center gap-2">
+                                <div
+                                    className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center"
+                                    style={{ width: 28, height: 28 }}
+                                >
+                                    <IconifyIcon icon="solar:check-circle-bold" className="fs-16 text-success" />
                                 </div>
-                                <Badge bg="success" className="font-monospace fs-11 px-2.5 py-1">
-                                    Assigned
-                                </Badge>
-                            </div>
-
-                            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 rounded bg-body border shadow-sm my-2">
-                                <div className="d-flex flex-column">
-                                    <span className="text-muted fs-11 fw-medium text-uppercase">Generated Sequential ID:</span>
-                                    <span className="fs-24 fw-bolder font-monospace text-success tracking-wide">
-                                        {generatedResult.employee_id}
+                                <div>
+                                    <h6 className="mb-0 text-body-emphasis fs-13 fw-semibold">
+                                        Sequential ID Generated
+                                    </h6>
+                                    <span className="text-muted fs-11">
+                                        Assigned and ready to use
                                     </span>
                                 </div>
-                                <div className="d-flex align-items-center gap-2">
-                                    <CopyButton
-                                        text={generatedResult.employee_id}
-                                        label="Generated Employee ID"
-                                    />
-                                </div>
                             </div>
-
-                            <div className="d-flex flex-wrap gap-3 pt-2 text-muted fs-12">
-                                <div>
-                                    <span className="fw-medium text-dark">Location:</span> {generatedResult.location || '—'}
-                                </div>
-                                {generatedResult.department && (
-                                    <div>
-                                        <span className="fw-medium text-dark">Department:</span> {generatedResult.department}
-                                    </div>
-                                )}
-                                <div>
-                                    <span className="fw-medium text-dark">Company:</span> {generatedResult.company || '—'}
-                                </div>
-                            </div>
+                            <StatusBadge value="assigned" />
                         </div>
-                    </Col>
+
+                        {/* Primary Generated ID Card */}
+                        <div className="bg-body border rounded-3 p-3 mb-3 d-flex align-items-center justify-content-between shadow-sm">
+                            <div>
+                                <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">
+                                    Generated ID
+                                </span>
+                                <span className="fs-22 fw-bold font-monospace text-success tracking-wide">
+                                    {generatedResult.employee_id}
+                                </span>
+                            </div>
+                            <CopyButton
+                                text={generatedResult.employee_id}
+                                label="Generated Employee ID"
+                            />
+                        </div>
+
+                        {/* Structured Metadata Grid */}
+                        <div className="border-top pt-2.5">
+                            <Row className="g-2">
+                                <Col xs={12} sm={4}>
+                                    <div className="d-flex flex-column">
+                                        <span className="text-muted fs-11 mb-0.5">Location</span>
+                                        <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.location || ''}>
+                                            {generatedResult.location || '—'}
+                                        </span>
+                                    </div>
+                                </Col>
+                                <Col xs={12} sm={4}>
+                                    <div className="d-flex flex-column">
+                                        <span className="text-muted fs-11 mb-0.5">Department</span>
+                                        <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.department || ''}>
+                                            {generatedResult.department || 'All / General'}
+                                        </span>
+                                    </div>
+                                </Col>
+                                <Col xs={12} sm={4}>
+                                    <div className="d-flex flex-column">
+                                        <span className="text-muted fs-11 mb-0.5">Company</span>
+                                        <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.company || setting?.company_name || ''}>
+                                            {generatedResult.company || setting?.company_name || '—'}
+                                        </span>
+                                    </div>
+                                </Col>
+                            </Row>
+                        </div>
+                    </div>
                 )}
-            </Row>
+            </div>
         </AppModal>
     );
 };
