@@ -80,7 +80,7 @@ const PayrollDisbursementModal = ({
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA')) // local today, not UTC
   const [payment, setPayment] = useState({ method: 'BANK', cheque_mode: 'CONSOLIDATED' })
   // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
   // Keyed by the stringified id so a numeric id from one caller and a string from another
@@ -623,7 +623,7 @@ const PayrollDisbursementModal = ({
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
               />
-              <Form.Text muted>The date the disbursement voucher is posted under.</Form.Text>
+              <Form.Text muted>Becomes the voucher date: the ledger date the disbursement voucher posts on, and the month its voucher number is issued in.</Form.Text>
             </Col>
             {/* Narration only. Picking a *tracked* advice happens on the Employees step,
                 because doing it here — after the batch was chosen — is what let the

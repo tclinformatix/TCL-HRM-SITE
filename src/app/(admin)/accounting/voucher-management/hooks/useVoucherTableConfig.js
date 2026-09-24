@@ -19,16 +19,17 @@ export const useVoucherTableConfig = ({
         render: (v) => <span className="font-monospace text-secondary">{v || '--'}</span>,
       },
       {
-        key: 'created_at',
-        label: 'Created Date',
+        // JournalEntry.date is the voucher date — the date the entry hits the
+        // ledger and the month its voucher number is issued in.
+        key: 'date',
+        label: 'Voucher Date',
         align: 'center',
         render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
       },
       {
-        // JournalEntry.date is the posting date — the date the entry hits the
-        // ledger — as distinct from created_at above.
-        key: 'date',
-        label: 'Posting Date',
+        // When the voucher was keyed in; kept for audit and never edited.
+        key: 'created_at',
+        label: 'Created Date',
         align: 'center',
         render: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '—'),
       },
