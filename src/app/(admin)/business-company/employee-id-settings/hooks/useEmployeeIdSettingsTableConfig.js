@@ -31,7 +31,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                             {prefix && (
                                 <Badge
                                     bg="primary-subtle"
-                                    className="text-primary border border-primary-subtle font-monospace fs-11 px-2 py-0.5"
+                                    className="text-primary border border-primary-subtle font-monospace fs-11 px-2 py-1"
                                     title="Company Prefix"
                                 >
                                     {prefix}
@@ -52,7 +52,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                     return (
                         <div className="d-flex flex-column" style={{ minWidth: '220px', maxWidth: '320px' }}>
                             <span
-                                className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-11 px-2.5 py-1 text-wrap text-start mb-1"
+                                className="badge bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fs-11 px-2 py-1 text-wrap text-start mb-1"
                                 style={{ wordBreak: 'break-all', display: 'inline-block', lineHeight: '1.35' }}
                             >
                                 {format || '—'}
@@ -76,7 +76,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                         <div className="d-flex flex-wrap gap-1 align-items-center" style={{ minWidth: '170px' }}>
                             <Badge
                                 bg={row?.use_company_prefix ? 'success-subtle' : 'light'}
-                                className={`fs-11 px-1.5 py-0.5 border ${row?.use_company_prefix
+                                className={`fs-11 px-2 py-1 border ${row?.use_company_prefix
                                     ? 'text-success border-success-subtle'
                                     : 'text-muted border-secondary-subtle'
                                     }`}
@@ -85,7 +85,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                             </Badge>
                             <Badge
                                 bg={row?.use_location_prefix ? 'success-subtle' : 'light'}
-                                className={`fs-11 px-1.5 py-0.5 border ${row?.use_location_prefix
+                                className={`fs-11 px-2 py-1 border ${row?.use_location_prefix
                                     ? 'text-success border-success-subtle'
                                     : 'text-muted border-secondary-subtle'
                                     }`}
@@ -94,7 +94,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                             </Badge>
                             <Badge
                                 bg={row?.use_department_prefix ? 'success-subtle' : 'light'}
-                                className={`fs-11 px-1.5 py-0.5 border ${row?.use_department_prefix
+                                className={`fs-11 px-2 py-1 border ${row?.use_department_prefix
                                     ? 'text-success border-success-subtle'
                                     : 'text-muted border-secondary-subtle'
                                     }`}
@@ -134,7 +134,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                 render: (value, row) => {
                     const startNum = value ?? row?.starting_number ?? 1;
                     return (
-                        <Badge bg="secondary-subtle" className="text-body border font-monospace fs-11 px-2 py-0.5">
+                        <Badge bg="secondary-subtle" className="text-body border font-monospace fs-11 px-2 py-1">
                             #{startNum}
                         </Badge>
                     );
@@ -149,7 +149,7 @@ export const useEmployeeIdSettingsTableConfig = ({
                 render: (value, row) => {
                     const caseLabel = row?.case_format_display || value || row?.case_format || 'UPPER';
                     return (
-                        <Badge bg="info-subtle" className="text-info border border-info-subtle fs-11 px-2 py-0.5">
+                        <Badge bg="info-subtle" className="text-info border border-info-subtle fs-11 px-2 py-1">
                             {caseLabel}
                         </Badge>
                     );

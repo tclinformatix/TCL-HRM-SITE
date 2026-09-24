@@ -139,14 +139,14 @@ const AnalyzeEmployeeIdModal = ({
                                 {setting?.company_name || analysisData?.company_name || '—'}
                             </span>
                         </div>
-                        <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-11 px-2.5 py-1">
+                        <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-11 px-2 py-1">
                             Format: {setting?.id_format || '—'}
                         </Badge>
                     </div>
 
                     <Row className="g-2">
                         <Col sm={4}>
-                            <div className="p-2.5 rounded border bg-body d-flex align-items-center gap-3">
+                            <div className="p-3 rounded border bg-body d-flex align-items-center gap-3">
                                 <div className="avatar-sm rounded bg-primary-subtle text-primary d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:branching-paths-down-broken" className="fs-20" />
                                 </div>
@@ -157,7 +157,7 @@ const AnalyzeEmployeeIdModal = ({
                             </div>
                         </Col>
                         <Col sm={4}>
-                            <div className="p-2.5 rounded border bg-body d-flex align-items-center gap-3">
+                            <div className="p-3 rounded border bg-body d-flex align-items-center gap-3">
                                 <div className="avatar-sm rounded bg-success-subtle text-success d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-20" />
                                 </div>
@@ -168,7 +168,7 @@ const AnalyzeEmployeeIdModal = ({
                             </div>
                         </Col>
                         <Col sm={4}>
-                            <div className="p-2.5 rounded border bg-body d-flex align-items-center gap-3">
+                            <div className="p-3 rounded border bg-body d-flex align-items-center gap-3">
                                 <div className="avatar-sm rounded bg-warning-subtle text-warning d-flex align-items-center justify-content-center">
                                     <IconifyIcon icon="solar:sort-from-bottom-to-top-broken" className="fs-20" />
                                 </div>
@@ -184,8 +184,8 @@ const AnalyzeEmployeeIdModal = ({
                 {/* 2. Combinations Breakdown Table */}
                 <Col md={12}>
                     <div className="border rounded-3 overflow-hidden bg-body">
-                        <div className="p-2.5 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
-                            <div className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-1.5">
+                        <div className="p-3 border-bottom bg-body-tertiary d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div className="fw-semibold text-body-emphasis fs-13 d-flex align-items-center gap-2">
                                 <IconifyIcon icon="solar:list-check-bold" className="text-primary fs-16" />
                                 Branch & Department Prefix Combinations ({filteredCombinations.length})
                             </div>
@@ -230,7 +230,7 @@ const AnalyzeEmployeeIdModal = ({
                                                 <td className="fw-semibold text-body-emphasis">{row.location || '—'}</td>
                                                 <td className="text-muted">{row.department || '—'}</td>
                                                 <td>
-                                                    <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-11 px-2 py-0.5">
+                                                    <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-11 px-2 py-1">
                                                         {row.expected_prefix || '—'}
                                                     </span>
                                                 </td>
@@ -243,7 +243,7 @@ const AnalyzeEmployeeIdModal = ({
                                                     #{row.max_number ?? 0}
                                                 </td>
                                                 <td className="text-center">
-                                                    <span className="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-11 px-2 py-0.5">
+                                                    <span className="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-11 px-2 py-1">
                                                         #{row.next_number ?? 1}
                                                     </span>
                                                 </td>
@@ -259,14 +259,14 @@ const AnalyzeEmployeeIdModal = ({
                 {/* 3. Deep Dive for Specific Combination */}
                 <Col md={12}>
                     <div className="p-3 rounded-3 border bg-body-tertiary">
-                        <div className="fw-semibold text-body-emphasis fs-13 mb-2 d-flex align-items-center gap-1.5">
+                        <div className="fw-semibold text-body-emphasis fs-13 mb-2 d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:tuning-square-2-bold" className="text-primary fs-16" />
                             Deep Dive: Analyze Specific Branch Combination
                         </div>
                         <Row className="g-2 align-items-end">
                             <Col md={5} sm={6}>
                                 <UniversalSearchableDropdown
-                                    label="Location / Branch"
+                                    label="Select Branch / Location"
                                     options={locations}
                                     value={specificLocId}
                                     onChange={(e) => setSpecificLocId(e.target.value)}
@@ -276,7 +276,7 @@ const AnalyzeEmployeeIdModal = ({
                             </Col>
                             <Col md={5} sm={6}>
                                 <UniversalSearchableDropdown
-                                    label="Department (Optional)"
+                                    label="Select Department (Optional)"
                                     options={departments}
                                     value={specificDeptId}
                                     onChange={(e) => setSpecificDeptId(e.target.value)}
@@ -316,13 +316,13 @@ const AnalyzeEmployeeIdModal = ({
                                         </div>
                                         <div className="text-center px-2 border-end">
                                             <span className="text-muted fs-11 d-block">Next Sequence</span>
-                                            <span className="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-12 px-2 py-0.5">
+                                            <span className="badge bg-info-subtle text-info border border-info-subtle font-monospace fs-12 px-2 py-1">
                                                 #{specificResult.next_number ?? specificResult.next_sequence ?? 1}
                                             </span>
                                         </div>
                                         <div className="text-center px-2">
                                             <span className="text-muted fs-11 d-block">Matching Profiles</span>
-                                            <span className="badge bg-success-subtle text-success border border-success-subtle font-monospace fs-12 px-2 py-0.5">
+                                            <span className="badge bg-success-subtle text-success border border-success-subtle font-monospace fs-12 px-2 py-1">
                                                 {specificResult.matching_count ?? 0} Employees
                                             </span>
                                         </div>

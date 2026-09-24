@@ -63,9 +63,11 @@ export default function EmployeeIdSettingsDetailsPage() {
     const [validationResult, setValidationResult] = useState(null);
     const [validating, setValidating] = useState(false);
 
-    const loadDetails = useCallback(async () => {
+    const loadDetails = useCallback(async (isInitial = false) => {
         if (!settingId) return;
-        setPageLoading(true);
+        if (isInitial) {
+            setPageLoading(true);
+        }
         try {
             const data = await employeeIdSettingsApi.getById(settingId);
             setDetails(data);
@@ -82,19 +84,21 @@ export default function EmployeeIdSettingsDetailsPage() {
 
                 setSandboxLocations(locList);
                 setSandboxDepartments(deptList);
-                if (locList.length > 0) {
+                if (locList.length > 0 && isInitial) {
                     setSandboxLocId(locList[0].value);
                 }
             }
         } catch (err) {
             showToast(err.message || 'Failed to load employee ID setting details.', 'danger');
         } finally {
-            setPageLoading(false);
+            if (isInitial) {
+                setPageLoading(false);
+            }
         }
     }, [settingId]);
 
     useEffect(() => {
-        loadDetails();
+        loadDetails(true);
     }, [loadDetails]);
 
     const handleUpdate = async (id, payload) => {
@@ -103,7 +107,7 @@ export default function EmployeeIdSettingsDetailsPage() {
             await employeeIdSettingsApi.update(id, payload);
             showToast('Employee ID settings updated successfully.', 'success');
             editModal.hide();
-            await loadDetails();
+            await loadDetails(false);
         } catch (err) {
             showToast(err.message || 'Failed to update employee ID settings.', 'danger');
         } finally {
@@ -117,7 +121,7 @@ export default function EmployeeIdSettingsDetailsPage() {
         try {
             const res = await employeeIdSettingsApi.syncWithData(settingId);
             showToast(res?.message || 'Settings synchronized with database records.', 'success');
-            await loadDetails();
+            await loadDetails(false);
         } catch (err) {
             showToast(err.message || 'Failed to synchronize settings with existing data.', 'danger');
         } finally {
@@ -174,7 +178,7 @@ export default function EmployeeIdSettingsDetailsPage() {
             });
             setSandboxGenerated(res);
             showToast(`Employee ID '${res.employee_id}' generated successfully!`, 'success');
-            await loadDetails();
+            await loadDetails(false);
         } catch (err) {
             showToast(err.message || 'Failed to generate employee ID.', 'danger');
         } finally {
@@ -273,7 +277,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                         <DetailsField label="Company" value={details?.company_name || '—'} />
                         <DetailsField label="Company Prefix">
                             {details?.company_prefix ? (
-                                <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2.5 py-1">
+                                <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2 py-1">
                                     {details.company_prefix}
                                 </Badge>
                             ) : (
@@ -286,7 +290,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                             <div className="d-flex flex-wrap gap-1 align-items-center">
                                 <Badge
                                     bg={details?.use_company_prefix ? 'success-subtle' : 'light'}
-                                    className={`fs-11 px-2 py-0.5 border ${
+                                    className={`fs-11 px-2 py-1 border ${
                                         details?.use_company_prefix ? 'text-success border-success-subtle' : 'text-muted border-secondary-subtle'
                                     }`}
                                 >
@@ -294,7 +298,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                 </Badge>
                                 <Badge
                                     bg={details?.use_location_prefix ? 'success-subtle' : 'light'}
-                                    className={`fs-11 px-2 py-0.5 border ${
+                                    className={`fs-11 px-2 py-1 border ${
                                         details?.use_location_prefix ? 'text-success border-success-subtle' : 'text-muted border-secondary-subtle'
                                     }`}
                                 >
@@ -302,7 +306,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                 </Badge>
                                 <Badge
                                     bg={details?.use_department_prefix ? 'success-subtle' : 'light'}
-                                    className={`fs-11 px-2 py-0.5 border ${
+                                    className={`fs-11 px-2 py-1 border ${
                                         details?.use_department_prefix ? 'text-success border-success-subtle' : 'text-muted border-secondary-subtle'
                                     }`}
                                 >
@@ -315,7 +319,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                         <DetailsField label="Starting Number" value={`# ${details?.starting_number ?? 1}`} fontMonospace />
                         <DetailsField label="Separator" value={details?.separator ? `"${details.separator}"` : 'None (Empty)'} fontMonospace />
                         <DetailsField label="Prefix Case Style">
-                            <Badge bg="info-subtle" className="text-info border border-info-subtle fs-11 px-2 py-0.5">
+                            <Badge bg="info-subtle" className="text-info border border-info-subtle fs-11 px-2 py-1">
                                 {details?.case_format_display || details?.case_format || 'UPPERCASE'}
                             </Badge>
                         </DetailsField>
@@ -357,7 +361,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                                 Test preview or generate next sequential ID for any branch
                             </span>
                         </Card.Header>
-                        <Card.Body className="p-3.5">
+                        <Card.Body className="p-3">
                             <Row className="g-3 align-items-end">
                                 <Col md={4} sm={6}>
                                     <UniversalSearchableDropdown
@@ -406,54 +410,54 @@ export default function EmployeeIdSettingsDetailsPage() {
 
                             {/* Generated ID Banner */}
                             {sandboxGenerated && (
-                                <div
-                                    className="p-3 rounded-3 border border-success mt-3"
-                                    style={{
-                                        background: 'linear-gradient(135deg, rgba(var(--bs-success-rgb), 0.08), rgba(var(--bs-success-rgb), 0.02))',
-                                    }}
-                                >
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                        <div className="d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:check-circle-bold" className="text-success fs-20" />
-                                            <div>
-                                                <span className="text-success fw-bold fs-12 text-uppercase d-block">Employee ID Generated & Assigned:</span>
-                                                <span className="fs-22 fw-bolder font-monospace text-success tracking-wide">
-                                                    {sandboxGenerated.employee_id}
-                                                </span>
-                                            </div>
+                                <div className="mt-3 p-3 rounded-3 border bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                    <div className="d-flex align-items-center gap-2">
+                                        <div
+                                            className="avatar-xs rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center flex-shrink-0"
+                                            style={{ width: 32, height: 32 }}
+                                        >
+                                            <IconifyIcon icon="solar:check-circle-bold" className="fs-18" />
                                         </div>
-                                        <div className="d-flex align-items-center gap-2">
-                                            <CopyButton text={sandboxGenerated.employee_id} label="Generated ID" />
+                                        <div>
+                                            <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">
+                                                Generated Sequential ID
+                                            </span>
+                                            <span className="fs-18 fw-bolder font-monospace text-success tracking-wide">
+                                                {sandboxGenerated.employee_id}
+                                            </span>
                                         </div>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-2">
+                                        <StatusBadge value="assigned" />
+                                        <CopyButton text={sandboxGenerated.employee_id} label="Generated ID" />
                                     </div>
                                 </div>
                             )}
 
                             {/* Preview ID Banner */}
                             {sandboxPreview && !sandboxGenerated && (
-                                <div
-                                    className="p-3 rounded-3 border mt-3"
-                                    style={{
-                                        background: 'linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.04), rgba(var(--bs-info-rgb), 0.08))',
-                                        borderColor: 'var(--bs-primary-border-subtle)',
-                                    }}
-                                >
-                                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                        <div className="d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:eye-scan-bold" className="text-primary fs-20" />
-                                            <div>
-                                                <span className="text-primary fw-bold fs-12 text-uppercase d-block">Projected Next Employee ID:</span>
-                                                <span className="fs-22 fw-bold font-monospace text-primary tracking-wide">
-                                                    {sandboxPreview.preview_id || sandboxPreview.employee_id}
-                                                </span>
-                                            </div>
+                                <div className="mt-3 p-3 rounded-3 border bg-body-tertiary d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                    <div className="d-flex align-items-center gap-2">
+                                        <div
+                                            className="avatar-xs rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+                                            style={{ width: 32, height: 32 }}
+                                        >
+                                            <IconifyIcon icon="solar:eye-scan-bold" className="fs-18" />
                                         </div>
-                                        <div className="d-flex align-items-center gap-2">
-                                            <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2 py-1">
-                                                Sequence #{sandboxPreview.next_number ?? sandboxPreview.next_sequence_number ?? 1}
-                                            </Badge>
-                                            <CopyButton text={sandboxPreview.preview_id || sandboxPreview.employee_id} label="Preview ID" />
+                                        <div>
+                                            <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">
+                                                Projected Next ID
+                                            </span>
+                                            <span className="fs-18 fw-bolder font-monospace text-primary tracking-wide">
+                                                {sandboxPreview.preview_id || sandboxPreview.employee_id}
+                                            </span>
                                         </div>
+                                    </div>
+                                    <div className="d-flex align-items-center gap-2">
+                                        <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2 py-1">
+                                            Seq #{sandboxPreview.next_number ?? sandboxPreview.next_sequence_number ?? 1}
+                                        </span>
+                                        <CopyButton text={sandboxPreview.preview_id || sandboxPreview.employee_id} label="Preview ID" />
                                     </div>
                                 </div>
                             )}
@@ -494,8 +498,8 @@ export default function EmployeeIdSettingsDetailsPage() {
                                                     </Badge>
                                                 </td>
                                                 <td>
-                                                    <div className="d-flex align-items-center gap-1.5">
-                                                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-12 px-2 py-0.5">
+                                                    <div className="d-flex align-items-center gap-2">
+                                                        <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fs-12 px-2 py-1">
                                                             {comb.preview_id || '—'}
                                                         </span>
                                                         <CopyButton text={comb.preview_id} label="Preview ID" />

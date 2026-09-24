@@ -198,7 +198,7 @@ const EditEmployeeIdSettingsModal = ({
             <Row className="g-3">
                 {/* 1. Company Info */}
                 <Col md={12}>
-                    <div className="p-2.5 rounded bg-body-tertiary border d-flex align-items-center justify-content-between">
+                    <div className="p-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between">
                         <div>
                             <span className="text-muted fs-11 d-block">Company</span>
                             <span className="fw-semibold text-body-emphasis fs-14">
@@ -206,7 +206,7 @@ const EditEmployeeIdSettingsModal = ({
                             </span>
                         </div>
                         {record?.company_prefix && (
-                            <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2.5 py-1">
+                            <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2 py-1">
                                 Prefix: {record.company_prefix}
                             </Badge>
                         )}
@@ -216,18 +216,18 @@ const EditEmployeeIdSettingsModal = ({
                 {/* 2. Interactive Live Preview Banner */}
                 <Col md={12}>
                     <div
-                        className="p-3.5 rounded-3 border"
+                        className="p-3 rounded-3 border"
                         style={{
                             background: 'linear-gradient(135deg, rgba(var(--bs-primary-rgb), 0.04), rgba(var(--bs-info-rgb), 0.08))',
                             borderColor: 'var(--bs-border-color)',
                         }}
                     >
-                        <div className="d-flex align-items-center justify-content-between mb-2.5">
-                            <div className="d-flex align-items-center gap-1.5 text-primary fw-semibold fs-12 text-uppercase tracking-wider">
+                        <div className="d-flex align-items-center justify-content-between mb-2">
+                            <div className="d-flex align-items-center gap-2 text-primary fw-semibold fs-12 text-uppercase tracking-wider">
                                 <IconifyIcon icon="solar:magic-stick-3-bold-duotone" className="fs-16" />
                                 Interactive Live Sample Preview
                             </div>
-                            <Badge bg="primary" className="font-monospace fs-11 px-2.5 py-1">
+                            <Badge bg="primary" className="font-monospace fs-11 px-2 py-1">
                                 Live Simulation
                             </Badge>
                         </div>
@@ -242,7 +242,7 @@ const EditEmployeeIdSettingsModal = ({
                             <CopyButton text={livePreview} label="Sample ID" />
                         </div>
 
-                        <div className="d-flex flex-wrap gap-2 mt-2.5 pt-2 border-top fs-11 text-muted">
+                        <div className="d-flex flex-wrap gap-2 mt-2 pt-2 border-top fs-11 text-muted">
                             <span className="fw-medium">Segments:</span>
                             {formData.use_company_prefix && (
                                 <span className="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2 py-1">
@@ -416,7 +416,7 @@ const EditEmployeeIdSettingsModal = ({
 
                 {/* 6. Behavior Toggles */}
                 <Col md={12}>
-                    <div className="p-3.5 rounded-3 bg-body-tertiary border d-flex flex-column gap-3">
+                    <div className="p-3 rounded-3 bg-body-tertiary border d-flex flex-column gap-3">
                         <Form.Check
                             type="switch"
                             id="edit_analyze_existing_ids"

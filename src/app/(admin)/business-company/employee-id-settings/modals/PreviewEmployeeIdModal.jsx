@@ -95,18 +95,18 @@ const PreviewEmployeeIdModal = ({
                 {/* 1. Header Information Banner */}
                 <div className="p-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div>
-                        <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-0.5">Target Company</span>
+                        <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">Target Company</span>
                         <span className="fw-bold text-body-emphasis fs-14">
                             {setting?.company_name || '—'}
                         </span>
                     </div>
                     <div className="d-flex align-items-center gap-2">
                         {setting?.company_prefix && (
-                            <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                            <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2 py-1">
                                 Prefix: {setting.company_prefix}
                             </span>
                         )}
-                        <span className="badge badge-soft-info border border-info border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                        <span className="badge badge-soft-info border border-info border-opacity-25 font-monospace fs-11 px-2 py-1">
                             Format: {setting?.id_format || '—'}
                         </span>
                     </div>
@@ -196,11 +196,11 @@ const PreviewEmployeeIdModal = ({
                         </div>
 
                         {/* Structured Metadata Grid */}
-                        <div className="border-top pt-2.5">
+                        <div className="border-top pt-2">
                             <Row className="g-2">
                                 <Col xs={6} sm={3}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Company Prefix</span>
+                                        <span className="text-muted fs-11 mb-1">Company Prefix</span>
                                         <span className="font-monospace fw-semibold text-body-emphasis fs-12 text-truncate">
                                             {previewResult.company_prefix || setting?.company_prefix || '—'}
                                         </span>
@@ -208,7 +208,7 @@ const PreviewEmployeeIdModal = ({
                                 </Col>
                                 <Col xs={6} sm={3}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Location Prefix</span>
+                                        <span className="text-muted fs-11 mb-1">Location Prefix</span>
                                         <span className="font-monospace fw-semibold text-body-emphasis fs-12 text-truncate">
                                             {previewResult.location_prefix || '—'}
                                         </span>
@@ -216,7 +216,7 @@ const PreviewEmployeeIdModal = ({
                                 </Col>
                                 <Col xs={6} sm={3}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Dept Prefix</span>
+                                        <span className="text-muted fs-11 mb-1">Dept Prefix</span>
                                         <span className="font-monospace fw-semibold text-body-emphasis fs-12 text-truncate">
                                             {previewResult.department_prefix || '—'}
                                         </span>
@@ -224,7 +224,7 @@ const PreviewEmployeeIdModal = ({
                                 </Col>
                                 <Col xs={6} sm={3}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Next Sequence #</span>
+                                        <span className="text-muted fs-11 mb-1">Next Sequence #</span>
                                         <span className="font-monospace fw-bold text-primary fs-12">
                                             #{previewResult.next_number ?? previewResult.next_sequence_number ?? '1'}
                                         </span>

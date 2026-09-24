@@ -98,18 +98,18 @@ const GenerateEmployeeIdModal = ({
                 {/* 1. Header Target Context Card */}
                 <div className="p-3 rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div>
-                        <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-0.5">Company</span>
+                        <span className="text-muted fs-11 text-uppercase fw-semibold d-block mb-1">Company</span>
                         <span className="fw-bold text-body-emphasis fs-14">
                             {setting?.company_name || '—'}
                         </span>
                     </div>
                     <div className="d-flex align-items-center gap-2">
                         {setting?.company_prefix && (
-                            <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                            <span className="badge badge-soft-primary border border-primary border-opacity-25 font-monospace fs-11 px-2 py-1">
                                 Prefix: {setting.company_prefix}
                             </span>
                         )}
-                        <span className="badge badge-soft-info border border-info border-opacity-25 font-monospace fs-11 px-2.5 py-1">
+                        <span className="badge badge-soft-info border border-info border-opacity-25 font-monospace fs-11 px-2 py-1">
                             Rule: {setting?.id_format || '—'}
                         </span>
                     </div>
@@ -199,11 +199,11 @@ const GenerateEmployeeIdModal = ({
                         </div>
 
                         {/* Structured Metadata Grid */}
-                        <div className="border-top pt-2.5">
+                        <div className="border-top pt-2">
                             <Row className="g-2">
                                 <Col xs={12} sm={4}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Location</span>
+                                        <span className="text-muted fs-11 mb-1">Location</span>
                                         <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.location || ''}>
                                             {generatedResult.location || '—'}
                                         </span>
@@ -211,7 +211,7 @@ const GenerateEmployeeIdModal = ({
                                 </Col>
                                 <Col xs={12} sm={4}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Department</span>
+                                        <span className="text-muted fs-11 mb-1">Department</span>
                                         <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.department || ''}>
                                             {generatedResult.department || 'All / General'}
                                         </span>
@@ -219,7 +219,7 @@ const GenerateEmployeeIdModal = ({
                                 </Col>
                                 <Col xs={12} sm={4}>
                                     <div className="d-flex flex-column">
-                                        <span className="text-muted fs-11 mb-0.5">Company</span>
+                                        <span className="text-muted fs-11 mb-1">Company</span>
                                         <span className="fw-medium text-body-emphasis fs-12 text-truncate" title={generatedResult.company || setting?.company_name || ''}>
                                             {generatedResult.company || setting?.company_name || '—'}
                                         </span>
