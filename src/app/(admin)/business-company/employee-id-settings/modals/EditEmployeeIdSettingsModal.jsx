@@ -196,11 +196,11 @@ const EditEmployeeIdSettingsModal = ({
             submitDisabled={isSubmitDisabled}
         >
             <Row className="g-3">
-                {/* 1. Affiliated Company Info */}
+                {/* 1. Company Info */}
                 <Col md={12}>
                     <div className="p-2.5 rounded bg-light border d-flex align-items-center justify-content-between">
                         <div>
-                            <span className="text-muted fs-11 d-block">Affiliated Company</span>
+                            <span className="text-muted fs-11 d-block">Company</span>
                             <span className="fw-semibold text-dark fs-14">
                                 {record?.company_name || '—'}
                             </span>

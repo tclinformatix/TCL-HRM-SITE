@@ -206,13 +206,13 @@ const CreateEmployeeIdSettingsModal = ({
             submitDisabled={isSubmitDisabled}
         >
             <Row className="g-3">
-                {/* 1. Affiliated Company */}
+                {/* 1. Company */}
                 <Col md={12}>
                     <CompanyFilter
                         options={companies}
                         value={formData.company}
                         onChange={(e) => handleChange('company', e.target.value)}
-                        label="Affiliated Company"
+                        label="Company"
                         required={true}
                     />
                 </Col>

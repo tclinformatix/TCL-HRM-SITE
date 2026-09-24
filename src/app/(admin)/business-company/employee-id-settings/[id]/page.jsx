@@ -277,7 +277,7 @@ export default function EmployeeIdSettingsDetailsPage() {
                 {/* 1. Configuration Specifications Card */}
                 <Col xl={12}>
                     <DetailsCard title="Configuration Specifications">
-                        <DetailsField label="Affiliated Company" value={details?.company_name || '—'} />
+                        <DetailsField label="Company" value={details?.company_name || '—'} />
                         <DetailsField label="Company Prefix">
                             {details?.company_prefix ? (
                                 <Badge bg="primary-subtle" className="text-primary border border-primary-subtle font-monospace fs-12 px-2.5 py-1">
