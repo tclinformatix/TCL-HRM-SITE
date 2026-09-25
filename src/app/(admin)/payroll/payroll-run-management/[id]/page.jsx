@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Row, Col, Table, Form, Spinner, Dropdown } from 'react-bootstrap';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import { Row, Col, Card, Form, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -11,7 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import DetailsCard from '@/components/details/DetailsCard';
 import PayrollVouchersCard from '@/components/accounting/PayrollVouchersCard';
 import BankAdvicesCard from '@/components/accounting/BankAdvicesCard';
 import PayrollDocumentTrace from '@/components/accounting/PayrollDocumentTrace';
@@ -19,17 +18,21 @@ import AppButton from '@/components/ui/AppButton';
 import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
-import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
-import KpiTile from '@/components/ui/KpiTile';
 import useActionConfirm from '@/hooks/useActionConfirm';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
 import { CalculateModal } from '../modals/CalculateModal';
-import PayrollDisbursementModal from '../modals/PayrollDisbursementModal';
 import GenerateBankAdviceModal from '../modals/GenerateBankAdviceModal';
+import CardTabs from '@/components/ui/CardTabs';
+import useTabState from '@/hooks/useTabState';
+import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
+import RunLifecycleStepper from '../components/RunLifecycleStepper';
+import { DisbursementCard, PayFlowCard, StatCard } from '../components/RunSummaryCards';
+import MoneyInsightsCard from '../components/MoneyInsightsCard';
+import RunProfileCard from '../components/RunProfileCard';
 import bankAdviceApi from '@/utils/bankAdviceApi';
 import { payrollPaymentSources } from '@/utils/paymentSourceApi';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
@@ -37,7 +40,6 @@ import { ExportPayrollDataModal } from '../modals/ExportPayrollDataModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
-const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const PayrollRunDetailsPage = () => {
     const params = useParams();
@@ -77,18 +79,24 @@ const PayrollRunDetailsPage = () => {
     const [calculationNotices, setCalculationNotices] = useState([]);
 
     const [finalizeLoading, setFinalizeLoading] = useState(false);
-    const [markPaidLoading, setMarkPaidLoading] = useState(false);
-    const [employeesList, setEmployeesList] = useState([]);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
-    // The company's disbursement defaults. Null until read; the modal falls back to its own
-    // sensible opening state, which is what a company with no settings row gets anyway.
-    const [disbursementSettings, setDisbursementSettings] = useState(null);
+    // Paying moved to the Payroll Disbursement page; this page only links there. Either
+    // `payroll-disbursement` or this feature's `mark-as-pay` offers the button, matching
+    // what the server accepts.
+    const { can: disbursementCan } = usePayrollDisbursementPermissions();
+    const [activeTab, setActiveTab] = useTabState('tab', 'overview', {
+        validTabs: ['overview', 'accounting', 'advices', 'exceptions'],
+    });
+    // The summary cards jump to the tab that holds their detail, and bring it into view.
+    const tabsRef = useRef(null);
+    const openTab = useCallback((key) => {
+        setActiveTab(key);
+        requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }, [setActiveTab]);
     const [rebateSearch, setRebateSearch] = useState('');
     const [loanSearch, setLoanSearch] = useState('');
     const [locationSearchQuery, setLocationSearchQuery] = useState('');
 
     const calculateModal = useModal();
-    const markPaidModal = useModal();
     const editModal = useModal();
     const exportModal = useModal();
     const locationsModal = useModal();
@@ -349,59 +357,15 @@ const PayrollRunDetailsPage = () => {
         });
     };
 
-    const handleMarkPaid = async () => {
-        setLoadingEmployees(true);
-        try {
-            // Both together: the modal needs the roster to select from and the settings to
-            // open on, and fetching them in series would show an empty method picker for as
-            // long as the roster takes on a large run.
-            //
-            // The settings read is allowed to fail on its own. It only decides what the
-            // modal opens on, and every one of those values is changeable in the modal — so
-            // losing it costs a preselection, while refusing to open the modal over it costs
-            // the payment.
-            const [data, settings] = await Promise.all([
-                payrollRunApi.fetchPayrollEmployees(requestId),
-                payrollRunApi.getDisbursementSettings(companyId).catch(() => null),
-            ]);
-            setEmployeesList(Object.entries(data || {}).map(([id, info]) => ({ id, ...info })));
-            setDisbursementSettings(settings);
-            markPaidModal.show();
-        } catch (err) {
-            showToast(err.message || 'Failed to fetch payroll employees.', 'danger');
-        } finally {
-            setLoadingEmployees(false);
-        }
-    };
-
     /**
-     * Submit the disbursement the modal assembled.
+     * Take the disburser to the Payroll Disbursement page for this run.
      *
-     * No separate confirmation step any more. The modal's own last step is the confirmation
-     * — it shows who is being paid, by what method, out of which account, and what it adds
-     * up to by method and by location — which is a great deal more informative than the
-     * "are you sure?" it replaces, and asking twice after showing that reads as a system
-     * that does not trust its own review screen.
-     *
-     * The modal stays open on failure so the whole selection, method and account choice
-     * survive the error. That matters most exactly when it fails: rebuilding a 300-employee
-     * batch by hand because the ledger rejected a cost centre is not a reasonable ask.
+     * Paying used to happen in a modal here. It moved to its own page — which lists only who
+     * is still owed, can pay part of a salary, and shows holds — so this button now opens
+     * that page on this run rather than duplicating it.
      */
-    const handleSubmitMarkPaid = async (instruction) => {
-        setMarkPaidLoading(true);
-        try {
-            await payrollRunApi.markPaid(requestId, instruction);
-            showToast('Payroll disbursed successfully.', 'success');
-            markPaidModal.hide();
-            // Reload both: disbursing posts a voucher, and the run is not marked paid unless
-            // it did, so the two always change together.
-            // Advices too: disbursing against one marks it Disbursed.
-            await Promise.all([loadDetails(), loadVouchers(), loadAdvices()]);
-        } catch (err) {
-            showToast(err.message || 'Failed to disburse payroll run.', 'danger');
-        } finally {
-            setMarkPaidLoading(false);
-        }
+    const goToDisbursement = () => {
+        router.push(`/payroll/payroll-disbursement/${requestId}?company_id=${companyId}`);
     };
 
     /**
@@ -496,14 +460,13 @@ const PayrollRunDetailsPage = () => {
      * where loan and advance already put theirs. Sitting among Calculate and Finalize
      * put the irreversible button next to the repeatable ones.
      */
-    const postActions = details?.can_mark_as_paid && can.markAsPay ? (
+    const postActions = details?.can_mark_as_paid && (can.markAsPay || disbursementCan.markAsPay) ? (
         <AppButton
             variant="primary"
             size="sm"
-            onClick={handleMarkPaid}
+            onClick={goToDisbursement}
             icon="solar:dollar-minimalistic-broken"
-            loading={markPaidLoading || loadingEmployees}
-            disabled={isCalculating || actionLoading || loadingEmployees || cannotDisburse}
+            disabled={isCalculating || actionLoading || cannotDisburse}
             // A disabled button with no explanation is the thing this was meant to fix, so
             // the reason travels with it. `title` survives the disabled state; a tooltip
             // wrapper would not, because a disabled control fires no mouse events.
@@ -526,7 +489,10 @@ const PayrollRunDetailsPage = () => {
     const totalPaidCount = isCalculating ? 0 : (details?.total_paid?.total_paid_count || 0);
     const totalUnpaidAmount = isCalculating ? 0 : (parseFloat(details?.total_unpaid?.total_unpaid_amount) || 0);
     const totalUnpaidCount = isCalculating ? 0 : (details?.total_unpaid?.total_unpaid_count || 0);
-    const hasChartData = !isCalculating && (grossPay > 0 || netPay > 0 || deductions > 0);
+    const partialCount = isCalculating ? 0 : (details?.total_paid?.partially_paid_count || 0);
+    const heldCount = isCalculating ? 0 : (details?.total_unpaid?.held_count || 0);
+    const heldAmount = isCalculating ? 0 : (parseFloat(details?.total_unpaid?.held_amount) || 0);
+    const inDisbursement = ['APPROVED', 'PAID'].includes(String(details?.status || '').toUpperCase());
 
     /**
      * One tile for the whole ledger position, worst news first.
@@ -571,85 +537,6 @@ const PayrollRunDetailsPage = () => {
             sub: formatCurrency(vouchers?.total_posted),
         };
     })();
-
-    const chartSeries = hasChartData ? [netPay, deductions] : [1];
-    const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : [isDark ? '#334155' : '#e2e8f0'];
-    const chartLabels = hasChartData ? ['Net Pay', 'Deductions'] : ['No Data'];
-
-    const formatCompactCurrency = (value) => {
-        const num = parseFloat(value) || 0;
-        if (num === 0) return '৳0';
-        if (num >= 10000000) {
-            return `৳${(num / 10000000).toFixed(2)} Cr`;
-        }
-        if (num >= 100000) {
-            return `৳${(num / 100000).toFixed(2)} L`;
-        }
-        if (num >= 1000) {
-            return `৳${(num / 1000).toFixed(1)} K`;
-        }
-        return `৳${num.toFixed(2)}`;
-    };
-
-    const chartOptions = {
-        chart: {
-            type: 'donut',
-            fontFamily: 'Outfit, Inter, sans-serif',
-            toolbar: { show: false }
-        },
-        labels: chartLabels,
-        colors: chartColors,
-        stroke: {
-            width: hasChartData ? 2 : 0,
-            colors: [isDark ? 'var(--bs-card-bg)' : '#ffffff']
-        },
-        legend: {
-            show: false
-        },
-        dataLabels: {
-            enabled: false
-        },
-        plotOptions: {
-            pie: {
-                donut: {
-                    size: '76%',
-                    labels: {
-                        show: true,
-                        name: {
-                            show: hasChartData,
-                            fontSize: '12px',
-                            fontFamily: 'Outfit, Inter, sans-serif',
-                            color: isDark ? '#94a3b8' : '#64748b',
-                            offsetY: -8
-                        },
-                        value: {
-                            show: hasChartData,
-                            fontSize: '20px',
-                            fontFamily: 'Outfit, Inter, sans-serif',
-                            color: isDark ? '#f8fafc' : '#1e293b',
-                            fontWeight: 700,
-                            offsetY: 6,
-                            formatter: (val) => formatCompactCurrency(parseFloat(val) || 0)
-                        },
-                        total: {
-                            show: true,
-                            label: 'Gross Pay',
-                            fontFamily: 'Outfit, Inter, sans-serif',
-                            color: isDark ? '#94a3b8' : '#64748b',
-                            fontSize: '12px',
-                            formatter: () => formatCompactCurrency(grossPay)
-                        }
-                    }
-                }
-            }
-        },
-        tooltip: {
-            enabled: hasChartData,
-            y: {
-                formatter: (val) => formatCurrency(val)
-            }
-        }
-    };
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -775,6 +662,11 @@ const PayrollRunDetailsPage = () => {
                     </div>
                 )}
 
+                {/* Where the run is in its life: under the action buttons, above the numbers. */}
+                <div className="mb-3">
+                    <RunLifecycleStepper run={details} />
+                </div>
+
                 {/* The questions somebody opens a payroll run to answer, above the
                     detail cards rather than buried in a card beside them. Theme-safe by
                     construction — `KpiTile` colours from CSS variables, which is what
@@ -782,64 +674,39 @@ const PayrollRunDetailsPage = () => {
                     used to carry. */}
                 {details?.can_view_payroll_records && (
                     <>
-                        <Row className="g-2 mb-2">
-                            <Col xs={6} lg={3} xl>
-                                <KpiTile
-                                    label="Gross Pay"
-                                    value={formatCurrency(grossPay)}
-                                    icon="solar:banknote-broken"
-                                    variant="success"
-                                    sub={`${details?.total_employees || 0} employees`}
+                        <Row className="g-3 mb-3">
+                            <Col xl={7}>
+                                <PayFlowCard
+                                    gross={grossPay}
+                                    deductions={deductions}
+                                    net={netPay}
+                                    employees={details?.total_employees}
                                 />
                             </Col>
-                            <Col xs={6} lg={3} xl>
-                                <KpiTile
-                                    label="Deductions"
-                                    value={formatCurrency(deductions)}
-                                    icon="solar:minus-circle-broken"
-                                    variant="danger"
-                                    sub={grossPay > 0
-                                        ? `${((deductions / grossPay) * 100).toFixed(1)}% of gross`
-                                        : '—'}
-                                />
-                            </Col>
-                            <Col xs={6} lg={3} xl>
-                                <KpiTile
-                                    label="Net Pay"
-                                    value={formatCurrency(netPay)}
-                                    icon="solar:wallet-money-broken"
-                                    variant="primary"
-                                    sub="what employees receive"
-                                />
-                            </Col>
-                            <Col xs={6} lg={3} xl>
-                                <KpiTile
-                                    label="Disbursed"
-                                    value={formatCurrency(totalPaidAmount)}
-                                    icon="solar:check-circle-broken"
-                                    variant="success"
-                                    sub={`${totalPaidCount} of ${details?.total_employees || 0} paid`}
-                                />
-                            </Col>
-                            <Col xs={6} lg={3} xl>
-                                <KpiTile
-                                    label="Outstanding"
-                                    value={formatCurrency(totalUnpaidAmount)}
-                                    icon="solar:clock-circle-broken"
-                                    variant={totalUnpaidAmount > 0 ? 'warning' : 'success'}
-                                    sub={totalUnpaidAmount > 0
-                                        ? `${totalUnpaidCount} still to pay`
-                                        : 'everyone paid'}
+                            <Col xl={5}>
+                                <DisbursementCard
+                                    isDark={isDark}
+                                    active={inDisbursement && !isCalculating}
+                                    net={netPay}
+                                    paid={totalPaidAmount}
+                                    outstanding={totalUnpaidAmount}
+                                    held={heldAmount}
+                                    heldCount={heldCount}
+                                    paidCount={totalPaidCount}
+                                    partialCount={partialCount}
+                                    employees={details?.total_employees}
+                                    onOpen={(can.markAsPay || disbursementCan.view) ? goToDisbursement : null}
+                                    openLabel={details?.can_mark_as_paid ? 'Go to Disbursement' : 'View Payments'}
+                                    onOpenHolds={goToDisbursement}
                                 />
                             </Col>
                         </Row>
 
-                        {/* The second row is about the run's paperwork rather than its
-                            arithmetic — where it is being paid, and whether the ledger and
-                            the bank have caught up with it. */}
-                        <Row className="g-2 mb-3">
-                            <Col xs={6} lg={3}>
-                                <KpiTile
+                        {/* The run's paperwork rather than its arithmetic. Vouchers and
+                            advices open their own tabs below. */}
+                        <Row className="g-3 mb-3">
+                            <Col xs={12} sm={6} xl={3}>
+                                <StatCard
                                     label="Locations"
                                     value={locationsList.length || '—'}
                                     icon="solar:map-point-broken"
@@ -847,10 +714,11 @@ const PayrollRunDetailsPage = () => {
                                     sub={locationsList.slice(0, 2).join(', ') || 'none assigned'}
                                     title={locationsList.join(', ')}
                                     onClick={locationsList.length > 2 ? locationsModal.show : undefined}
+                                    actionLabel="All"
                                 />
                             </Col>
-                            <Col xs={6} lg={3}>
-                                <KpiTile
+                            <Col xs={12} sm={6} xl={3}>
+                                <StatCard
                                     label="Headcount"
                                     value={details?.total_employees ?? '—'}
                                     icon="solar:users-group-rounded-broken"
@@ -858,201 +726,89 @@ const PayrollRunDetailsPage = () => {
                                     sub={details?.pay_period_name || ''}
                                 />
                             </Col>
-                            <Col xs={6} lg={3}>
-                                <KpiTile
+                            <Col xs={12} sm={6} xl={3}>
+                                <StatCard
                                     label="Vouchers"
                                     value={voucherSummary.value}
                                     icon={voucherSummary.icon}
                                     variant={voucherSummary.variant}
                                     sub={voucherSummary.sub}
+                                    onClick={() => openTab('accounting')}
+                                    actionLabel="Accounting"
+                                    title="Open the Accounting tab"
                                 />
                             </Col>
-                            <Col xs={6} lg={3}>
-                                <KpiTile
+                            <Col xs={12} sm={6} xl={3}>
+                                <StatCard
                                     label="Bank Advices"
                                     value={advices.length || '—'}
                                     icon="solar:letter-broken"
                                     variant={advices.length ? 'primary' : 'secondary'}
                                     sub={advices.length
-                                        ? `${advices.filter((a) => a.status === 'DISBURSED').length} disbursed`
+                                        ? `${advices.filter((a) => a.status === 'DISBURSED').length} disbursed · ${advices.filter((a) => a.status === 'ISSUED').length} issued`
                                         : 'none raised'}
+                                    onClick={() => openTab('advices')}
+                                    actionLabel="Advices"
+                                    title="Open the Bank Advices tab"
                                 />
                             </Col>
                         </Row>
                     </>
                 )}
 
+                <Card className="mb-3" ref={tabsRef} style={{ scrollMarginTop: 80 }}>
+                    <CardTabs
+                        activeKey={activeTab}
+                        onSelect={setActiveTab}
+                        tabs={[
+                            { eventKey: 'overview', label: 'Overview', icon: 'solar:widget-5-broken' },
+                            {
+                                eventKey: 'accounting',
+                                label: 'Accounting',
+                                icon: 'solar:document-text-broken',
+                                badge: (vouchers?.accrual ? 1 : 0) + (vouchers?.disbursements?.length || 0) || undefined,
+                            },
+                            {
+                                eventKey: 'advices',
+                                label: 'Bank Advices',
+                                icon: 'solar:letter-broken',
+                                badge: advices.length || undefined,
+                            },
+                            { eventKey: 'exceptions', label: 'Employees & Exceptions', icon: 'solar:users-group-rounded-broken' },
+                        ]}
+                    />
+                    <Card.Body>
+                {activeTab === 'overview' && (
                 <Row className="g-3">
-                    <Col lg={details?.can_view_payroll_records ? 8 : 12} md={12} className="d-flex flex-column gap-3">
-                        <DetailsCard title="Payroll Run Information">
-                            <DetailsField
-                                label="Run Name"
-                                value={details?.run_name}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Company"
-                                value={details?.company_name}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Pay Period"
-                                value={details?.pay_period_name}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Locations"
-                                xl={3} lg={4} md={6} sm={12}
-                            >
-                                <div className="text-dark fs-13 fw-semibold d-flex align-items-center flex-wrap gap-1">
-                                    {locationsList.length === 0 ? (
-                                        <span>—</span>
-                                    ) : locationsList.length <= 2 ? (
-                                        <span>{locationsList.join(', ')}</span>
-                                    ) : (
-                                        <>
-                                            <span>{locationsList.slice(0, 2).join(', ')}</span>
-                                            <span
-                                                className="badge bg-light text-primary border border-primary border-opacity-25 cursor-pointer ms-1 px-2 py-1 align-middle transition-all"
-                                                onClick={locationsModal.show}
-                                                style={{ fontSize: '11px', cursor: 'pointer', transition: 'all 0.2s' }}
-                                                title="View all locations"
-                                            >
-                                                +{locationsList.length - 2} more
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                            </DetailsField>
-                            <DetailsField
-                                label="Total Employees"
-                                value={details?.total_employees}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Status"
-                                xl={3} lg={4} md={6} sm={12}
-                            >
-                                <StatusBadge value={details?.status} status_display={details?.status_display} />
-                            </DetailsField>
-
-
-                        </DetailsCard>
-
-                        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
-                            <DetailsCard title="Creator Information">
-                                <DetailsField
-                                    label="Name"
-                                    value={details.created_by_info.employee_full_name}
-                                    xl={3} lg={4} md={6} sm={12}
-                                />
-                                <DetailsField
-                                    label="Employee ID"
-                                    value={details.created_by_info.employee_id}
-                                    fontMonospace
-                                    xl={3} lg={4} md={6} sm={12}
-                                />
-                                <DetailsField
-                                    label="Designation"
-                                    value={details.created_by_info.employee_designation}
-                                    xl={3} lg={4} md={6} sm={12}
-                                />
-                                <DetailsField
-                                    label="Department"
-                                    value={details.created_by_info.employee_department}
-                                    xl={3} lg={4} md={6} sm={12}
-                                />
-                            </DetailsCard>
-                        )}
-
-                        <DetailsCard title="Configuration Settings">
-                            <DetailsField
-                                label="Include Overtime"
-                                value={details?.include_overtime ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Include Bonuses"
-                                value={details?.include_bonuses ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Include Loans"
-                                value={details?.include_loans ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Include Advances"
-                                value={details?.include_advances ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Override Rebate Requirement"
-                                value={details?.override_rebate_requirement ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Skip Loan for Employee"
-                                value={details?.skip_loan_for_employee ? 'Yes' : 'No'}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                        </DetailsCard>
-
-                        <DetailsCard title="Calculation Timeline">
-                            <DetailsField
-                                label="Calculation Started"
-                                value={formatDate(details?.calculation_started_at, '—')}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Calculation Completed"
-                                value={formatDate(details?.calculation_completed_at, '—')}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Approved At"
-                                value={formatDate(details?.approved_at, '—')}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Created At"
-                                value={formatDate(details?.created_at, '—')}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Updated At"
-                                value={formatDate(details?.updated_at, '—')}
-                                xl={3} lg={4} md={6} sm={12}
-                            />
-                        </DetailsCard>
-
-
+                    <Col lg={details?.can_view_payroll_records ? 7 : 12}>
+                        <RunProfileCard
+                            details={details}
+                            locations={locationsList}
+                            onShowLocations={locationsModal.show}
+                        />
                     </Col>
-
-                    {/* Right Column: Financial Summary */}
                     {details?.can_view_payroll_records && (
-                        <Col lg={4} md={12} className="d-flex flex-column gap-3">
-                            <DetailsCard title="Where the Money Went">
-                                <Col xs={12} className="d-flex justify-content-center align-items-center mb-3">
-                                    <div style={{ minHeight: '220px', width: '100%', maxWidth: '240px' }} className="d-flex justify-content-center align-items-center">
-                                        <ReactApexChart
-                                            key={hasChartData ? 'chart-has-data' : 'chart-no-data'}
-                                            options={chartOptions}
-                                            series={chartSeries}
-                                            type="donut"
-                                            width="100%"
-                                            height={220}
-                                        />
-                                    </div>
-                                </Col>
-                            </DetailsCard>
+                        <Col lg={5}>
+                            <MoneyInsightsCard
+                                isDark={isDark}
+                                gross={grossPay}
+                                net={netPay}
+                                paid={totalPaidAmount}
+                                paidCount={totalPaidCount}
+                                employees={details?.total_employees || 0}
+                                inDisbursement={inDisbursement}
+                                insights={isCalculating ? null : details?.insights}
+                            />
                         </Col>
                     )}
                 </Row>
+                )}
 
                 {/* What this run put in the general ledger. The accrual posts in the
                     background on approval, so this is where a failure becomes visible. */}
-                <Row className="g-3 mt-1">
+                {activeTab === 'accounting' && (
+                <>
+                <Row className="g-3">
                     <Col md={12}>
                         <PayrollVouchersCard
                             data={vouchers}
@@ -1083,7 +839,11 @@ const PayrollRunDetailsPage = () => {
                     </Col>
                 </Row>
 
-                <Row className="g-3 mt-1">
+                </>
+                )}
+
+                {activeTab === 'advices' && (
+                <Row className="g-3">
                     <Col md={12}>
                         <BankAdvicesCard
                             advices={advices}
@@ -1093,8 +853,10 @@ const PayrollRunDetailsPage = () => {
                         />
                     </Col>
                 </Row>
+                )}
 
-                <Row className="g-3 mt-1">
+                {activeTab === 'exceptions' && (
+                <Row className="g-3">
                     <Col md={6} sm={12}>
                         <DetailsCard title="Apply Rebate for Employees">
                             {details?.apply_rebate_for_employees?.length > 0 && (
@@ -1161,6 +923,9 @@ const PayrollRunDetailsPage = () => {
                         </DetailsCard>
                     </Col>
                 </Row>
+                )}
+                    </Card.Body>
+                </Card>
 
                 <CalculateModal
                     show={calculateModal.open}
@@ -1168,17 +933,6 @@ const PayrollRunDetailsPage = () => {
                     onSubmit={handleRunCalculation}
                     initialData={details}
                     submitting={actionLoading}
-                />
-
-                <PayrollDisbursementModal
-                    show={markPaidModal.open}
-                    onHide={markPaidModal.hide}
-                    onSubmit={handleSubmitMarkPaid}
-                    employees={employeesList}
-                    companyId={companyId}
-                    settings={disbursementSettings}
-                    advices={advices}
-                    submitting={markPaidLoading}
                 />
 
                 <GenerateBankAdviceModal
@@ -1254,9 +1008,6 @@ const PayrollRunDetailsPage = () => {
                     </div>
                 </AppModal>
 
-                {/* The disbursement modal reviews and confirms in its own last step, so it
-                    no longer routes through ActionConfirmModal — and no longer needs the
-                    re-show hook that used to bring the selection back after cancelling. */}
                 <ActionConfirmModal {...confirmModalProps} />
             </>
         </PageAccessGuard>

@@ -59,8 +59,18 @@ const PageAccessGuard = ({
                 return;
             }
 
-            // ✅ REGULAR USER - Check permission via API
-            const hasAccess = await checkPermission(featureName, requiredAction, effectiveCompanyId);
+            // ✅ REGULAR USER - Check permission via API. `featureName` may be a list: access
+            // is granted when any one of them allows the action — for a page two features
+            // open (Payroll Disbursement is reachable on its own grant or on run management).
+            const features = Array.isArray(featureName) ? featureName : [featureName];
+            let hasAccess = false;
+            for (const feature of features) {
+                // eslint-disable-next-line no-await-in-loop
+                if (await checkPermission(feature, requiredAction, effectiveCompanyId)) {
+                    hasAccess = true;
+                    break;
+                }
+            }
 
             if (!hasAccess) {
                 // Double-check if the denial was due to an invalid/expired session
@@ -139,7 +149,7 @@ const PageAccessGuard = ({
                         <IconifyIcon icon="solar:shield-warning-broken" className="fs-48 text-danger mb-3" />
                         <h5 className="text-danger">Access Denied</h5>
                         <p className="text-muted mb-3">
-                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {featureName}.
+                            You don&apos;t have permission to perform &quot;{requiredAction}&quot; on {Array.isArray(featureName) ? featureName.join(' or ') : featureName}.
                         </p>
                         <div className="text-muted mb-3">
                             <small>Required action: {requiredAction}</small>

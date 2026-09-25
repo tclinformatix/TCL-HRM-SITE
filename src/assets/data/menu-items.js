@@ -520,6 +520,15 @@ export const MENU_ITEMS = [
         url: '/payroll/payroll-run-management',
         parentKey: 'payroll',
       },
+      {
+        // Where salaries are paid, part-paid and held. Its key is the permission
+        // feature (view, mark-as-pay, hold, release-hold); run management's
+        // mark-as-pay grant opens it too, as paying lived there before this page.
+        key: 'payroll-disbursement',
+        label: 'Payroll Disbursement',
+        url: '/payroll/payroll-disbursement',
+        parentKey: 'payroll',
+      },
       // {
       //   key: 'payroll-approval',
       //   label: 'Payroll Approval',
