@@ -1,9 +1,7 @@
 'use client'
 import UniversalDatePicker from '@/components/form/UniversalDatePicker'
-
-
-import { useState, useEffect, useMemo } from 'react'
-import Button from '@/components/ui/AppButton';
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import Button from '@/components/ui/AppButton'
 import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -73,6 +71,24 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
   const supplierOptions = useMemo(
     () => toOpt(suppliers, (s) => String(s.id), (s) => s.supplier_name || s.name || s.label),
     [suppliers],
+  )
+
+  const fetchSupplierOptions = useCallback(
+    async (search) => {
+      try {
+        const res = await vendorBillApi.lookups.suppliers(companyId, search || '')
+        const list = toArray(res?.results ?? res?.data ?? res)
+        const results = list.map((s) => ({
+          value: String(s.id),
+          label: s.supplier_name || s.name || s.label || String(s.id),
+        }))
+        return { results, next: false }
+      } catch (err) {
+        console.error('Failed to fetch suppliers:', err)
+        return { results: [], next: false }
+      }
+    },
+    [companyId],
   )
 
   // Distinct POs present in the billable rows.
@@ -235,6 +251,8 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
                 value={supplierId}
                 onChange={(e) => { setSupplierId(e.target.value); setPoId(''); setSelected({}) }}
                 options={supplierOptions}
+                fetchOptions={fetchSupplierOptions}
+                serverSearch
                 placeholder="Select a supplier…"
                 showIcon={false}
               />
