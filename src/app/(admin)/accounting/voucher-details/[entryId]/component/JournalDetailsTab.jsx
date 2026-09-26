@@ -14,6 +14,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import BulkUploadModal from '@/components/ui/BulkUploadModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ReviseVoucherModal from './ReviseVoucherModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -37,6 +38,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
   // knows. See voucherApi.getWorkflowRole.
   const [workflowRole, setWorkflowRole] = useState(null)
   const [posting, setPosting] = useState(false)
+  // The pending signatory may correct a submitted voucher before approving it.
+  const [showRevise, setShowRevise] = useState(false)
 
   // ── Line editing ───────────────────────────────────────────────────────
   const [newLine, setNewLine] = useState(EMPTY_LINE)
@@ -648,7 +651,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         fallbackUrl="/accounting/voucher-management"
         isEditing={editingEntry}
         setIsEditing={setEditingEntry}
-        canUpdate={can.update && isDraft}
+        // Edit sits beside Revise as its own button, not inside the Actions menu.
+        canUpdate={false}
         submitting={savingEntry}
         onSubmitEdit={handleSubmitEntryEdit}
         onCancelEdit={() => setEditingEntry(false)}
@@ -656,6 +660,20 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         enableWorkflow
         onWorkflowSuccess={loadEntry}
         exportPdfInNewTab
+        standaloneActions={
+          <>
+            {can.update && isDraft && (
+              <Button variant="soft-warning" size="sm" icon="solar:pen-2-broken" onClick={() => setEditingEntry(true)}>
+                Edit
+              </Button>
+            )}
+            {entry.can_revise && (
+              <Button variant="soft-warning" size="sm" icon="solar:pen-new-square-broken" onClick={() => setShowRevise(true)}>
+                Revise
+              </Button>
+            )}
+          </>
+        }
       />
       <Row className="g-3">
         {/* ── Nobody to approve this one ───────────────────────── */}
@@ -753,6 +771,18 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
           message={`Delete Code #${lineToDelete.account_code} (${lineToDelete.account_name})? This cannot be undone.`}
           onConfirm={handleDeleteLine}
           submitting={lineOp.deleting === lineToDelete?.id}
+        />
+      )}
+
+      {/* ── Revise before approving ─────────────────────────────── */}
+      {entry.can_revise && (
+        <ReviseVoucherModal
+          show={showRevise}
+          onHide={() => setShowRevise(false)}
+          entry={entry}
+          compId={compId}
+          onRevised={loadEntry}
+          showAlert={showAlert}
         />
       )}
 
