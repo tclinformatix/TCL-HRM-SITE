@@ -77,13 +77,10 @@ const SessionChecker = () => {
                 return;
             }
 
-            // 2. If access token is missing or expired, check if refresh token is available and generate new token
-            const refreshToken = authManager.getRefreshToken();
-            if (refreshToken && !isTokenExpired(refreshToken)) {
-                const refreshed = await authManager.refreshAccessToken();
-                if (refreshed) {
-                    return;
-                }
+            // 2. If access token is missing or expired, refresh with the HttpOnly refresh cookie
+            const refreshed = await authManager.refreshAccessToken();
+            if (refreshed) {
+                return;
             }
 
             // 3. Finally if neither is found or refresh fails, redirect user to login page

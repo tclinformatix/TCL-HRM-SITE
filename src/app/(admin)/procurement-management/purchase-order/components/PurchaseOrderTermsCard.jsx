@@ -14,6 +14,7 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import CreateTermsAndConditionsModal from '@/app/(admin)/procurement-management/terms-and-conditions/modals/CreateTermsAndConditionsModal'
 import { termsAndConditionsApi } from '@/app/(admin)/procurement-management/terms-and-conditions/utils/termsAndConditionsApi'
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -170,7 +171,7 @@ const PurchaseOrderTermsCard = ({
           <div
             className="bg-light p-3 rounded border text-break ql-editor fs-13"
             dangerouslySetInnerHTML={{
-              __html: savedText || '<span class="text-muted">No terms &amp; conditions specified.</span>',
+              __html: savedText ? sanitizeHtml(savedText) : '<span class="text-muted">No terms &amp; conditions specified.</span>',
             }}
           />
         </Col>

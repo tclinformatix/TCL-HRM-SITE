@@ -12,6 +12,7 @@ import ApprovalDecisionModal from './ApprovalDecisionModal'
 import useErpScope from './useErpScope'
 import useInlineApproval from './useInlineApproval'
 import WidgetBoundary from './WidgetBoundary'
+import { safeHref } from '@/utils/safeNavigation'
 
 /**
  * Everything waiting on this person, from both services, in one list.
@@ -153,7 +154,7 @@ const QueueRow = ({ row, allowActions, onAct, busy }) => {
         {row.deep_link ? (
           <IconActionButton
             as={Link}
-            href={row.deep_link}
+            href={safeHref(row.deep_link)}
             variant="outline-primary"
             icon="solar:arrow-right-linear"
             label={allowActions && actions?.requiresForm ? 'Open to decide' : 'Open'}

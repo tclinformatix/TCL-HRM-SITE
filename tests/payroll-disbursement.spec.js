@@ -12,29 +12,7 @@
  */
 import { expect, test } from '@playwright/test'
 
-const API = process.env.NEXT_PUBLIC_BACKEND_API_URL || 'http://127.0.0.1:8000'
-
-/**
- * The signed-in user's access token. `secureTokenManager` stores it encrypted, keyed on the
- * browser fingerprint it keeps beside it, so it is decrypted here the same way the app does.
- */
-const authHeaders = async (page) => {
-  const token = await page.evaluate(() => {
-    const encrypted = localStorage.getItem('_backup_sec_access_token')
-    const fp = localStorage.getItem('sec_stable_fp') || ''
-    if (!encrypted) return ''
-    let hash = 0
-    for (let i = 0; i < fp.length; i += 1) { hash = (hash << 5) - hash + fp.charCodeAt(i); hash &= hash }
-    const key = Math.abs(hash)
-    const layer2 = JSON.parse(atob(encrypted)).d.split('').reverse().join('')
-    let layer1 = ''
-    for (let i = 0; i < layer2.length; i += 2) {
-      layer1 += String.fromCharCode(parseInt(layer2.substr(i, 2), 16) ^ key % 255)
-    }
-    return JSON.parse(decodeURIComponent(atob(layer1))).data
-  })
-  return { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
-}
+import { API, authHeaders } from './helpers/auth'
 
 /** The first approved run with somebody still to pay, or null. */
 const findPayableRun = async (page) => {

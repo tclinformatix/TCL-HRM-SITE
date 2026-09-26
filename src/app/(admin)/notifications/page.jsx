@@ -13,6 +13,7 @@ import NotificationFilters from './components/NotificationFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import PageTitle from '@/components/ui/PageTitle';
 import { useNotificationTableConfig } from './hooks/useNotificationTableConfig';
+import { openExternal } from '@/utils/safeNavigation'
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -178,7 +179,7 @@ const AllNotificationsPage = () => {
                 if (row.notification.link.includes('download-temp')) {
                     await handleDownloadLink(row.notification.link);
                 } else {
-                    window.open(getAbsoluteUrl(row.notification.link), '_blank');
+                    openExternal(getAbsoluteUrl(row.notification.link));
                 }
             }
         },

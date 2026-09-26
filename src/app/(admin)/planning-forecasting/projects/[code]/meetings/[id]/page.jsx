@@ -26,6 +26,7 @@ import ActionItemsModal from '../../_features/stakeholder/components/modals/Acti
 import ActionItemDetailModal from '../../_features/stakeholder/components/modals/ActionItemDetailModal'
 import useActionItemTableConfig from '../../_features/stakeholder/hooks/useActionItemTableConfig'
 import { riskApi, issueApi } from '../../_features/risk/utils/riskApi'
+import { safeHref } from '@/utils/safeNavigation'
 
 export default function MeetingDetailPage() {
   const params = useParams()
@@ -266,7 +267,7 @@ export default function MeetingDetailPage() {
 
                   <DetailsField label="Link" xl={8} lg={8} md={12} sm={12}>
                     {detail.link ? (
-                      <a href={detail.link} target="_blank" rel="noopener noreferrer" className="text-decoration-underline text-primary fs-13">
+                      <a href={safeHref(detail.link)} target="_blank" rel="noopener noreferrer" className="text-decoration-underline text-primary fs-13">
                         {detail.link}
                       </a>
                     ) : '—'}

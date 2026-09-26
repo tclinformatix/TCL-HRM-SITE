@@ -13,6 +13,7 @@ import useDashboardQuery from '@/hooks/useDashboardQuery'
 import { openPdfPreview } from '@/utils/openPdfPreview'
 import { showToast } from '@/utils/toast'
 import WidgetBoundary from '../WidgetBoundary'
+import { safeHref } from '@/utils/safeNavigation'
 
 /**
  * My pay — what this period is on course to be worth, and what comes off it.
@@ -59,7 +60,7 @@ const RecoveryRow = ({ row }) => (
     </span>
     <IconActionButton
       as={Link}
-      href={row.deep_link}
+      href={safeHref(row.deep_link)}
       icon="solar:arrow-right-up-broken"
       variant="soft-secondary"
       label={row.kind === 'loan' ? 'Open this loan' : 'Open this advance'}

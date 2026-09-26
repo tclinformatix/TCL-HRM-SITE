@@ -32,7 +32,7 @@ const PasswordResetConfirm = () => {
             return;
         }
 
-        const resetUserId = localStorage.getItem('reset_user_id');
+        const resetUserId = sessionStorage.getItem('reset_identifier');
         if (!resetUserId) {
             // No pending reset, redirect to reset request
             router.push('/auth/reset-password');
@@ -104,7 +104,7 @@ const PasswordResetConfirm = () => {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    user_id: userId,
+                    identifier: userId,
                     code: data.code,
                     new_password: data.new_password,
                     confirm_password: data.confirm_password
@@ -120,8 +120,8 @@ const PasswordResetConfirm = () => {
                     message: result.message
                 });
 
-                // Clear stored user_id
-                localStorage.removeItem('reset_user_id');
+                // Clear stored identifier
+                sessionStorage.removeItem('reset_identifier');
 
                 // Clear form
                 reset();

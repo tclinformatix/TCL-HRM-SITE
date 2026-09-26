@@ -117,7 +117,7 @@ const EmployeeDocuments = ({ employee }) => {
     };
 
     const handleView = (url) => {
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
     };
 
     return (

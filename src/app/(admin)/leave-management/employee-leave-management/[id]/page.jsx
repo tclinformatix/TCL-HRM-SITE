@@ -423,7 +423,7 @@ const LeaveManagementDetailsPage = () => {
                                                         if (isImage) {
                                                             setPreviewImage({ show: true, url: docUrl, name: docName });
                                                         } else {
-                                                            window.open(docUrl, '_blank');
+                                                            window.open(docUrl, '_blank', 'noopener,noreferrer');
                                                         }
                                                     }}
                                                 >

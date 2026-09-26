@@ -160,7 +160,7 @@ export const FilePreviewModal = ({
                     <Button
                         variant="outline-primary"
                         size="sm"
-                        onClick={() => window.open(previewUrl, '_blank')}
+                        onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
                         className="d-flex align-items-center gap-1"
                     >
                         <IconifyIcon icon="solar:square-top-down-broken" className="fs-15" />

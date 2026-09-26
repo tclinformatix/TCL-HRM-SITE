@@ -1,6 +1,6 @@
 // utils/api.js
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager, authManager, authenticatedFetch } from '@/utils/secureTokenManager';
+import { secureTokenManager, authManager, authenticatedFetch, revokeServerSession } from '@/utils/secureTokenManager';
 
 const API_BASE_URL = BaseURL;
 
@@ -162,40 +162,11 @@ export const authUtils = {
      * Logout user and clear all data
      */
     logout: async () => {
-        const accessToken = authManager.getAccessToken();
-        const refreshToken = authManager.getRefreshToken();
-
-        // Call logout API if refresh token exists
-        if (refreshToken) {
-            try {
-                await Promise.race([
-                    fetch(apiEndpoints.auth.logout, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${accessToken}`
-                        },
-                        body: JSON.stringify({
-                            refresh: refreshToken
-                        }),
-                    }),
-                    // Timeout after 3 seconds
-                    new Promise((_, reject) =>
-                        setTimeout(() => reject(new Error('Logout API timeout')), 3000)
-                    )
-                ]);
-            } catch (error) {
-                console.warn('Logout API call failed (proceeding with local logout):', error);
-            }
-        }
-
-        // ✅ CRITICAL: Clear all data BEFORE redirect
+        // Ends the login on the server (the refresh token is an HttpOnly cookie
+        // the server revokes and clears), then everything cached locally.
+        await revokeServerSession();
         secureTokenManager.clearAll();
 
-        // ✅ Small delay to ensure localStorage operations complete
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        // ✅ Force redirect
         if (typeof window !== 'undefined') {
             window.location.href = '/auth/sign-in';
         }

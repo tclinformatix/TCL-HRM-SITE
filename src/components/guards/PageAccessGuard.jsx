@@ -7,6 +7,7 @@ import Button from '@/components/ui/AppButton';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { usePermissions } from '@/hooks/usePermissions';
 import { authManager } from '@/utils/secureTokenManager';
+import { subscribePermissionChanges } from '@/utils/permissionSession';
 import { Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
@@ -105,6 +106,13 @@ const PageAccessGuard = ({
         }
         checkAccess();
     }, [clearCache, checkAccess]);
+
+    // A grant or revocation in HRM re-checks this page without a reload: an
+    // open page the user just lost access to closes, one they gained opens.
+    useEffect(() => subscribePermissionChanges(() => {
+        if (!featureName || isSuper) return;
+        checkAccess();
+    }), [featureName, isSuper, checkAccess]);
 
     // ✅ OPTIMIZED: Only run access check when feature actually changes
     useEffect(() => {

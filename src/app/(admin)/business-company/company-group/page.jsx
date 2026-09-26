@@ -12,6 +12,7 @@ import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { safeHref } from '@/utils/safeNavigation'
 
 const CompanyGroupManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -773,7 +774,7 @@ const CompanyGroupManagementPage = () => {
                                                         <td>
                                                             {group.website ? (
                                                                 <a
-                                                                    href={group.website}
+                                                                    href={safeHref(group.website)}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                     className="text-primary text-decoration-none"
@@ -1544,7 +1545,7 @@ const CompanyGroupManagementPage = () => {
                                             <p className="mb-0">
                                                 {selectedCompanyGroup.website ? (
                                                     <a
-                                                        href={selectedCompanyGroup.website}
+                                                        href={safeHref(selectedCompanyGroup.website)}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="text-primary"
