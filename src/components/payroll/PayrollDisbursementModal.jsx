@@ -147,6 +147,9 @@ const PayrollDisbursementModal = ({
   const [amounts, setAmounts] = useState({})
   const [bulkPercent, setBulkPercent] = useState('')
   const [bulkFixed, setBulkFixed] = useState('')
+  // Which part of the list is shown: who is in the batch, who could still be added, or
+  // everyone. Opens on the batch when the caller arrived with people already ticked.
+  const [listView, setListView] = useState('all')
 
   const rosterRows = roster || employees
 
@@ -230,6 +233,7 @@ const PayrollDisbursementModal = ({
     setAmounts({})
     setBulkPercent('')
     setBulkFixed('')
+    setListView(initialSelection?.length ? 'selected' : 'all')
     const openOnAdvice = initialMode === 'ADVICE' && Boolean(initialAdviceId)
     setAdviceId(openOnAdvice ? String(initialAdviceId) : '')
     setSourceMode(openOnAdvice ? 'ADVICE' : 'SELECT')
@@ -289,6 +293,18 @@ const PayrollDisbursementModal = ({
   ), [rows, search, locationFilter])
 
   const visibleUnpaid = useMemo(() => visible.filter(isPayable), [visible])
+
+  const listCounts = useMemo(() => ({
+    selected: visible.filter((e) => selectedIds.has(e.id)).length,
+    available: visibleUnpaid.filter((e) => !selectedIds.has(e.id)).length,
+    all: visible.length,
+  }), [visible, visibleUnpaid, selectedIds])
+
+  const listed = useMemo(() => {
+    if (listView === 'selected') return visible.filter((e) => selectedIds.has(e.id))
+    if (listView === 'available') return visibleUnpaid.filter((e) => !selectedIds.has(e.id))
+    return visible
+  }, [listView, visible, visibleUnpaid, selectedIds])
 
   const selected = useMemo(
     () => unpaid.filter((e) => selectedIds.has(e.id)), [unpaid, selectedIds])
@@ -717,17 +733,41 @@ const PayrollDisbursementModal = ({
             </span>
           </div>
 
+          <div className="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Which employees to list">
+            {[
+              ['selected', 'Selected', 'solar:check-circle-broken', 'success'],
+              ['available', 'Not selected', 'solar:add-circle-broken', 'primary'],
+              ['all', 'Everyone', 'solar:users-group-rounded-broken', 'secondary'],
+            ].map(([key, label, icon, tone]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={listView === key}
+                className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 ${
+                  listView === key ? `btn-${tone}` : 'btn-light border'}`}
+                onClick={() => setListView(key)}>
+                <IconifyIcon icon={icon} />
+                {label}
+                <span className={`badge rounded-pill ms-1 ${listView === key ? 'bg-white text-dark' : 'bg-secondary-subtle text-muted'}`}>
+                  {listCounts[key]}
+                </span>
+              </button>
+            ))}
+          </div>
+
           <div className="border rounded overflow-auto" style={{ maxHeight: 320 }}>
             <Table hover size="sm" className="mb-0 fs-13 align-middle">
               <tbody>
-                {visible.length === 0 && (
+                {listed.length === 0 && (
                   <tr>
                     <td className="text-center text-muted py-4">
-                      No employees match this filter.
+                      {listView === 'selected' && 'Nobody is selected yet — pick people from "Not selected".'}
+                      {listView === 'available' && 'Everyone who can be paid is already selected.'}
+                      {listView === 'all' && 'No employees match this filter.'}
                     </td>
                   </tr>
                 )}
-                {visible.map((employee) => (
+                {listed.map((employee) => (
                   <tr key={employee.id}>
                     <td style={{ width: 36 }}>
                       <Form.Check

@@ -34,6 +34,7 @@ import GenerateBankAdviceModal from '../../payroll-run-management/modals/Generat
 import HoldsTable from '../components/HoldsTable'
 import RecordStateFilter from '../components/RecordStateFilter'
 import SelectionBanner from '../components/SelectionBanner'
+import RunLocationsChip from '../components/RunLocationsChip'
 import { usePaymentColumns, useRecordColumns } from '../hooks/useDisbursementColumns'
 import HoldSalaryModal from '../modals/HoldSalaryModal'
 import ReleaseHoldModal from '../modals/ReleaseHoldModal'
@@ -294,7 +295,16 @@ const PayrollDisbursementRunPage = () => {
       <DetailsPageHeader
         record={run}
         title={run.run_name}
-        subTitle={`${run.pay_period_name} · ${(run.locations || []).map((l) => l.name).join(', ')}`}
+        subTitle={(
+          <span className="d-inline-flex flex-wrap align-items-center gap-2"
+            style={{ fontFamily: 'var(--bs-font-sans-serif)' }}>
+            <span className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:calendar-broken" />
+              {run.pay_period_name}
+            </span>
+            <RunLocationsChip locations={run.locations || []} />
+          </span>
+        )}
         customStatus={<StatusBadge value={run.status?.toLowerCase()} status_display={run.status_display} />}
         can={{}}
         fallbackUrl={`/payroll/payroll-disbursement?company=${companyId}`}
