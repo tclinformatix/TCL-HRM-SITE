@@ -95,7 +95,6 @@ export default function ResignationManagementPage() {
                     ' (' + emp.employee_id + ')',
             },
             status: {
-                dependsOn: 'company',
                 apiKey: 'static',
                 queryParamKey: 'status',
                 label: 'Status',

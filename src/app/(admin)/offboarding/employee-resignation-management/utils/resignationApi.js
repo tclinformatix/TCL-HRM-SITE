@@ -20,7 +20,7 @@ export const resignationApi = {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, val]) => {
             if (val !== undefined && val !== null && val !== '') {
-                const apiKey = key === 'companyId' ? 'company_id' : key === 'employeeId' ? 'employee_id' : key;
+                const apiKey = key === 'companyId' || key === 'company' ? 'company_id' : key === 'employeeId' ? 'employee_id' : key;
                 queryParams.append(apiKey, val);
             }
         });

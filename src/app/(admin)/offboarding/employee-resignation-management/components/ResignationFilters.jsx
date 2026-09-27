@@ -58,7 +58,9 @@ const ResignationFilters = ({
                             options={employeeField.options}
                             fetchOptions={employeeField.fetchOptions}
                             value={employeeField.value}
-                            onChange={(e) => onFilterChange('employee_id', e.target.value)}
+                            initialOption={employeeField.initialOption}
+                            initialLabel={employeeField.initialLabel}
+                            onChange={(e, payload) => onFilterChange('employee_id', e.target.value, payload)}
                             placeholder="All Employees"
                             showIcon={false}
                             disabled={employeeField.disabled || !company}
@@ -74,9 +76,9 @@ const ResignationFilters = ({
                 <Col xs={12} xl={3} lg={4} md={6}>
                     <UniversalSearchableDropdown
                         label="Status"
-                        options={statusField?.options?.length ? statusField.options : statusOptions}
+                        options={statusOptions?.length ? statusOptions : (statusField?.options || [])}
                         value={statusField ? statusField.value : ''}
-                        onChange={(e) => onFilterChange('status', e.target.value)}
+                        onChange={(e, payload) => onFilterChange('status', e.target.value, payload)}
                         placeholder="All Statuses"
                         showIcon={false}
                         disabled={!company}
