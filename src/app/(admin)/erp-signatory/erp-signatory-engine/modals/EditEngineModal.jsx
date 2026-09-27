@@ -45,9 +45,15 @@ export default function EditEngineModal({
     // Populate form state when modal opens or engine record changes
     useEffect(() => {
         if (show && engine) {
+            const initialTaskType = (engine.task_type !== null && engine.task_type !== undefined && engine.task_type !== "")
+                ? String(engine.task_type)
+                : (engine.task_content_type !== null && engine.task_content_type !== undefined)
+                ? String(engine.task_content_type)
+                : "";
+
             setFormData({
                 company: engine.company || "",
-                task_content_type: engine.task_content_type || engine.task_type || "",
+                task_content_type: initialTaskType,
                 name: engine.name || "",
                 allow_time_limit: engine.allow_time_limit || false,
                 time_limit: engine.time_limit || "",
@@ -274,6 +280,7 @@ export default function EditEngineModal({
                                 options={options.task_content_type || []}
                                 fetchOptions={fetchers.task_content_type}
                                 value={formData.task_content_type}
+                                initialLabel={engine?.task_type_name || (typeof engine?.task_type === 'string' ? engine?.task_type : '') || engine?.task_content_type_name || engine?.task_type_label || engine?.label || ''}
                                 onChange={(e, selectedOpt) => handleChange("task_content_type", e.target.value, selectedOpt)}
                                 placeholder={formData.company ? "Select Task Type" : "Select company first"}
                                 showIcon={false}
