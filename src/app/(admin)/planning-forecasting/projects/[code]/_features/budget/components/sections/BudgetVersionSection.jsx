@@ -7,7 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import { versionApi } from '../../utils/budgetApi'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SubmitButton from '@/components/ui/SubmitButton'
@@ -90,7 +90,7 @@ export default function BudgetVersionSection({
                 )}
                 <StatusBadge value={version.status} />
                 {version.is_current && <Badge bg="warning">Current</Badge>}
-                <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
+                <span className="text-muted small">Planned: <strong>{formatMoney(version.total_planned_cost || 0)}</strong></span>
               </div>
               <div className="d-flex gap-1 flex-wrap">
                 <Link href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}`} passHref legacyBehavior>

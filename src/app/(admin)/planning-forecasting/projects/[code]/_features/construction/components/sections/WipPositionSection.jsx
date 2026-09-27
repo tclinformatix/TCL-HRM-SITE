@@ -1,14 +1,23 @@
 'use client'
 
-import { Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { formatAmount } from '@/utils/numberFormatter'
-import KpiStat from '@/components/planning/KpiStat'
+import KpiStrip from '@/components/planning/KpiStrip'
+import { fmtMoney } from '@/components/planning/planningFormat'
 
-const WipPositionSection = ({ wip }) => {
+/**
+ * Work-in-progress position: cost incurred against value billed.
+ *
+ * Under/over-billing is the number that matters and it is a difference, so the
+ * two figures it comes from sit beside it in one strip rather than in four
+ * separate cards — four boxes of "0.000" was mostly whitespace.
+ */
+const WipPositionSection = ({ wip, projectCode }) => {
   if (!wip) return null
 
   const net = Number(wip.over_under_billed) || 0
+  const pct = wip.percent_complete != null ? Number(wip.percent_complete) : null
+  const costs = Number(wip.total_costs_to_date) || 0
+  const billed = Number(wip.amount_billed_to_date) || 0
 
   return (
     <>
@@ -16,40 +25,44 @@ const WipPositionSection = ({ wip }) => {
         <IconifyIcon icon="solar:wallet-money-broken" className="text-primary" />
         WIP Position
       </h6>
-      <Row className="g-2">
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="% Complete"
-            value={wip.percent_complete != null ? `${Number(wip.percent_complete).toFixed(1)}%` : '—'}
-            icon="solar:chart-2-broken"
-            variant="primary"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Costs to Date"
-            value={formatAmount(wip.total_costs_to_date || 0)}
-            icon="solar:import-broken"
-            variant="info"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label="Billed to Date"
-            value={formatAmount(wip.amount_billed_to_date || 0)}
-            icon="solar:bill-check-broken"
-            variant="secondary"
-          />
-        </Col>
-        <Col xs={6} md={3}>
-          <KpiStat
-            label={net >= 0 ? 'Underbilled' : 'Overbilled'}
-            value={formatAmount(Math.abs(net))}
-            icon="solar:scale-broken"
-            variant={net >= 0 ? 'success' : 'danger'}
-          />
-        </Col>
-      </Row>
+      <KpiStrip
+        items={[
+          {
+            key: 'pct',
+            label: 'Complete',
+            value: pct != null ? `${pct.toFixed(1)}%` : '—',
+            sub: 'Percentage of completion',
+            icon: 'solar:chart-2-broken',
+            variant: 'primary',
+          },
+          {
+            key: 'costs',
+            label: 'Costs to date',
+            value: fmtMoney(costs),
+            sub: 'Incurred on the contract',
+            icon: 'solar:import-broken',
+            variant: 'info',
+          },
+          {
+            key: 'billed',
+            label: 'Billed to date',
+            value: fmtMoney(billed),
+            sub: 'Certified to the client',
+            icon: 'solar:bill-check-broken',
+            variant: 'secondary',
+          },
+          {
+            key: 'net',
+            label: net >= 0 ? 'Underbilled' : 'Overbilled',
+            value: fmtMoney(Math.abs(net)),
+            // Naming the direction beats a sign nobody reads: underbilled is
+            // work done and not yet invoiced, which is cash sitting on site.
+            sub: net >= 0 ? 'Earned but not yet invoiced' : 'Invoiced ahead of work done',
+            icon: 'solar:scale-broken',
+            variant: net >= 0 ? 'success' : 'danger',
+          },
+        ]}
+      />
       {wip.gl_reconciliation?.last_run_no && (
         <div className="text-muted small mt-2">
           Reconciled against POC run {wip.gl_reconciliation.last_run_no}.

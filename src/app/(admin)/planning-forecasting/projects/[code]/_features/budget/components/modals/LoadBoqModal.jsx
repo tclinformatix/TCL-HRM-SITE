@@ -74,7 +74,7 @@ export default function LoadBoqModal({
           <div className="mb-3">
             <UniversalSearchableDropdown
               options={headerOptions}
-              value={form.boq_budgeting_header_id}
+              value={form.boq_budgeting_header_id ?? ''}
               label="BOQ Budget Header"
               onChange={handleHeaderChange}
               placeholder="Select BOQ Budget Header"
@@ -85,7 +85,7 @@ export default function LoadBoqModal({
           <div className="mb-3">
             <UniversalSearchableDropdown
               options={versionOptions}
-              value={form.boq_version}
+              value={form.boq_version ?? ''}
               label="BOQ Version"
               onChange={(e) => set('boq_version', e.target.value)}
               placeholder="Select BOQ Version"

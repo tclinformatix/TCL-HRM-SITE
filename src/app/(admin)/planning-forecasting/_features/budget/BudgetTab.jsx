@@ -11,7 +11,7 @@ import CardTabs from '@/components/ui/CardTabs'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatAmount, formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -37,7 +37,7 @@ const SUB_TABS = [
   { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
 ]
 const BudgetTab = ({ projectCode, companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
+  const { loading: permissionsLoading, can } = useModulePermissions('budget-planning', [
     'view',
     'create',
     'update',
@@ -169,7 +169,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
                 <h6 className="mb-0 fw-semibold">{budget.title} · v{version.version_no}</h6>
                 <StatusBadge value={version.status} />
                 {version.is_current && <Badge bg="warning">Current</Badge>}
-                <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
+                <span className="text-muted small">Planned: <strong>{formatMoney(version.total_planned_cost || 0)}</strong></span>
               </div>
               <div className="d-flex gap-1 flex-wrap">
                 {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:import-broken" loading={acting} onClick={loadBoqModal.show}>Load BOQ</AppButton>}
@@ -258,8 +258,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
               {!latestForecast ? <InfoAlert variant="info" className="mb-0">No rolling forecast yet. Recompute to estimate EAC from CPI.</InfoAlert> : (
                 <>
                   <Row className="g-3 mb-3">
-                    <Col xs={6} md={3}><KpiStat label="BAC" value={formatAmount(latestForecast.bac_base || 0)} icon="solar:wallet-broken" variant="primary" /></Col>
-                    <Col xs={6} md={3}><KpiStat label="Actual" value={formatAmount(latestForecast.actual_base || 0)} icon="solar:bill-list-broken" variant="info" /></Col>
+                    <Col xs={6} md={3}><KpiStat label="BAC" value={formatMoney(latestForecast.bac_base || 0)} icon="solar:wallet-broken" variant="primary" /></Col>
+                    <Col xs={6} md={3}><KpiStat label="Actual" value={formatMoney(latestForecast.actual_base || 0)} icon="solar:bill-list-broken" variant="info" /></Col>
                     <Col xs={6} md={3}><KpiStat label="CPI" value={latestForecast.cpi ?? '—'} icon="solar:speedometer-middle-broken" variant={Number(latestForecast.cpi) >= 1 ? 'success' : 'danger'} /></Col>
                     <Col xs={6} md={3}><KpiStat label="EAC" value={formatAmount(latestForecast.eac_base || 0)} icon="solar:compass-broken" variant="warning" /></Col>
                   </Row>
@@ -444,7 +444,7 @@ const CashflowView = ({ budget, versionId, cashflow, reload, can }) => {
             size: 11,
           },
           callback: function (value) {
-            return formatAmount(value)
+            return formatMoney(value)
           },
           padding: 8,
         },
@@ -523,9 +523,9 @@ const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) 
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Create Budget</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
-          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }, { value: 'mixed', label: 'Mixed' }]} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
-          <div><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
+          <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
+          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }, { value: 'mixed', label: 'Mixed' }]} value={form.budget_class ?? ''} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+          <div><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
           <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
@@ -552,10 +552,10 @@ const VersionModal = ({ show, onHide, budgetId, onSuccess }) => {
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New Budget Version</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'original', label: 'Original' }, { value: 'revised', label: 'Revised' }, { value: 'forecast', label: 'Forecast' }, { value: 'rolling', label: 'Rolling' }]} value={form.version_type} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'original', label: 'Original' }, { value: 'revised', label: 'Revised' }, { value: 'forecast', label: 'Forecast' }, { value: 'rolling', label: 'Rolling' }]} value={form.version_type ?? ''} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
           <Row className="g-3">
-            <Col md={6}><Form.Label>Contingency</Form.Label><Form.Control type="number" value={form.contingency_amount} onChange={(e) => set('contingency_amount', e.target.value)} /></Col>
-            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={6}><Form.Label>Contingency</Form.Label><Form.Control type="number" value={form.contingency_amount ?? ''} onChange={(e) => set('contingency_amount', e.target.value)} /></Col>
+            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
@@ -589,13 +589,13 @@ const LineModal = ({ show, onHide, versionId, record, categoryOptions, onSuccess
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={12}><Form.Label>Description <span className="text-danger">*</span></Form.Label><Form.Control value={form.description} onChange={(e) => set('description', e.target.value)} autoFocus /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={categoryOptions} value={form.category} label="Category" onChange={(e) => set('category', e.target.value)} placeholder="Optional" showIcon={false} /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={COST_NATURE} value={form.cost_nature} label="Cost Nature" onChange={(e) => set('cost_nature', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={COST_TYPE} value={form.cost_type} label="Cost Type" onChange={(e) => set('cost_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={4}><Form.Label>Quantity</Form.Label><Form.Control type="number" value={form.quantity} onChange={(e) => set('quantity', e.target.value)} /></Col>
-            <Col md={4}><Form.Label>Unit</Form.Label><Form.Control value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="e.g. m³, hrs" /></Col>
-            <Col md={4}><Form.Label>Unit Rate</Form.Label><Form.Control type="number" value={form.unit_rate} onChange={(e) => set('unit_rate', e.target.value)} /></Col>
+            <Col md={12}><Form.Label>Description <span className="text-danger">*</span></Form.Label><Form.Control value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} autoFocus /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={categoryOptions} value={form.category ?? ''} label="Category" onChange={(e) => set('category', e.target.value)} placeholder="Optional" showIcon={false} /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={COST_NATURE} value={form.cost_nature ?? ''} label="Cost Nature" onChange={(e) => set('cost_nature', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={COST_TYPE} value={form.cost_type ?? ''} label="Cost Type" onChange={(e) => set('cost_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={4}><Form.Label>Quantity</Form.Label><Form.Control type="number" value={form.quantity ?? ''} onChange={(e) => set('quantity', e.target.value)} /></Col>
+            <Col md={4}><Form.Label>Unit</Form.Label><Form.Control value={form.unit ?? ''} onChange={(e) => set('unit', e.target.value)} placeholder="e.g. m³, hrs" /></Col>
+            <Col md={4}><Form.Label>Unit Rate</Form.Label><Form.Control type="number" value={form.unit_rate ?? ''} onChange={(e) => set('unit_rate', e.target.value)} /></Col>
           </Row>
           <Form.Text muted>Planned amount is computed from quantity × unit rate (+ tax) by the backend.</Form.Text>
         </Modal.Body>
@@ -629,10 +629,10 @@ const BudgetCategoryModal = ({ show, onHide, companyId, categories, onSuccess })
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={8}><Form.Label>Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus /></Col>
-            <Col md={4}><Form.Label>Code</Form.Label><Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="Optional" /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={COST_NATURE} value={form.cost_nature} label="Cost Nature" onChange={(e) => set('cost_nature', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={parentOptions} value={form.parent} label="Parent" onChange={(e) => set('parent', e.target.value)} placeholder="None" showIcon={false} /></Col>
+            <Col md={8}><Form.Label>Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.name ?? ''} onChange={(e) => set('name', e.target.value)} autoFocus /></Col>
+            <Col md={4}><Form.Label>Code</Form.Label><Form.Control value={form.code ?? ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={COST_NATURE} value={form.cost_nature ?? ''} label="Cost Nature" onChange={(e) => set('cost_nature', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={parentOptions} value={form.parent ?? ''} label="Parent" onChange={(e) => set('parent', e.target.value)} placeholder="None" showIcon={false} /></Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">

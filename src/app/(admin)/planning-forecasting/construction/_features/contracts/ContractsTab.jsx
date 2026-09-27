@@ -236,7 +236,7 @@ const ContractsTab = ({ companyId }) => {
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
-        company={companyId && activeFilters.project_code}
+        company={Boolean(companyId && activeFilters.project_code)}
         onRowClick={onViewDetails}
         emptyText="No contracts yet."
         selectCompanyText={!companyId ? "Select a company first." : "Select a project to view contracts."}

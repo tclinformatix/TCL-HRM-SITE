@@ -18,10 +18,9 @@ import { NextResponse } from 'next/server'
  *   python manage.py sync_menu_features --file=menu-features.json           # dry run
  *   python manage.py sync_menu_features --file=menu-features.json --apply
  *
- * The route is kept because `MenuAPIInitializer` (mounted in the root layout)
- * calls it and expects a success envelope. It no longer writes anything; GET
- * returns the tree the export script would produce, which is useful for
- * diffing what the frontend believes against what HRM has.
+ * It no longer writes anything. GET returns the tree the export script would
+ * produce: HRM's `reconcile_permissions` / `sync_menu_features` read it (via
+ * HRM_SITE_URL) to diff what the frontend believes against what HRM has.
  */
 
 // Menu keys everyone can reach without a grant; not permission features.
@@ -56,17 +55,6 @@ const extractMenuTree = (menuItems) => {
     }
   })
   return result
-}
-
-export async function POST() {
-  // Deliberately a no-op. Kept so the existing initializer resolves cleanly
-  // rather than surfacing a failure the user cannot act on.
-  return NextResponse.json({
-    success: true,
-    message:
-      'Menu features are synced out-of-band via `npm run export:menu` + `manage.py sync_menu_features`.',
-    synced: false,
-  })
 }
 
 export async function GET() {

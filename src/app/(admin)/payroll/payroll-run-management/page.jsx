@@ -13,6 +13,9 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import SmartTableSection from '@/components/table/SmartTableSection';
+import KpiTile from '@/components/ui/KpiTile';
+import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
+import { formatCurrency } from '@/utils/numberFormatter';
 import { showToast } from '@/utils/toast';
 
 // Module Components
@@ -24,6 +27,19 @@ import ExportPayPeriodSummaryModal from './modals/ExportPayPeriodSummaryModal';
 import { payrollRunApi } from './utils/payrollRunApi';
 import { payrollCostCenterApi } from './utils/payrollCostCenterApi';
 import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
+
+/**
+ * The run's life as a strip of clickable stages. Clicking one filters the table to it;
+ * clicking it again clears the filter. APPROVED reads "Awaiting Pay" because that is what
+ * an approved run is waiting for.
+ */
+const PIPELINE = [
+    { status: 'DRAFT', label: 'Draft', icon: 'solar:document-add-broken', variant: 'secondary' },
+    { status: 'CALCULATED', label: 'Calculated', icon: 'solar:calculator-broken', variant: 'info' },
+    { status: 'FINALIZED', label: 'Finalized', icon: 'solar:check-read-broken', variant: 'primary' },
+    { status: 'APPROVED', label: 'Awaiting Pay', icon: 'solar:card-send-broken', variant: 'warning' },
+    { status: 'PAID', label: 'Paid', icon: 'solar:wallet-money-broken', variant: 'success' },
+];
 
 const PayrollRunManagementPage = () => {
     const FEATURE_NAME = 'payroll-run-management';
@@ -165,11 +181,41 @@ const PayrollRunManagementPage = () => {
         onDeleteSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
     });
 
+    // Paying lives on the Payroll Disbursement page; an approved row links straight to it
+    // for anyone allowed to pay (run management's mark-as-pay, or the page's own grant).
+    const { can: disbursementCan } = usePayrollDisbursementPermissions();
+    const openDisbursement = useCallback((row) => {
+        router.push(`/payroll/payroll-disbursement/${row.id}?company_id=${company}`);
+    }, [router, company]);
+
     const { columns, actions } = usePayrollRunTableConfig({
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
+        onDisburse: disbursementCan.markAsPay ? openDisbursement : null,
     });
+
+    // ── Pipeline strip ────────────────────────────────────────────────────────
+    // Counts every status under the other filters, so the strip still shows the whole
+    // picture while the table is narrowed to one stage.
+    const activeStatus = activeFilters?.status || '';
+    const summaryFilters = useMemo(() => {
+        const { status: _ignored, ...rest } = activeFilters || {};
+        return rest;
+    }, [activeFilters]);
+    const [statusSummary, setStatusSummary] = useState(null);
+    useEffect(() => {
+        if (!company || initLoading) return undefined;
+        let cancelled = false;
+        payrollRunApi.statusSummary({ company_id: company, ...summaryFilters })
+            .then((data) => { if (!cancelled) setStatusSummary(data); })
+            .catch(() => { if (!cancelled) setStatusSummary(null); });
+        return () => { cancelled = true; };
+    }, [company, initLoading, summaryFilters]);
+
+    const toggleStatus = useCallback((status) => {
+        handleFilterChange('status', activeStatus === status ? '' : status);
+    }, [activeStatus, handleFilterChange]);
 
     // 7. Payroll accounting readiness (ERP)
     // Payroll journal lines cannot be written without a cost centre per employee, so an
@@ -233,6 +279,40 @@ const PayrollRunManagementPage = () => {
             >
                 <PageTitle title="Payroll Run Management" />
 
+                {company && (
+                    <Row className="g-2 mb-3">
+                        {PIPELINE.map((stage) => {
+                            const entry = statusSummary?.statuses?.[stage.status];
+                            const selected = activeStatus === stage.status;
+                            return (
+                                <Col xs={6} md={4} xl key={stage.status}>
+                                    <KpiTile
+                                        label={stage.label}
+                                        value={entry?.count ?? 0}
+                                        icon={stage.icon}
+                                        variant={stage.variant}
+                                        sub={formatCurrency(entry?.net || 0)}
+                                        onClick={() => toggleStatus(stage.status)}
+                                        title={selected ? 'Showing only this stage — click to clear' : `Show ${stage.label.toLowerCase()} runs`}
+                                        className={selected ? `border-${stage.variant} border-2 shadow-sm` : ''}
+                                    />
+                                </Col>
+                            );
+                        })}
+                        <Col xs={12} md={4} xl>
+                            <KpiTile
+                                label="All Runs"
+                                value={statusSummary?.total_count ?? 0}
+                                icon="solar:layers-minimalistic-broken"
+                                variant="dark"
+                                sub={`${formatCurrency(statusSummary?.total_net || 0)} net`}
+                                onClick={activeStatus ? () => toggleStatus(activeStatus) : undefined}
+                                title={activeStatus ? 'Clear the stage filter' : undefined}
+                            />
+                        </Col>
+                    </Row>
+                )}
+
                 <Row>
                     <Col xl={12}>
                         <PayrollRunFilters
@@ -276,6 +356,11 @@ const PayrollRunManagementPage = () => {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}
+                            title="Payroll Runs"
+                            titleIcon="solar:bill-list-broken"
+                            emptyText={activeStatus
+                                ? 'No run is at this stage under the current filters.'
+                                : 'No payroll runs match these filters.'}
                         />
                     </Col>
                 </Row>

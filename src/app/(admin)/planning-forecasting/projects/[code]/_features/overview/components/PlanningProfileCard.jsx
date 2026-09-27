@@ -29,7 +29,7 @@ export default function PlanningProfileCard({
   const [planningHistoryOpen, setPlanningHistoryOpen] = useState(false)
   const [planningModelHistoryOpen, setPlanningModelHistoryOpen] = useState(false)
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-planning-profile')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule')
 
   if (permissionsLoading) {
     return (

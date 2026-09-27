@@ -52,16 +52,16 @@ export default function VersionModal({ show, onHide, budgetId, versionTypeOption
       <Form onSubmit={submit}>
         <Modal.Body>
           <div className="mb-3">
-            <UniversalSearchableDropdown options={versionTypeOptions} value={form.version_type} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption />
+            <UniversalSearchableDropdown options={versionTypeOptions} value={form.version_type ?? ''} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption />
           </div>
           <Row className="g-3">
             <Col md={6}>
               <Form.Label>Contingency</Form.Label>
-              <Form.Control type="number" value={form.contingency_amount} onChange={(e) => set('contingency_amount', e.target.value)} />
+              <Form.Control type="number" value={form.contingency_amount ?? ''} onChange={(e) => set('contingency_amount', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

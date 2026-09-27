@@ -134,7 +134,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
           <Form.Label>Line Type <span className="text-danger">*</span></Form.Label>
           <UniversalSearchableDropdown
             options={options.line_type || []}
-            value={form.line_type}
+            value={form.line_type ?? ''}
             onChange={(e) => set('line_type', e.target.value)}
             placeholder="Select Line Type"
             showIcon={false}
@@ -148,7 +148,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
             <Col md={6}>
               <Form.Label>Resource / Trade Reference</Form.Label>
               <Form.Control
-                value={form.trade_resource_ref}
+                value={form.trade_resource_ref ?? ''}
                 onChange={(e) => set('trade_resource_ref', e.target.value)}
                 placeholder="e.g. Mason Crew, Excavator 01"
               />
@@ -159,7 +159,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
                 type="number"
                 step="1"
                 min="0"
-                value={form.headcount}
+                value={form.headcount ?? ''}
                 onChange={(e) => set('headcount', e.target.value)}
                 placeholder="e.g. 5"
               />
@@ -170,7 +170,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
                 type="number"
                 step="0.1"
                 min="0"
-                value={form.hours}
+                value={form.hours ?? ''}
                 onChange={(e) => set('hours', e.target.value)}
                 placeholder="e.g. 40.0"
               />
@@ -183,7 +183,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
               <UniversalSearchableDropdown
                 options={options.boq_line || []}
                 fetchOptions={fetchers.boq_line}
-                value={form.boq_line}
+                value={form.boq_line ?? ''}
                 onChange={(e) => set('boq_line', e.target.value)}
                 placeholder="Select BOQ Line"
                 showIcon={false}
@@ -197,7 +197,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
                 type="number"
                 step="0.001"
                 min="0"
-                value={form.quantity_done}
+                value={form.quantity_done ?? ''}
                 onChange={(e) => set('quantity_done', e.target.value)}
                 placeholder="0.000"
               />
@@ -210,7 +210,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
           <Form.Control
             as="textarea"
             rows={2}
-            value={form.remarks}
+            value={form.remarks ?? ''}
             onChange={(e) => set('remarks', e.target.value)}
             placeholder="Enter remarks"
           />

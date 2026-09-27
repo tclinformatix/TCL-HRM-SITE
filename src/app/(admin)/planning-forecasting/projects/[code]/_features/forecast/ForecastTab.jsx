@@ -32,11 +32,15 @@ const SUB_TABS = [
   { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 export default function ForecastTab({ projectCode }) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-forecast', [
+  const { loading: permissionsLoading, can } = useModulePermissions('schedule-forecast', [
     'view',
     'create',
     'update',
@@ -48,7 +52,7 @@ export default function ForecastTab({ projectCode }) {
   ])
 
   const urlScheduleId = searchParams.get('scheduleId')
-  const [activeTab, setActiveTab] = useTabState('subTab', 'evm')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'evm', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'evm'
 
   const [schedules, setSchedules] = useState([])
@@ -161,10 +165,10 @@ export default function ForecastTab({ projectCode }) {
         />
         <CardBody>
           {validTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
-          {validTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
+          {validTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} projectCode={projectCode} />}
           {validTab === 'prediction' && <PredictionTab scheduleId={scheduleId} />}
           {validTab === 'delays' && <DelaysTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
-          {validTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
+          {validTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} projectCode={projectCode} />}
         </CardBody>
       </Card>
 

@@ -67,7 +67,7 @@ const JournalEntryModal = ({
             setFormData({
                 company: '',
                 journal: '',
-                date: new Date().toISOString().split('T')[0],
+                date: new Date().toLocaleDateString('en-CA'), // local today, not UTC
                 period: '',
                 currency: '',
                 reference: '',
@@ -284,14 +284,14 @@ const JournalEntryModal = ({
                         <Col xs={12}>
                             <div className="bg-primary bg-opacity-10 text-primary p-2 rounded mb-3 small d-flex align-items-center">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
-                                <span>Date must be within the selected period.</span>
+                                <span>Voucher date must be within the selected period. The voucher number is issued in its month.</span>
                             </div>
                         </Col>
 
                         <Col md={6}>
                             <Form.Group className="mb-3">
                                 <Form.Label>
-                                    Date <span className="text-danger">*</span>
+                                    Voucher Date <span className="text-danger">*</span>
                                 </Form.Label>
                                 <UniversalDatePicker
                                     type="date"

@@ -41,13 +41,16 @@ export default function DelayModal({ show, onHide, editingRow, scheduleId, onSuc
 
   const submit = async (e) => {
     e.preventDefault()
+    // DelayEvent.start_date is NOT NULL: the label already carried an asterisk,
+    // but nothing enforced it and an empty box was sent as an explicit null.
+    if (!form.start_date) return showToast('Start date is required.', 'danger')
     setSubmitting(true)
     try {
       const payload = {
         schedule: scheduleId,
         task: form.task || null,
         delay_type: form.delay_type,
-        start_date: form.start_date || null,
+        start_date: form.start_date,
         expected_days: form.expected_days === '' ? null : Number(form.expected_days),
         actual_days: form.actual_days === '' ? null : Number(form.actual_days),
         description: form.description,
@@ -104,11 +107,11 @@ export default function DelayModal({ show, onHide, editingRow, scheduleId, onSuc
             </Col>
             <Col md={6}>
               <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
-              <UniversalDatePicker type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required />
+              <UniversalDatePicker type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} required />
             </Col>
             <Col md={6}>
               <Form.Label>Expected Days</Form.Label>
-              <Form.Control type="number" value={form.expected_days} onChange={(e) => set('expected_days', e.target.value)} />
+              <Form.Control type="number" value={form.expected_days ?? ''} onChange={(e) => set('expected_days', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Actual Days</Form.Label>
@@ -116,7 +119,7 @@ export default function DelayModal({ show, onHide, editingRow, scheduleId, onSuc
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>

@@ -19,7 +19,7 @@ import CreatePackageModal from './modals/CreatePackageModal'
 
 const PackagesTab = ({ companyId }) => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-packages')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
 
   const {
     fields,

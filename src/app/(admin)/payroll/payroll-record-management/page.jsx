@@ -9,6 +9,12 @@ import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { useRouter } from 'next/navigation';
+import usePayrollDisbursementPermissions from '@/hooks/usePayrollDisbursementPermissions';
+import useServerList from '@/hooks/useServerList';
+import PaginationBar from '@/components/table/PaginationBar';
+import PaymentStatusBadge from '@/components/payroll/PaymentStatusBadge';
+import { payrollRecordApi } from './utils/payrollRecordApi';
 
 const PayrollRecordManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -23,6 +29,9 @@ const PayrollRecordManagementPage = () => {
     } = usePagePermissions('payroll-record-management', [
         'view', 'update', 'export', 'analysis'
     ]);
+    const router = useRouter();
+    // An approved run's card links to the Payroll Disbursement page for anyone allowed to pay.
+    const { can: disbursementCan } = usePayrollDisbursementPermissions();
 
     const uiPermissions = useMemo(() => ({
         canView: hasPermission('view'),
@@ -39,12 +48,8 @@ const PayrollRecordManagementPage = () => {
     const [companies, setCompanies] = useState([]);
     const [locations, setLocations] = useState([]); // Add this
     const [employees, setEmployees] = useState([]);
-    const [payrollRecords, setPayrollRecords] = useState([]);
-    const [payrollRuns, setPayrollRuns] = useState([]);
     const [selectedPayrollRun, setSelectedPayrollRun] = useState(null);
     const [exportPayrollRun, setExportPayrollRun] = useState(null);
-    const [loadingRecords, setLoadingRecords] = useState(false);
-    const [recordsSearchTerm, setRecordsSearchTerm] = useState('');
     const [showExportModal, setShowExportModal] = useState(false);
     const [exportFormat, setExportFormat] = useState('excel');
     const [exporting, setExporting] = useState(false);
@@ -91,11 +96,29 @@ const PayrollRecordManagementPage = () => {
     const [activeTab, setActiveTab] = useState('records');
 
     // Pagination
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage] = useState(15);
 
-    // Search
-    const [searchTerm, setSearchTerm] = useState('');
+    // Runs and each run's records are paged and searched on the server — typo-tolerant, as
+    // the employee list is — instead of loading every run and every record to filter here.
+    const runList = useServerList(payrollRecordApi.runs, {
+        params: { company_id: filters.companyId, location_id: filters.locationId },
+        pageSize: 15,
+        enabled: !permissionsLoading && uiPermissions.canView,
+        onError: (err) => showAlert(err.message || 'Failed to fetch payroll runs', 'danger'),
+    });
+    const searchTerm = runList.search;
+    const setSearchTerm = runList.setSearch;
+
+    const recordList = useServerList(payrollRecordApi.records, {
+        params: { payroll_run_id: selectedPayrollRun?.id },
+        pageSize: 50,
+        enabled: Boolean(showRecordsModal && selectedPayrollRun?.id),
+        onError: () => showAlert('Failed to fetch payroll records', 'danger'),
+    });
+    const payrollRecords = recordList.rows;
+    const loadingRecords = recordList.loading;
+    const recordsSearchTerm = recordList.search;
+    const setRecordsSearchTerm = recordList.setSearch;
+    const fetchPayrollRunRecords = recordList.reload;
 
     // ==================== API FUNCTIONS ====================
 
@@ -103,30 +126,6 @@ const PayrollRecordManagementPage = () => {
         setAlert({ show: true, message, type });
         setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
     }, []);
-
-    const fetchPayrollRunRecords = useCallback(async (payrollRunId) => {
-        try {
-            setLoadingRecords(true);
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-records/fetch-all/?payroll_run_id=${payrollRunId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setPayrollRecords(data || []);
-            } else {
-                showAlert('Failed to fetch payroll records', 'danger');
-            }
-        } catch (error) {
-            showAlert('Failed to fetch payroll records', 'danger');
-        } finally {
-            setLoadingRecords(false);
-        }
-    }, [API_BASE_URL, API_TOKEN, showAlert]);
 
     const fetchCompanies = useCallback(async () => {
         try {
@@ -144,25 +143,6 @@ const PayrollRecordManagementPage = () => {
             }
         } catch (error) {
             // console.error('Error fetching companies:', error);
-        }
-    }, [API_BASE_URL, API_TOKEN]);
-
-    const fetchPayrollRuns = useCallback(async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${API_TOKEN}`,
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setPayrollRuns(data || []);
-            }
-        } catch (error) {
-            // console.error('Error fetching payroll runs:', error);
         }
     }, [API_BASE_URL, API_TOKEN]);
 
@@ -210,14 +190,13 @@ const PayrollRecordManagementPage = () => {
             await Promise.all([
                 fetchCompanies(),
                 fetchLocations(),
-                fetchPayrollRuns(),
             ]);
         } catch (error) {
             showAlert('Failed to load initial data', 'danger');
         } finally {
             setLoading(false);
         }
-    }, [fetchCompanies, fetchLocations, fetchPayrollRuns, showAlert]);
+    }, [fetchCompanies, fetchLocations, showAlert]);
 
     const fetchRecordDetail = async (recordId) => {
         try {
@@ -290,7 +269,7 @@ const PayrollRecordManagementPage = () => {
             if (response.ok) {
                 showAlert('Payroll record updated successfully', 'success');
                 setShowEditModal(false);
-                if (selectedPayrollRun?.id) fetchPayrollRunRecords(selectedPayrollRun.id);
+                if (selectedPayrollRun?.id) fetchPayrollRunRecords();
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to update payroll record', 'danger');
@@ -333,34 +312,6 @@ const PayrollRecordManagementPage = () => {
     const getPaymentStatusText = (isPaid) => {
         return isPaid ? 'Paid' : 'Pending';
     };
-
-    // Filter and search data
-    const filteredPayrollRuns = useMemo(() => {
-        let filtered = payrollRuns;
-
-        // Filter by company
-        if (filters.companyId) {
-            filtered = filtered.filter(run => run.company.toString() === filters.companyId);
-        }
-
-        // Filter by location
-        if (filters.locationId) {
-            filtered = filtered.filter(run =>
-                run.location?.includes(parseInt(filters.locationId))  // Changed from locations to location
-            );
-        }
-
-        // Filter by search term
-        if (searchTerm.trim()) {
-            const searchLower = searchTerm.toLowerCase().trim();
-            filtered = filtered.filter(run =>
-                run.run_name?.toLowerCase().includes(searchLower) ||
-                run.company_name?.toLowerCase().includes(searchLower)
-            );
-        }
-
-        return filtered;
-    }, [payrollRuns, filters, searchTerm]);
 
     const handleExport = async () => {
         try {
@@ -444,35 +395,17 @@ const PayrollRecordManagementPage = () => {
         }
     };
 
-    // Pagination
-    const totalPages = Math.ceil(filteredPayrollRuns.length / itemsPerPage);
-    const currentData = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        const end = start + itemsPerPage;
-        return filteredPayrollRuns.slice(start, end);
-    }, [filteredPayrollRuns, currentPage, itemsPerPage]);
-
-    // Add this useMemo for filtering records in the modal
-    const filteredModalRecords = useMemo(() => {
-        if (!recordsSearchTerm.trim()) return payrollRecords;
-
-        const searchLower = recordsSearchTerm.toLowerCase().trim();
-        return payrollRecords.filter(record =>
-            record.employee_name?.toLowerCase().includes(searchLower) ||
-            record.employee_id_display?.toLowerCase().includes(searchLower)
-        );
-    }, [payrollRecords, recordsSearchTerm]);
-
-    // Add this useMemo for modal summary stats
-    const modalSummaryStats = useMemo(() => {
-        return {
-            totalGrossSalary: filteredModalRecords.reduce((sum, r) => sum + parseFloat(r.base_salary || 0), 0),
-            totalGrossPay: filteredModalRecords.reduce((sum, r) => sum + parseFloat(r.gross_salary || 0), 0),
-            totalDeductions: filteredModalRecords.reduce((sum, r) => sum + parseFloat(r.total_deductions || 0), 0),
-            totalNetPay: filteredModalRecords.reduce((sum, r) => sum + parseFloat(r.net_salary || 0), 0),
-            totalEmployees: filteredModalRecords.length
-        };
-    }, [filteredModalRecords]);
+    const currentData = runList.rows;
+    const filteredModalRecords = payrollRecords;
+    const totals = recordList.raw?.totals || {};
+    const modalSummaryStats = {
+        totalGrossSalary: totals.base_salary || 0,
+        totalGrossPay: totals.gross_salary || 0,
+        totalDeductions: totals.total_deductions || 0,
+        totalNetPay: totals.net_salary || 0,
+    };
+    const matchedCount = recordList.pagination.totalRecords;
+    const runRecordCount = recordList.raw?.run_record_count ?? matchedCount;
 
     // Effects
     useEffect(() => {
@@ -620,14 +553,18 @@ const PayrollRecordManagementPage = () => {
                             </CardHeader>
 
                             <CardBody>
-                                {currentData.length === 0 ? (
+                                {runList.loading && currentData.length === 0 ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" variant="primary" />
+                                    </div>
+                                ) : currentData.length === 0 ? (
                                     <div className="text-center py-5">
                                         <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
                                         <h5 className="text-muted">No Payroll Runs Found</h5>
                                         <p className="text-muted">
-                                            {filteredPayrollRuns.length === 0
-                                                ? 'No payroll runs match your current filters.'
-                                                : 'Try adjusting your search criteria.'
+                                            {searchTerm
+                                                ? 'Try adjusting your search criteria.'
+                                                : 'No payroll runs match your current filters.'
                                             }
                                         </p>
                                     </div>
@@ -684,7 +621,6 @@ const PayrollRecordManagementPage = () => {
                                                                             className="flex-grow-1"
                                                                             onClick={() => {
                                                                                 setSelectedPayrollRun(run);
-                                                                                fetchPayrollRunRecords(run.id);
                                                                                 setShowRecordsModal(true);
                                                                             }}
                                                                         >
@@ -705,6 +641,18 @@ const PayrollRecordManagementPage = () => {
                                                                                 Export
                                                                             </AppButton>
                                                                         )}
+                                                                        {run.status === 'APPROVED' && disbursementCan.markAsPay && (
+                                                                            <AppButton
+                                                                                variant="outline-primary"
+                                                                                size="sm"
+                                                                                className="flex-grow-1"
+                                                                                onClick={() => router.push(
+                                                                                    `/payroll/payroll-disbursement/${run.id}?company_id=${run.company}`)}
+                                                                            >
+                                                                                <IconifyIcon icon="solar:card-send-broken" className="me-1" />
+                                                                                Disburse
+                                                                            </AppButton>
+                                                                        )}
                                                                     </>
                                                                 )}
                                                             </div>
@@ -715,40 +663,15 @@ const PayrollRecordManagementPage = () => {
                                         </Row>
 
                                         {/* Pagination */}
-                                        {totalPages > 1 && (
-                                            <div className="d-flex justify-content-center mt-4">
-                                                <nav>
-                                                    <ul className="pagination">
-                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <button
-                                                                className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                                                                disabled={currentPage === 1}
-                                                            >
-                                                                Previous
-                                                            </button>
-                                                        </li>
-                                                        {[...Array(totalPages)].map((_, index) => (
-                                                            <li key={index} className={`page-item ${currentPage === index + 1 ? 'active' : ''}`}>
-                                                                <button
-                                                                    className="page-link"
-                                                                    onClick={() => setCurrentPage(index + 1)}
-                                                                >
-                                                                    {index + 1}
-                                                                </button>
-                                                            </li>
-                                                        ))}
-                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <button
-                                                                className="page-link"
-                                                                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                                                                disabled={currentPage === totalPages}
-                                                            >
-                                                                Next
-                                                            </button>
-                                                        </li>
-                                                    </ul>
-                                                </nav>
+                                        {runList.pagination.totalPage > 1 && (
+                                            <div className="mt-4">
+                                                <PaginationBar
+                                                    info={runList.pagination}
+                                                    onPage={runList.setPage}
+                                                    pageSize={runList.pageSize}
+                                                    onPageSizeChange={runList.setPageSize}
+                                                    pageSizeOptions={[15, 30, 60]}
+                                                />
                                             </div>
                                         )}
                                     </>
@@ -1269,7 +1192,6 @@ const PayrollRecordManagementPage = () => {
                     onHide={() => {
                         setShowRecordsModal(false);
                         setRecordsSearchTerm('');
-                        setPayrollRecords([]);
                     }}
                     size="xl"
                     centered
@@ -1320,7 +1242,7 @@ const PayrollRecordManagementPage = () => {
                                             </Col>
                                             <Col md={2}>
                                                 <small className="text-muted">Employees:</small>
-                                                <div className="fw-medium">{filteredModalRecords.length || 0}</div>
+                                                <div className="fw-medium">{runRecordCount || 0}</div>
                                             </Col>
                                             <Col md={2}>
                                                 <small className="text-muted">Total Net Pay:</small>
@@ -1334,7 +1256,7 @@ const PayrollRecordManagementPage = () => {
                                         <div className="position-relative" style={{ minWidth: '300px' }}>
                                             <Form.Control
                                                 type="text"
-                                                placeholder="Search by employee name or ID..."
+                                                placeholder="Search name, ID, location, department…"
                                                 value={recordsSearchTerm}
                                                 onChange={(e) => setRecordsSearchTerm(e.target.value)}
                                                 size="sm"
@@ -1366,7 +1288,7 @@ const PayrollRecordManagementPage = () => {
                                         <div className="d-flex align-items-center gap-2">
                                             {recordsSearchTerm && (
                                                 <div className="text-muted small">
-                                                    {filteredModalRecords.length} of {payrollRecords.length} employees
+                                                    {matchedCount} of {runRecordCount} employees
                                                 </div>
                                             )}
 
@@ -1502,9 +1424,7 @@ const PayrollRecordManagementPage = () => {
                                                             </Badge>
                                                         </td>
                                                         <td style={{ textAlign: 'center' }}>
-                                                            <Badge bg={record.is_paid ? 'success' : 'warning'}>
-                                                                {record.is_paid ? 'Paid' : 'Pending'}
-                                                            </Badge>
+                                                            <PaymentStatusBadge status={record.payment_status || (record.is_paid ? 'PAID' : 'UNPAID')} />
                                                         </td>
                                                         {/* <td style={{ textAlign: 'center', position: 'sticky', right: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
                                             <AppButton
@@ -1525,15 +1445,27 @@ const PayrollRecordManagementPage = () => {
                                         </Table>
                                     )}
                                 </div>
+                                {recordList.pagination.totalPage > 1 && (
+                                    <div className="px-3 border-top">
+                                        <PaginationBar
+                                            compact
+                                            info={recordList.pagination}
+                                            onPage={recordList.setPage}
+                                            pageSize={recordList.pageSize}
+                                            onPageSizeChange={recordList.setPageSize}
+                                            pageSizeOptions={[25, 50, 100]}
+                                        />
+                                    </div>
+                                )}
                             </>
                         )}
                     </Modal.Body>
                     <Modal.Footer className="border-top">
                         <div className="d-flex justify-content-between align-items-center w-100">
                             <div className="text-muted small">
-                                {filteredModalRecords.length} employees
-                                {recordsSearchTerm && filteredModalRecords.length !== payrollRecords.length && (
-                                    <span className="text-info ms-1">(filtered from {payrollRecords.length})</span>
+                                {matchedCount} employees
+                                {recordsSearchTerm && matchedCount !== runRecordCount && (
+                                    <span className="text-info ms-1">(filtered from {runRecordCount})</span>
                                 )}
                             </div>
                             <AppButton
@@ -1541,7 +1473,6 @@ const PayrollRecordManagementPage = () => {
                                 onClick={() => {
                                     setShowRecordsModal(false);
                                     setRecordsSearchTerm('');
-                                    setPayrollRecords([]);
                                 }}
                             >
                                 Close

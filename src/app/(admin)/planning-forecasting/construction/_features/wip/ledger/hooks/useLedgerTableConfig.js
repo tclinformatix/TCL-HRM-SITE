@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useLedgerTableConfig = () => {
   const columns = useMemo(() => [
@@ -34,7 +34,7 @@ export const useLedgerTableConfig = () => {
       align: 'end',
       render: (v, r) => (
         <span className="font-monospace fw-medium">
-          {formatAmount(v || r.amount || 0)}
+          {formatMoney(v || r.amount || 0)}
         </span>
       ),
     },

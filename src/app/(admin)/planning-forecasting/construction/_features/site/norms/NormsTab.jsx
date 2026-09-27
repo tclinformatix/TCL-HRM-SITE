@@ -18,7 +18,7 @@ import ViewNormModal from './modals/ViewNormModal'
 import { productivityNormApi } from '../utils/siteApi'
 
 const NormsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('site-norm')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
 
   const {
     fields,

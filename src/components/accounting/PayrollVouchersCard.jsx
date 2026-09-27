@@ -153,9 +153,11 @@ const PayrollVouchersCard = ({
                 index={(accrual ? 1 : 0) + index + 1}
                 companyId={companyId}
                 label={
-                  disbursements.length > 1
-                    ? `Salary disbursement — batch ${index + 1}`
-                    : SOURCE_LABEL.PAYROLL_DISB
+                  voucher?.payment_method
+                    ? `Salary disbursement — ${voucher.payment_method.toLowerCase()}`
+                    : disbursements.length > 1
+                      ? `Salary disbursement — batch ${index + 1}`
+                      : SOURCE_LABEL.PAYROLL_DISB
                 }
               />
             ))}

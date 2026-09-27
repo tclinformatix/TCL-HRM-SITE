@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/ui/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
@@ -35,7 +35,7 @@ export const useWorkOrdersTableConfig = ({
       key: 'value',
       label: 'Value',
       align: 'end',
-      render: (v) => <span className="font-monospace fw-semibold">{formatAmount(n(v))}</span>,
+      render: (v) => <span className="font-monospace fw-semibold">{formatMoney(n(v))}</span>,
     },
     {
       key: 'start_date',

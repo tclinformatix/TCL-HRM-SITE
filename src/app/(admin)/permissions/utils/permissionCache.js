@@ -12,6 +12,9 @@
  * now-stale answer after it.
  */
 
+import { registerCacheClearer } from '@/utils/sessionCache'
+import { subscribePermissionChanges } from '@/utils/permissionSession'
+
 const FRESH_MS = 30 * 1000
 const MAX_AGE_MS = 5 * 60 * 1000
 
@@ -53,3 +56,9 @@ export const invalidatePermissionCache = () => {
   store.clear()
   inflight.clear()
 }
+
+// Signing in, logging out or a session ending drops the admin screens' cache too,
+// and so does any permission change seen through HRM's version counter.
+registerCacheClearer(invalidatePermissionCache)
+subscribePermissionChanges(invalidatePermissionCache)
+

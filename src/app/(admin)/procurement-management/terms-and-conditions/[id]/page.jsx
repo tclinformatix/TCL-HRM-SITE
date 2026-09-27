@@ -19,6 +19,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { formatLongDate } from 'react-calendar/dist/shared/dateFormatter.js'
 import { fmtDate } from '@/app/(admin)/requisition-management/requisition-list/utils/helper'
+import { sanitizeHtml } from '@/utils/sanitizeHtml'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -364,7 +365,7 @@ const TermsAndConditionsDetailsPage = () => {
                     <div
                       className="p-3 rounded border bg-light-subtle text-dark fs-13 ql-editor h-auto"
                       style={{ wordBreak: 'break-word', minHeight: '100px' }}
-                      dangerouslySetInnerHTML={{ __html: details.terms_and_conditions || '—' }}
+                      dangerouslySetInnerHTML={{ __html: details.terms_and_conditions ? sanitizeHtml(details.terms_and_conditions) : '—' }}
                     />
                   </DetailsField>
                   <DetailsField label="Assigned Suppliers" xl={12} lg={12} sm={12}>

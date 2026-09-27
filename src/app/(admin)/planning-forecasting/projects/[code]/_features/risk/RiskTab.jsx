@@ -21,11 +21,15 @@ const SUB_TABS = [
   { eventKey: 'lessons', label: 'Lessons', icon: 'solar:lightbulb-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 export default function RiskTab({ projectCode }) {
-  const [activeTab, setActiveTab] = useTabState('subTab', 'register')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'register', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'register'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+  const { loading: permissionsLoading, can } = useModulePermissions('risk-management', [
     'view',
     'create',
     'update',

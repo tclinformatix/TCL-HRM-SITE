@@ -102,12 +102,12 @@ const DecisionModal = ({
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
+              <Form.Control value={form.title ?? ''} onChange={(e) => set('title', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={levelOptions}
-                value={form.level}
+                value={form.level ?? ''}
                 label="Level"
                 onChange={(e) => {
                   set('level', e.target.value)
@@ -123,7 +123,7 @@ const DecisionModal = ({
               <Col md={6}>
                 <UniversalSearchableDropdown
                   options={portfolioOptions}
-                  value={form.portfolio}
+                  value={form.portfolio ?? ''}
                   label="Portfolio *"
                   placeholder="Select Portfolio"
                   onChange={(e) => set('portfolio', e.target.value)}
@@ -136,7 +136,7 @@ const DecisionModal = ({
               <Col md={6}>
                 <UniversalSearchableDropdown
                   options={programOptions}
-                  value={form.program}
+                  value={form.program ?? ''}
                   label="Program *"
                   placeholder="Select Program"
                   onChange={(e) => set('program', e.target.value)}
@@ -148,7 +148,7 @@ const DecisionModal = ({
             <Col md={(form.level === 'portfolio' || form.level === 'program') ? 6 : 12}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
-                value={form.decided_by}
+                value={form.decided_by ?? ''}
                 label="Decided By"
                 placeholder="Select Employee"
                 onChange={(e) => set('decided_by', e.target.value)}
@@ -159,7 +159,7 @@ const DecisionModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={decisionTypeOptions}
-                value={form.decision_type}
+                value={form.decision_type ?? ''}
                 label="Type"
                 onChange={(e) => set('decision_type', e.target.value)}
                 showIcon={false}
@@ -169,7 +169,7 @@ const DecisionModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={decisionStatusOptions}
-                value={form.status}
+                value={form.status ?? ''}
                 label="Status"
                 onChange={(e) => set('status', e.target.value)}
                 showIcon={false}
@@ -179,7 +179,7 @@ const DecisionModal = ({
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={meetingsOptions}
-                value={form.linked_meeting}
+                value={form.linked_meeting ?? ''}
                 label="Linked Meeting"
                 placeholder="Select Meeting"
                 onChange={(e) => set('linked_meeting', e.target.value)}
@@ -189,20 +189,20 @@ const DecisionModal = ({
 
             <Col md={6}>
               <Form.Label>Decision Date</Form.Label>
-              <UniversalDatePicker type="date" value={form.decision_date} onChange={(e) => set('decision_date', e.target.value)} />
+              <UniversalDatePicker type="date" value={form.decision_date ?? ''} onChange={(e) => set('decision_date', e.target.value)} />
             </Col>
             <Col md={6}>
               <Form.Label>Impact</Form.Label>
-              <Form.Control value={form.impact} onChange={(e) => set('impact', e.target.value)} placeholder="e.g. Saves 3 weeks schedule" />
+              <Form.Control value={form.impact ?? ''} onChange={(e) => set('impact', e.target.value)} placeholder="e.g. Saves 3 weeks schedule" />
             </Col>
 
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Rationale</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.rationale} onChange={(e) => set('rationale', e.target.value)} />
+              <Form.Control as="textarea" rows={2} value={form.rationale ?? ''} onChange={(e) => set('rationale', e.target.value)} />
             </Col>
 
           </Row>

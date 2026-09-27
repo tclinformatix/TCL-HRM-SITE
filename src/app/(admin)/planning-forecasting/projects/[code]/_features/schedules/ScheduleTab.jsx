@@ -43,12 +43,16 @@ const SUB_TABS = [
   { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
 ]
 
+// Derived, not repeated: an unknown tab in the URL falls back to the
+// default instead of rendering an empty card with nothing selected.
+const SUB_TABS_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const ScheduleTab = ({ projectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-schedule', [
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-schedule', [
     'view',
     'create',
     'update',
@@ -59,7 +63,7 @@ const ScheduleTab = ({ projectCode }) => {
     'audit-view-model',
   ])
 
-  const [activeTab, setActiveTab] = useTabState('subTab', 'wbs')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'wbs', { validTabs: SUB_TABS_KEYS })
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'wbs'
 
   const [schedules, setSchedules] = useState([])
@@ -111,10 +115,14 @@ const ScheduleTab = ({ projectCode }) => {
   const [variance, setVariance] = useState(null)
   const [varLoading, setVarLoading] = useState(false)
 
-  const fetchUtilsWithScheduleFirst = useCallback(
-    (schedId, projCode) => {
-      return schedulesApi.getUtils(projCode, schedId)
-    },
+  // `useModuleUtils` treats the FIRST dep as the trigger: when it is falsy the
+  // group is reset to its defaults and no request goes out. Leading with the
+  // schedule id meant a project that has no schedule yet never loaded the
+  // calendar list -- and the calendar is required to create the first schedule,
+  // so the module could never be started on a new project. The project is the
+  // real key here; the schedule id only narrows the task list.
+  const fetchUtilsForProject = useCallback(
+    (projCode, schedId) => schedulesApi.getUtils(projCode, schedId),
     []
   )
 
@@ -128,14 +136,14 @@ const ScheduleTab = ({ projectCode }) => {
     programs = [],
     refetch: refetchUtils,
   } = useModuleUtils(
-    fetchUtilsWithScheduleFirst,
+    fetchUtilsForProject,
     {
-      dependency_type: { default: {}, deps: [selectedId, projectCode] },
-      milestone_type: { default: {}, deps: [selectedId, projectCode] },
-      task_type_choice: { default: {}, deps: [selectedId, projectCode] },
-      schedule_task: { default: [], deps: [selectedId, projectCode] },
-      calendars: { default: [], deps: [selectedId, projectCode] },
-      programs: { default: [], deps: [selectedId, projectCode] },
+      dependency_type: { default: {}, deps: [projectCode, selectedId] },
+      milestone_type: { default: {}, deps: [projectCode, selectedId] },
+      task_type_choice: { default: {}, deps: [projectCode, selectedId] },
+      schedule_task: { default: [], deps: [projectCode, selectedId] },
+      calendars: { default: [], deps: [projectCode, selectedId] },
+      programs: { default: [], deps: [projectCode, selectedId] },
     },
     {
       skipMount: true,
@@ -431,7 +439,13 @@ const ScheduleTab = ({ projectCode }) => {
 
               {/* GANTT */}
               {validTab === 'gantt' && (
-                <GanttTab tasks={tasks} dependencies={dependencies} />
+                <GanttTab
+                  tasks={tasks}
+                  dependencies={dependencies}
+                  milestones={milestones}
+                  schedule={schedule}
+                  projectCode={projectCode}
+                />
               )}
 
               {/* DEPENDENCIES */}
@@ -454,6 +468,8 @@ const ScheduleTab = ({ projectCode }) => {
               {validTab === 'milestones' && (
                 <MilestonesTab
                   can={can}
+                  schedule={schedule}
+                  projectCode={projectCode}
                   setEditingMilestone={setEditingMilestone}
                   milestoneModal={milestoneModal}
                   milestones={milestones}

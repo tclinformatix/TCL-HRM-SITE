@@ -69,13 +69,9 @@ const StockAdjustmentPage = () => {
 
       <Row>
         <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Inventory Management" title="Stock Adjustment & Count" message="Loading…" />}>
-                <StockAdjustmentManagement uiPermissions={uiPermissions} showAlert={showAlert} />
-              </Suspense>
-            </CardBody>
-          </Card>
+          <Suspense fallback={<LoadingComponent subName="Inventory Management" title="Stock Adjustment & Count" message="Loading…" />}>
+            <StockAdjustmentManagement uiPermissions={uiPermissions} showAlert={showAlert} />
+          </Suspense>
         </Col>
       </Row>
     </>

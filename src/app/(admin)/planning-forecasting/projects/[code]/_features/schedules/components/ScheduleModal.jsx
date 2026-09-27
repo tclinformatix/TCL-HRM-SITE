@@ -24,14 +24,21 @@ const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOpti
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     if (!form.calendar) return showToast('A calendar is required (drives date math).', 'danger')
+    // Both dates are non-null on ProjectSchedule; the form used to send null and
+    // let the serializer reject it.
+    if (!form.planning_start_date) return showToast('Planning Start is required.', 'danger')
+    if (!form.planning_end_date) return showToast('Planning End is required.', 'danger')
+    if (form.planning_end_date < form.planning_start_date) {
+      return showToast('Planning End cannot fall before Planning Start.', 'danger')
+    }
     setSubmitting(true)
     try {
       const res = await schedulesApi.create({
         project: projectCode,
         title: form.title.trim(),
         calendar: form.calendar,
-        planning_start_date: form.planning_start_date || null,
-        planning_end_date: form.planning_end_date || null,
+        planning_start_date: form.planning_start_date,
+        planning_end_date: form.planning_end_date,
         program: form.program || null,
       })
       showToast('Schedule created.', 'success')
@@ -58,7 +65,7 @@ const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOpti
           <div className="mb-3">
             <UniversalSearchableDropdown
               options={calendarOptions}
-              value={form.calendar}
+              value={form.calendar ?? ''}
               label="Calendar"
               onChange={(e) => set('calendar', e.target.value)}
               placeholder="Select calendar"
@@ -68,17 +75,17 @@ const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOpti
           </div>
           <Row className="g-3">
             <Col md={6}>
-              <Form.Label>Planning Start</Form.Label>
+              <Form.Label>Planning Start <span className="text-danger">*</span></Form.Label>
               <UniversalDatePicker type="date" value={form.planning_start_date || ''} onChange={(e) => set('planning_start_date', e.target.value)} />
             </Col>
             <Col md={6}>
-              <Form.Label>Planning End</Form.Label>
+              <Form.Label>Planning End <span className="text-danger">*</span></Form.Label>
               <UniversalDatePicker type="date" value={form.planning_end_date || ''} onChange={(e) => set('planning_end_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <UniversalSearchableDropdown
                 options={programOptions}
-                value={form.program}
+                value={form.program ?? ''}
                 label="Program"
                 onChange={(e) => set('program', e.target.value)}
                 placeholder="Optional"

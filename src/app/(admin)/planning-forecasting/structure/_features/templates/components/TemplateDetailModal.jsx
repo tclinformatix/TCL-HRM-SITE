@@ -58,7 +58,7 @@ const TemplateDetailModal = ({ show, onHide, templateId }) => {
               <div>
                 <h4 className="mb-1 text-dark fw-bold">{data.name}</h4>
                 <div className="d-flex align-items-center gap-2 text-muted small">
-                  <span className="text-capitalize bg-light px-2 py-0.5 rounded fw-semibold">{data.template_type}</span>
+                  <span className="bg-light px-2 py-0.5 rounded fw-semibold">{data.template_type_display || data.template_type}</span>
                   <span>•</span>
                   <span>{data.company_name}</span>
                 </div>

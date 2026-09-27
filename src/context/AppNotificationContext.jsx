@@ -70,6 +70,24 @@ export const AppNotificationProvider = ({ children }) => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     // BaseURL might not have the host, let's parse it
     const host = BaseURL.replace(/^https?:\/\//, '')
+
+    // A single-use, one-minute ticket goes in the URL instead of the JWT, so
+    // the token never lands in proxy or server access logs. Older HRM builds
+    // have no ticket endpoint; fall back to the token there.
+    try {
+      const response = await fetch(`${BaseURL}/api/auth/ws-ticket/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      })
+      if (response.ok) {
+        const { ticket } = await response.json()
+        if (ticket) return `${protocol}//${host}/ws/notifications/?ticket=${encodeURIComponent(ticket)}`
+      } else if (response.status !== 404) {
+        return null
+      }
+    } catch (error) {
+      return null
+    }
     return `${protocol}//${host}/ws/notifications/?token=${token}`
   }, [getValidToken])
 

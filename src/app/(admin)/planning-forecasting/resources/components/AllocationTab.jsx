@@ -6,6 +6,7 @@ import { Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
+import ChartPanel from '@/components/planning/ChartPanel'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -30,7 +31,7 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   const activeCompanyId = propCompanyId || resolvedCompanyId
   const firstDep = activeCompanyId || projectCode || 'all'
 
-  const { can: moduleCan } = useModulePermissions('resource-allocation')
+  const { can: moduleCan } = useModulePermissions('resource-planning')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
   const [from, setFrom] = useState(isoOffset(0))
@@ -359,12 +360,19 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
               No resources/utilisation in this window.
             </InfoAlert>
           ) : (
-            <ReactApexChart
-              options={options}
-              series={series}
-              type="heatmap"
-              height={Math.min(120 + series.length * 36, 560)}
-            />
+            <ChartPanel
+              title="Resource utilisation"
+              subtitle={`${series.length} resources · ${from || ''} → ${to || ''}`}
+              scope={projectCode}
+              bordered={false}
+              className="px-0">
+              <ReactApexChart
+                options={options}
+                series={series}
+                type="heatmap"
+                height={Math.min(120 + series.length * 36, 560)}
+              />
+            </ChartPanel>
           )}
         </CardBody>
       </Card>

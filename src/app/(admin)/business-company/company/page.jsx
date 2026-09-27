@@ -12,6 +12,7 @@ import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { safeHref } from '@/utils/safeNavigation'
 
 const CompanyManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -2465,7 +2466,7 @@ const CompanyManagementPage = () => {
                                             <p className="mb-0">
                                                 {selectedCompany.website ? (
                                                     <a
-                                                        href={selectedCompany.website}
+                                                        href={safeHref(selectedCompany.website)}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="text-primary"

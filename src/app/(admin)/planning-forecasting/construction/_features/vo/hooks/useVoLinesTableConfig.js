@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { variationOrderApi } from '../../../utils/constructionApi'
 
@@ -91,13 +91,13 @@ export const useVoLinesTableConfig = ({
       key: 'rate',
       label: 'Rate',
       align: 'end',
-      render: (v) => (v != null ? formatAmount(v) : '—'),
+      render: (v) => (v != null ? formatMoney(v) : '—'),
     },
     {
       key: 'amount',
       label: 'Amount',
       align: 'end',
-      render: (v) => (v != null ? <span className="fw-semibold">{formatAmount(v)}</span> : '—'),
+      render: (v) => (v != null ? <span className="fw-semibold">{formatMoney(v)}</span> : '—'),
     },
     {
       key: 'applied',

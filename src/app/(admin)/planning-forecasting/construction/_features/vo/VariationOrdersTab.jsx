@@ -19,7 +19,7 @@ import CreateVoModal from './modals/CreateVoModal'
 
 const VariationOrdersTab = ({ companyId }) => {
   const router = useRouter()
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-vouchers')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-vo')
 
   const {
     fields,

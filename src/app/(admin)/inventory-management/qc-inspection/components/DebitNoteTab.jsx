@@ -91,7 +91,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
   const supplierOptions = useOpt(suppliers, 'id', 'supplier_name')
 
   return (
-    <div className="p-3">
+    <div>
       <DebitNoteFilters
         company={company}
         companyOptions={companyOptions}

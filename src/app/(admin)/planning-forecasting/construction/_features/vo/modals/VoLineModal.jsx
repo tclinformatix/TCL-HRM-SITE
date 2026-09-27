@@ -160,7 +160,7 @@ label: 'New Item'
               <Form.Label>Action</Form.Label>
               <UniversalSearchableDropdown
                 options={actions}
-                value={form.action}
+                value={form.action ?? ''}
                 onChange={(e) => set('action', e.target.value)}
                 placeholder="Select Action"
                 showIcon={false}
@@ -174,7 +174,7 @@ label: 'New Item'
                 <UniversalSearchableDropdown
                   options={options.boq_line || []}
                   fetchOptions={fetchers.boq_line}
-                  value={form.boq_line}
+                  value={form.boq_line ?? ''}
                   onChange={(e) => set('boq_line', e.target.value)}
                   placeholder="Select BOQ Line"
                   showIcon={false}
@@ -187,7 +187,7 @@ label: 'New Item'
                 <Col md={6}>
                   <Form.Label>New Item Code <span className="text-danger">*</span></Form.Label>
                   <Form.Control
-                    value={form.new_item_code}
+                    value={form.new_item_code ?? ''}
                     onChange={(e) => set('new_item_code', e.target.value)}
                     placeholder="e.g. ITEM-001"
                     required
@@ -198,7 +198,7 @@ label: 'New Item'
                   <Form.Control
                     as="textarea"
                     rows={2}
-                    value={form.new_item_desc}
+                    value={form.new_item_desc ?? ''}
                     onChange={(e) => set('new_item_desc', e.target.value)}
                     placeholder="Enter item description"
                   />
@@ -210,7 +210,7 @@ label: 'New Item'
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.quantity}
+                value={form.quantity ?? ''}
                 onChange={(e) => set('quantity', e.target.value)}
                 placeholder="0.000"
               />
@@ -220,7 +220,7 @@ label: 'New Item'
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.rate}
+                value={form.rate ?? ''}
                 onChange={(e) => set('rate', e.target.value)}
                 placeholder="0.000"
               />
@@ -230,7 +230,7 @@ label: 'New Item'
               <Form.Control
                 type="number"
                 step="0.001"
-                value={form.amount}
+                value={form.amount ?? ''}
                 onChange={(e) => set('amount', e.target.value)}
                 placeholder="0.000"
               />

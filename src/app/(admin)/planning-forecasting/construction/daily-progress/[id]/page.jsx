@@ -30,13 +30,11 @@ export default function DailyProgressDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('site-daily-progress', [
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
-    'approve',
     'audit-view',
     'audit-view-model',
   ])
@@ -160,7 +158,7 @@ export default function DailyProgressDetailPage() {
   ) : null
 
   return (
-    <PageAccessGuard featureName="site-daily-progress" requiredAction="view">
+    <PageAccessGuard featureName='construction-site' requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
@@ -192,6 +190,7 @@ export default function DailyProgressDetailPage() {
               canUpdate={can.update && detail.can_edit}
               canDelete={can.delete && detail.can_delete}
               enableWorkflow={true}
+              canSubmit={can.update}
               onWorkflowSuccess={() => {
                 loadDetail(false)
               }}

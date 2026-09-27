@@ -33,12 +33,11 @@ export default function DecisionDetailPage() {
 
   const editModal = useModal()
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
+  const { loading: permissionsLoading, can } = useModulePermissions('stakeholder-management', [
     'view',
     'create',
     'update',
     'delete',
-    'submit',
     'audit-view',
     'audit-view-model',
   ])
@@ -81,7 +80,7 @@ export default function DecisionDetailPage() {
   }, [projectCode])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&subTab=decisions`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=stakeholders&sub_tab=decisions`)
   }
 
   // Lookup human-readable values
@@ -134,7 +133,7 @@ export default function DecisionDetailPage() {
   }
 
   return (
-    <PageAccessGuard featureName="project-stakeholder" requiredAction="view">
+    <PageAccessGuard featureName='stakeholder-management' requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
         subName="Planning & Forecasting"

@@ -815,7 +815,11 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                         );
                     } else if (empId) {
                         const isChecked = selectedEmployeesForDisbursement?.some(id => id?.toString() === empId.toString()) || false;
+                        // Part of the salary already paid: still selectable for the rest.
+                        const partPaid = parseFloat(r.amount_paid) > 0;
                         return (
+                            <div className="d-flex flex-column align-items-center justify-content-center"
+                                title={partPaid ? `Part paid — ${r.amount_paid} of ${r.net_salary}` : undefined}>
                             <input
                                 type="checkbox"
                                 className="form-check-input"
@@ -833,6 +837,10 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                                     display: 'block'
                                 }}
                             />
+                            {partPaid && (
+                                <span className="fw-semibold text-warning mt-0.5" style={{ fontSize: '8px' }}>PART</span>
+                            )}
+                            </div>
                         );
                     } else {
                         return <span className="text-muted small">No ID</span>;

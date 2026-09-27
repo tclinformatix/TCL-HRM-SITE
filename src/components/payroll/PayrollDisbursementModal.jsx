@@ -7,10 +7,12 @@ import PaymentMethodFields from '@/components/accounting/PaymentMethodFields'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import AppModal from '@/components/ui/AppModal'
+import DisbursementReviewList from '@/components/payroll/DisbursementReviewList'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { bankAdviceApi } from '@/utils/bankAdviceApi'
 import { formatCurrency } from '@/utils/numberFormatter'
 import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/paymentSourceApi'
+import { fuzzyFilter } from '@/utils/fuzzySearch'
 
 /**
  * Disburse a payroll run, or part of one.
@@ -21,18 +23,27 @@ import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/pay
  * and that was the whole of the decision. There was no way to pay a site in cash, no way to
  * write a cheque, and no way to see what the batch added up to before confirming it.
  *
- * Four steps, in the order the decisions actually get made:
+ * Five steps, in the order the decisions actually get made:
  *
  *   1. **Employees** — who is being paid, filtered by location, because that is how a batch
- *      is usually decided ("pay Head Office today, the sites on Thursday").
- *   2. **Payment** — the method and the account behind it, via the same
+ *      is usually decided ("pay Head Office today, the sites on Thursday"). A salary HR has
+ *      put on hold is shown but cannot be ticked.
+ *   2. **Amounts** — how much of what each person is owed is paid now. Everyone opens on
+ *      their whole outstanding balance; a part-payment pays less, and the rest stays owed
+ *      for a later batch. Skipped for a batch paid against a bank advice, which pays
+ *      exactly what the letter told the bank.
+ *   3. **Payment** — the method and the account behind it, via the same
  *      `PaymentMethodFields` the loan and advance modals use.
- *   3. **Exceptions** — the few people paid differently from the rest. Starts empty: each
+ *   4. **Exceptions** — the few people paid differently from the rest. Starts empty: each
  *      exception is added by name and given its own method and account, and cheque
  *      exceptions get a cheque book of their own (one cheque each). A step that listed the
  *      whole batch with a dropdown per row offered no way to say *where* the money came
  *      from, and a cheque exception on a bank batch could never be paid at all.
- *   4. **Review** — totals by method and by location, the exceptions, then confirm.
+ *   5. **Review** — totals by method and by location, then a paged list of who is paid
+ *      (part-payments and exceptions filterable), then confirm.
+ *
+ * Shared by the Payroll Disbursement page and the bank advice page, which opens it already
+ * pointed at its letter (`initialMode="ADVICE"`, `lockAdvice`).
  *
  * **Why a review step at all.** This posts a voucher and moves real money, and once the
  * records are marked paid the only way back is a full reversal. The totals shown here are
@@ -41,6 +52,7 @@ import { PAYMENT_METHODS, methodLabel, payrollPaymentSources } from '@/utils/pay
 
 const STEPS = [
   { key: 'employees', label: 'Employees', icon: 'solar:users-group-rounded-broken' },
+  { key: 'amounts', label: 'Amounts', icon: 'solar:wallet-money-broken' },
   { key: 'payment', label: 'Payment', icon: 'solar:card-send-broken' },
   { key: 'exceptions', label: 'Exceptions', icon: 'solar:user-hand-up-broken' },
   { key: 'review', label: 'Review', icon: 'solar:clipboard-check-broken' },
@@ -53,7 +65,33 @@ const EMPTY_EXCEPTION_CHEQUE = {
   is_post_dated: false,
 }
 
-const sum = (rows) => rows.reduce((total, row) => total + (parseFloat(row.net_salary) || 0), 0)
+/** What is still owed: the server's `outstanding` where sent, else the whole net salary. */
+export const outstandingOf = (row) => {
+  const value = row?.outstanding ?? row?.net_salary
+  return Math.max(0, parseFloat(value) || 0)
+}
+
+/** What the window's searches match a row on. */
+export const employeeSearchFields = (row) => ({
+  fuzzy: [row.employee_full_name],
+  literal: [row.id, row.location_name],
+  exact: row.id,
+})
+
+/** Can this row be put in a batch at all — not paid in full, and not held. */
+const isPayable = (row) => !row.is_paid && !row.on_hold
+
+const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100
+
+/** Why an amount typed for a row cannot be paid, or null. Mirrors the server's checks. */
+const amountError = (raw, row) => {
+  if (raw === undefined || raw === '') return null
+  if (!/^\d+(\.\d{1,2})?$/.test(String(raw).trim())) return 'Enter an amount with up to two decimals'
+  const amount = parseFloat(raw)
+  if (!(amount > 0)) return 'Must be more than zero'
+  if (amount > outstandingOf(row) + 0.001) return `Only ${formatCurrency(outstandingOf(row))} is owed`
+  return null
+}
 
 const PayrollDisbursementModal = ({
   show,
@@ -75,12 +113,22 @@ const PayrollDisbursementModal = ({
    * which already passes the whole roster — needs no change.
    */
   roster = null,
+  /** Employee ids ticked when the modal opens; defaults to everyone payable. */
+  initialSelection = null,
+  /** `'SELECT'` or `'ADVICE'` — what the batch is built from when the modal opens. */
+  initialMode = 'SELECT',
+  /** The advice to open on, in advice mode. */
+  initialAdviceId = '',
+  /** Pin the batch to `initialAdviceId` — the bank advice page's own Disburse button. */
+  lockAdvice = false,
+  /** Offer the Amounts step. Off pays everyone their whole outstanding balance. */
+  allowPartial = true,
 }) => {
   const [stepIndex, setStepIndex] = useState(0)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [search, setSearch] = useState('')
   const [locationFilter, setLocationFilter] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA')) // local today, not UTC
   const [payment, setPayment] = useState({ method: 'BANK', cheque_mode: 'CONSOLIDATED' })
   // `{ [employeeId]: { method, erp_bank_account_id, erp_cash_account_id, account_label } }`.
   // Keyed by the stringified id so a numeric id from one caller and a string from another
@@ -94,6 +142,14 @@ const PayrollDisbursementModal = ({
   const [sourceMode, setSourceMode] = useState('SELECT')
   const [adviceLines, setAdviceLines] = useState([])
   const [adviceLoading, setAdviceLoading] = useState(false)
+  // `{ [employeeId]: '12500.00' }` — only for people paid part of what they are owed.
+  // Absent means "their whole outstanding balance", which is also what is sent for them.
+  const [amounts, setAmounts] = useState({})
+  const [bulkPercent, setBulkPercent] = useState('')
+  const [bulkFixed, setBulkFixed] = useState('')
+  // Which part of the list is shown: who is in the batch, who could still be added, or
+  // everyone. Opens on the batch when the caller arrived with people already ticked.
+  const [listView, setListView] = useState('all')
 
   const rosterRows = roster || employees
 
@@ -134,7 +190,11 @@ const PayrollDisbursementModal = ({
         id: line.employee,
         employee_full_name: line.employee_name || match.employee_full_name || line.employee,
         is_paid: match.is_paid === true,
+        on_hold: match.on_hold === true,
+        hold_reason: match.hold_reason || '',
         net_salary: match.net_salary ?? line.amount,
+        amount_paid: match.amount_paid ?? '0',
+        outstanding: match.outstanding ?? match.net_salary ?? line.amount,
         advice_amount: line.amount,
         location_name: match.location_name || line.project_code || 'Unassigned',
         payment_method: match.payment_method || '',
@@ -144,7 +204,7 @@ const PayrollDisbursementModal = ({
 
   const rows = sourceMode === 'ADVICE' ? adviceRows : employees
 
-  const unpaid = useMemo(() => rows.filter((e) => !e.is_paid), [rows])
+  const unpaid = useMemo(() => rows.filter(isPayable), [rows])
 
   const allowOverride = settings?.allow_method_override !== false
 
@@ -152,8 +212,13 @@ const PayrollDisbursementModal = ({
   // company has turned overrides off — offering a step that cannot do anything is worse
   // than not offering it.
   const steps = useMemo(
-    () => STEPS.filter((step) => step.key !== 'exceptions' || allowOverride),
-    [allowOverride],
+    () => STEPS.filter((step) => {
+      if (step.key === 'exceptions') return allowOverride
+      // A payment against an advice pays exactly what the letter says.
+      if (step.key === 'amounts') return allowPartial && sourceMode !== 'ADVICE'
+      return true
+    }),
+    [allowOverride, allowPartial, sourceMode],
   )
   const step = steps[stepIndex] || steps[0]
 
@@ -165,16 +230,24 @@ const PayrollDisbursementModal = ({
     setOverrides({})
     setExceptionCheque(EMPTY_EXCEPTION_CHEQUE)
     setAdviceRef('')
-    setAdviceId('')
-    setSourceMode('SELECT')
+    setAmounts({})
+    setBulkPercent('')
+    setBulkFixed('')
+    setListView(initialSelection?.length ? 'selected' : 'all')
+    const openOnAdvice = initialMode === 'ADVICE' && Boolean(initialAdviceId)
+    setAdviceId(openOnAdvice ? String(initialAdviceId) : '')
+    setSourceMode(openOnAdvice ? 'ADVICE' : 'SELECT')
     setAdviceLines([])
-    setPaymentDate(new Date().toISOString().split('T')[0])
+    setPaymentDate(new Date().toLocaleDateString('en-CA'))
     // Everyone not yet paid, which is the batch nine times in ten.
     // Seeded from the `employees` prop rather than from `unpaid`: `unpaid` now derives
     // from `rows`, which depends on `sourceMode`, so depending on it here fed this reset
     // its own output — switching to advice mode changed `unpaid`, which re-ran this
     // effect, which set `sourceMode` back to SELECT. The radio would not stay switched.
-    setSelectedIds(new Set(employees.filter((e) => !e.is_paid).map((e) => e.id)))
+    const preselected = initialSelection ? new Set(initialSelection.map(String)) : null
+    setSelectedIds(new Set(employees
+      .filter((e) => isPayable(e) && (!preselected || preselected.has(String(e.id))))
+      .map((e) => e.id)))
     // PER_EMPLOYEE is a real setting meaning "no batch-wide method — use each employee's
     // own". It is not a method the picker can show, so the modal opens on BANK and says so
     // in the hint; leaving the batch method unset is what actually sends PER_EMPLOYEE.
@@ -185,14 +258,22 @@ const PayrollDisbursementModal = ({
       erp_cash_account_id: settings?.default_cash_account_id || '',
       cheque_mode: 'CONSOLIDATED',
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, employees, settings])
+
+  // The reference for a letter opened on directly, once the list of advices is known.
+  useEffect(() => {
+    if (!show || sourceMode !== 'ADVICE' || !adviceId || adviceRef) return
+    const chosen = (advices || []).find((advice) => String(advice.id) === String(adviceId))
+    if (chosen) setAdviceRef(chosen.reference_no || '')
+  }, [show, sourceMode, adviceId, adviceRef, advices])
 
   // Seeded from the letter the moment its lines arrive. Anyone on it who has already been
   // paid is left unticked rather than dropped, so a batch that finishes a part-paid advice
   // still shows what the letter covers.
   useEffect(() => {
     if (sourceMode !== 'ADVICE') return
-    setSelectedIds(new Set(adviceRows.filter((e) => !e.is_paid).map((e) => e.id)))
+    setSelectedIds(new Set(adviceRows.filter(isPayable).map((e) => e.id)))
   }, [sourceMode, adviceRows])
 
   const locations = useMemo(() => {
@@ -204,21 +285,88 @@ const PayrollDisbursementModal = ({
     return Array.from(seen.entries()).sort((a, b) => a[0].localeCompare(b[0]))
   }, [rows])
 
-  const visible = useMemo(() => {
-    const needle = search.trim().toLowerCase()
-    return rows.filter((e) => {
-      if (locationFilter && e.location_name !== locationFilter) return false
-      if (!needle) return true
-      return String(e.employee_full_name).toLowerCase().includes(needle)
-        || String(e.id).toLowerCase().includes(needle)
-    })
-  }, [rows, search, locationFilter])
+  // Typo-tolerant, as the employee list searches: "toton" finds Tutan.
+  const visible = useMemo(() => fuzzyFilter(
+    rows.filter((e) => !locationFilter || e.location_name === locationFilter),
+    search,
+    employeeSearchFields,
+  ), [rows, search, locationFilter])
 
-  const visibleUnpaid = useMemo(() => visible.filter((e) => !e.is_paid), [visible])
+  const visibleUnpaid = useMemo(() => visible.filter(isPayable), [visible])
+
+  const listCounts = useMemo(() => ({
+    selected: visible.filter((e) => selectedIds.has(e.id)).length,
+    available: visibleUnpaid.filter((e) => !selectedIds.has(e.id)).length,
+    all: visible.length,
+  }), [visible, visibleUnpaid, selectedIds])
+
+  const listed = useMemo(() => {
+    if (listView === 'selected') return visible.filter((e) => selectedIds.has(e.id))
+    if (listView === 'available') return visibleUnpaid.filter((e) => !selectedIds.has(e.id))
+    return visible
+  }, [listView, visible, visibleUnpaid, selectedIds])
 
   const selected = useMemo(
     () => unpaid.filter((e) => selectedIds.has(e.id)), [unpaid, selectedIds])
-  const selectedTotal = useMemo(() => sum(selected), [selected])
+
+  // What each selected person is paid by *this* batch: the letter's line in advice mode,
+  // the typed part-payment where there is one, and otherwise everything still owed.
+  const payAmountOf = useCallback((row) => {
+    if (sourceMode === 'ADVICE' && row.advice_amount != null) return parseFloat(row.advice_amount) || 0
+    const typed = amounts[String(row.id)]
+    if (typed !== undefined && typed !== '' && !amountError(typed, row)) return parseFloat(typed)
+    return outstandingOf(row)
+  }, [sourceMode, amounts])
+
+  const selectedTotal = useMemo(
+    () => selected.reduce((total, row) => total + payAmountOf(row), 0),
+    [selected, payAmountOf])
+
+  const partialRows = useMemo(
+    () => selected.filter((row) => payAmountOf(row) < outstandingOf(row) - 0.001),
+    [selected, payAmountOf])
+
+  const amountErrors = useMemo(() => {
+    if (sourceMode === 'ADVICE') return {}
+    const errors = {}
+    selected.forEach((row) => {
+      const message = amountError(amounts[String(row.id)], row)
+      if (message) errors[String(row.id)] = message
+    })
+    return errors
+  }, [selected, amounts, sourceMode])
+
+  const setAmount = useCallback((id, value) => {
+    setAmounts((prev) => ({ ...prev, [String(id)]: value }))
+  }, [])
+
+  /** Pay the same share of what each selected person is owed. */
+  const applyPercent = useCallback(() => {
+    const percent = parseFloat(bulkPercent)
+    if (!(percent > 0 && percent <= 100)) return
+    setAmounts((prev) => {
+      const next = { ...prev }
+      selected.forEach((row) => {
+        const owed = outstandingOf(row)
+        next[String(row.id)] = owed > 0 ? String(round2(owed * percent / 100).toFixed(2)) : ''
+      })
+      return next
+    })
+  }, [bulkPercent, selected])
+
+  /** Pay the same sum to each selected person, never more than they are owed. */
+  const applyFixed = useCallback(() => {
+    const fixed = parseFloat(bulkFixed)
+    if (!(fixed > 0)) return
+    setAmounts((prev) => {
+      const next = { ...prev }
+      selected.forEach((row) => {
+        const owed = outstandingOf(row)
+        next[String(row.id)] = owed > 0 ? String(round2(Math.min(fixed, owed)).toFixed(2)) : ''
+      })
+      return next
+    })
+  }, [bulkFixed, selected])
 
   const toggle = useCallback((id) => {
     setSelectedIds((prev) => {
@@ -310,11 +458,11 @@ const PayrollDisbursementModal = ({
       const key = methodOf(employee)
       const group = groups.get(key) || { count: 0, total: 0 }
       group.count += 1
-      group.total += parseFloat(employee.net_salary) || 0
+      group.total += payAmountOf(employee)
       groups.set(key, group)
     })
     return Array.from(groups.entries())
-  }, [selected, methodOf])
+  }, [selected, methodOf, payAmountOf])
 
   const byLocation = useMemo(() => {
     const groups = new Map()
@@ -322,11 +470,11 @@ const PayrollDisbursementModal = ({
       const key = employee.location_name || 'Unassigned'
       const group = groups.get(key) || { count: 0, total: 0 }
       group.count += 1
-      group.total += parseFloat(employee.net_salary) || 0
+      group.total += payAmountOf(employee)
       groups.set(key, group)
     })
     return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]))
-  }, [selected])
+  }, [selected, payAmountOf])
 
   // Batch cheques and exception cheques are written from different books, so each has its
   // own requirement — a bank batch with one cheque exception needs the exception book only.
@@ -340,17 +488,25 @@ const PayrollDisbursementModal = ({
   const needsChequeBook = batchChequeCount > 0 && !payment.cheque_book_id
   const needsExceptionChequeBook = exceptionChequeCount > 0 && !exceptionCheque.cheque_book_id
 
-  // Lines whose pay has moved since the letter was written. Shown on Review, never
-  // blocked — see the note there.
-  const drifted = useMemo(
+  // Lines asking for more than is now owed — part of the salary was paid another way since
+  // the letter was written. The server refuses the batch, so it is blocked here first.
+  const staleLines = useMemo(
     () => selected.filter((e) => e.advice_amount != null
-      && Number(e.advice_amount) !== Number(e.net_salary)),
+      && Number(e.advice_amount) > outstandingOf(e) + 0.001),
     [selected])
 
   const blockingReason = useMemo(() => {
     if (sourceMode === 'ADVICE' && !adviceId) return 'Pick the bank advice this batch pays.'
     if (sourceMode === 'ADVICE' && adviceLoading) return 'Loading the advice…'
     if (selected.length === 0) return 'Select at least one employee to disburse.'
+    if (Object.keys(amountErrors).length > 0) {
+      return `${Object.keys(amountErrors).length} amount(s) cannot be paid — fix them on the `
+        + 'Amounts step.'
+    }
+    if (staleLines.length > 0) {
+      return `${staleLines.length} line(s) on this advice ask for more than is still owed. `
+        + 'Cancel the advice and raise a new one for what is left.'
+    }
     if (!paymentDate) return 'Choose the payment date.'
     if (needsChequeBook) {
       return 'This batch pays someone by cheque, so a cheque book is needed on the Payment '
@@ -361,8 +517,8 @@ const PayrollDisbursementModal = ({
         + 'book they are written from on the Exceptions step.'
     }
     return null
-  }, [sourceMode, adviceId, adviceLoading, selected.length, paymentDate, needsChequeBook,
-    needsExceptionChequeBook, exceptionChequeCount])
+  }, [sourceMode, adviceId, adviceLoading, selected.length, amountErrors, staleLines.length,
+    paymentDate, needsChequeBook, needsExceptionChequeBook, exceptionChequeCount])
 
   const isLastStep = stepIndex === steps.length - 1
 
@@ -374,9 +530,16 @@ const PayrollDisbursementModal = ({
     }
     if (blockingReason) return
 
+    // Only the part-payments. Everyone else is paid their whole outstanding balance, which
+    // is what the server does for anyone not named — so a full batch sends no `amounts`
+    // at all and is exactly the request it always was.
+    const partialAmounts = sourceMode === 'ADVICE' ? {} : Object.fromEntries(
+      partialRows.map((row) => [String(row.id), payAmountOf(row).toFixed(2)]))
+
     onSubmit({
       employee_ids: selected.map((employee) => employee.id),
       payment_date: paymentDate,
+      ...(Object.keys(partialAmounts).length ? { amounts: partialAmounts } : {}),
       disbursement: {
         method: payment.method,
         erp_bank_account_id: payment.erp_bank_account_id || null,
@@ -435,7 +598,8 @@ const PayrollDisbursementModal = ({
       submitVariant="success"
       submitting={submitting}
       submitDisabled={submitting || (isLastStep && Boolean(blockingReason))
-        || (step.key === 'employees' && selected.length === 0)}
+        || (step.key === 'employees' && selected.length === 0)
+        || (step.key === 'amounts' && Object.keys(amountErrors).length > 0)}
     >
       {/* ── Step rail ─────────────────────────────────────────────────────── */}
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3 pb-3 border-bottom">
@@ -476,6 +640,7 @@ const PayrollDisbursementModal = ({
               <Form.Check
                 inline type="radio" id="disburse-src-select" name="disburse-source"
                 label="Choose employees"
+                disabled={lockAdvice}
                 checked={sourceMode === 'SELECT'}
                 onChange={() => setSourceMode('SELECT')}
               />
@@ -492,7 +657,7 @@ const PayrollDisbursementModal = ({
             <UniversalSearchableDropdown
               name="bank_advice_id"
               value={adviceId}
-              disabled={sourceMode !== 'ADVICE'}
+              disabled={sourceMode !== 'ADVICE' || lockAdvice}
               options={payableAdvices.map((advice) => ({
                 value: String(advice.id),
                 label: `${advice.reference_no} — ${advice.employee_count} employee(s)`
@@ -563,28 +728,53 @@ const PayrollDisbursementModal = ({
               </button>
             </div>
             <span className="text-muted">
-              {visible.length} shown · {unpaid.length} unpaid of {rows.length}
+              {visible.length} shown · {unpaid.length} payable of {rows.length}
+              {rows.some((e) => e.on_hold) && ` · ${rows.filter((e) => e.on_hold).length} on hold`}
             </span>
+          </div>
+
+          <div className="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Which employees to list">
+            {[
+              ['selected', 'Selected', 'solar:check-circle-broken', 'success'],
+              ['available', 'Not selected', 'solar:add-circle-broken', 'primary'],
+              ['all', 'Everyone', 'solar:users-group-rounded-broken', 'secondary'],
+            ].map(([key, label, icon, tone]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={listView === key}
+                className={`btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 ${
+                  listView === key ? `btn-${tone}` : 'btn-light border'}`}
+                onClick={() => setListView(key)}>
+                <IconifyIcon icon={icon} />
+                {label}
+                <span className={`badge rounded-pill ms-1 ${listView === key ? 'bg-white text-dark' : 'bg-secondary-subtle text-muted'}`}>
+                  {listCounts[key]}
+                </span>
+              </button>
+            ))}
           </div>
 
           <div className="border rounded overflow-auto" style={{ maxHeight: 320 }}>
             <Table hover size="sm" className="mb-0 fs-13 align-middle">
               <tbody>
-                {visible.length === 0 && (
+                {listed.length === 0 && (
                   <tr>
                     <td className="text-center text-muted py-4">
-                      No employees match this filter.
+                      {listView === 'selected' && 'Nobody is selected yet — pick people from "Not selected".'}
+                      {listView === 'available' && 'Everyone who can be paid is already selected.'}
+                      {listView === 'all' && 'No employees match this filter.'}
                     </td>
                   </tr>
                 )}
-                {visible.map((employee) => (
+                {listed.map((employee) => (
                   <tr key={employee.id}>
                     <td style={{ width: 36 }}>
                       <Form.Check
                         type="checkbox"
                         checked={selectedIds.has(employee.id)}
                         onChange={() => toggle(employee.id)}
-                        disabled={employee.is_paid}
+                        disabled={!isPayable(employee)}
                       />
                     </td>
                     <td>
@@ -593,14 +783,32 @@ const PayrollDisbursementModal = ({
                     </td>
                     <td className="text-muted">{employee.location_name}</td>
                     <td className="text-end font-monospace">
-                      {formatCurrency(employee.net_salary)}
+                      {formatCurrency(outstandingOf(employee))}
+                      {parseFloat(employee.amount_paid) > 0 && !employee.is_paid && (
+                        <div className="text-muted fs-11">
+                          of {formatCurrency(employee.net_salary)}
+                        </div>
+                      )}
                     </td>
-                    <td className="text-end" style={{ width: 90 }}>
+                    <td className="text-end" style={{ width: 110 }}>
                       {employee.is_paid && (
                         <Badge bg="success-subtle" className="text-success fs-10">
                           {employee.payment_method
                             ? `Paid · ${methodLabel(employee.payment_method)}`
                             : 'Paid'}
+                        </Badge>
+                      )}
+                      {!employee.is_paid && employee.on_hold && (
+                        <Badge bg="danger-subtle" className="text-danger fs-10"
+                          title={employee.hold_reason || 'Salary on hold'}>
+                          <IconifyIcon icon="solar:hand-stars-broken" className="me-1" />
+                          On hold
+                        </Badge>
+                      )}
+                      {!employee.is_paid && !employee.on_hold
+                        && parseFloat(employee.amount_paid) > 0 && (
+                        <Badge bg="warning-subtle" className="text-warning fs-10">
+                          Part paid
                         </Badge>
                       )}
                     </td>
@@ -612,7 +820,121 @@ const PayrollDisbursementModal = ({
         </>
       )}
 
-      {/* ── 2. Payment ────────────────────────────────────────────────────── */}
+      {/* ── 2. Amounts ────────────────────────────────────────────────────── */}
+      {step.key === 'amounts' && (
+        <>
+          <p className="text-muted fs-13 mb-2">
+            Everyone is paid what they are still owed unless you enter less. A part-payment
+            posts its own voucher now and leaves the rest owed for a later batch; the salary
+            only counts as paid once the last part is.
+          </p>
+
+          <div className="d-flex flex-wrap align-items-end gap-2 mb-2 px-2 py-2 bg-light rounded fs-12">
+            <div>
+              <Form.Label className="fs-11 text-uppercase text-muted fw-semibold mb-1">
+                % of what is owed
+              </Form.Label>
+              <div className="d-flex gap-1">
+                <Form.Control
+                  size="sm" type="number" min="1" max="100" step="1"
+                  style={{ width: 90 }} placeholder="50"
+                  value={bulkPercent}
+                  onChange={(e) => setBulkPercent(e.target.value)}
+                />
+                <AppButton size="sm" variant="soft-primary" onClick={applyPercent}
+                  disabled={!(parseFloat(bulkPercent) > 0 && parseFloat(bulkPercent) <= 100)}>
+                  Apply
+                </AppButton>
+              </div>
+            </div>
+            <div>
+              <Form.Label className="fs-11 text-uppercase text-muted fw-semibold mb-1">
+                Fixed amount each
+              </Form.Label>
+              <div className="d-flex gap-1">
+                <Form.Control
+                  size="sm" type="number" min="0.01" step="0.01"
+                  style={{ width: 120 }} placeholder="10000"
+                  value={bulkFixed}
+                  onChange={(e) => setBulkFixed(e.target.value)}
+                />
+                <AppButton size="sm" variant="soft-primary" onClick={applyFixed}
+                  disabled={!(parseFloat(bulkFixed) > 0)}>
+                  Apply
+                </AppButton>
+              </div>
+            </div>
+            <AppButton size="sm" variant="soft-secondary" className="ms-auto"
+              icon="solar:restart-broken" onClick={() => setAmounts({})}
+              disabled={Object.keys(amounts).length === 0}>
+              Pay everyone in full
+            </AppButton>
+          </div>
+
+          <div className="border rounded overflow-auto" style={{ maxHeight: 340 }}>
+            <Table size="sm" className="mb-0 fs-13 align-middle">
+              <thead className="table-light position-sticky top-0">
+                <tr>
+                  <th>Employee</th>
+                  <th className="text-end">Net</th>
+                  <th className="text-end">Paid so far</th>
+                  <th className="text-end">Owed</th>
+                  <th className="text-end" style={{ width: 150 }}>Pay now</th>
+                  <th className="text-end">Left after</th>
+                </tr>
+              </thead>
+              <tbody>
+                {selected.map((employee) => {
+                  const key = String(employee.id)
+                  const owed = outstandingOf(employee)
+                  const payNow = payAmountOf(employee)
+                  const error = amountErrors[key]
+                  return (
+                    <tr key={employee.id}>
+                      <td>
+                        <span className="font-monospace fw-semibold">{employee.id}</span>
+                        <span className="text-muted ms-2">{employee.employee_full_name}</span>
+                      </td>
+                      <td className="text-end font-monospace">{formatCurrency(employee.net_salary)}</td>
+                      <td className="text-end font-monospace text-muted">
+                        {formatCurrency(employee.amount_paid || 0)}
+                      </td>
+                      <td className="text-end font-monospace">{formatCurrency(owed)}</td>
+                      <td className="text-end">
+                        <Form.Control
+                          size="sm" type="number" min="0.01" step="0.01"
+                          className="text-end font-monospace"
+                          isInvalid={Boolean(error)}
+                          disabled={submitting || owed <= 0}
+                          placeholder={owed.toFixed(2)}
+                          value={amounts[key] ?? ''}
+                          onChange={(e) => setAmount(employee.id, e.target.value)}
+                        />
+                        {error && <div className="text-danger fs-11 mt-1">{error}</div>}
+                      </td>
+                      <td className={`text-end font-monospace ${owed - payNow > 0.001 ? 'text-warning' : 'text-muted'}`}>
+                        {formatCurrency(Math.max(0, owed - payNow))}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </Table>
+          </div>
+          <div className="d-flex justify-content-between fs-12 text-muted mt-2">
+            <span>
+              {partialRows.length > 0
+                ? `${partialRows.length} of ${selected.length} paid in part`
+                : 'Everyone paid in full'}
+            </span>
+            <span>
+              Paying <strong className="text-body font-monospace">{formatCurrency(selectedTotal)}</strong>
+            </span>
+          </div>
+        </>
+      )}
+
+      {/* ── 3. Payment ────────────────────────────────────────────────────── */}
       {step.key === 'payment' && (
         <>
           <Row className="g-3 mb-3">
@@ -623,7 +945,7 @@ const PayrollDisbursementModal = ({
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
               />
-              <Form.Text muted>The date the disbursement voucher is posted under.</Form.Text>
+              <Form.Text muted>Becomes the voucher date: the ledger date the disbursement voucher posts on, and the month its voucher number is issued in.</Form.Text>
             </Col>
             {/* Narration only. Picking a *tracked* advice happens on the Employees step,
                 because doing it here — after the batch was chosen — is what let the
@@ -671,7 +993,7 @@ const PayrollDisbursementModal = ({
         </>
       )}
 
-      {/* ── 3. Exceptions ─────────────────────────────────────────────────── */}
+      {/* ── 4. Exceptions ─────────────────────────────────────────────────── */}
       {step.key === 'exceptions' && (
         <>
           <p className="text-muted fs-13 mb-2">
@@ -764,7 +1086,7 @@ const PayrollDisbursementModal = ({
                           )}
                         </td>
                         <td className="text-end font-monospace">
-                          {formatCurrency(employee.net_salary)}
+                          {formatCurrency(payAmountOf(employee))}
                         </td>
                         <td className="text-end">
                           <button
@@ -838,7 +1160,7 @@ const PayrollDisbursementModal = ({
         </>
       )}
 
-      {/* ── 4. Review ─────────────────────────────────────────────────────── */}
+      {/* ── 5. Review ─────────────────────────────────────────────────────── */}
       {step.key === 'review' && (
         <>
           <Row className="g-3">
@@ -886,35 +1208,31 @@ const PayrollDisbursementModal = ({
             </Col>
           </Row>
 
-          {exceptionRows.length > 0 && (
-            <div className="border rounded p-3 mt-3">
-              <div className="fs-11 text-uppercase text-muted fw-semibold mb-2">
-                Exceptions
-              </div>
-              <div className="overflow-auto" style={{ maxHeight: 200 }}>
-                <Table size="sm" className="mb-0 fs-13">
-                  <tbody>
-                    {exceptionRows.map(({ employee, override }) => (
-                      <tr key={employee.id}>
-                        <td>
-                          <span className="font-monospace fw-semibold">{employee.id}</span>
-                          <span className="text-muted ms-2">{employee.employee_full_name}</span>
-                        </td>
-                        <td>{methodLabel(override.method)}</td>
-                        <td className="text-muted">
-                          {override.method === 'CHEQUE'
-                            ? 'Exception cheque book'
-                            : (override.account_label || 'Company default')}
-                        </td>
-                        <td className="text-end font-monospace">
-                          {formatCurrency(employee.net_salary)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </div>
-            </div>
+          {/* Who, not just how much: the last thing checked before money moves. Replaces
+              the separate exceptions table — an exception is a row here, tagged and
+              filterable, with the account it is paid from on its second line. */}
+          <DisbursementReviewList
+            rows={selected}
+            payAmountOf={payAmountOf}
+            owedOf={outstandingOf}
+            methodOf={methodOf}
+            isException={isException}
+            searchFields={employeeSearchFields}
+            sourceOf={(employee) => {
+              const override = overrideOf(employee)
+              if (!override) return ''
+              return override.method === 'CHEQUE'
+                ? 'exception cheque book'
+                : (override.account_label || 'company default')
+            }}
+          />
+
+          {partialRows.length > 0 && (
+            <Alert variant="warning" className="fs-12 mt-3 mb-0 py-2">
+              <IconifyIcon icon="solar:wallet-money-broken" className="me-1" />
+              {partialRows.length} employee(s) are paid only part of what they are owed. Their
+              salary stays unpaid — and their payslip unsent — until the rest is paid.
+            </Alert>
           )}
 
           <div className="d-flex justify-content-between align-items-center border rounded p-3 mt-3 bg-light">
@@ -922,6 +1240,7 @@ const PayrollDisbursementModal = ({
               <div className="fs-11 text-uppercase text-muted fw-semibold">Total</div>
               <div className="text-muted fs-12">
                 {selected.length} employee(s) · {paymentDate}
+                {partialRows.length > 0 && ` · ${partialRows.length} part-payment(s)`}
                 {exceptionRows.length > 0 && ` · ${exceptionRows.length} exception(s)`}
               </div>
             </div>
@@ -936,13 +1255,7 @@ const PayrollDisbursementModal = ({
               Paying {selected.length} of {adviceRows.length} line(s) on {adviceRef}.
               {selected.length < adviceRows.length
                 && ' The advice stays Issued until the rest are paid.'}
-              {/* Reported, never blocked. The letter's amount is a snapshot from the day
-                  it was raised; a correction since then is normal, and the voucher is
-                  built from today's figure either way. Refusing would strand a payroll
-                  over something only a person can judge. */}
-              {drifted.length > 0 && ` ${drifted.length} line(s) are worth a different `
-                + 'amount now than when the letter was written — the voucher posts '
-                + "today's figure."}
+              {' '}Each line is paid exactly what the letter told the bank.
             </Alert>
           )}
 

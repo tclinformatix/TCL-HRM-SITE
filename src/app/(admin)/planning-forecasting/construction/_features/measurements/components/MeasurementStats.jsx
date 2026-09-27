@@ -1,49 +1,59 @@
 import React from 'react'
-import { Row, Col } from 'react-bootstrap'
-import KpiStat from '@/components/planning/KpiStat'
-import { formatAmount } from '@/utils/numberFormatter'
+import KpiStrip from '@/components/planning/KpiStrip'
+import { fmtMoney } from '@/components/planning/planningFormat'
 
 const MeasurementStats = ({ progress, rows = [], activeFilters = {} }) => {
   if (!activeFilters.project_code || !progress) return null
 
   const overall = progress.overall_physical_pct
-  const verifiedCount = rows.filter((r) => r.status === 'verified' || r.status === 'billed').length
+  const verified = rows.filter((r) => r.status === 'verified' || r.status === 'billed').length
+  const unverified = rows.length - verified
 
   return (
-    <Row className="g-2 mb-3 animate__animated animate__fadeIn">
-      <Col xs={6} md={3}>
-        <KpiStat
-          label="Physical %"
-          value={overall != null ? `${Number(overall).toFixed(1)}%` : '—'}
-          icon="solar:ruler-broken"
-          variant="primary"
-        />
-      </Col>
-      <Col xs={6} md={3}>
-        <KpiStat
-          label="Measured Value"
-          value={progress.total_earned_value != null ? formatAmount(progress.total_earned_value) : '—'}
-          icon="solar:wallet-money-broken"
-          variant="info"
-        />
-      </Col>
-      <Col xs={6} md={3}>
-        <KpiStat
-          label="BOQ Lines"
-          value={progress.lines?.length ?? '—'}
-          icon="solar:list-broken"
-          variant="secondary"
-        />
-      </Col>
-      <Col xs={6} md={3}>
-        <KpiStat
-          label="Verified"
-          value={verifiedCount}
-          icon="solar:check-circle-broken"
-          variant="success"
-        />
-      </Col>
-    </Row>
+    <KpiStrip
+      className="mb-3"
+      items={[
+        // These three read the physical-EVM endpoint, which counts only verified and
+        // billed measurements — unverified work is not earned value. Say so: a "0"
+        // beside a table listing a draft measurement otherwise reads as a broken tile.
+        {
+          key: 'physical',
+          label: 'Physical progress',
+          value: overall != null ? `${Number(overall).toFixed(1)}%` : '—',
+          sub: 'Verified work, against the BOQ',
+          icon: 'solar:ruler-broken',
+          variant: 'primary',
+        },
+        {
+          key: 'value',
+          label: 'Verified value',
+          value: fmtMoney(progress.total_earned_value),
+          sub: unverified > 0
+            ? `Verified work at contract rates · ${unverified} not yet counted`
+            : 'Verified work, at contract rates',
+          icon: 'solar:wallet-money-broken',
+          variant: 'info',
+        },
+        {
+          key: 'lines',
+          label: 'BOQ lines',
+          value: progress.lines?.length ?? '—',
+          sub: 'Items with verified measurement',
+          icon: 'solar:list-broken',
+          variant: 'secondary',
+        },
+        {
+          key: 'verified',
+          label: 'Verified',
+          value: verified,
+          // An unverified measurement cannot be billed, so say how many are
+          // still waiting rather than only how many are through.
+          sub: unverified > 0 ? `${unverified} awaiting verification` : 'All measurements verified',
+          icon: 'solar:check-circle-broken',
+          variant: unverified > 0 ? 'warning' : 'success',
+        },
+      ]}
+    />
   )
 }
 

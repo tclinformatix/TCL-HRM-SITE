@@ -75,14 +75,12 @@ const PasswordResetRequest = () => {
                 // Success response (200)
                 setApiResponse({
                     type: 'success',
-                    message: result.message,
-                    user_id: result.user_id
+                    message: result.message
                 });
 
-                // Store user_id for password reset confirmation
-                if (result.user_id) {
-                    localStorage.setItem('reset_user_id', result.user_id);
-                }
+                // The confirm step sends the same identifier back; the server no
+                // longer returns an account id (that revealed whether one existed).
+                sessionStorage.setItem('reset_identifier', data.identifier.trim());
 
                 // Clear form
                 reset();

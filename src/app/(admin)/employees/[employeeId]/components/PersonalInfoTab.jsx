@@ -90,10 +90,6 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
             const hasPersonalInfo = !!employee.personal_information;
             let body = { ...personalForm };
 
-            if (personalForm.employee_marital_status === 'Married' && !personalForm.employee_spouse_name?.trim()) {
-                throw new Error('Spouse name is required when marital status is Married.');
-            }
-
             if (hasPersonalInfo) {
                 await employeeDetailAPI.updatePersonalDetails(employee.employee_id, body);
             } else {
@@ -246,13 +242,12 @@ const PersonalInfoTab = ({ employee, onRefresh, uiPermissions = {} }) => {
 
                     <Col md={6}>
                         <Form.Group>
-                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name {personalForm.employee_marital_status === 'Married' && '*'}</Form.Label>
+                            <Form.Label className="fw-semibold text-dark fs-13">Spouse Name</Form.Label>
                             <Form.Control
                                 type="text"
                                 placeholder="Enter Spouse Name"
                                 value={personalForm.employee_spouse_name}
                                 onChange={(e) => setPersonalForm(prev => ({ ...prev, employee_spouse_name: e.target.value }))}
-                                required={personalForm.employee_marital_status === 'Married'}
                                 disabled={personalForm.employee_marital_status !== 'Married'}
                             />
                         </Form.Group>

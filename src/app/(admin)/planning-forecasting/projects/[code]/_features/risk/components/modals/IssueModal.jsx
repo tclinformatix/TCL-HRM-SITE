@@ -23,6 +23,7 @@ export default function IssueModal({
   const [utilsData, setUtilsData] = useState(null)
 
   const severityOptions = useOpt(utilsData?.issue_levels)
+  const priorityOptions = useOpt(utilsData?.priority)
   const statusOptions = useOpt(utilsData?.status)
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export default function IssueModal({
       title: record?.title || '',
       description: record?.description || '',
       severity: record?.severity || 'low',
+      priority: record?.priority || 'medium',
       status: record?.status || 'open',
       due_date: record?.due_date || '',
     })
@@ -61,6 +63,7 @@ export default function IssueModal({
         title: form.title.trim(),
         description: form.description || '',
         severity: form.severity || 'low',
+        priority: form.priority || 'medium',
         status: form.status || 'open',
         due_date: form.due_date || null,
       }
@@ -103,6 +106,16 @@ export default function IssueModal({
                 value={form.severity || ''}
                 label="Severity"
                 onChange={(e) => set('severity', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={priorityOptions}
+                value={form.priority || ''}
+                label="Priority"
+                onChange={(e) => set('priority', e.target.value)}
                 showIcon={false}
                 hidePlaceholderOption
               />

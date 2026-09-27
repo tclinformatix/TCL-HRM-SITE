@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import useDashboardQuery from '@/hooks/useDashboardQuery'
 import WidgetBoundary from '../WidgetBoundary'
+import { safeHref } from '@/utils/safeNavigation'
 
 /**
  * What I am waiting on — the mirror of the Approval Center.
@@ -59,7 +60,7 @@ const RequestRow = ({ row }) => {
         {row.state}
       </Badge>
       <Link
-        href={row.deep_link}
+        href={safeHref(row.deep_link)}
         className="btn btn-sm btn-outline-secondary flex-shrink-0 d-inline-flex align-items-center justify-content-center"
         style={{ width: '30px', height: '30px', padding: 0 }}
         title="Open">

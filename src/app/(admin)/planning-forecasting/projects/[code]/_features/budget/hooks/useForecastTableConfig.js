@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 export const useForecastTableConfig = ({
   can,
@@ -22,19 +22,19 @@ export const useForecastTableConfig = ({
         key: 'bac_base',
         label: 'BAC',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'eac_base',
         label: 'EAC',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'etc_base',
         label: 'ETC',
         align: 'end',
-        render: (val) => formatAmount(val || 0),
+        render: (val) => formatMoney(val || 0),
       },
       {
         key: 'cpi',

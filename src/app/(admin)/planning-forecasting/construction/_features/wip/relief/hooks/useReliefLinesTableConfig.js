@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { formatAmount } from '@/utils/numberFormatter'
+import { formatMoney } from '@/utils/numberFormatter'
 
 import { wipApi } from '../../../../utils/wipApi'
 
@@ -75,7 +75,7 @@ export const useReliefLinesTableConfig = ({
       key: 'amount_base',
       label: 'Amount',
       align: 'end',
-      render: (v) => (v != null ? <span className="fw-semibold">{formatAmount(v)}</span> : '—'),
+      render: (v) => (v != null ? <span className="fw-semibold">{formatMoney(v)}</span> : '—'),
     },
   ], [])
 

@@ -16,6 +16,10 @@ const SUB_TABS = [
   { eventKey: 'shifts', label: 'Shifts', icon: 'solar:clock-circle-broken' },
 ]
 
+// Exported so the page can reject an unknown ?tab= rather than render
+// a card with no tab selected and no body.
+export const CALENDAR_TAB_KEYS = SUB_TABS.map((t) => t.eventKey)
+
 const CalendarTabsSection = ({
   activeTab,
   setActiveTab,

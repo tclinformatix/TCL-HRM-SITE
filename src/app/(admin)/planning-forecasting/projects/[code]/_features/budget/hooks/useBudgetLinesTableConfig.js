@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { formatAmount, formatCeil3Decimals } from '@/utils/numberFormatter'
+import { formatMoney, formatCeil3Decimals } from '@/utils/numberFormatter'
 
 export const useBudgetLinesTableConfig = ({
   isDraft,
@@ -20,7 +20,7 @@ export const useBudgetLinesTableConfig = ({
         align: 'right',
         render: (val, row) => (
           <>
-            {val != null ? formatCeil3Decimals(val) : '—'} {row.unit || ''}
+            {val != null ? formatCeil3Decimals(val) : '—'} {row.unit_symbol || ''}
           </>
         ),
       },
@@ -36,7 +36,7 @@ export const useBudgetLinesTableConfig = ({
         align: 'right',
         render: (val, row) => (
           <span className="fw-semibold">
-            {formatAmount(row.planned_amount_base ?? val ?? 0)}
+            {formatMoney(row.planned_amount_base ?? val ?? 0)}
           </span>
         ),
       },
