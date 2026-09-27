@@ -37,6 +37,13 @@ const ScopeEditor = ({
 }) => {
   const [companies, setCompanies] = useState([])
   const [locations, setLocations] = useState([])
+  const [companyPage, setCompanyPage] = useState(1)
+  const [locationPage, setLocationPage] = useState(1)
+  const [companyHasMore, setCompanyHasMore] = useState(false)
+  const [locationHasMore, setLocationHasMore] = useState(false)
+  const [companyLoadingMore, setCompanyLoadingMore] = useState(false)
+  const [locationLoadingMore, setLocationLoadingMore] = useState(false)
+
   const [originalCompanyIds, setOriginalCompanyIds] = useState([])
   const [originalLocationIds, setOriginalLocationIds] = useState([])
   const [selectedCompanyIds, setSelectedCompanyIds] = useState([])
@@ -45,18 +52,13 @@ const ScopeEditor = ({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const [companySearching, setCompanySearching] = useState(false)
+  const [locationSearching, setLocationSearching] = useState(false)
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [companyData, locationData, scopeData] = await Promise.all([
-        directoryApi.getCompanies(),
-        directoryApi.getLocations(),
-        loadScope(),
-      ])
-
-      setCompanies(Array.isArray(companyData) ? companyData : (companyData?.results ?? []))
-      setLocations(Array.isArray(locationData) ? locationData : (locationData?.results ?? []))
-
+      const scopeData = await loadScope()
       const rows = Array.isArray(scopeData) ? scopeData : (scopeData?.results ?? [])
       const currentCompanies = rows.flatMap((row) => (row.companies || []).map(String))
       const currentLocations = rows.flatMap((row) => (row.locations || []).map(String))
@@ -65,6 +67,29 @@ const ScopeEditor = ({
       setOriginalLocationIds(currentLocations)
       setSelectedCompanyIds(currentCompanies)
       setSelectedLocationIds(currentLocations)
+
+      // Fetch companies
+      const companyRes = await directoryApi.getCompanies({ page: 1 })
+      const companyList = Array.isArray(companyRes) ? companyRes : (companyRes?.results ?? [])
+      setCompanies(companyList)
+      setCompanyPage(1)
+      setCompanyHasMore(Boolean(companyRes?.next))
+
+      // If there are already selected companies from scope, fetch locations for them; otherwise locations start empty
+      if (currentCompanies.length > 0) {
+        const locationRes = await directoryApi.getLocations({
+          page: 1,
+          company_id: currentCompanies.length === 1 ? currentCompanies[0] : currentCompanies,
+        })
+        const locationList = Array.isArray(locationRes) ? locationRes : (locationRes?.results ?? [])
+        setLocations(locationList)
+        setLocationPage(1)
+        setLocationHasMore(Boolean(locationRes?.next))
+      } else {
+        setLocations([])
+        setLocationPage(1)
+        setLocationHasMore(false)
+      }
     } catch (err) {
       showToast(err.message || 'Failed to load data scope.', 'danger')
     } finally {
@@ -76,30 +101,162 @@ const ScopeEditor = ({
     load()
   }, [load])
 
+  // Refetch locations when selected companies change
+  const fetchLocationsForCompanies = useCallback(async (companyIds) => {
+    if (!companyIds || companyIds.length === 0) {
+      setLocations([])
+      setLocationPage(1)
+      setLocationHasMore(false)
+      setSelectedLocationIds([])
+      return
+    }
+
+    setLocationSearching(true)
+    try {
+      const params = {
+        page: 1,
+        company_id: companyIds.length === 1 ? companyIds[0] : companyIds,
+      }
+      const res = await directoryApi.getLocations(params)
+      const list = Array.isArray(res) ? res : (res?.results ?? [])
+      setLocations(list)
+      setLocationPage(1)
+      setLocationHasMore(Boolean(res?.next))
+    } catch (err) {
+      console.error('Failed to fetch locations for companies:', err)
+    } finally {
+      setLocationSearching(false)
+    }
+  }, [])
+
+  const handleLoadMoreCompanies = async () => {
+    if (companyLoadingMore || !companyHasMore) return
+    setCompanyLoadingMore(true)
+    try {
+      const nextPage = companyPage + 1
+      const res = await directoryApi.getCompanies({ page: nextPage })
+      const list = Array.isArray(res) ? res : (res?.results ?? [])
+      setCompanies((prev) => {
+        const existingIds = new Set(prev.map((c) => String(c.id)))
+        const filteredNew = list.filter((c) => !existingIds.has(String(c.id)))
+        return [...prev, ...filteredNew]
+      })
+      setCompanyPage(nextPage)
+      setCompanyHasMore(Boolean(res?.next))
+    } catch (err) {
+      showToast('Failed to load more companies.', 'danger')
+    } finally {
+      setCompanyLoadingMore(false)
+    }
+  }
+
+  const handleLoadMoreLocations = async () => {
+    if (locationLoadingMore || !locationHasMore || selectedCompanyIds.length === 0) return
+    setLocationLoadingMore(true)
+    try {
+      const nextPage = locationPage + 1
+      const params = {
+        page: nextPage,
+        company_id: selectedCompanyIds.length === 1 ? selectedCompanyIds[0] : selectedCompanyIds,
+      }
+      const res = await directoryApi.getLocations(params)
+      const list = Array.isArray(res) ? res : (res?.results ?? [])
+      setLocations((prev) => {
+        const existingIds = new Set(prev.map((l) => String(l.id)))
+        const filteredNew = list.filter((l) => !existingIds.has(String(l.id)))
+        return [...prev, ...filteredNew]
+      })
+      setLocationPage(nextPage)
+      setLocationHasMore(Boolean(res?.next))
+    } catch (err) {
+      showToast('Failed to load more locations.', 'danger')
+    } finally {
+      setLocationLoadingMore(false)
+    }
+  }
+
+  const handleCompanySearch = async (query) => {
+    setCompanySearching(true)
+    try {
+      const params = { page: 1 }
+      if (query && query.trim()) params.search = query.trim()
+      const res = await directoryApi.getCompanies(params)
+      const list = Array.isArray(res) ? res : (res?.results ?? [])
+      setCompanies(list)
+      setCompanyPage(1)
+      setCompanyHasMore(Boolean(res?.next))
+    } catch (err) {
+      console.error('Failed to search companies:', err)
+    } finally {
+      setCompanySearching(false)
+    }
+  }
+
+  const handleLocationSearch = async (query) => {
+    if (selectedCompanyIds.length === 0) return
+    setLocationSearching(true)
+    try {
+      const params = {
+        page: 1,
+        company_id: selectedCompanyIds.length === 1 ? selectedCompanyIds[0] : selectedCompanyIds,
+      }
+      if (query && query.trim()) params.search = query.trim()
+      const res = await directoryApi.getLocations(params)
+      const list = Array.isArray(res) ? res : (res?.results ?? [])
+      setLocations(list)
+      setLocationPage(1)
+      setLocationHasMore(Boolean(res?.next))
+    } catch (err) {
+      console.error('Failed to search locations:', err)
+    } finally {
+      setLocationSearching(false)
+    }
+  }
+
+  const handleCompanyToggle = (id) => {
+    const strId = String(id)
+    const nextSelected = selectedCompanyIds.includes(strId)
+      ? selectedCompanyIds.filter((x) => x !== strId)
+      : [...selectedCompanyIds, strId]
+    setSelectedCompanyIds(nextSelected)
+    fetchLocationsForCompanies(nextSelected)
+  }
+
+  const handleCompanySelectAll = (ids, select) => {
+    setSelectedCompanyIds((prev) => {
+      const set = new Set(prev)
+      ids.forEach((id) => (select ? set.add(String(id)) : set.delete(String(id))))
+      const nextSelected = Array.from(set)
+      fetchLocationsForCompanies(nextSelected)
+      return nextSelected
+    })
+  }
+
   const companyItems = useMemo(
     () =>
-      companies.map((company) => ({
+      (companies || []).map((company) => ({
         id: String(company.id),
-        name: company.name,
+        name: company.name || company.short_name || `Company #${company.id}`,
+        subtitle: company.short_name && company.short_name !== company.name ? company.short_name : '',
         showIdBadge: false,
         badgeText: protectedCompanyIds.map(String).includes(String(company.id))
           ? 'Working company'
-          : undefined,
-        badgeVariant: 'muted',
+          : company.company_type_display || company.company_type || undefined,
+        badgeVariant: protectedCompanyIds.map(String).includes(String(company.id)) ? 'primary' : 'muted',
       })),
     [companies, protectedCompanyIds],
   )
 
   const locationItems = useMemo(
     () =>
-      locations.map((location) => ({
+      (locations || []).map((location) => ({
         id: String(location.id),
-        name: location.name,
-        subtitle: location.company_name || '',
+        name: location.name || `Location #${location.id}`,
+        subtitle: location.company_name || location.city || '',
         badgeText: protectedLocationIds.map(String).includes(String(location.id))
           ? 'Working location'
-          : undefined,
-        badgeVariant: 'muted',
+          : location.location_type_display || location.location_type || undefined,
+        badgeVariant: protectedLocationIds.map(String).includes(String(location.id)) ? 'primary' : 'muted',
       })),
     [locations, protectedLocationIds],
   )
@@ -182,6 +339,8 @@ const ScopeEditor = ({
     )
   }
 
+  const hasCompaniesSelected = selectedCompanyIds.length > 0
+
   return (
     <>
       <Card className="border-0 shadow-sm">
@@ -230,8 +389,13 @@ const ScopeEditor = ({
                 label="Companies"
                 items={companyItems}
                 selectedIds={selectedCompanyIds}
-                onToggle={toggle(setSelectedCompanyIds)}
-                onSelectAll={selectAll(setSelectedCompanyIds)}
+                onToggle={handleCompanyToggle}
+                onSelectAll={handleCompanySelectAll}
+                onSearchChange={handleCompanySearch}
+                hasMore={companyHasMore}
+                onLoadMore={handleLoadMoreCompanies}
+                loadingMore={companyLoadingMore}
+                loading={companySearching}
                 placeholder="Search companies…"
                 emptyText="No companies found."
                 disabled={!canEdit}
@@ -247,9 +411,14 @@ const ScopeEditor = ({
                 selectedIds={selectedLocationIds}
                 onToggle={toggle(setSelectedLocationIds)}
                 onSelectAll={selectAll(setSelectedLocationIds)}
-                placeholder="Search locations…"
-                emptyText="No locations found."
-                disabled={!canEdit}
+                onSearchChange={handleLocationSearch}
+                hasMore={locationHasMore}
+                onLoadMore={handleLoadMoreLocations}
+                loadingMore={locationLoadingMore}
+                loading={locationSearching}
+                placeholder={hasCompaniesSelected ? 'Search locations…' : 'Select a company first…'}
+                emptyText={hasCompaniesSelected ? 'No locations found for selected company.' : 'Please select at least one company to view locations.'}
+                disabled={!canEdit || !hasCompaniesSelected}
                 showIdBadge={false}
                 maxHeight="260px"
               />

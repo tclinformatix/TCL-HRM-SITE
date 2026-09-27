@@ -240,9 +240,9 @@ export const directoryApi = {
     get(`/permission/directory/${encodeURIComponent(employeeId)}/`),
 
   getEmployees: (params = {}) => hrmGet('/api/employee/employees/fetch-all/', params),
-  getCompanies: () => hrmGet('/api/business_company/company/fetch-all/'),
-  getLocations: () => hrmGet('/api/business_company/company-location/fetch-all/'),
-  getDepartments: () => hrmGet('/api/business_company/company-department/fetch-all/'),
+  getCompanies: (params = {}) => hrmGet('/api/business_company/company/fetch-all/', params),
+  getLocations: (params = {}) => hrmGet('/api/business_company/company-location/fetch-all/', params),
+  getDepartments: (params = {}) => hrmGet('/api/business_company/company-department/fetch-all/', params),
 }
 
 export default {

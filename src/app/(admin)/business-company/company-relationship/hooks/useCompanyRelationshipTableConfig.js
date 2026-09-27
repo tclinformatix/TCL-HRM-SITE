@@ -181,14 +181,6 @@ export const useCompanyRelationshipTableConfig = ({
                 visible: can.auditView !== false || can.auditViewModel !== false,
                 onClick: (row) => onHistory?.(row),
             },
-            {
-                key: 'delete',
-                label: 'Delete',
-                icon: 'solar:trash-bin-trash-broken',
-                variant: 'soft-danger',
-                visible: can.delete !== false,
-                onClick: (row) => onDelete?.(row),
-            },
         ],
         [can, onView, onEdit, onHistory, onDelete]
     );
