@@ -280,15 +280,17 @@ export default function ResignationDetailsPage() {
                             sm={12}
                         >
                             {details?.resignation_letter ? (
-                                <a
+                                <AppButton
+                                    as="a"
                                     href={details.resignation_letter}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1.5"
+                                    variant="soft-primary"
+                                    size="sm"
+                                    icon="solar:file-download-broken"
                                 >
-                                    <IconifyIcon icon="solar:file-download-broken" className="fs-16" />
-                                    <span>Download Resignation Letter</span>
-                                </a>
+                                    Download Resignation Letter
+                                </AppButton>
                             ) : (
                                 <span className="text-muted fs-12">No document attached</span>
                             )}
